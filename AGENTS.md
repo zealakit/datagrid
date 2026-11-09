@@ -1,0 +1,210 @@
+# AGENTS.md
+
+This is the entry point for AI coding agents.
+
+Read these before making changes:
+
+1. [`.agent/SKILL.md`](.agent/SKILL.md) — repository structure, naming, boundaries,
+   verification.
+2. [`.agent/skills/core-development/SKILL.md`](.agent/skills/core-development/SKILL.md)
+   — rules for implementing `packages/core`.
+3. [`.agent/skills/react-adapter/SKILL.md`](.agent/skills/react-adapter/SKILL.md)
+   — React boundary, hooks, editor/focus, keyboard/IME, testing.
+4. [`.agent/skills/testing/SKILL.md`](.agent/skills/testing/SKILL.md) — required test
+   coverage and placement.
+5. [`docs/architecture/overview.md`](docs/architecture/overview.md) — architecture
+   design plus v1.0.0-beta.1 release status, with links to the detailed documents.
+
+> `.cursor` is a symlink to `.agent`. Edit `.agent/`, never `.cursor/`.
+
+## Project in one paragraph
+
+`data-grid` is a pnpm workspace for a headless data grid. A private, framework-agnostic core
+is bundled into framework adapters. React is the first public adapter; Vue and Svelte are
+private skeletons. The Vite + React playground is a local development tool.
+
+**Current phase: Phase 13 — v1.0.0-beta.1 release-candidate validation.** Identity, immutable store
+snapshots, selection, editing, clipboard, history, performance work, and the React adapter
+are implemented and documented. This phase covers release-candidate validation, external consumer
+verification, compatibility checks, final regression, and the release decision. It does not
+add product features or publish packages. Fill handles, HTML/rich/Excel clipboard formats,
+collaborative/persistent/time-travel history, Vue/Svelte adapters, a built-in virtualizer, a
+disabled/read-only capability system, a floating editor layer, and Phase 14+ work are not
+implemented. Do not begin them without an explicit request.
+
+## Non-negotiable conventions
+
+- **Kebab-case** for all source files and folders, including `.tsx`.
+- **PascalCase** React identifiers; **camelCase** hooks/functions.
+- **TypeScript only** — no new `.js` / `.mjs` source. Scripts are `.ts`.
+- **`type` aliases**, not `interface` (except ambient declaration merging).
+- Use `import type` for type-only imports.
+- Package entry points are `src/index.ts`; core tests are `*.test.ts`; React tests use
+  `*.test.tsx` with the jsdom docblock.
+- Core stays private, framework-agnostic, and DOM-free; adapters may depend on it.
+- Keep React external in the React build.
+- Public React declarations must not reference the private core.
+- Use logical cell identity, never array indices, for persistent state.
+- Do not add empty feature/router/layout layers to the playground in advance.
+
+## Package boundaries
+
+| Package                           | Rule                                                                      |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
+| `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
+| `packages/vue`, `packages/svelte` | Private skeletons; no implementations yet                                 |
+| `apps/playground`                 | Private Vite app; `@/*` maps to `src/*`                                   |
+
+Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
+it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.
+
+## Architecture guardrails
+
+### Core
+
+- Cell identity is `{ rowId, columnId }`, sourced from stable `getRowId` and column IDs;
+  duplicate row/column IDs are rejected.
+- At most one active cell, one selected cell, one raw range, and one editing session.
+- The store is per-instance, transactional, and provides per-cell subscriptions.
+- `clearSelection()` resets active, selected, and range when not editing; setters also accept
+  `null`. Selection/range changes throw while an editing session is active.
+- Editing keeps `initialValue` and `draftValue` on the session; drafts never mutate rows.
+- Value equality is `Object.is` (reference equality for objects, no deep cloning).
+- Validation runs before the optional commit callback; change events are returned only on
+  successful commit results.
+- Async validation/commit results are guarded by session ID and draft revision.
+- Keyboard input is normalized (`KeyboardInput`); Core has no DOM event, focus, or editor
+  claim knowledge. Editor-claimed and composing input is ignored.
+- Navigation uses `getNavigationOrder()` IDs, clamps at boundaries, and updates active and
+  selected atomically via `selectCell()`.
+- Tab/Enter commit before navigating and only navigate on committed/unchanged results;
+  printable type-to-edit seeds the draft atomically via `beginEdit` options.
+- Store updates are no-ops when values do not change, and re-entrant selection commands are
+  deferred until the current notification pass completes. Range commands are not re-entrant.
+- Range state is raw stable `{ anchor, focus }`; resolved bounds/directions are derived from
+  navigation order. Range changes notify only observed cells whose membership changed.
+- Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
+  planning/serialization but never system clipboard access or row mutation.
+- Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional
+  `validateCellChange`. Plans carry IDs/versions and reject stale/duplicate/in-flight work.
+- Successful clipboard batches increment `version` and notify only changed cells; unchanged
+  values are omitted. Cut clearing is not validated; do not simulate cut with edit sessions.
+- Core has no DOM, focus, browser IME/clipboard listener, portal, pointer, or editor-component
+  knowledge.
+
+### React adapter
+
+- `createDataGrid` returns an adapter-owned `DataGrid` wrapper around one private Core store;
+  never re-export the Core store or Core types.
+- Create one instance outside React renders; no provider/context and no store creation in
+  render.
+- Use `useSyncExternalStore`; broad state for broad consumers, `subscribeCell` for cell
+  state. Do not rerender every cell for an unrelated update.
+- Snapshots must be stable/cached; never return a fresh object from `getSnapshot`.
+- `DataGridEditor` mounts only for the active editing cell. Editors explicitly call
+  `registerFocusTarget`; commit/cancel are explicit. No commit-on-blur or commit-on-unmount;
+  virtualized unmount/remount keeps the Core session and restores editor focus.
+- Editor focus registration supports portals/popovers; the adapter does not implement a
+  focus trap, outside-click policy, or anchoring.
+- The keyboard bridge normalizes DOM events but leaves command resolution to Core. Use
+  explicit `preventDefault`/`stopPropagation` for editor ownership; do not infer it from DOM
+  focus. `preventDefault` only for grid-claimed keys.
+- Composition uses `nativeEvent.isComposing` plus `keyCode === 229`; do not claim full real
+  IME compatibility without browser/OS verification.
+- Virtualization is optional and app-owned. `scrollToCell({ cell, reason })` is called only
+  for unmounted targets; `focusTimeoutMs` bounds waiting. Do not add a virtualizer dependency
+  or a second active-cell store.
+- Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
+  elements. Pending focus is latest-request-wins and checks the current active cell.
+- Public declarations are bundled into one `dist/index.d.ts` via API Extractor. They must
+  contain no `@zealamic/data-grid-core` import/path.
+- Accessibility is headless and composable: use `useDataGridContainer`,
+  `getDataGridRowProps`, `getDataGridColumnHeaderProps`, and `useDataGridCell`; do not invent
+  labels, counts, row/column positions, disabled states, or `aria-activedescendant`.
+- The focus model is real focus + roving tabIndex. The container is `tabIndex=-1` fallback.
+  Editor `a11y` provides `aria-invalid`/`aria-busy`/`aria-describedby`; labels/messages remain
+  app-owned.
+- Focused cells/editors must not drop focus to body on unmount; layout cleanup focuses a
+  duplicate, or the registered container only after focus falls to body. Do not steal focus
+  from a newer target.
+- Tab/Shift+Tab remain grid navigation keys and clamp. This is a documented tradeoff; do not
+  silently redesign it.
+- No disabled/read-only ARIA without a capability model.
+- Range selection extends the existing selection snapshot with `{ anchor, focus }`; never add
+  a second range store or use indices as identity. Resolve bounds against navigation order.
+- Shift+Arrow extends a range; normal arrows and Tab/Shift+Tab clear it through existing
+  navigation. Shift+Arrow while editing is a no-op. Clipboard uses browser events; do not add
+  fill shortcuts.
+- Range changes notify only observed cells whose membership changed. Range commands throw
+  while editing and are not re-entrant during notification.
+- Pointer selection uses one `onPointerDown` prop plus temporary window listeners only during
+  a drag; clean up on up/cancel/unmount. Do not add a competing click selection path.
+- Range extent/count announcements and clipboard/history feedback remain app-owned; no
+  styled overlay/clipboard/history UI is provided.
+- `useDataGridClipboard` handles browser ClipboardEvents and an adapter-local typed cache.
+  Do not add a second clipboard store, use `navigator.clipboard` as the primary path, or
+  intercept editor-owned copy/cut/paste. Prevent default only after handling.
+- No HTML/rich/Excel clipboard formats or fill handle in this phase.
+- History stores only affected-cell previous/new values; no full-grid snapshots. Record one
+  operation per successful edit/cut/paste and never record failed/no-op/cancelled work.
+- Undo/redo apply inverse batches through `commitCellChanges`, move stacks only after success,
+  and conflict-check current values before overwriting. They do not revalidate.
+- History state is a separate Core snapshot/subscription, not `GridState`. Default limit 100,
+  explicit clear, and no persistent/collaborative/time-travel history.
+- Ctrl/Cmd+Z / Shift+Z / Ctrl+Y live in React; skip editor-owned targets and never interrupt
+  native text undo.
+- Performance changes require a reproducible benchmark. Never replace the store with a
+  reactive framework or add blanket memoization speculatively.
+- Affected-cell deduplication is linear and order-preserving; never use `Array.some` in
+  notification hot paths. Per-cell data versions invalidate only data-changed cells.
+
+## Open decisions
+
+- Editor layer placement (ADR-0006) remains open. `DataGridEditor` is layer-neutral; the
+  playground's per-cell slot is a demonstration.
+- A first-release TanStack Table adapter (ADR-0007) remains deferred.
+
+## Commands
+
+```bash
+pnpm install
+pnpm dev
+pnpm lint
+pnpm format
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm build:playground
+pnpm e2e
+pnpm validate:package
+pnpm bench
+pnpm clean
+```
+
+Install Playwright Chromium once before E2E: `pnpm exec playwright install chromium`.
+
+## Before finishing
+
+1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:playground`.
+2. Run `pnpm e2e` when runtime UI/behavior changed.
+3. Confirm `packages/react/dist/index.d.ts` does not reference
+   `@zealamic/data-grid-core` and that only the bundled declaration is published.
+4. Confirm `packages/react/dist/index.js` imports React and contains the bundled Core.
+5. Verify a packed React tarball can be consumed without installing the private Core or a
+   virtualization package.
+6. Verify accessibility relationships, focus fallback, range membership/notifications,
+   pointer cleanup, and clipboard validation/events; run the a11y/range/clipboard E2E checks.
+7. Verify range state survives virtualized mount cycles and does not rerender unrelated
+   cells.
+8. Verify clipboard TSV round-trips, cut captures before clearing, failed batches preserve
+   source data, and Core contains no system clipboard/DOM access.
+9. Verify edits/cut/paste create one history operation, failed/no-op operations record none,
+   conflicts preserve history/data, and undo/redo stacks move only after success.
+10. Run Core/browser benchmarks when changing hot paths; verify single-cell updates render no
+    unrelated cells and draft-only notifications do not rerender cells.
+11. Run `pnpm lint`, `pnpm validate:package`, and inspect the release-readiness checklist.
+12. Report files changed and verification results.
+
+Architecture details are in [`docs/architecture/`](docs/architecture/overview.md).

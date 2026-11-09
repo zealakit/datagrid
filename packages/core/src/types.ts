@@ -1,0 +1,558 @@
+import type { CellAddress } from "./identity";
+
+/**
+ * A column available to the grid.
+ *
+ * `id` is the stable column identity used by cell addresses. `getValue` is
+ * read-only access used to initialize an editing draft; the core never writes
+ * through it.
+ */
+export type GridColumn<TRow, TColumnId> = {
+  readonly id: TColumnId;
+  readonly getValue: (row: TRow) => unknown;
+};
+
+/**
+ * Values are treated as opaque by the core. No deep cloning or structural
+ * comparison is performed.
+ */
+export type CellValue = unknown;
+
+/**
+ * Identifies one editing session within a grid instance.
+ */
+export type EditingSessionId = string & {
+  readonly __brand: "EditingSessionId";
+};
+
+export type EditingStatus = "editing" | "validating" | "committing";
+
+export type EditError = {
+  readonly phase: "validation" | "commit";
+  readonly cause: unknown;
+};
+
+/**
+ * Immutable snapshot of the single active editing session.
+ */
+export type EditingSession<TRowId, TColumnId> = {
+  readonly id: EditingSessionId;
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly initialValue: CellValue;
+  readonly draftValue: CellValue;
+  readonly revision: number;
+  readonly status: EditingStatus;
+  readonly error: EditError | null;
+};
+
+/**
+ * Options for beginning an editing session.
+ */
+export type BeginEditOptions = {
+  /**
+   * Optional draft to seed the session with, used by type-to-edit. The
+   * original cell value is still captured as `initialValue`; the character is
+   * applied exactly once, atomically, when the session is created.
+   */
+  readonly initialDraftValue?: CellValue;
+};
+
+/**
+ * Read-only context supplied to validation and commit orchestration.
+ */
+export type EditContext<TRow, TRowId, TColumnId> = {
+  readonly sessionId: EditingSessionId;
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly row: TRow;
+  readonly column: GridColumn<TRow, TColumnId>;
+  readonly previousValue: CellValue;
+  readonly value: CellValue;
+};
+
+export type EditValidationResult =
+  | { readonly valid: true }
+  | { readonly valid: false; readonly error: unknown };
+
+export type EditValidator<TRow, TRowId, TColumnId> = (
+  context: EditContext<TRow, TRowId, TColumnId>,
+) => EditValidationResult | Promise<EditValidationResult>;
+
+export type EditCommitHandler<TRow, TRowId, TColumnId> = (
+  context: EditContext<TRow, TRowId, TColumnId>,
+) => void | Promise<void>;
+
+/**
+ * Minimal change event produced only after successful validation and commit
+ * orchestration. It is returned in the successful commit result; there is no
+ * global event bus.
+ */
+export type EditChange<TRowId, TColumnId> = {
+  readonly type: "edit-committed";
+  readonly sessionId: EditingSessionId;
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly previousValue: CellValue;
+  readonly value: CellValue;
+};
+
+export type StartEditingResult<TRowId, TColumnId> =
+  | {
+      readonly status: "started";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "session-active";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "invalid-cell";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    };
+
+export type UpdateDraftResult<TRowId, TColumnId> =
+  | {
+      readonly status: "updated";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "unchanged";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "invalid-session";
+      readonly sessionId: EditingSessionId;
+    }
+  | {
+      readonly status: "commit-in-progress";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    };
+
+export type CommitResult<TRowId, TColumnId> =
+  | {
+      readonly status: "committed";
+      readonly change: EditChange<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "unchanged";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "validation-failed";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly error: unknown;
+    }
+  | {
+      readonly status: "commit-failed";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly error: unknown;
+    }
+  | {
+      readonly status: "invalid-session";
+      readonly sessionId: EditingSessionId;
+    }
+  | {
+      readonly status: "superseded";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "commit-in-progress";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly sessionStatus: "validating" | "committing";
+    };
+
+export type CancelEditResult<TRowId, TColumnId> =
+  | {
+      readonly status: "cancelled";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "invalid-session";
+      readonly sessionId: EditingSessionId;
+    }
+  | {
+      readonly status: "commit-in-progress";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    };
+
+export type HistoryOperationType = "edit" | "paste" | "cut";
+
+export type HistoryCellChange<TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly previousValue: unknown;
+  readonly value: unknown;
+};
+
+export type HistoryOperation<TRowId, TColumnId> = {
+  readonly id: number;
+  readonly type: HistoryOperationType;
+  readonly changes: readonly HistoryCellChange<TRowId, TColumnId>[];
+};
+
+export type HistoryState = {
+  readonly enabled: boolean;
+  readonly limit: number;
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly undoDepth: number;
+  readonly redoDepth: number;
+};
+
+export type HistoryConflict<TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly expectedValue: unknown;
+  readonly actualValue: unknown;
+};
+
+export type HistoryApplyResult<TRowId, TColumnId> =
+  | {
+      readonly status: "undone";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "redone";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+    }
+  | { readonly status: "empty" }
+  | { readonly status: "disabled" }
+  | { readonly status: "editing-active" }
+  | { readonly status: "in-progress" }
+  | { readonly status: "not-configured" }
+  | {
+      readonly status: "conflict";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+      readonly conflicts: readonly HistoryConflict<TRowId, TColumnId>[];
+    }
+  | {
+      readonly status: "invalid-cell";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "commit-failed";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+      readonly error: unknown;
+    };
+
+export type HistoryOptions = {
+  readonly enabled?: boolean;
+  readonly limit?: number;
+};
+
+export type ClipboardCell =
+  | {
+      readonly kind: "value";
+      readonly value: unknown;
+    }
+  | {
+      readonly kind: "empty";
+    };
+
+export type ClipboardData = {
+  readonly rows: readonly (readonly ClipboardCell[])[];
+};
+
+export type ClipboardParseResult =
+  | { readonly status: "ok"; readonly data: ClipboardData }
+  | { readonly status: "invalid"; readonly reason: string }
+  | { readonly status: "too-large" };
+
+export type CellChange<TRow, TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly row: TRow;
+  readonly column: GridColumn<TRow, TColumnId>;
+  readonly previousValue: unknown;
+  readonly value: unknown;
+};
+
+export type CellChangeError<TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly error: unknown;
+};
+
+export type CellChangeValidationResult =
+  | { readonly valid: true }
+  | { readonly valid: false; readonly error: unknown };
+
+export type CellChangeValidator<TRow, TRowId, TColumnId> = (
+  change: CellChange<TRow, TRowId, TColumnId>,
+) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
+
+export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
+  changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+) => void | Promise<void>;
+
+export type ClipboardCopyResult =
+  | {
+      readonly status: "copied";
+      readonly data: ClipboardData;
+      readonly text: string;
+    }
+  | { readonly status: "no-selection" };
+
+export type ClipboardCutPlan<TRow, TRowId, TColumnId> = {
+  readonly type: "cut";
+  readonly id: number;
+  readonly version: number;
+  readonly data: ClipboardData;
+  readonly text: string;
+  readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+};
+
+export type ClipboardCutPlanResult<TRow, TRowId, TColumnId> =
+  | {
+      readonly status: "ready";
+      readonly plan: ClipboardCutPlan<TRow, TRowId, TColumnId>;
+    }
+  | { readonly status: "no-selection" }
+  | { readonly status: "not-configured" }
+  | { readonly status: "editing-active" };
+
+export type ClipboardCutApplyResult<TRow, TRowId, TColumnId> =
+  | {
+      readonly status: "cut";
+      readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+    }
+  | { readonly status: "unchanged" }
+  | { readonly status: "commit-failed"; readonly error: unknown }
+  | { readonly status: "stale" }
+  | { readonly status: "in-progress" }
+  | { readonly status: "duplicate" }
+  | { readonly status: "invalid-plan" };
+
+export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
+  readonly type: "paste";
+  readonly id: number;
+  readonly version: number;
+  readonly data: ClipboardData;
+  readonly target: CellAddress<TRowId, TColumnId>;
+  readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+};
+
+export type ClipboardPastePlanResult<TRow, TRowId, TColumnId> =
+  | {
+      readonly status: "ready";
+      readonly plan: ClipboardPastePlan<TRow, TRowId, TColumnId>;
+    }
+  | { readonly status: "no-data" }
+  | { readonly status: "no-target" }
+  | { readonly status: "invalid-target" }
+  | { readonly status: "not-configured" }
+  | { readonly status: "editing-active" };
+
+export type ClipboardPasteApplyResult<TRow, TRowId, TColumnId> =
+  | {
+      readonly status: "pasted";
+      readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+    }
+  | { readonly status: "unchanged" }
+  | {
+      readonly status: "validation-failed";
+      readonly errors: readonly CellChangeError<TRowId, TColumnId>[];
+    }
+  | { readonly status: "commit-failed"; readonly error: unknown }
+  | { readonly status: "stale" }
+  | { readonly status: "in-progress" }
+  | { readonly status: "duplicate" }
+  | { readonly status: "invalid-plan" };
+
+/**
+ * Inputs required to create an independent grid store.
+ */
+export type GridOptions<TRow, TRowId, TColumnId> = {
+  readonly rows: readonly TRow[];
+  readonly columns: readonly GridColumn<TRow, TColumnId>[];
+  readonly getRowId: (row: TRow, index: number) => TRowId;
+  /**
+   * Optional validation, run only when a commit has a real value change.
+   * Synchronous and asynchronous results are supported. A thrown/rejected
+   * validator is treated as a validation failure with the thrown value as the
+   * error.
+   */
+  readonly validateEdit?: EditValidator<TRow, TRowId, TColumnId>;
+  /**
+   * Optional asynchronous commit orchestration. When provided, the session
+   * remains in `committing` until it resolves. The consumer owns persistence;
+   * the core never mutates rows.
+   */
+  readonly commitEdit?: EditCommitHandler<TRow, TRowId, TColumnId>;
+  /**
+   * Optional per-cell validation for clipboard paste changes. Cut clearing is
+   * not validated; it uses the same batch commit handler.
+   */
+  readonly validateCellChange?: CellChangeValidator<TRow, TRowId, TColumnId>;
+  /**
+   * Applies clipboard cut/paste changes to application-owned data. The app is
+   * responsible for atomicity. Core never mutates rows.
+   */
+  readonly commitCellChanges?: CellChangeCommitHandler<TRow, TRowId, TColumnId>;
+  /**
+   * Operation-based undo/redo. Disabled if no batch commit handler is
+   * configured. Defaults to enabled with a 100-operation limit.
+   */
+  readonly history?: HistoryOptions;
+};
+
+export type CellRange<TRowId, TColumnId> = {
+  readonly anchor: CellAddress<TRowId, TColumnId>;
+  readonly focus: CellAddress<TRowId, TColumnId>;
+};
+
+export type RangeDirection = "forward" | "backward" | "none";
+
+/**
+ * A range resolved against the current navigation order. Boundaries are stable
+ * cell IDs; indexes are intentionally not exposed as persistent state.
+ */
+export type ResolvedCellRange<TRowId, TColumnId> = {
+  readonly anchor: CellAddress<TRowId, TColumnId>;
+  readonly focus: CellAddress<TRowId, TColumnId>;
+  readonly rowStart: TRowId;
+  readonly rowEnd: TRowId;
+  readonly columnStart: TColumnId;
+  readonly columnEnd: TColumnId;
+  readonly rowDirection: RangeDirection;
+  readonly columnDirection: RangeDirection;
+};
+
+export type RangeChangeResult<TRowId, TColumnId> =
+  | {
+      readonly status: "set";
+      readonly range: ResolvedCellRange<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "unchanged";
+      readonly range: ResolvedCellRange<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "invalid-cell";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    };
+
+export type ExtendRangeResult<TRowId, TColumnId> =
+  | RangeChangeResult<TRowId, TColumnId>
+  | { readonly status: "no-anchor" };
+
+export type CollapseRangeResult<TRowId, TColumnId> =
+  | {
+      readonly status: "collapsed";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | { readonly status: "no-range" };
+
+export type ClearRangeResult = { readonly status: "cleared" } | { readonly status: "no-range" };
+
+/**
+ * The selection state exposed to adapters. `selectedCell` remains the
+ * single-cell selection/focus cell; `range` describes a multi-cell selection
+ * when present.
+ */
+export type GridSelectionState<TRowId, TColumnId> = {
+  readonly activeCell: CellAddress<TRowId, TColumnId> | null;
+  readonly selectedCell: CellAddress<TRowId, TColumnId> | null;
+  readonly range: CellRange<TRowId, TColumnId> | null;
+};
+
+/**
+ * Stable navigation order derived from the current grid model. Keyboard
+ * navigation treats this as the source of truth for row/column order.
+ */
+export type GridNavigationOrder<TRowId, TColumnId> = {
+  readonly rowIds: readonly TRowId[];
+  readonly columnIds: readonly TColumnId[];
+};
+
+/**
+ * Immutable snapshot for one grid instance.
+ */
+export type GridState<TRow, TRowId, TColumnId> = {
+  readonly rows: readonly TRow[];
+  readonly columns: readonly GridColumn<TRow, TColumnId>[];
+  readonly activeCell: CellAddress<TRowId, TColumnId> | null;
+  readonly selectedCell: CellAddress<TRowId, TColumnId> | null;
+  readonly range: CellRange<TRowId, TColumnId> | null;
+  readonly editing: EditingSession<TRowId, TColumnId> | null;
+  readonly version: number;
+};
+
+export type GridStateListener<TRow, TRowId, TColumnId> = (
+  state: GridState<TRow, TRowId, TColumnId>,
+) => void;
+
+export type GridCellListener = () => void;
+export type GridRangeListener = () => void;
+
+/**
+ * Framework-independent store contract for one grid instance.
+ */
+export type GridStore<TRow, TRowId, TColumnId> = {
+  getState(): GridState<TRow, TRowId, TColumnId>;
+  getSelectionState(): GridSelectionState<TRowId, TColumnId>;
+  /**
+   * Returns the current range resolved against navigation order, or null.
+   */
+  getRange(): ResolvedCellRange<TRowId, TColumnId> | null;
+  /**
+   * Returns the cached navigation order. The arrays are stable and readonly;
+   * later sorting/filtering support can replace the order behind this method.
+   */
+  getNavigationOrder(): GridNavigationOrder<TRowId, TColumnId>;
+  setActiveCell(cell: CellAddress<TRowId, TColumnId> | null): void;
+  setSelectedCell(cell: CellAddress<TRowId, TColumnId> | null): void;
+  /**
+   * Atomically sets active and selected to the same cell. Useful for
+   * navigation and pointer selection; throws while editing.
+   */
+  selectCell(cell: CellAddress<TRowId, TColumnId> | null): void;
+  /**
+   * Clears both the active and selected cells. Throws while an editing session
+   * is active; commit or cancel the session first.
+   */
+  clearSelection(): void;
+  setRange(
+    anchor: CellAddress<TRowId, TColumnId>,
+    focus: CellAddress<TRowId, TColumnId>,
+  ): RangeChangeResult<TRowId, TColumnId>;
+  extendRange(focus: CellAddress<TRowId, TColumnId>): ExtendRangeResult<TRowId, TColumnId>;
+  replaceRange(range: CellRange<TRowId, TColumnId>): RangeChangeResult<TRowId, TColumnId>;
+  collapseRange(): CollapseRangeResult<TRowId, TColumnId>;
+  clearRange(): ClearRangeResult;
+  isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean;
+  getCellVersion(cell: CellAddress<TRowId, TColumnId>): number;
+  copySelection(): ClipboardCopyResult;
+  createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
+  applyCut(
+    plan: ClipboardCutPlan<TRow, TRowId, TColumnId>,
+  ): Promise<ClipboardCutApplyResult<TRow, TRowId, TColumnId>>;
+  planPaste(
+    data: ClipboardData,
+    target?: CellAddress<TRowId, TColumnId>,
+  ): ClipboardPastePlanResult<TRow, TRowId, TColumnId>;
+  applyPaste(
+    plan: ClipboardPastePlan<TRow, TRowId, TColumnId>,
+  ): Promise<ClipboardPasteApplyResult<TRow, TRowId, TColumnId>>;
+  getHistoryState(): HistoryState;
+  subscribeHistory(listener: () => void): () => void;
+  undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;
+  redo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;
+  clearHistory(): void;
+  beginEdit(
+    cell: CellAddress<TRowId, TColumnId>,
+    options?: BeginEditOptions,
+  ): StartEditingResult<TRowId, TColumnId>;
+  updateDraft(sessionId: EditingSessionId, value: CellValue): UpdateDraftResult<TRowId, TColumnId>;
+  commitEdit(sessionId: EditingSessionId): Promise<CommitResult<TRowId, TColumnId>>;
+  cancelEdit(sessionId: EditingSessionId): CancelEditResult<TRowId, TColumnId>;
+  subscribe(listener: GridStateListener<TRow, TRowId, TColumnId>): () => void;
+  subscribeCell(address: CellAddress<TRowId, TColumnId>, listener: GridCellListener): () => void;
+  subscribeRange(listener: GridRangeListener): () => void;
+  /**
+   * Clears listeners and marks the instance disposed.
+   */
+  dispose(): void;
+};

@@ -1,0 +1,572 @@
+import { describe, expect, it, vi } from "vitest";
+import { parseClipboardText, serializeClipboardData } from "./clipboard";
+import { createCellAddress } from "./identity";
+import { createGridStore } from "./store";
+import type {
+  CellChange,
+  CellChangeValidationResult,
+  ClipboardCell,
+  ClipboardData,
+  GridColumn,
+  GridStore,
+} from "./types";
+
+type Person = {
+  id: number;
+  name: string;
+  score: number;
+  role: string;
+};
+
+const cellA = createCellAddress(1, "name");
+const cellB = createCellAddress(1, "role");
+const cellC = createCellAddress(2, "name");
+const cellD = createCellAddress(2, "role");
+
+const value = (cellValue: unknown): ClipboardCell => ({
+  kind: "value",
+  value: cellValue,
+});
+const empty = (): ClipboardCell => ({ kind: "empty" });
+
+const columns: readonly GridColumn<Person, string>[] = [
+  { id: "name", getValue: (row) => row.name },
+  { id: "score", getValue: (row) => row.score },
+  { id: "role", getValue: (row) => row.role },
+];
+
+function createRows(): Person[] {
+  return [
+    { id: 1, name: "Ada", score: 10, role: "Engineer" },
+    { id: 2, name: "Grace", score: 20, role: "Admiral" },
+  ];
+}
+
+function applyChanges(changes: readonly CellChange<Person, number, string>[]): void {
+  for (const change of changes) {
+    const next = change.value === null ? "" : String(change.value);
+
+    if (change.cell.columnId === "name") {
+      change.row.name = next;
+    } else if (change.cell.columnId === "role") {
+      change.row.role = next;
+    } else {
+      change.row.score = Number(next);
+    }
+  }
+}
+
+function createTestStore(
+  options: {
+    readonly validate?: (
+      change: CellChange<Person, number, string>,
+    ) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
+    readonly commit?: (
+      changes: readonly CellChange<Person, number, string>[],
+    ) => void | Promise<void>;
+  } = {},
+): {
+  store: GridStore<Person, number, string>;
+  rows: Person[];
+  commit: ReturnType<typeof vi.fn>;
+} {
+  const rows = createRows();
+  const commit = vi.fn(options.commit ?? ((changes) => applyChanges(changes)));
+  const store = createGridStore<Person, number, string>({
+    rows,
+    columns,
+    getRowId: (row) => row.id,
+    commitCellChanges: commit,
+    ...(options.validate ? { validateCellChange: options.validate } : {}),
+  });
+
+  return { store, rows, commit };
+}
+
+function createUnconfiguredStore(): GridStore<Person, number, string> {
+  return createGridStore<Person, number, string>({
+    rows: createRows(),
+    columns,
+    getRowId: (row) => row.id,
+  });
+}
+
+function data(rows: readonly (readonly ClipboardCell[])[]): ClipboardData {
+  return { rows };
+}
+
+function deferred<T>(): {
+  readonly promise: Promise<T>;
+  readonly resolve: (value: T) => void;
+} {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+
+  return { promise, resolve };
+}
+
+describe("clipboard TSV serialization", () => {
+  it("round-trips single cells, rectangles, empty cells, and empty strings", () => {
+    const source = data([
+      [value("Ada"), empty()],
+      [empty(), value("")],
+    ]);
+    const text = serializeClipboardData(source);
+    const parsed = parseClipboardText(text);
+
+    expect(text).toBe('Ada\t\n\t""');
+    expect(parsed).toEqual({ status: "ok", data: source });
+  });
+
+  it("preserves trailing empty cells and normalizes ragged rows", () => {
+    const parsed = parseClipboardText("a\tb\t\nc");
+
+    expect(parsed.status).toBe("ok");
+
+    if (parsed.status !== "ok") {
+      return;
+    }
+
+    expect(parsed.data.rows).toEqual([
+      [value("a"), value("b"), empty()],
+      [value("c"), empty(), empty()],
+    ]);
+  });
+
+  it("quotes tabs, newlines, quotes, and special characters", () => {
+    const source = data([
+      [value("Ada\tLovelace"), value("line 1\nline 2")],
+      [value('quote " and ""'), value("Nguyễn Thị Ánh")],
+    ]);
+
+    const parsed = parseClipboardText(serializeClipboardData(source));
+
+    expect(parsed).toEqual({ status: "ok", data: source });
+  });
+
+  it("handles a trailing newline and CRLF without creating extra rows", () => {
+    expect(parseClipboardText("a\tb\n")).toEqual({
+      status: "ok",
+      data: data([[value("a"), value("b")]]),
+    });
+    expect(parseClipboardText("a\r\nb\r\n")).toEqual({
+      status: "ok",
+      data: data([[value("a")], [value("b")]]),
+    });
+    expect(parseClipboardText("")).toEqual({
+      status: "ok",
+      data: data([]),
+    });
+  });
+
+  it("keeps quoted empty fields and trailing tabs in the correct rows", () => {
+    expect(parseClipboardText('a\n""')).toEqual({
+      status: "ok",
+      data: data([[value("a")], [value("")]]),
+    });
+    expect(parseClipboardText("a\t")).toEqual({
+      status: "ok",
+      data: data([[value("a"), empty()]]),
+    });
+    expect(parseClipboardText("a\n\n")).toEqual({
+      status: "ok",
+      data: data([[value("a")], [empty()]]),
+    });
+  });
+
+  it("rejects malformed quoted payloads predictably", () => {
+    expect(parseClipboardText('"unclosed')).toMatchObject({
+      status: "invalid",
+    });
+    expect(parseClipboardText('a"b')).toMatchObject({
+      status: "invalid",
+    });
+    expect(parseClipboardText('"a"b')).toMatchObject({
+      status: "invalid",
+    });
+  });
+});
+
+describe("clipboard copy", () => {
+  it("copies a single selected cell and serializes it", () => {
+    const { store } = createTestStore();
+    store.selectCell(cellA);
+
+    const result = store.copySelection();
+
+    expect(result.status).toBe("copied");
+
+    if (result.status !== "copied") {
+      return;
+    }
+
+    expect(result.data).toEqual(data([[value("Ada")]]));
+    expect(result.text).toBe("Ada");
+  });
+
+  it("copies a rectangular range in navigation order with empty cells", () => {
+    const { store, rows } = createTestStore();
+    rows[0]!.name = undefined as unknown as string;
+    store.setRange(cellA, cellD);
+
+    const result = store.copySelection();
+
+    expect(result.status).toBe("copied");
+
+    if (result.status !== "copied") {
+      return;
+    }
+
+    expect(result.data.rows).toEqual([
+      [empty(), value(10), value("Engineer")],
+      [value("Grace"), value(20), value("Admiral")],
+    ]);
+    expect(result.text).toBe("\t10\tEngineer\nGrace\t20\tAdmiral");
+  });
+
+  it("returns no-selection when there is no active/selected cell", () => {
+    const { store } = createTestStore();
+
+    expect(store.copySelection()).toEqual({ status: "no-selection" });
+  });
+
+  it("does not require a batch commit contract for copying", () => {
+    const store = createUnconfiguredStore();
+    store.selectCell(cellA);
+
+    expect(store.copySelection().status).toBe("copied");
+  });
+});
+
+describe("clipboard cut", () => {
+  it("captures data before clearing and applies one batch", async () => {
+    const { store, rows, commit } = createTestStore();
+    store.setRange(cellA, cellB);
+
+    const planned = store.createCutPlan();
+
+    expect(planned.status).toBe("ready");
+
+    if (planned.status !== "ready") {
+      return;
+    }
+
+    expect(planned.plan.text).toBe("Ada\t10\tEngineer");
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer" });
+
+    const result = await store.applyCut(planned.plan);
+
+    expect(result.status).toBe("cut");
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(commit.mock.calls[0]?.[0]).toHaveLength(3);
+    expect(rows[0]).toMatchObject({ name: "", role: "", score: 0 });
+  });
+
+  it("does not clear data when the application rejects the cut", async () => {
+    const { store, rows, commit } = createTestStore({
+      commit: () => {
+        throw new Error("reject");
+      },
+    });
+    store.setRange(cellA, cellB);
+    const planned = store.createCutPlan();
+
+    if (planned.status !== "ready") {
+      throw new Error("expected cut plan");
+    }
+
+    const before = rows.map((row) => ({ ...row }));
+    const result = await store.applyCut(planned.plan);
+
+    expect(result).toMatchObject({ status: "commit-failed" });
+    expect(rows).toEqual(before);
+    expect(planned.plan.text).toBe("Ada\t10\tEngineer");
+    expect(commit).toHaveBeenCalledTimes(1);
+  });
+
+  it("handles partial commit failures without retrying the same plan", async () => {
+    const { store, rows } = createTestStore({
+      commit: (changes) => {
+        applyChanges(changes.slice(0, 1));
+        throw new Error("partial");
+      },
+    });
+    store.setRange(cellA, cellB);
+    const planned = store.createCutPlan();
+
+    if (planned.status !== "ready") {
+      throw new Error("expected cut plan");
+    }
+
+    const result = await store.applyCut(planned.plan);
+
+    expect(result).toMatchObject({ status: "commit-failed" });
+    expect(rows[0]).toMatchObject({ name: "", role: "Engineer" });
+    await expect(store.applyCut(planned.plan)).resolves.toEqual({
+      status: "duplicate",
+    });
+  });
+
+  it("prevents duplicate and concurrent cut execution", async () => {
+    const gate = deferred<void>();
+    const { store } = createTestStore({
+      commit: () => gate.promise,
+    });
+    store.selectCell(cellA);
+    const planned = store.createCutPlan();
+
+    if (planned.status !== "ready") {
+      throw new Error("expected cut plan");
+    }
+
+    const first = store.applyCut(planned.plan);
+    const second = store.applyCut(planned.plan);
+
+    await expect(second).resolves.toEqual({ status: "in-progress" });
+
+    gate.resolve();
+    await expect(first).resolves.toMatchObject({ status: "cut" });
+    await expect(store.applyCut(planned.plan)).resolves.toEqual({
+      status: "duplicate",
+    });
+  });
+
+  it("rejects cut while editing or without a batch commit contract", () => {
+    const configured = createTestStore();
+    configured.store.selectCell(cellA);
+    configured.store.beginEdit(cellA);
+
+    expect(configured.store.createCutPlan()).toEqual({
+      status: "editing-active",
+    });
+
+    const unconfigured = createUnconfiguredStore();
+    unconfigured.selectCell(cellA);
+
+    expect(unconfigured.createCutPlan()).toEqual({
+      status: "not-configured",
+    });
+  });
+});
+
+describe("clipboard paste", () => {
+  it("pastes a single value into the active cell", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("Ada Lovelace")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(result).toMatchObject({ status: "pasted" });
+    expect(rows[0]?.name).toBe("Ada Lovelace");
+  });
+
+  it("pastes a rectangle and preserves empty cells as null proposals", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellC);
+
+    const planned = store.planPaste(data([[value("Grace Hopper"), empty()]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(result).toMatchObject({ status: "pasted" });
+    expect(rows[1]).toMatchObject({
+      name: "Grace Hopper",
+      role: "Admiral",
+      score: 0,
+    });
+    expect(planned.plan.changes.map((change) => change.cell)).toEqual([
+      cellC,
+      createCellAddress(2, "score"),
+    ]);
+    expect(planned.plan.changes[1]?.value).toBeNull();
+  });
+
+  it("parses TSV text for external paste", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellA);
+    const parsed = parseClipboardText("Ada Lovelace\t99\nGrace Hopper\t100");
+
+    if (parsed.status !== "ok") {
+      throw new Error("expected parsed data");
+    }
+
+    const planned = store.planPaste(parsed.data);
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    await store.applyPaste(planned.plan);
+
+    expect(rows[0]).toMatchObject({
+      name: "Ada Lovelace",
+      score: 99,
+    });
+    expect(rows[1]).toMatchObject({
+      name: "Grace Hopper",
+      score: 100,
+    });
+  });
+
+  it("rejects targets outside the available grid without partial changes", () => {
+    const { store } = createTestStore();
+    store.selectCell(cellD);
+
+    const result = store.planPaste(data([[value("x")], [value("y")]]));
+
+    expect(result).toEqual({ status: "invalid-target" });
+  });
+
+  it("returns no-target and no-data predictably", () => {
+    const { store } = createTestStore();
+
+    expect(store.planPaste(data([[value("x")]]))).toEqual({
+      status: "no-target",
+    });
+
+    store.selectCell(cellA);
+
+    expect(store.planPaste(data([]))).toEqual({ status: "no-data" });
+  });
+
+  it("validates every proposed cell before committing", async () => {
+    const validate = vi.fn(
+      (change: CellChange<Person, number, string>): CellChangeValidationResult =>
+        String(change.value).trim().length > 0
+          ? { valid: true }
+          : { valid: false, error: "required" },
+    );
+    const { store, rows, commit } = createTestStore({ validate });
+    store.selectCell(cellA);
+
+    const planned = store.planPaste(
+      data([
+        [value("Valid"), value("")],
+        [value(""), value("Role")],
+      ]),
+    );
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(result.status).toBe("validation-failed");
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer" });
+    expect(commit).not.toHaveBeenCalled();
+    expect(validate).toHaveBeenCalledTimes(4);
+  });
+
+  it("supports asynchronous validation", async () => {
+    const gate = deferred<CellChangeValidationResult>();
+    const { store, rows } = createTestStore({
+      validate: () => gate.promise,
+    });
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("Async")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    const applying = store.applyPaste(planned.plan);
+
+    await expect(store.applyPaste(planned.plan)).resolves.toEqual({
+      status: "in-progress",
+    });
+
+    gate.resolve({ valid: true });
+    await expect(applying).resolves.toMatchObject({ status: "pasted" });
+    expect(rows[0]?.name).toBe("Async");
+  });
+
+  it("rejects stale plans after state changes", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("Stale")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    store.selectCell(cellC);
+
+    await expect(store.applyPaste(planned.plan)).resolves.toEqual({
+      status: "stale",
+    });
+    expect(rows[0]?.name).toBe("Ada");
+  });
+
+  it("does not commit or notify unchanged values", async () => {
+    const { store, rows, commit } = createTestStore();
+    store.selectCell(cellA);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    const planned = store.planPaste(data([[value("Ada")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    expect(planned.plan.changes).toEqual([]);
+    await expect(store.applyPaste(planned.plan)).resolves.toEqual({
+      status: "unchanged",
+    });
+    expect(commit).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
+    expect(rows[0]?.name).toBe("Ada");
+  });
+
+  it("notifies state and only changed cells after a successful paste", async () => {
+    const { store } = createTestStore();
+    store.selectCell(cellA);
+    const stateListener = vi.fn();
+    const changedListener = vi.fn();
+    const unrelatedListener = vi.fn();
+    store.subscribe(stateListener);
+    store.subscribeCell(cellA, changedListener);
+    store.subscribeCell(cellC, unrelatedListener);
+    const version = store.getState().version;
+    const planned = store.planPaste(data([[value("New")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    await store.applyPaste(planned.plan);
+
+    expect(store.getState().version).toBe(version + 1);
+    expect(stateListener).toHaveBeenCalledTimes(1);
+    expect(changedListener).toHaveBeenCalledTimes(1);
+    expect(unrelatedListener).not.toHaveBeenCalled();
+  });
+
+  it("rejects paste while editing and without configuration", () => {
+    const configured = createTestStore();
+    configured.store.selectCell(cellA);
+    configured.store.beginEdit(cellA);
+
+    expect(configured.store.planPaste(data([[value("x")]]))).toEqual({
+      status: "editing-active",
+    });
+
+    const unconfigured = createUnconfiguredStore();
+    unconfigured.selectCell(cellA);
+
+    expect(unconfigured.planPaste(data([[value("x")]]))).toEqual({
+      status: "not-configured",
+    });
+  });
+});

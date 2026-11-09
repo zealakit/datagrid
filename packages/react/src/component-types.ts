@@ -1,0 +1,118 @@
+import type { ElementType, HTMLAttributes, ReactNode } from "react";
+import type {
+  DataGrid,
+  DataGridCellAddress,
+  DataGridCellProps,
+  DataGridCellValue,
+  DataGridClipboardOperationResult,
+  DataGridColumn,
+  DataGridColumnHeaderProps,
+  DataGridRowProps,
+} from "./types";
+
+/**
+ * Attributes shared by all component primitives. `as` controls the rendered
+ * element; the adapter never hardcodes visual styling.
+ */
+export type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
+  readonly [key: `data-${string}`]: string | number | boolean | undefined;
+  readonly as?: ElementType;
+};
+
+export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & {
+  readonly grid: DataGrid<TRow, TRowId, TColumnId>;
+  readonly rowCount?: number;
+  readonly columnCount?: number;
+  readonly onClipboardResult?: (
+    result: DataGridClipboardOperationResult<TRowId, TColumnId>,
+  ) => void;
+  readonly children?: ReactNode;
+};
+
+export type GridHeaderProps = DataGridElementProps & {
+  readonly children?: ReactNode;
+};
+
+export type GridHeaderRowProps = DataGridElementProps & {
+  readonly rowIndex?: number;
+  readonly children?: ReactNode;
+};
+
+export type GridBodyProps = DataGridElementProps & {
+  readonly children?: ReactNode;
+};
+
+export type GridRowRenderState<TRow, TRowId> = {
+  readonly row: TRow;
+  readonly rowId: TRowId;
+  readonly rowIndex?: number;
+  readonly rowProps: DataGridRowProps;
+};
+
+export type GridRowProps<TRow = unknown, TRowId = unknown> = DataGridElementProps & {
+  readonly rowId: TRowId;
+  readonly rowIndex?: number;
+  readonly children?: ReactNode | ((state: GridRowRenderState<TRow, TRowId>) => ReactNode);
+};
+
+export type GridColumnHeaderRenderState<TRow, TRowId, TColumnId> = {
+  readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+  readonly columnId: TColumnId;
+  readonly columnIndex?: number;
+  readonly columnHeaderProps: DataGridColumnHeaderProps;
+};
+
+export type GridColumnHeaderProps<
+  TRow = unknown,
+  TRowId = unknown,
+  TColumnId = unknown,
+> = DataGridElementProps & {
+  readonly columnId: TColumnId;
+  readonly columnIndex?: number;
+  readonly scope?: "col" | "row" | "colgroup" | "rowgroup";
+  readonly abbr?: string;
+  readonly children?:
+    | ReactNode
+    | ((state: GridColumnHeaderRenderState<TRow, TRowId, TColumnId>) => ReactNode);
+};
+
+export type GridCellRenderState<TRow, TRowId, TColumnId> = {
+  readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+  readonly rowId: TRowId;
+  readonly columnId: TColumnId;
+  readonly row: TRow;
+  readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+  readonly value: DataGridCellValue;
+  readonly active: boolean;
+  readonly selected: boolean;
+  readonly editing: boolean;
+  readonly cellProps: DataGridCellProps;
+};
+
+export type GridCellProps<
+  TRow = unknown,
+  TRowId = unknown,
+  TColumnId = unknown,
+> = DataGridElementProps & {
+  readonly columnId: TColumnId;
+  /**
+   * Optional when the cell is nested in a `GridRow`; required for a standalone
+   * cell.
+   */
+  readonly rowId?: TRowId;
+  readonly columnIndex?: number;
+  readonly colSpan?: number;
+  readonly rowSpan?: number;
+  readonly headers?: string;
+  readonly children?:
+    | ReactNode
+    | ((state: GridCellRenderState<TRow, TRowId, TColumnId>) => ReactNode);
+};
+
+export type GridEditorProps<TRowId = unknown, TColumnId = unknown> = {
+  /**
+   * Optional outside a `GridCell`. Inside a cell, the nearest cell identity is
+   * used automatically.
+   */
+  readonly cell?: DataGridCellAddress<TRowId, TColumnId>;
+};

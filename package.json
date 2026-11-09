@@ -1,0 +1,49 @@
+{
+  "name": "@zealamic/data-grid",
+  "version": "0.0.0",
+  "private": true,
+  "description": "A lightweight, headless data grid with cell-level editing, keyboard navigation, and granular reactivity.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealamic/data-grid.git"
+  },
+  "homepage": "https://github.com/zealamic/data-grid#readme",
+  "bugs": {
+    "url": "https://github.com/zealamic/data-grid/issues"
+  },
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @zealamic/data-grid-playground dev",
+    "build": "pnpm -r --filter \"./packages/**\" build",
+    "build:playground": "pnpm --filter @zealamic/data-grid-playground build",
+    "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "validate:package": "node --experimental-strip-types scripts/validate-package.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "e2e:ui": "playwright test --ui",
+    "bench": "pnpm bench:core && pnpm bench:react",
+    "bench:core": "vitest run --config benchmarks/vitest.config.ts",
+    "bench:react": "playwright test --config playwright.bench.config.ts",
+    "clean": "node --experimental-strip-types scripts/clean.ts",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "changeset publish --tag beta"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.6",
+    "@changesets/cli": "catalog:",
+    "@playwright/test": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

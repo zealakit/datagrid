@@ -1,0 +1,154 @@
+import { useCallback, useId, useLayoutEffect, useRef } from "react";
+import type { ReactElement } from "react";
+import { cellAddressesEqual } from "@zealamic/data-grid-core";
+import { useDataGridCell, useDataGridEditing } from "./hooks";
+import { getInternal } from "./internal";
+import type { DataGridColumn, DataGridEditorA11y, DataGridEditorSlotProps } from "./types";
+
+/**
+ * Mounts the column editor only for the currently edited cell. Render this
+ * inside each cell (or in an application-controlled overlay); non-editing cells
+ * render nothing.
+ */
+export function DataGridEditor<TRow, TRowId, TColumnId>(
+  props: DataGridEditorSlotProps<TRow, TRowId, TColumnId>,
+): ReactElement | null {
+  const { editing } = useDataGridCell(props.grid, props.cell);
+
+  if (!editing) {
+    return null;
+  }
+
+  return <ActiveDataGridEditor {...props} />;
+}
+
+function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
+  props: DataGridEditorSlotProps<TRow, TRowId, TColumnId>,
+): ReactElement | null {
+  const { grid, cell } = props;
+  const internal = getInternal(grid);
+  const session = useDataGridEditing(grid);
+  const sessionId = session?.id ?? null;
+  const sessionCell = session?.cell ?? null;
+  const errorId = useId();
+  const focusTargetRef = useRef<HTMLElement | null>(null);
+
+  const registerFocusTarget = useCallback(
+    (element: HTMLElement | null) => {
+      if (!element) {
+        return;
+      }
+
+      focusTargetRef.current = element;
+
+      if (!sessionId) {
+        return;
+      }
+
+      const current = internal.store.getState().editing;
+
+      if (current?.id === sessionId) {
+        element.focus();
+      }
+    },
+    [internal, sessionId],
+  );
+
+  useLayoutEffect(
+    () => () => {
+      const target = focusTargetRef.current;
+
+      if (target?.isConnected && document.activeElement === target) {
+        queueMicrotask(() => {
+          internal.focus.focusFallback();
+        });
+      }
+    },
+    [internal],
+  );
+
+  const setValue = useCallback(
+    (value: unknown) => {
+      if (sessionId) {
+        grid.updateDraft(sessionId, value);
+      }
+    },
+    [grid, sessionId],
+  );
+
+  const commit = useCallback(async () => {
+    if (!sessionId || !sessionCell) {
+      return undefined;
+    }
+
+    const result = await grid.commitEdit(sessionId);
+
+    if (result.status === "committed" || result.status === "unchanged") {
+      void internal.focus.requestFocus(sessionCell, "restore");
+    }
+
+    return result;
+  }, [grid, internal, sessionId, sessionCell]);
+
+  const cancel = useCallback(() => {
+    if (!sessionId || !sessionCell) {
+      return undefined;
+    }
+
+    const result = grid.cancelEdit(sessionId);
+
+    if (result.status === "cancelled") {
+      void internal.focus.requestFocus(sessionCell, "restore");
+    }
+
+    return result;
+  }, [grid, internal, sessionId, sessionCell]);
+
+  if (!session || !cellAddressesEqual(session.cell, cell)) {
+    return null;
+  }
+
+  if (
+    !internal.rowsById.has(session.cell.rowId) ||
+    !internal.columnsById.has(session.cell.columnId)
+  ) {
+    return null;
+  }
+
+  const row = internal.rowsById.get(session.cell.rowId) as TRow;
+  const column = internal.columnsById.get(session.cell.columnId) as DataGridColumn<
+    TRow,
+    TRowId,
+    TColumnId
+  >;
+  const Editor = column.component ?? column.editor;
+
+  if (!Editor) {
+    return null;
+  }
+
+  const a11y: DataGridEditorA11y = {
+    editorProps: {
+      "aria-invalid": session.error?.phase === "validation",
+      ...(session.status !== "editing" ? { "aria-busy": true } : {}),
+      ...(session.error ? { "aria-describedby": errorId } : {}),
+    },
+    errorProps: session.error ? { id: errorId, role: "alert" } : null,
+  };
+
+  return (
+    <Editor
+      value={session.draftValue}
+      initialValue={session.initialValue}
+      session={session}
+      row={row}
+      column={column}
+      error={session.error}
+      a11y={a11y}
+      setValue={setValue}
+      commit={commit}
+      cancel={cancel}
+      registerFocusTarget={registerFocusTarget}
+    />
+  );
+}

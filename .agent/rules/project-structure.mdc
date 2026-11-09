@@ -1,0 +1,74 @@
+---
+description: Canonical structure and conventions for the data-grid pnpm monorepo
+alwaysApply: true
+---
+
+# Data Grid monorepo conventions
+
+Read `.agent/SKILL.md` for repository structure and boundaries. Read the relevant document
+under `docs/architecture/` before implementing core or adapter behavior.
+
+- Use kebab-case for all source files and folders, including `.tsx`.
+- Use PascalCase for React components and camelCase for hooks/functions.
+- Use TypeScript only. Do not add `.js` / `.mjs` source files.
+- Prefer `type` aliases over `interface`, and `import type` for type-only imports.
+- Respect package boundaries: adapters consume the private core; core never imports a
+  framework or the DOM.
+- Keep `@zealamic/data-grid-core` private. It must be bundled into adapters, never
+  published.
+- Keep React external in the React adapter build. Public declarations are bundled into one
+  `dist/index.d.ts` and must not contain private core imports/paths.
+- The playground lives in `apps/playground`; use `@/*` for `src/*` imports and add
+  feature/router/layout folders only when real screens require them.
+- Phase 13 is v1.0.0-beta.1 release validation. Do not add product features, fill handles,
+  HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history, Vue/Svelte
+  adapters, a built-in virtualizer, a disabled/read-only permission system, a floating editor
+  layer, or Phase 14+ work without an explicit request. Do not publish, tag, or deploy. Do not
+  optimize without a reproducible benchmark.
+- Selection changes throw while editing; commit or cancel first. Navigation uses stable IDs
+  from `getNavigationOrder()` and `selectCell()`; boundaries clamp.
+- Drafts use `Object.is` equality and are never written into rows.
+- Range state is `{anchor, focus}` in the existing store; resolved bounds come from
+  navigation order. Range changes notify only observed membership changes.
+- React: create one grid outside React; use `useSyncExternalStore` and `subscribeCell` for
+  granular cells. Never expose the Core store in public types.
+- React editors explicitly `commit`/`cancel`; no commit on blur/unmount. Editors call
+  `registerFocusTarget` for their primary input and portal controls. Editor ownership is
+  explicit, not inferred from DOM focus.
+- React keyboard composition uses `isComposing` plus legacy `keyCode === 229`; do not claim
+  full real IME compatibility from jsdom alone.
+- Virtualization is app-owned. Register cells by stable ID, call optional `scrollToCell` only
+  for unmounted targets, wait with a timeout, and let only the latest active-cell focus
+  request win. Never commit/cancel because a virtualized cell unmounted.
+- Accessibility is composable: use container/row/header/cell utilities, emit only reliable
+  counts/positions, associate editor errors via `a11y`, and keep labels/messages app-owned.
+- Focus model: real focus + roving tabIndex; container is `tabIndex=-1` fallback. Do not add
+  `aria-activedescendant` or unsupported disabled/read-only ARIA.
+- Range: store `{anchor, focus}`, resolve bounds from navigation order, extend with
+  Shift+Arrow, clear with normal navigation, and notify only changed observed cells. Pointer
+  drag listeners exist only during drag and clean up.
+- Clipboard: tagged cells/TSV/planning in Core; ClipboardEvents and typed cache in React. Use
+  the app batch callback; no system clipboard/DOM access or row mutation in Core. Reject
+  stale/duplicate/in-flight plans and validate paste only.
+- History: affected-cell previous/new values only; one edit/cut/paste operation; record only
+  successful changes. Undo/redo use inverse batches, move stacks after success, and
+  conflict-check current values. No snapshots/persistent/collaborative history. Keyboard
+  shortcuts live in React and skip editor-owned targets. No fill/HTML clipboard.
+- Performance: benchmarks live in `benchmarks/`; no timing CI gates. Affected-cell dedupe is
+  ordered Map/Set, not `Array.some`. Per-cell data versions invalidate data-only cell updates;
+  draft-only notifications must not rerender cells. No speculative memo/context rewrite.
+- Validation precedes optional commit orchestration; async results are guarded by session
+  ID and revision. The successful commit result carries the `EditChange`; no event bus.
+- Keyboard input is normalized; editor-claimed and composing input is ignored. Tab/Enter
+  commit before navigating; printable type-to-edit seeds the draft once.
+- `clearSelection()` clears both active and selected cells when not editing. No-op updates
+  must not notify. Cell subscribers must not be notified for unrelated cells.
+- Open decisions: editor layer placement (ADR-0006) and first-release TanStack Table
+  adapter (ADR-0007). Do not treat the recommendations as final.
+- Verify with `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm e2e` when runtime UI
+  changes.
+
+Core implementation rules: `.agent/skills/core-development/SKILL.md`.
+React adapter rules: `.agent/skills/react-adapter/SKILL.md`.
+Testing requirements: `.agent/skills/testing/SKILL.md`.
+Architecture overview: `docs/architecture/overview.md`.

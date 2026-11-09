@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.rstack/
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+benchmark-results/
+.playwright-browsers/
+
+# TypeScript
+*.tsbuildinfo
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+*.log
+!benchmarks/*.log
+.DS_Store
