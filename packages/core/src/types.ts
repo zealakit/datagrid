@@ -1,4 +1,18 @@
 import type { CellAddress } from "./identity";
+import type { GridHeaderConfig, GridHeaderOptions } from "./headers";
+import type {
+  ColumnResizeStartResult,
+  GridSizingOptions,
+  GridSizingState,
+  ResetDimensionResult,
+  ResizeCancelResult,
+  ResizeCommitResult,
+  ResizeSessionId,
+  ResizeUpdateResult,
+  RowResizeStartResult,
+  SetColumnWidthResult,
+  SetRowHeightResult,
+} from "./sizing";
 
 /**
  * A column available to the grid.
@@ -10,6 +24,10 @@ import type { CellAddress } from "./identity";
 export type GridColumn<TRow, TColumnId> = {
   readonly id: TColumnId;
   readonly getValue: (row: TRow) => unknown;
+  /** Minimum width in pixels for this column. */
+  readonly minWidth?: number;
+  /** Maximum width in pixels for this column. */
+  readonly maxWidth?: number;
 };
 
 /**
@@ -396,6 +414,10 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * configured. Defaults to enabled with a 100-operation limit.
    */
   readonly history?: HistoryOptions;
+  /** Optional Core-owned row/column sizing configuration. */
+  readonly sizing?: GridSizingOptions<TRow, TRowId, TColumnId>;
+  /** Optional spreadsheet-style row/column header configuration. */
+  readonly headers?: GridHeaderOptions;
 };
 
 export type CellRange<TRowId, TColumnId> = {
@@ -524,6 +546,22 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   clearRange(): ClearRangeResult;
   isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean;
   getCellVersion(cell: CellAddress<TRowId, TColumnId>): number;
+  getHeaderConfig(): GridHeaderConfig;
+  getRowHeaderLabel(rowId: TRowId): string | null;
+  getColumnHeaderLabel(columnId: TColumnId): string | null;
+  selectRow(rowId: TRowId): RangeChangeResult<TRowId, TColumnId>;
+  selectRows(anchorRowId: TRowId, focusRowId: TRowId): RangeChangeResult<TRowId, TColumnId>;
+  selectColumn(columnId: TColumnId): RangeChangeResult<TRowId, TColumnId>;
+  selectColumns(
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+  ): RangeChangeResult<TRowId, TColumnId>;
+  selectAll(): RangeChangeResult<TRowId, TColumnId>;
+  isRowSelected(rowId: TRowId): boolean;
+  isColumnSelected(columnId: TColumnId): boolean;
+  isAllSelected(): boolean;
+  subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
+  subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
   copySelection(): ClipboardCopyResult;
   createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
   applyCut(
@@ -541,6 +579,32 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;
   redo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;
   clearHistory(): void;
+  getSizingState(): GridSizingState<TRowId, TColumnId>;
+  getColumnWidth(columnId: TColumnId): number | null;
+  getRowHeight(rowId: TRowId): number | null;
+  getColumnSize(columnId: TColumnId): { width: number; minWidth: number; maxWidth: number } | null;
+  getRowSize(rowId: TRowId): { height: number; minHeight: number; maxHeight: number } | null;
+  startColumnResize(columnId: TColumnId): ColumnResizeStartResult<TRowId, TColumnId>;
+  updateColumnResize(
+    sessionId: ResizeSessionId,
+    width: number,
+  ): ResizeUpdateResult<TRowId, TColumnId>;
+  commitColumnResize(sessionId: ResizeSessionId): ResizeCommitResult<TRowId, TColumnId>;
+  cancelColumnResize(sessionId: ResizeSessionId): ResizeCancelResult<TRowId, TColumnId>;
+  startRowResize(rowId: TRowId): RowResizeStartResult<TRowId, TColumnId>;
+  updateRowResize(
+    sessionId: ResizeSessionId,
+    height: number,
+  ): ResizeUpdateResult<TRowId, TColumnId>;
+  commitRowResize(sessionId: ResizeSessionId): ResizeCommitResult<TRowId, TColumnId>;
+  cancelRowResize(sessionId: ResizeSessionId): ResizeCancelResult<TRowId, TColumnId>;
+  setColumnWidth(columnId: TColumnId, width: number): SetColumnWidthResult<TColumnId>;
+  setRowHeight(rowId: TRowId, height: number): SetRowHeightResult<TRowId>;
+  resetColumnWidth(columnId: TColumnId): ResetDimensionResult<TColumnId>;
+  resetRowHeight(rowId: TRowId): ResetDimensionResult<TRowId>;
+  subscribeSizing(listener: () => void): () => void;
+  subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
+  subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
   beginEdit(
     cell: CellAddress<TRowId, TColumnId>,
     options?: BeginEditOptions,

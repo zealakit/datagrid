@@ -4,7 +4,7 @@
  * This package is source-only and is never published. Adapters consume it at
  * build time so that its implementation ends up inside their bundled output.
  */
-export const CORE_PACKAGE_NAME = "@zealamic/data-grid-core" as const;
+export const CORE_PACKAGE_NAME = "@zealakit/data-grid-core" as const;
 
 /**
  * Builds a stable identity string for an adapter entry point.
@@ -32,7 +32,40 @@ export {
   parseClipboardText,
   serializeClipboardData,
 } from "./clipboard";
+export { columnIndexToLabel, normalizeHeaderConfig } from "./headers";
+export type { GridHeaderConfig, GridHeaderOptions } from "./headers";
 export { createGridStore } from "./store";
+export {
+  DEFAULT_COLUMN_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  MAX_COLUMN_WIDTH,
+  MAX_ROW_HEIGHT,
+  MIN_COLUMN_WIDTH,
+  MIN_ROW_HEIGHT,
+  clampSize,
+  isFiniteSize,
+} from "./sizing";
+export type {
+  ColumnResizeStartResult,
+  ColumnSize,
+  ColumnSizeConstraints,
+  GridColumnResizeSession,
+  GridResizeSession,
+  GridRowResizeSession,
+  GridSizingOptions,
+  GridSizingState,
+  ResetDimensionResult,
+  ResizeCancelResult,
+  ResizeCommitResult,
+  ResizeSessionId,
+  ResizeUpdateResult,
+  RowResizeStartResult,
+  RowSize,
+  RowSizeConstraints,
+  SetColumnWidthResult,
+  SetRowHeightResult,
+  SizingChangeHandler,
+} from "./sizing";
 export type {
   BeginEditOptions,
   CancelEditResult,

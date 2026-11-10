@@ -6,7 +6,7 @@ alwaysApply: true
 # Data Grid monorepo conventions
 
 Read `.agent/SKILL.md` for repository structure and boundaries. Read the relevant document
-under `docs/architecture/` before implementing core or adapter behavior.
+in `packages/core/README.md` (engine) and `packages/react/README.md` (adapter) before implementing behavior.
 
 - Use kebab-case for all source files and folders, including `.tsx`.
 - Use PascalCase for React components and camelCase for hooks/functions.
@@ -14,11 +14,11 @@ under `docs/architecture/` before implementing core or adapter behavior.
 - Prefer `type` aliases over `interface`, and `import type` for type-only imports.
 - Respect package boundaries: adapters consume the private core; core never imports a
   framework or the DOM.
-- Keep `@zealamic/data-grid-core` private. It must be bundled into adapters, never
+- Keep `@zealakit/data-grid-core` private. It must be bundled into adapters, never
   published.
 - Keep React external in the React adapter build. Public declarations are bundled into one
   `dist/index.d.ts` and must not contain private core imports/paths.
-- The playground lives in `apps/playground`; use `@/*` for `src/*` imports and add
+- The playground lives in `apps/playground-react`; use `@/*` for `src/*` imports and add
   feature/router/layout folders only when real screens require them.
 - Phase 13 is v1.0.0-beta.1 release validation. Do not add product features, fill handles,
   HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history, Vue/Svelte
@@ -71,4 +71,5 @@ under `docs/architecture/` before implementing core or adapter behavior.
 Core implementation rules: `.agent/skills/core-development/SKILL.md`.
 React adapter rules: `.agent/skills/react-adapter/SKILL.md`.
 Testing requirements: `.agent/skills/testing/SKILL.md`.
-Architecture overview: `docs/architecture/overview.md`.
+Engine contract: `packages/core/README.md`.
+React guide: `packages/react/README.md`.

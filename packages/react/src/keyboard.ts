@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { KeyboardEvent } from "react";
-import { handleKeyboardInput } from "@zealamic/data-grid-core";
-import type { KeyboardInput, KeyboardNavigation, KeyboardResult } from "@zealamic/data-grid-core";
+import { handleKeyboardInput } from "@zealakit/data-grid-core";
+import type { KeyboardInput, KeyboardNavigation, KeyboardResult } from "@zealakit/data-grid-core";
 import { isEditorTarget } from "./editor-target";
 import { getInternal } from "./internal";
 import type { FocusManager } from "./focus-manager";

@@ -13,7 +13,7 @@ Use when adding or changing tests, repositories, stores, editing, or adapters.
 # Testing
 
 This skill covers test placement, required coverage, and what must not be tested before it
-exists. Read `docs/architecture/overview.md` and the relevant architecture document first.
+exists. Read `packages/core/README.md` and `packages/react/README.md` first.
 
 ## Current phase guard
 
@@ -332,10 +332,6 @@ only for status elements that have no semantic role.
 
 - `.agent/skills/core-development/SKILL.md`
 - `.agent/skills/react-adapter/SKILL.md`
-- `docs/architecture/react-adapter.md`
-- `docs/architecture/virtualization.md`
-- `docs/architecture/accessibility.md`
-- `docs/architecture/range-selection.md`
-- `docs/architecture/store-and-subscriptions.md`
-- `docs/architecture/editing-lifecycle.md`
-- `docs/architecture/event-flow.md`
+- `packages/react/README.md` — adapter behavior under test (editing, keyboard, range,
+  clipboard, history, a11y, virtualization).
+- `packages/core/README.md` — engine invariants (store, editing lifecycle, clipboard batches).

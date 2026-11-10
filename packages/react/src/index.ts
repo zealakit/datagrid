@@ -10,10 +10,29 @@ export {
   useDataGridSelection,
   useDataGridState,
 } from "./hooks";
+export {
+  getDataGridColumnLabel,
+  useDataGridColumnHeader,
+  useDataGridCornerHeader,
+  useDataGridHeaderConfig,
+  useDataGridRowHeader,
+} from "./headers";
 export { useDataGridClipboard } from "./clipboard";
 export { useDataGridHistory } from "./history";
 export { useDataGridKeyboard } from "./keyboard";
 export { useDataGridRangeSelection } from "./range-selection";
+export {
+  useDataGridColumnResize,
+  useDataGridColumnSize,
+  useDataGridResizeSession,
+  useDataGridRowResize,
+  useDataGridRowSize,
+  useDataGridSizing,
+} from "./sizing";
+export {
+  GridColumnResizeHandle,
+  GridRowResizeHandle,
+} from "./components";
 
 // Components API
 export {
@@ -21,7 +40,10 @@ export {
   GridBody,
   GridCell,
   GridColumnHeader,
+  GridCornerHeader,
   GridEditor,
+  GridRowHeader,
+  GridSelectableColumnHeader,
   GridHeader,
   GridHeaderRow,
   GridRow,
@@ -83,6 +105,30 @@ export type {
   DataGridScrollToCell,
   DataGridScrollToCellContext,
   DataGridResolvedRange,
+  DataGridColumnResizeSession,
+  DataGridColumnResizeStartResult,
+  DataGridColumnHeaderResult,
+  DataGridColumnHeaderState,
+  DataGridColumnSize,
+  DataGridCornerHeaderResult,
+  DataGridHeaderConfig,
+  DataGridHeaderOptions,
+  DataGridHeaderProps,
+  DataGridRowHeaderResult,
+  DataGridRowHeaderState,
+  DataGridResetDimensionResult,
+  DataGridResizeCancelResult,
+  DataGridResizeCommitResult,
+  DataGridResizeSession,
+  DataGridResizeSessionId,
+  DataGridResizeUpdateResult,
+  DataGridRowResizeSession,
+  DataGridRowResizeStartResult,
+  DataGridRowSize,
+  DataGridSetColumnWidthResult,
+  DataGridSetRowHeightResult,
+  DataGridSizingOptions,
+  DataGridSizingState,
   DataGridSelectionState,
   DataGridStartEditingResult,
   DataGridState,
@@ -97,10 +143,24 @@ export type {
   GridCellRenderState,
   GridColumnHeaderProps,
   GridColumnHeaderRenderState,
+  GridColumnResizeHandleProps,
+  GridCornerHeaderProps,
+  GridRowHeaderProps,
+  GridRowHeaderRenderState,
+  GridSelectableColumnHeaderProps,
   GridEditorProps,
   GridHeaderProps,
   GridHeaderRowProps,
   GridProps,
   GridRowProps,
   GridRowRenderState,
+  GridRowResizeHandleProps,
 } from "./component-types";
+
+export type {
+  DataGridColumnResizeResult,
+  DataGridColumnSizeResult,
+  DataGridResizeHandleProps,
+  DataGridRowResizeResult,
+  DataGridRowSizeResult,
+} from "./sizing";

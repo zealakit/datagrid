@@ -1,6 +1,6 @@
 import { useCallback, useId, useLayoutEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import { cellAddressesEqual } from "@zealamic/data-grid-core";
+import { cellAddressesEqual } from "@zealakit/data-grid-core";
 import { useDataGridCell, useDataGridEditing } from "./hooks";
 import { getInternal } from "./internal";
 import type { DataGridColumn, DataGridEditorA11y, DataGridEditorSlotProps } from "./types";

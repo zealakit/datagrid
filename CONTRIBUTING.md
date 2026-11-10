@@ -38,16 +38,18 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 
 - Core is private, framework-agnostic, and DOM-free.
 - The React adapter bundles Core and keeps React external.
-- Public declarations must not reference `@zealamic/data-grid-core`.
+- Public declarations must not reference `@zealakit/data-grid-core`.
 - Stable `{ rowId, columnId }` identity is required; never use array positions for persistent
   state.
 - Do not add a second selection/range/clipboard/history store.
 - Application data writes remain in application callbacks.
 - Add tests for behavior, not implementation details.
-- Update architecture docs and relevant `.agent` skills when changing contracts.
+- Update the package README (`packages/core`, `packages/react`) and the relevant `.agent`
+  skills when changing contracts.
 
-Start with [AGENTS.md](AGENTS.md), [`.agent/SKILL.md`](.agent/SKILL.md), and
-[`docs/architecture/overview.md`](docs/architecture/overview.md).
+Start with [AGENTS.md](https://github.com/zealakit/data-grid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md), then read
+[`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) and
+[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md).
 
 ## Changesets
 

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
-import { parseClipboardText, type ClipboardData } from "@zealamic/data-grid-core";
+import { parseClipboardText, type ClipboardData } from "@zealakit/data-grid-core";
 import { isEditorTarget } from "./editor-target";
 import { getInternal } from "./internal";
 import type {

@@ -4,15 +4,15 @@
 
 The imported instructions are authoritative. Read these before changing the repository:
 
-- [`.agent/SKILL.md`](.agent/SKILL.md) — structure, naming, package boundaries, verification.
-- [`.agent/skills/core-development/SKILL.md`](.agent/skills/core-development/SKILL.md) —
+- [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md) — structure, naming, package boundaries, verification.
+- [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md) —
   framework-agnostic core rules.
-- [`.agent/skills/react-adapter/SKILL.md`](.agent/skills/react-adapter/SKILL.md) — React
+- [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md) — React
   adapter boundary, subscriptions, editors/focus, keyboard/IME, testing.
-- [`.agent/skills/testing/SKILL.md`](.agent/skills/testing/SKILL.md) — test coverage and
+- [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — test coverage and
   placement.
-- [`docs/architecture/overview.md`](docs/architecture/overview.md) — architecture,
-  v1.0.0-beta.1 release status, and ADR links.
+- [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract and invariants;
+  [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter guide and API.
 
 ## Current phase
 
@@ -24,12 +24,12 @@ package metadata, and validation commands are release-critical. See `RELEASE_REA
 Fill handles, HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history,
 Vue/Svelte adapters, a built-in virtualizer, a disabled/read-only capability system, a
 floating editor layer, and Phase 14+ work are not implemented. Do not start them without an
-explicit request. ADR-0006 (editor layer placement) and ADR-0007 (TanStack Table) remain open.
+explicit request. Editor layer placement and the TanStack Table adapter remain open decisions.
 
 ## Key reminders
 
 - Kebab-case source files/folders, PascalCase React components, TypeScript only.
-- Keep `@zealamic/data-grid-core` private, framework-agnostic, and DOM-free.
+- Keep `@zealakit/data-grid-core` private, framework-agnostic, and DOM-free.
 - Use `{ rowId, columnId }` identity; duplicate row/column IDs are rejected.
 - Selection changes throw while editing; commit or cancel first.
 - Edit drafts use `Object.is` equality and are never written into rows.

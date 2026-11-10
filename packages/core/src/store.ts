@@ -9,6 +9,19 @@ import {
 } from "./editing";
 import { serializeClipboardData } from "./clipboard";
 import { cellAddressesEqual, createCellAddress } from "./identity";
+import { columnIndexToLabel, normalizeHeaderConfig } from "./headers";
+import {
+  DEFAULT_COLUMN_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  MAX_COLUMN_WIDTH,
+  MAX_ROW_HEIGHT,
+  MIN_COLUMN_WIDTH,
+  MIN_ROW_HEIGHT,
+  clampSize,
+  isFiniteSize,
+  validateConstraintRange,
+  validatePositiveSize,
+} from "./sizing";
 import type { CellAddress } from "./identity";
 import type {
   BeginEditOptions,
@@ -55,6 +68,23 @@ import type {
   StartEditingResult,
   UpdateDraftResult,
 } from "./types";
+import type {
+  ColumnResizeStartResult,
+  ColumnSize,
+  GridSizingState,
+  GridColumnResizeSession,
+  GridResizeSession,
+  GridRowResizeSession,
+  ResetDimensionResult,
+  ResizeCancelResult,
+  ResizeCommitResult,
+  ResizeSessionId,
+  ResizeUpdateResult,
+  RowResizeStartResult,
+  RowSize,
+  SetColumnWidthResult,
+  SetRowHeightResult,
+} from "./sizing";
 
 type CellSubscriptions<TRowId, TColumnId> = Map<TRowId, Map<TColumnId, Set<GridCellListener>>>;
 
@@ -121,6 +151,124 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     columnOrderIndex.set(columnId, index);
   });
 
+  const sizingOptions = options.sizing;
+  const defaultColumnWidth = validatePositiveSize(
+    sizingOptions?.defaultColumnWidth,
+    DEFAULT_COLUMN_WIDTH,
+    "defaultColumnWidth",
+  );
+  const defaultRowHeight = validatePositiveSize(
+    sizingOptions?.defaultRowHeight,
+    DEFAULT_ROW_HEIGHT,
+    "defaultRowHeight",
+  );
+  const minimumColumnWidth = validatePositiveSize(
+    sizingOptions?.minimumColumnWidth,
+    MIN_COLUMN_WIDTH,
+    "minimumColumnWidth",
+  );
+  const maximumColumnWidth = validatePositiveSize(
+    sizingOptions?.maximumColumnWidth,
+    MAX_COLUMN_WIDTH,
+    "maximumColumnWidth",
+  );
+  const minimumRowHeight = validatePositiveSize(
+    sizingOptions?.minimumRowHeight,
+    MIN_ROW_HEIGHT,
+    "minimumRowHeight",
+  );
+  const maximumRowHeight = validatePositiveSize(
+    sizingOptions?.maximumRowHeight,
+    MAX_ROW_HEIGHT,
+    "maximumRowHeight",
+  );
+
+  validateConstraintRange(minimumColumnWidth, maximumColumnWidth, "Column width");
+  validateConstraintRange(minimumRowHeight, maximumRowHeight, "Row height");
+
+  if (defaultColumnWidth < minimumColumnWidth || defaultColumnWidth > maximumColumnWidth) {
+    throw new RangeError("defaultColumnWidth must be within the configured column width range.");
+  }
+
+  if (defaultRowHeight < minimumRowHeight || defaultRowHeight > maximumRowHeight) {
+    throw new RangeError("defaultRowHeight must be within the configured row height range.");
+  }
+
+  const columnConstraints = new Map<TColumnId, { minWidth: number; maxWidth: number }>();
+  const rowConstraints = new Map<TRowId, { minHeight: number; maxHeight: number }>();
+
+  options.columns.forEach((column) => {
+    const minWidth = validatePositiveSize(column.minWidth, minimumColumnWidth, "column.minWidth");
+    const maxWidth = validatePositiveSize(column.maxWidth, maximumColumnWidth, "column.maxWidth");
+    validateConstraintRange(minWidth, maxWidth, `Column ${String(column.id)}`);
+    columnConstraints.set(column.id, { minWidth, maxWidth });
+  });
+
+  options.rows.forEach((row, index) => {
+    const rowId = options.getRowId(row, index);
+    const constraints = sizingOptions?.rowSizing?.(row, index);
+    const minHeight = validatePositiveSize(
+      constraints?.minHeight,
+      minimumRowHeight,
+      "row.minHeight",
+    );
+    const maxHeight = validatePositiveSize(
+      constraints?.maxHeight,
+      maximumRowHeight,
+      "row.maxHeight",
+    );
+    validateConstraintRange(minHeight, maxHeight, `Row ${String(rowId)}`);
+    rowConstraints.set(rowId, { minHeight, maxHeight });
+  });
+
+  const columnWidths = new Map<TColumnId, number>();
+  const rowHeights = new Map<TRowId, number>();
+
+  sizingOptions?.columnWidths?.forEach((width, columnId) => {
+    if (!columnsById.has(columnId)) {
+      return;
+    }
+
+    if (!isFiniteSize(width) || width <= 0) {
+      throw new RangeError(`Column width must be a finite positive number: ${String(columnId)}.`);
+    }
+
+    const constraints = columnConstraints.get(columnId);
+    columnWidths.set(
+      columnId,
+      constraints ? clampSize(width, constraints.minWidth, constraints.maxWidth) : width,
+    );
+  });
+
+  sizingOptions?.rowHeights?.forEach((height, rowId) => {
+    if (!rowsById.has(rowId)) {
+      return;
+    }
+
+    if (!isFiniteSize(height) || height <= 0) {
+      throw new RangeError(`Row height must be a finite positive number: ${String(rowId)}.`);
+    }
+
+    const constraints = rowConstraints.get(rowId);
+    rowHeights.set(
+      rowId,
+      constraints ? clampSize(height, constraints.minHeight, constraints.maxHeight) : height,
+    );
+  });
+
+  const sizingListeners = new Set<() => void>();
+  const columnSizeListeners = new Map<TColumnId, Set<() => void>>();
+  const rowSizeListeners = new Map<TRowId, Set<() => void>>();
+  let sizingVersion = 0;
+  let resizeSequence = 0;
+  let resizeSession: GridResizeSession<TRowId, TColumnId> | null = null;
+  let sizingState = createSizingState();
+  const onColumnWidthsChange = sizingOptions?.onColumnWidthsChange;
+  const onRowHeightsChange = sizingOptions?.onRowHeightsChange;
+  const headerConfig = normalizeHeaderConfig(options.headers);
+  const rowHeaderSelectionListeners = new Map<TRowId, Set<() => void>>();
+  const columnHeaderSelectionListeners = new Map<TColumnId, Set<() => void>>();
+
   let state: GridState<TRow, TRowId, TColumnId> = Object.freeze({
     rows,
     columns,
@@ -167,6 +315,390 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     if (isNotifying) {
       throw new Error(NOTIFYING_EDIT_ERROR);
     }
+  }
+
+  function createSizingState(): GridSizingState<TRowId, TColumnId> {
+    return Object.freeze({
+      defaultColumnWidth,
+      defaultRowHeight,
+      columnWidths: new Map(columnWidths),
+      rowHeights: new Map(rowHeights),
+      resize: resizeSession,
+      version: sizingVersion,
+    });
+  }
+
+  function refreshSizing(columnId?: TColumnId, rowId?: TRowId, mapsChanged = false): void {
+    sizingVersion += 1;
+    sizingState = Object.freeze({
+      defaultColumnWidth,
+      defaultRowHeight,
+      columnWidths: mapsChanged ? new Map(columnWidths) : sizingState.columnWidths,
+      rowHeights: mapsChanged ? new Map(rowHeights) : sizingState.rowHeights,
+      resize: resizeSession,
+      version: sizingVersion,
+    });
+
+    const sizingSnapshot = [...sizingListeners];
+    const columnSnapshot =
+      columnId !== undefined ? [...(columnSizeListeners.get(columnId) ?? [])] : [];
+    const rowSnapshot = rowId !== undefined ? [...(rowSizeListeners.get(rowId) ?? [])] : [];
+
+    for (const listener of sizingSnapshot) {
+      if (disposed) {
+        break;
+      }
+
+      listener();
+    }
+
+    if (!disposed) {
+      for (const listener of columnSnapshot) {
+        if (disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
+
+    if (!disposed) {
+      for (const listener of rowSnapshot) {
+        if (disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
+  }
+
+  function getColumnConstraints(
+    columnId: TColumnId,
+  ): { minWidth: number; maxWidth: number } | null {
+    return columnConstraints.get(columnId) ?? null;
+  }
+
+  function getRowConstraints(rowId: TRowId): { minHeight: number; maxHeight: number } | null {
+    return rowConstraints.get(rowId) ?? null;
+  }
+
+  function getColumnSize(columnId: TColumnId): ColumnSize | null {
+    const constraints = getColumnConstraints(columnId);
+
+    if (!constraints) {
+      return null;
+    }
+
+    if (resizeSession?.axis === "column" && resizeSession.columnId === columnId) {
+      return {
+        width: resizeSession.size,
+        minWidth: resizeSession.minSize,
+        maxWidth: resizeSession.maxSize,
+      };
+    }
+
+    const width =
+      columnWidths.get(columnId) ??
+      clampSize(defaultColumnWidth, constraints.minWidth, constraints.maxWidth);
+
+    return {
+      width,
+      minWidth: constraints.minWidth,
+      maxWidth: constraints.maxWidth,
+    };
+  }
+
+  function getRowSize(rowId: TRowId): RowSize | null {
+    const constraints = getRowConstraints(rowId);
+
+    if (!constraints) {
+      return null;
+    }
+
+    if (resizeSession?.axis === "row" && resizeSession.rowId === rowId) {
+      return {
+        height: resizeSession.size,
+        minHeight: resizeSession.minSize,
+        maxHeight: resizeSession.maxSize,
+      };
+    }
+
+    const height =
+      rowHeights.get(rowId) ??
+      clampSize(defaultRowHeight, constraints.minHeight, constraints.maxHeight);
+
+    return {
+      height,
+      minHeight: constraints.minHeight,
+      maxHeight: constraints.maxHeight,
+    };
+  }
+
+  function notifyColumnWidths(): void {
+    onColumnWidthsChange?.(new Map(columnWidths));
+  }
+
+  function notifyRowHeights(): void {
+    onRowHeightsChange?.(new Map(rowHeights));
+  }
+
+  function startColumnResize(columnId: TColumnId): ColumnResizeStartResult<TRowId, TColumnId> {
+    ensureActive();
+
+    if (resizeSession) {
+      return { status: "resize-active", session: resizeSession };
+    }
+
+    const size = getColumnSize(columnId);
+
+    if (!size) {
+      return { status: "invalid-column", columnId };
+    }
+
+    resizeSequence += 1;
+    resizeSession = {
+      id: `resize-${resizeSequence}` as ResizeSessionId,
+      axis: "column",
+      columnId,
+      startSize: size.width,
+      size: size.width,
+      minSize: size.minWidth,
+      maxSize: size.maxWidth,
+    };
+    refreshSizing(columnId, undefined, false);
+
+    return {
+      status: "started",
+      session: resizeSession as GridColumnResizeSession<TColumnId>,
+    };
+  }
+
+  function startRowResize(rowId: TRowId): RowResizeStartResult<TRowId, TColumnId> {
+    ensureActive();
+
+    if (resizeSession) {
+      return { status: "resize-active", session: resizeSession };
+    }
+
+    const size = getRowSize(rowId);
+
+    if (!size) {
+      return { status: "invalid-row", rowId };
+    }
+
+    resizeSequence += 1;
+    resizeSession = {
+      id: `resize-${resizeSequence}` as ResizeSessionId,
+      axis: "row",
+      rowId,
+      startSize: size.height,
+      size: size.height,
+      minSize: size.minHeight,
+      maxSize: size.maxHeight,
+    };
+    refreshSizing(undefined, rowId, false);
+
+    return {
+      status: "started",
+      session: resizeSession as GridRowResizeSession<TRowId>,
+    };
+  }
+
+  function updateResize(
+    sessionId: ResizeSessionId,
+    size: number,
+    axis: "column" | "row",
+  ): ResizeUpdateResult<TRowId, TColumnId> {
+    ensureActive();
+
+    if (!resizeSession || resizeSession.id !== sessionId || resizeSession.axis !== axis) {
+      return { status: "invalid-session", sessionId };
+    }
+
+    if (!isFiniteSize(size) || size <= 0) {
+      return { status: "invalid-size", session: resizeSession };
+    }
+
+    const nextSize = clampSize(size, resizeSession.minSize, resizeSession.maxSize);
+
+    if (nextSize === resizeSession.size) {
+      return { status: "unchanged", session: resizeSession };
+    }
+
+    resizeSession = {
+      ...resizeSession,
+      size: nextSize,
+    };
+    refreshSizing(
+      resizeSession.axis === "column" ? resizeSession.columnId : undefined,
+      resizeSession.axis === "row" ? resizeSession.rowId : undefined,
+      false,
+    );
+
+    return { status: "updated", session: resizeSession };
+  }
+
+  function commitResize(
+    sessionId: ResizeSessionId,
+    axis: "column" | "row",
+  ): ResizeCommitResult<TRowId, TColumnId> {
+    ensureActive();
+
+    const session = resizeSession;
+
+    if (!session || session.id !== sessionId || session.axis !== axis) {
+      return { status: "invalid-session", sessionId };
+    }
+
+    if (session.axis === "column") {
+      columnWidths.set(session.columnId, session.size);
+    } else {
+      rowHeights.set(session.rowId, session.size);
+    }
+
+    resizeSession = null;
+    refreshSizing(
+      session.axis === "column" ? session.columnId : undefined,
+      session.axis === "row" ? session.rowId : undefined,
+      true,
+    );
+
+    if (session.axis === "column") {
+      notifyColumnWidths();
+    } else {
+      notifyRowHeights();
+    }
+
+    return {
+      status: session.startSize === session.size ? "unchanged" : "committed",
+      session,
+      size: session.size,
+    };
+  }
+
+  function cancelResize(
+    sessionId: ResizeSessionId,
+    axis: "column" | "row",
+  ): ResizeCancelResult<TRowId, TColumnId> {
+    ensureActive();
+
+    const session = resizeSession;
+
+    if (!session || session.id !== sessionId || session.axis !== axis) {
+      return { status: "invalid-session", sessionId };
+    }
+
+    resizeSession = null;
+    refreshSizing(
+      session.axis === "column" ? session.columnId : undefined,
+      session.axis === "row" ? session.rowId : undefined,
+      false,
+    );
+
+    return { status: "cancelled", session };
+  }
+
+  function setColumnWidth(columnId: TColumnId, width: number): SetColumnWidthResult<TColumnId> {
+    ensureActive();
+
+    if (!isFiniteSize(width) || width <= 0) {
+      return { status: "invalid-size", columnId, size: width };
+    }
+
+    const size = getColumnSize(columnId);
+
+    if (!size) {
+      return { status: "invalid-column", columnId };
+    }
+
+    const nextWidth = clampSize(width, size.minWidth, size.maxWidth);
+
+    if (columnWidths.get(columnId) === nextWidth) {
+      return { status: "unchanged", columnId, width: nextWidth };
+    }
+
+    columnWidths.set(columnId, nextWidth);
+    refreshSizing(columnId, undefined, true);
+    notifyColumnWidths();
+
+    return { status: "set", columnId, width: nextWidth };
+  }
+
+  function setRowHeight(rowId: TRowId, height: number): SetRowHeightResult<TRowId> {
+    ensureActive();
+
+    if (!isFiniteSize(height) || height <= 0) {
+      return { status: "invalid-size", rowId, size: height };
+    }
+
+    const size = getRowSize(rowId);
+
+    if (!size) {
+      return { status: "invalid-row", rowId };
+    }
+
+    const nextHeight = clampSize(height, size.minHeight, size.maxHeight);
+
+    if (rowHeights.get(rowId) === nextHeight) {
+      return { status: "unchanged", rowId, height: nextHeight };
+    }
+
+    rowHeights.set(rowId, nextHeight);
+    refreshSizing(undefined, rowId, true);
+    notifyRowHeights();
+
+    return { status: "set", rowId, height: nextHeight };
+  }
+
+  function resetColumnWidth(columnId: TColumnId): ResetDimensionResult<TColumnId> {
+    ensureActive();
+
+    const size = getColumnSize(columnId);
+
+    if (!size) {
+      return { status: "invalid-dimension", id: columnId };
+    }
+
+    if (!columnWidths.has(columnId)) {
+      return { status: "unchanged", id: columnId, size: size.width };
+    }
+
+    columnWidths.delete(columnId);
+    refreshSizing(columnId, undefined, true);
+    notifyColumnWidths();
+    const nextSize = getColumnSize(columnId);
+
+    return {
+      status: "reset",
+      id: columnId,
+      size: nextSize?.width ?? defaultColumnWidth,
+    };
+  }
+
+  function resetRowHeight(rowId: TRowId): ResetDimensionResult<TRowId> {
+    ensureActive();
+
+    const size = getRowSize(rowId);
+
+    if (!size) {
+      return { status: "invalid-dimension", id: rowId };
+    }
+
+    if (!rowHeights.has(rowId)) {
+      return { status: "unchanged", id: rowId, size: size.height };
+    }
+
+    rowHeights.delete(rowId);
+    refreshSizing(undefined, rowId, true);
+    notifyRowHeights();
+    const nextSize = getRowSize(rowId);
+
+    return {
+      status: "reset",
+      id: rowId,
+      size: nextSize?.height ?? defaultRowHeight,
+    };
   }
 
   function assertCellExists(cell: CellAddress<TRowId, TColumnId>): void {
@@ -305,6 +837,116 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       columnIndex >= columnStart &&
       columnIndex <= columnEnd
     );
+  }
+
+  function isFullRowInRange(
+    range: ResolvedCellRange<TRowId, TColumnId> | null,
+    rowId: TRowId,
+  ): boolean {
+    if (!range || navigationOrder.columnIds.length === 0) {
+      return false;
+    }
+
+    const rowIndex = rowOrderIndex.get(rowId);
+    const rowStart = rowOrderIndex.get(range.rowStart);
+    const rowEnd = rowOrderIndex.get(range.rowEnd);
+    const columnStart = columnOrderIndex.get(range.columnStart);
+    const columnEnd = columnOrderIndex.get(range.columnEnd);
+
+    return (
+      rowIndex !== undefined &&
+      rowStart !== undefined &&
+      rowEnd !== undefined &&
+      columnStart === 0 &&
+      columnEnd === navigationOrder.columnIds.length - 1 &&
+      rowIndex >= rowStart &&
+      rowIndex <= rowEnd
+    );
+  }
+
+  function isFullColumnInRange(
+    range: ResolvedCellRange<TRowId, TColumnId> | null,
+    columnId: TColumnId,
+  ): boolean {
+    if (!range || navigationOrder.rowIds.length === 0) {
+      return false;
+    }
+
+    const columnIndex = columnOrderIndex.get(columnId);
+    const columnStart = columnOrderIndex.get(range.columnStart);
+    const columnEnd = columnOrderIndex.get(range.columnEnd);
+    const rowStart = rowOrderIndex.get(range.rowStart);
+    const rowEnd = rowOrderIndex.get(range.rowEnd);
+
+    return (
+      columnIndex !== undefined &&
+      columnStart !== undefined &&
+      columnEnd !== undefined &&
+      rowStart === 0 &&
+      rowEnd === navigationOrder.rowIds.length - 1 &&
+      columnIndex >= columnStart &&
+      columnIndex <= columnEnd
+    );
+  }
+
+  function isAllInRange(range: ResolvedCellRange<TRowId, TColumnId> | null): boolean {
+    if (!range) {
+      return false;
+    }
+
+    const rowStart = rowOrderIndex.get(range.rowStart);
+    const rowEnd = rowOrderIndex.get(range.rowEnd);
+    const columnStart = columnOrderIndex.get(range.columnStart);
+    const columnEnd = columnOrderIndex.get(range.columnEnd);
+
+    return (
+      rowStart === 0 &&
+      rowEnd === navigationOrder.rowIds.length - 1 &&
+      columnStart === 0 &&
+      columnEnd === navigationOrder.columnIds.length - 1
+    );
+  }
+
+  function notifyHeaderSelectionChanges(
+    previousRange: ResolvedCellRange<TRowId, TColumnId> | null,
+    nextRange: ResolvedCellRange<TRowId, TColumnId> | null,
+  ): void {
+    const rowChanges: Array<[TRowId, Set<() => void>]> = [];
+    const columnChanges: Array<[TColumnId, Set<() => void>]> = [];
+
+    for (const [rowId, listeners] of rowHeaderSelectionListeners) {
+      if (isFullRowInRange(previousRange, rowId) !== isFullRowInRange(nextRange, rowId)) {
+        rowChanges.push([rowId, new Set(listeners)]);
+      }
+    }
+
+    for (const [columnId, listeners] of columnHeaderSelectionListeners) {
+      if (
+        isFullColumnInRange(previousRange, columnId) !== isFullColumnInRange(nextRange, columnId)
+      ) {
+        columnChanges.push([columnId, new Set(listeners)]);
+      }
+    }
+
+    for (const [, listeners] of rowChanges) {
+      for (const listener of listeners) {
+        if (disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
+
+    for (const [, listeners] of columnChanges) {
+      for (const listener of listeners) {
+        if (disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
   }
 
   function collectRangeMembershipChanges(
@@ -487,6 +1129,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     }
 
     notify(affectedCells, rangeChanged);
+
+    if (rangeChanged) {
+      notifyHeaderSelectionChanges(previousRange, nextRangeResolved);
+    }
+
     return true;
   }
 
@@ -635,6 +1282,121 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
   function isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean {
     return isWithinRange(cell, cachedRange);
+  }
+
+  function createWholeRange(
+    anchorRowId: TRowId,
+    focusRowId: TRowId,
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+    activeRowId: TRowId,
+    activeColumnId: TColumnId,
+  ): RangeChangeResult<TRowId, TColumnId> {
+    ensureRangeMutable();
+
+    const anchorRowIndex = rowOrderIndex.get(anchorRowId);
+    const focusRowIndex = rowOrderIndex.get(focusRowId);
+    const anchorColumnIndex = columnOrderIndex.get(anchorColumnId);
+    const focusColumnIndex = columnOrderIndex.get(focusColumnId);
+
+    if (anchorRowIndex === undefined || focusRowIndex === undefined) {
+      return {
+        status: "invalid-cell",
+        cell: createCellAddress(anchorRowId, anchorColumnId),
+      };
+    }
+
+    if (anchorColumnIndex === undefined || focusColumnIndex === undefined) {
+      return {
+        status: "invalid-cell",
+        cell: createCellAddress(anchorRowId, anchorColumnId),
+      };
+    }
+
+    const rowStartIndex = Math.min(anchorRowIndex, focusRowIndex);
+    const rowEndIndex = Math.max(anchorRowIndex, focusRowIndex);
+    const columnStartIndex = Math.min(anchorColumnIndex, focusColumnIndex);
+    const columnEndIndex = Math.max(anchorColumnIndex, focusColumnIndex);
+    const rowStartId = navigationOrder.rowIds[rowStartIndex] as TRowId;
+    const rowEndId = navigationOrder.rowIds[rowEndIndex] as TRowId;
+    const columnStartId = navigationOrder.columnIds[columnStartIndex] as TColumnId;
+    const columnEndId = navigationOrder.columnIds[columnEndIndex] as TColumnId;
+    const anchor = createCellAddress(rowStartId, columnStartId);
+    const focus = createCellAddress(rowEndId, columnEndId);
+    const active = createCellAddress(activeRowId, activeColumnId);
+    const changed = commitState(active, active, state.editing, { anchor, focus });
+
+    if (!cachedRange) {
+      return { status: "invalid-cell", cell: focus };
+    }
+
+    return {
+      status: changed ? "set" : "unchanged",
+      range: cachedRange,
+    };
+  }
+
+  function selectRows(
+    anchorRowId: TRowId,
+    focusRowId: TRowId,
+  ): RangeChangeResult<TRowId, TColumnId> {
+    if (navigationOrder.columnIds.length === 0) {
+      return { status: "invalid-cell", cell: createCellAddress(anchorRowId, "" as TColumnId) };
+    }
+
+    const firstColumnId = navigationOrder.columnIds[0] as TColumnId;
+    const lastColumnId = navigationOrder.columnIds[
+      navigationOrder.columnIds.length - 1
+    ] as TColumnId;
+    return createWholeRange(
+      anchorRowId,
+      focusRowId,
+      firstColumnId,
+      lastColumnId,
+      anchorRowId,
+      firstColumnId,
+    );
+  }
+
+  function selectColumns(
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+  ): RangeChangeResult<TRowId, TColumnId> {
+    if (navigationOrder.rowIds.length === 0) {
+      return { status: "invalid-cell", cell: createCellAddress("" as TRowId, anchorColumnId) };
+    }
+
+    const firstRowId = navigationOrder.rowIds[0] as TRowId;
+    const lastRowId = navigationOrder.rowIds[navigationOrder.rowIds.length - 1] as TRowId;
+    return createWholeRange(
+      firstRowId,
+      lastRowId,
+      anchorColumnId,
+      focusColumnId,
+      firstRowId,
+      anchorColumnId,
+    );
+  }
+
+  function selectAll(): RangeChangeResult<TRowId, TColumnId> {
+    if (navigationOrder.rowIds.length === 0 || navigationOrder.columnIds.length === 0) {
+      return { status: "invalid-cell", cell: createCellAddress("" as TRowId, "" as TColumnId) };
+    }
+
+    const firstRowId = navigationOrder.rowIds[0] as TRowId;
+    const lastRowId = navigationOrder.rowIds[navigationOrder.rowIds.length - 1] as TRowId;
+    const firstColumnId = navigationOrder.columnIds[0] as TColumnId;
+    const lastColumnId = navigationOrder.columnIds[
+      navigationOrder.columnIds.length - 1
+    ] as TColumnId;
+    return createWholeRange(
+      firstRowId,
+      lastRowId,
+      firstColumnId,
+      lastColumnId,
+      firstRowId,
+      firstColumnId,
+    );
   }
 
   function beginEdit(
@@ -1666,6 +2428,72 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     getNavigationOrder() {
       return navigationOrder;
     },
+    getHeaderConfig() {
+      return headerConfig;
+    },
+    getRowHeaderLabel(rowId) {
+      const index = rowOrderIndex.get(rowId);
+      return index === undefined ? null : String(index + 1);
+    },
+    getColumnHeaderLabel(columnId) {
+      const index = columnOrderIndex.get(columnId);
+      return index === undefined ? null : columnIndexToLabel(index + 1);
+    },
+    selectRow(rowId) {
+      return selectRows(rowId, rowId);
+    },
+    selectRows,
+    selectColumn(columnId) {
+      return selectColumns(columnId, columnId);
+    },
+    selectColumns,
+    selectAll,
+    isRowSelected(rowId) {
+      return isFullRowInRange(cachedRange, rowId);
+    },
+    isColumnSelected(columnId) {
+      return isFullColumnInRange(cachedRange, columnId);
+    },
+    isAllSelected() {
+      return isAllInRange(cachedRange);
+    },
+    subscribeRowSelection(rowId, listener) {
+      ensureActive();
+
+      if (!rowOrderIndex.has(rowId)) {
+        throw new Error(`Unknown row header: ${String(rowId)}.`);
+      }
+
+      let listeners = rowHeaderSelectionListeners.get(rowId);
+
+      if (!listeners) {
+        listeners = new Set();
+        rowHeaderSelectionListeners.set(rowId, listeners);
+      }
+
+      listeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        const current = rowHeaderSelectionListeners.get(rowId);
+
+        if (!current) {
+          return;
+        }
+
+        current.delete(listener);
+
+        if (current.size === 0) {
+          rowHeaderSelectionListeners.delete(rowId);
+        }
+      };
+    },
     setActiveCell(cell) {
       const nextActiveCell = normalizeCell(cell);
 
@@ -1723,6 +2551,167 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     undo,
     redo,
     clearHistory,
+    getSizingState() {
+      return sizingState;
+    },
+    getColumnWidth(columnId) {
+      return getColumnSize(columnId)?.width ?? null;
+    },
+    getRowHeight(rowId) {
+      return getRowSize(rowId)?.height ?? null;
+    },
+    getColumnSize,
+    getRowSize,
+    startColumnResize,
+    updateColumnResize(sessionId, width) {
+      return updateResize(sessionId, width, "column");
+    },
+    commitColumnResize(sessionId) {
+      return commitResize(sessionId, "column");
+    },
+    cancelColumnResize(sessionId) {
+      return cancelResize(sessionId, "column");
+    },
+    startRowResize,
+    updateRowResize(sessionId, height) {
+      return updateResize(sessionId, height, "row");
+    },
+    commitRowResize(sessionId) {
+      return commitResize(sessionId, "row");
+    },
+    cancelRowResize(sessionId) {
+      return cancelResize(sessionId, "row");
+    },
+    setColumnWidth,
+    setRowHeight,
+    resetColumnWidth,
+    resetRowHeight,
+    subscribeSizing(listener) {
+      ensureActive();
+      sizingListeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        sizingListeners.delete(listener);
+      };
+    },
+    subscribeColumnSize(columnId, listener) {
+      ensureActive();
+
+      if (!columnConstraints.has(columnId)) {
+        throw new Error(`Unknown column for sizing: ${String(columnId)}.`);
+      }
+
+      let listeners = columnSizeListeners.get(columnId);
+
+      if (!listeners) {
+        listeners = new Set();
+        columnSizeListeners.set(columnId, listeners);
+      }
+
+      listeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        const current = columnSizeListeners.get(columnId);
+
+        if (!current) {
+          return;
+        }
+
+        current.delete(listener);
+
+        if (current.size === 0) {
+          columnSizeListeners.delete(columnId);
+        }
+      };
+    },
+    subscribeRowSize(rowId, listener) {
+      ensureActive();
+
+      if (!rowConstraints.has(rowId)) {
+        throw new Error(`Unknown row for sizing: ${String(rowId)}.`);
+      }
+
+      let listeners = rowSizeListeners.get(rowId);
+
+      if (!listeners) {
+        listeners = new Set();
+        rowSizeListeners.set(rowId, listeners);
+      }
+
+      listeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        const current = rowSizeListeners.get(rowId);
+
+        if (!current) {
+          return;
+        }
+
+        current.delete(listener);
+
+        if (current.size === 0) {
+          rowSizeListeners.delete(rowId);
+        }
+      };
+    },
+    subscribeColumnSelection(columnId, listener) {
+      ensureActive();
+
+      if (!columnOrderIndex.has(columnId)) {
+        throw new Error(`Unknown column header: ${String(columnId)}.`);
+      }
+
+      let listeners = columnHeaderSelectionListeners.get(columnId);
+
+      if (!listeners) {
+        listeners = new Set();
+        columnHeaderSelectionListeners.set(columnId, listeners);
+      }
+
+      listeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        const current = columnHeaderSelectionListeners.get(columnId);
+
+        if (!current) {
+          return;
+        }
+
+        current.delete(listener);
+
+        if (current.size === 0) {
+          columnHeaderSelectionListeners.delete(columnId);
+        }
+      };
+    },
     beginEdit,
     updateDraft,
     commitEdit: commitEditing,
@@ -1829,8 +2818,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       stateListeners.clear();
       rangeListeners.clear();
       historyListeners.clear();
+      sizingListeners.clear();
+      columnSizeListeners.clear();
+      rowSizeListeners.clear();
+      rowHeaderSelectionListeners.clear();
+      columnHeaderSelectionListeners.clear();
       cellSubscriptions.clear();
       cellDataVersions.clear();
+      resizeSession = null;
       undoStack = [];
       redoStack = [];
       pendingUpdates.length = 0;

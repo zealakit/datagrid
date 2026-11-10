@@ -44,11 +44,11 @@ assert.ok(existsSync(runtimePath), "Build dist/index.js first");
 const declaration = readFileSync(declarationPath, "utf8");
 const runtime = readFileSync(runtimePath, "utf8");
 assert.ok(
-  !declaration.includes("@zealamic/data-grid-core") && !declaration.includes("packages/core"),
+  !declaration.includes("@zealakit/data-grid-core") && !declaration.includes("packages/core"),
   "Public declarations must not reference private Core paths",
 );
 assert.ok(
-  !runtime.includes("@zealamic/data-grid-core") && !runtime.includes("packages/core/src"),
+  !runtime.includes("@zealakit/data-grid-core") && !runtime.includes("packages/core/src"),
   "Runtime bundle must not import private Core paths",
 );
 assert.ok(runtime.includes('from "react"'), "Runtime must keep React external");
@@ -81,4 +81,4 @@ for (const forbidden of ["src/", ".test.", "test-utils", "vitest"]) {
 }
 
 console.log("Package validation passed.");
-console.log("Published package: @zealamic/data-grid-react (Core bundled; React peer).");
+console.log("Published package: @zealakit/data-grid-react (Core bundled; React peer).");

@@ -13,29 +13,15 @@ Use when changing packages/react, the playground's grid demos, or React-facing d
 # React adapter
 
 This skill applies to `packages/react` and the React-facing parts of
-`apps/playground`. Core remains framework- and DOM-free; all React/DOM integration lives
+`apps/playground-react`. Core remains framework- and DOM-free; all React/DOM integration lives
 here.
 
 ## Read first
 
-- `docs/architecture/react-adapter.md`
-- `docs/architecture/editor-contract.md`
-- `docs/architecture/keyboard-interaction.md`
-- `docs/architecture/virtualization.md`
-- `docs/architecture/accessibility.md`
-- `docs/architecture/range-selection.md`
-- `docs/architecture/clipboard.md`
-- `docs/architecture/history.md`
-- `docs/architecture/performance.md`
-- `docs/architecture/event-flow.md`
-- `docs/architecture/typescript-contracts.md`
-- `docs/architecture/decisions/0009-react-adapter-boundary.md`
-- `docs/architecture/decisions/0010-virtualization-integration.md`
-- `docs/architecture/decisions/0011-accessibility-and-focus-model.md`
-- `docs/architecture/decisions/0012-range-selection-model.md`
-- `docs/architecture/decisions/0013-clipboard-and-batch-updates.md`
-- `docs/architecture/decisions/0014-operation-history.md`
-- `docs/architecture/decisions/0006-editor-layer-placement.md` (still open)
+- `packages/react/README.md` — the public adapter surface and its usage contract.
+- `packages/core/README.md` — engine invariants the adapter must respect (editing session,
+  ranges, clipboard batches, history).
+- `benchmarks/README.md` — performance methodology before touching hot paths.
 
 ## Current phase guard
 
@@ -54,7 +40,7 @@ demonstration, not a final ADR-0006 decision.
    wrapper. Public types live in `packages/react/src/types.ts`.
 2. **No Core imports in public declarations.** Public signatures use adapter types. Build
    declarations with `dts: { bundle: true }` (API Extractor), then verify:
-   `grep -R "@zealamic/data-grid-core" packages/react/dist --include='*.d.ts'`.
+   `grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts'`.
 3. **Core bundled, React external.** Core is a devDependency; React/JSX runtimes are peer
    externals.
 4. **One instance, no provider.** Applications create one grid outside React renders and
@@ -311,7 +297,7 @@ Install Chromium once with `pnpm exec playwright install chromium`.
 - Public declarations are bundled to `dist/index.d.ts`. No internal module `.d.ts` or Core
   path should be published.
 - Verify the JS imports React and contains the bundled Core.
-- Verify a packed tarball in a temporary consumer without `@zealamic/data-grid-core`. A
+- Verify a packed tarball in a temporary consumer without `@zealakit/data-grid-core`. A
   consumer install needs only React and the adapter.
 
 ## Anti-patterns
@@ -354,5 +340,5 @@ Install Chromium once with `pnpm exec playwright install chromium`.
 - Core rules: `.agent/skills/core-development/SKILL.md`
 - Testing rules: `.agent/skills/testing/SKILL.md`
 - Root structure: `.agent/SKILL.md`
-- React guide: `docs/architecture/react-adapter.md`
-- ADR: `docs/architecture/decisions/0009-react-adapter-boundary.md`
+- React guide: `packages/react/README.md`
+- Engine contract: `packages/core/README.md`

@@ -1,11 +1,24 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
-import type { ElementType, ReactElement, ReactNode } from "react";
+import type {
+  ElementType,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+  ReactElement,
+  ReactNode,
+} from "react";
 import { DataGridEditor } from "./data-grid-editor";
 import { useDataGridContainer, getDataGridColumnHeaderProps, getDataGridRowProps } from "./a11y";
 import { useDataGridClipboard } from "./clipboard";
 import { useDataGridCell } from "./hooks";
+import { useDataGridColumnHeader, useDataGridCornerHeader, useDataGridRowHeader } from "./headers";
 import { useDataGridKeyboard } from "./keyboard";
 import { useDataGridRangeSelection } from "./range-selection";
+import {
+  useDataGridColumnResize,
+  useDataGridColumnSize,
+  useDataGridRowResize,
+  useDataGridRowSize,
+} from "./sizing";
 import { getInternal } from "./internal";
 import type { DataGrid, DataGridCellAddress, DataGridCellProps, DataGridColumn } from "./types";
 import type {
@@ -14,12 +27,18 @@ import type {
   GridCellRenderState,
   GridColumnHeaderProps,
   GridColumnHeaderRenderState,
+  GridColumnResizeHandleProps,
+  GridCornerHeaderProps,
+  GridRowHeaderProps,
+  GridRowHeaderRenderState,
+  GridSelectableColumnHeaderProps,
   GridEditorProps,
   GridHeaderProps,
   GridHeaderRowProps,
   GridProps,
   GridRowProps,
   GridRowRenderState,
+  GridRowResizeHandleProps,
 } from "./component-types";
 
 type GridContextValue<TRow, TRowId, TColumnId> = {
@@ -37,6 +56,8 @@ const GridRowContext = createContext<{
 } | null>(null);
 
 const GridCellContext = createContext<DataGridCellAddress<unknown, unknown> | null>(null);
+
+const GridColumnHeaderContext = createContext<unknown>(null);
 
 function useGridContext<TRow, TRowId, TColumnId>(): GridContextValue<TRow, TRowId, TColumnId> {
   const context = useContext(GridContext);
@@ -222,11 +243,14 @@ export function GridRow<TRow = unknown, TRowId = unknown>(
 
   const Component = elementType(as, "div");
   const rowProps = getDataGridRowProps(rowIndex !== undefined ? { rowIndex } : {});
+  const rowSize = useDataGridRowSize(context.grid, rowId);
   const renderState: GridRowRenderState<TRow, TRowId> = {
     row,
     rowId,
     ...(rowIndex !== undefined ? { rowIndex } : {}),
     rowProps,
+    height: rowSize.height,
+    resizing: rowSize.resizing,
   };
 
   return (
@@ -262,19 +286,24 @@ export function GridColumnHeader<TRow = unknown, TRowId = unknown, TColumnId = u
   const columnHeaderProps = getDataGridColumnHeaderProps(
     columnIndex !== undefined ? { columnIndex } : {},
   );
+  const columnSize = useDataGridColumnSize(context.grid, columnId);
   const renderState: GridColumnHeaderRenderState<TRow, TRowId, TColumnId> = {
     column,
     columnId,
     ...(columnIndex !== undefined ? { columnIndex } : {}),
     columnHeaderProps,
+    width: columnSize.width,
+    resizing: columnSize.resizing,
   };
 
   return (
-    <Component {...columnHeaderProps} {...rest}>
-      {isRenderFunction<GridColumnHeaderRenderState<TRow, TRowId, TColumnId>>(children)
-        ? children(renderState)
-        : children}
-    </Component>
+    <GridColumnHeaderContext.Provider value={columnId}>
+      <Component {...columnHeaderProps} {...rest}>
+        {isRenderFunction<GridColumnHeaderRenderState<TRow, TRowId, TColumnId>>(children)
+          ? children(renderState)
+          : children}
+      </Component>
+    </GridColumnHeaderContext.Provider>
   );
 }
 
@@ -329,6 +358,143 @@ export function GridCell<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
           : children}
       </Component>
     </GridCellContext.Provider>
+  );
+}
+
+/** Interactive spreadsheet column header bound to the shared selection engine. */
+export function GridSelectableColumnHeader<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
+  props: GridSelectableColumnHeaderProps<TRow, TRowId, TColumnId>,
+): ReactElement {
+  const { columnId } = props;
+  const context = useGridContext<TRow, TRowId, TColumnId>();
+  const { headerProps } = useDataGridColumnHeader(context.grid, columnId);
+
+  return <GridColumnHeader<TRow, TRowId, TColumnId> {...props} {...headerProps} />;
+}
+
+/** Interactive row header. Render it inside a `GridRow`. */
+export function GridRowHeader<TRow = unknown, TRowId = unknown>(
+  props: GridRowHeaderProps<TRow, TRowId>,
+): ReactElement {
+  const { as, rowId: explicitRowId, scope = "row", children, ...rest } = props;
+  const context = useGridContext<TRow, TRowId, unknown>();
+  const rowContext = useContext(GridRowContext);
+  const rowId = explicitRowId ?? (rowContext?.rowId as TRowId | undefined);
+
+  if (rowId === undefined) {
+    throw new Error("GridRowHeader requires a rowId or a surrounding GridRow.");
+  }
+
+  const { row, label, selected, headerProps } = useDataGridRowHeader(context.grid, rowId);
+  const Component = elementType(as, "th");
+  const state: GridRowHeaderRenderState<TRow, TRowId> = {
+    row,
+    rowId,
+    label,
+    selected,
+    headerProps,
+  };
+
+  return (
+    <Component
+      {...headerProps}
+      {...(label !== null ? { "aria-label": label } : {})}
+      {...rest}
+      scope={scope}
+    >
+      {isRenderFunction<GridRowHeaderRenderState<TRow, TRowId>>(children)
+        ? children(state)
+        : (children ?? label)}
+    </Component>
+  );
+}
+
+/** Interactive corner header; selects the entire grid. */
+export function GridCornerHeader(props: GridCornerHeaderProps): ReactElement {
+  const { as, children, ...rest } = props;
+  const context = useGridContext<unknown, unknown, unknown>();
+  const { headerProps } = useDataGridCornerHeader(context.grid);
+  const Component = elementType(as, "th");
+
+  return (
+    <Component {...headerProps} {...rest}>
+      {children}
+    </Component>
+  );
+}
+
+/** Headless column resize handle. Render it inside a `GridColumnHeader`. */
+export function GridColumnResizeHandle<TColumnId = unknown>(
+  props: GridColumnResizeHandleProps<TColumnId>,
+): ReactElement {
+  const { as, columnId: explicitColumnId, onPointerDown, onKeyDown, style, ...rest } = props;
+  const context = useGridContext<unknown, unknown, TColumnId>();
+  const headerColumnId = useContext(GridColumnHeaderContext) as TColumnId | null;
+  const columnId = explicitColumnId ?? headerColumnId;
+
+  if (columnId === null || columnId === undefined) {
+    throw new Error("GridColumnResizeHandle requires a columnId or a surrounding header.");
+  }
+
+  const { handleProps } = useDataGridColumnResize(context.grid, columnId);
+  const Component = elementType(as, "div");
+
+  return (
+    <Component
+      {...handleProps}
+      {...rest}
+      style={{ touchAction: "none", ...style }}
+      onPointerDown={(event: ReactPointerEvent<HTMLElement>) => {
+        onPointerDown?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onPointerDown(event);
+        }
+      }}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLElement>) => {
+        onKeyDown?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onKeyDown(event);
+        }
+      }}
+    />
+  );
+}
+
+/** Headless row resize handle. Render it inside a `GridRow`. */
+export function GridRowResizeHandle(props: GridRowResizeHandleProps): ReactElement {
+  const { as, onPointerDown, onKeyDown, style, ...rest } = props;
+  const context = useGridContext<unknown, unknown, unknown>();
+  const rowContext = useContext(GridRowContext);
+
+  if (!rowContext) {
+    throw new Error("GridRowResizeHandle must be rendered inside a GridRow.");
+  }
+
+  const { handleProps } = useDataGridRowResize(context.grid, rowContext.rowId);
+  const Component = elementType(as, "div");
+
+  return (
+    <Component
+      {...handleProps}
+      {...rest}
+      style={{ touchAction: "none", ...style }}
+      onPointerDown={(event: ReactPointerEvent<HTMLElement>) => {
+        onPointerDown?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onPointerDown(event);
+        }
+      }}
+      onKeyDown={(event: ReactKeyboardEvent<HTMLElement>) => {
+        onKeyDown?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onKeyDown(event);
+        }
+      }}
+    />
   );
 }
 

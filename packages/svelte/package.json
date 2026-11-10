@@ -1,5 +1,5 @@
 {
-  "name": "@zealamic/data-grid-svelte",
+  "name": "@zealakit/data-grid-svelte",
   "version": "0.0.0",
   "private": true,
   "description": "Svelte adapter skeleton for the headless data grid.",

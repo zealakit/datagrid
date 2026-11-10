@@ -3,6 +3,13 @@ import { expect, test } from "@playwright/test";
 test("switches between all ecosystem examples", async ({ page }) => {
   await page.goto("/");
 
+  await expect(page.getByRole("tab", { name: "Advanced Data Grid" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(page.getByRole("grid", { name: "Advanced employee grid" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Basic" }).click();
   await expect(page.getByRole("tab", { name: "Basic" })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("grid", { name: "Basic example people" })).toBeVisible();
 
@@ -20,10 +27,17 @@ test("switches between all ecosystem examples", async ({ page }) => {
 
   await page.getByRole("tab", { name: "Excel" }).click();
   await expect(page.getByRole("grid", { name: "Excel-style sheet" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Resize" }).click();
+  await expect(page.getByRole("grid", { name: "Resizable example" })).toBeVisible();
+
+  await page.getByRole("tab", { name: "Headers" }).click();
+  await expect(page.getByRole("grid", { name: "Excel-style header example" })).toBeVisible();
 });
 
 test("edits the basic example", async ({ page }) => {
   await page.goto("/");
+  await page.getByRole("tab", { name: "Basic" }).click();
 
   const cell = page.getByTestId("basic-eco-cell-1-name");
   await cell.click();
@@ -448,4 +462,239 @@ test("edits the Excel multi-select tags column", async ({ page }) => {
   await page.getByRole("checkbox", { name: "Urgent" }).uncheck();
   await page.keyboard.press("Escape");
   await expect(tagsCell).toHaveText("Urgent, QA, Review");
+});
+
+test("resizes playground columns and rows and resets dimensions", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Resize" }).click();
+
+  await expect(page.getByRole("rowheader", { name: "Row 1" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Row headers" })).toBeVisible();
+
+  const columnHandle = page.getByRole("separator", { name: "Resize name column" });
+  const rowHandle = page.getByRole("separator", { name: "Resize row 1" });
+
+  await expect(columnHandle).toHaveAttribute("aria-valuenow", "160");
+  await expect(rowHandle).toHaveAttribute("aria-valuenow", "42");
+
+  const columnBox = await columnHandle.boundingBox();
+
+  if (!columnBox) {
+    throw new Error("Expected column resize handle to have a bounding box");
+  }
+
+  await page.mouse.move(columnBox.x + columnBox.width / 2, columnBox.y + columnBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(columnBox.x + columnBox.width / 2 + 70, columnBox.y + columnBox.height / 2);
+  await page.mouse.up();
+
+  await expect(columnHandle).toHaveAttribute("aria-valuenow", "220");
+
+  await rowHandle.scrollIntoViewIfNeeded();
+  const rowBox = await rowHandle.boundingBox();
+
+  if (!rowBox) {
+    throw new Error("Expected row resize handle to have a bounding box");
+  }
+
+  await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2 + 20);
+  await page.mouse.up();
+
+  await expect(rowHandle).toHaveAttribute("aria-valuenow", "62");
+
+  await page.getByRole("button", { name: "Reset sizes" }).click();
+  await expect(columnHandle).toHaveAttribute("aria-valuenow", "160");
+  await expect(rowHandle).toHaveAttribute("aria-valuenow", "42");
+
+  const nameCell = page.getByTestId("resize-cell-1-name");
+  await nameCell.dblclick();
+  const editor = page.getByRole("textbox", { name: "Edit resize name" });
+  await editor.fill("Ada Resized");
+  await editor.press("Enter");
+  await expect(nameCell).toHaveText("Ada Resized");
+});
+
+test("resizes from cell column borders and row bottom borders", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Resize" }).click();
+
+  const columnHandle = page.getByRole("separator", { name: "Resize name column" });
+  const cellColumnHandle = page.getByTestId("resize-cell-column-1-name");
+  await cellColumnHandle.scrollIntoViewIfNeeded();
+  const cellColumnBox = await cellColumnHandle.boundingBox();
+
+  if (!cellColumnBox) {
+    throw new Error("Expected the cell-edge column handle");
+  }
+
+  await page.mouse.move(
+    cellColumnBox.x + cellColumnBox.width / 2,
+    cellColumnBox.y + cellColumnBox.height / 2,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    cellColumnBox.x + cellColumnBox.width / 2 + 40,
+    cellColumnBox.y + cellColumnBox.height / 2,
+  );
+  await page.mouse.up();
+  await expect(columnHandle).toHaveAttribute("aria-valuenow", "200");
+
+  const rowEdgeHandle = page.getByTestId("resize-cell-row-1");
+  await rowEdgeHandle.scrollIntoViewIfNeeded();
+  const rowEdgeBox = await rowEdgeHandle.boundingBox();
+
+  if (!rowEdgeBox) {
+    throw new Error("Expected the cell-edge row handle");
+  }
+
+  await page.mouse.move(rowEdgeBox.x + rowEdgeBox.width / 2, rowEdgeBox.y + rowEdgeBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    rowEdgeBox.x + rowEdgeBox.width / 2,
+    rowEdgeBox.y + rowEdgeBox.height / 2 + 10,
+  );
+  await page.mouse.up();
+  await expect(page.getByRole("separator", { name: "Resize row 1" })).toHaveAttribute(
+    "aria-valuenow",
+    "52",
+  );
+});
+
+test("selects rows, columns, and all cells from Excel-style headers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Headers" }).click();
+  const grid = page.getByRole("grid", { name: "Excel-style header example" });
+
+  await expect(grid.getByRole("columnheader", { name: "A", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "B", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "C", exact: true })).toBeVisible();
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toBeVisible();
+  await expect(grid.getByRole("rowheader", { name: "2", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Select entire grid" })).toBeVisible();
+
+  await grid.getByRole("rowheader", { name: "2", exact: true }).click();
+  await expect(page.getByTestId("headers-cell-2-task")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("headers-cell-2-owner")).toHaveAttribute("aria-selected", "true");
+  await expect(grid.getByRole("rowheader", { name: "2", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await grid.getByRole("columnheader", { name: "B", exact: true }).click();
+  await expect(page.getByTestId("headers-cell-1-owner")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("headers-cell-2-owner")).toHaveAttribute("aria-selected", "true");
+  await expect(grid.getByRole("columnheader", { name: "B", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+
+  await grid.getByRole("columnheader", { name: "Select entire grid" }).click();
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(grid.getByRole("columnheader", { name: "C", exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await expect(grid.getByRole("columnheader", { name: "Select entire grid" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+});
+
+test("drags across headers and toggles sticky spreadsheet header modes", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Headers" }).click();
+  const grid = page.getByRole("grid", { name: "Excel-style header example" });
+
+  const row1 = grid.getByRole("rowheader", { name: "1", exact: true });
+  const row2 = grid.getByRole("rowheader", { name: "2", exact: true });
+  await row2.scrollIntoViewIfNeeded();
+  const row1Box = await row1.boundingBox();
+  const row2Box = await row2.boundingBox();
+
+  if (!row1Box || !row2Box) {
+    throw new Error("Expected header bounds");
+  }
+
+  await page.mouse.move(row1Box.x + row1Box.width / 2, row1Box.y + row1Box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(row2Box.x + row2Box.width / 2, row2Box.y + row2Box.height / 2);
+  await page.mouse.up();
+
+  await expect(row1).toHaveAttribute("aria-selected", "true");
+  await expect(row2).toHaveAttribute("aria-selected", "true");
+
+  const columnA = grid.getByRole("columnheader", { name: "A", exact: true });
+  const columnB = grid.getByRole("columnheader", { name: "B", exact: true });
+  await columnA.scrollIntoViewIfNeeded();
+  const columnABox = await columnA.boundingBox();
+  const columnBBox = await columnB.boundingBox();
+
+  if (!columnABox || !columnBBox) {
+    throw new Error("Expected column header bounds");
+  }
+
+  await page.mouse.move(columnABox.x + columnABox.width / 2, columnABox.y + columnABox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(columnBBox.x + columnBBox.width / 2, columnBBox.y + columnBBox.height / 2);
+  await page.mouse.up();
+
+  await expect(columnA).toHaveAttribute("aria-selected", "true");
+  await expect(columnB).toHaveAttribute("aria-selected", "true");
+
+  await expect(grid.getByRole("columnheader", { name: "A", exact: true })).toHaveCSS(
+    "position",
+    "sticky",
+  );
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toHaveCSS(
+    "position",
+    "sticky",
+  );
+  await expect(grid.getByRole("columnheader", { name: "Select entire grid" })).toHaveCSS(
+    "position",
+    "sticky",
+  );
+
+  const scroll = page.locator(".headers-scroll");
+  const scrollBox = await scroll.boundingBox();
+
+  await scroll.evaluate((element) => {
+    element.scrollTop = 40;
+    element.scrollLeft = 120;
+  });
+  await page.waitForTimeout(100);
+
+  const columnAAfter = await columnA.boundingBox();
+  const rowHeaderAfter = await row1.boundingBox();
+  const cornerAfter = await grid
+    .getByRole("columnheader", { name: "Select entire grid" })
+    .boundingBox();
+
+  if (!scrollBox || !columnAAfter || !rowHeaderAfter || !cornerAfter) {
+    throw new Error("Expected header measurements");
+  }
+
+  expect(Math.abs(columnAAfter.y - scrollBox.y)).toBeLessThan(4);
+  expect(Math.abs(rowHeaderAfter.x - scrollBox.x)).toBeLessThan(4);
+  expect(Math.abs(cornerAfter.x - scrollBox.x)).toBeLessThan(4);
+  expect(Math.abs(cornerAfter.y - scrollBox.y)).toBeLessThan(4);
+
+  await page.getByLabel("Row headers").uncheck();
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toHaveCount(0);
+  await expect(grid.getByRole("columnheader", { name: "A", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Select entire grid" })).toHaveCount(0);
+
+  await page.getByLabel("Column headers").uncheck();
+  await expect(grid.getByRole("columnheader", { name: "A", exact: true })).toHaveCount(0);
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toHaveCount(0);
+
+  await page.getByLabel("Row headers").check();
+  await page.getByLabel("Column headers").check();
+  await expect(grid.getByRole("columnheader", { name: "A", exact: true })).toBeVisible();
+  await expect(grid.getByRole("rowheader", { name: "1", exact: true })).toBeVisible();
+  await expect(grid.getByRole("columnheader", { name: "Select entire grid" })).toBeVisible();
 });

@@ -1,5 +1,5 @@
 {
-  "name": "@zealamic/data-grid-core",
+  "name": "@zealakit/data-grid-core",
   "version": "0.0.0",
   "private": true,
   "description": "Private, framework-agnostic core for the data-grid adapters. Bundled into adapters and never published.",

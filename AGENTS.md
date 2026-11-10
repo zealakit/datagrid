@@ -4,16 +4,16 @@ This is the entry point for AI coding agents.
 
 Read these before making changes:
 
-1. [`.agent/SKILL.md`](.agent/SKILL.md) — repository structure, naming, boundaries,
+1. [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md) — repository structure, naming, boundaries,
    verification.
-2. [`.agent/skills/core-development/SKILL.md`](.agent/skills/core-development/SKILL.md)
+2. [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md)
    — rules for implementing `packages/core`.
-3. [`.agent/skills/react-adapter/SKILL.md`](.agent/skills/react-adapter/SKILL.md)
+3. [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md)
    — React boundary, hooks, editor/focus, keyboard/IME, testing.
-4. [`.agent/skills/testing/SKILL.md`](.agent/skills/testing/SKILL.md) — required test
+4. [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — required test
    coverage and placement.
-5. [`docs/architecture/overview.md`](docs/architecture/overview.md) — architecture
-   design plus v1.0.0-beta.1 release status, with links to the detailed documents.
+5. [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract, invariants, and
+   design decisions; [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter guide.
 
 > `.cursor` is a symlink to `.agent`. Edit `.agent/`, never `.cursor/`.
 
@@ -54,7 +54,7 @@ implemented. Do not begin them without an explicit request.
 | `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
 | `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
 | `packages/vue`, `packages/svelte` | Private skeletons; no implementations yet                                 |
-| `apps/playground`                 | Private Vite app; `@/*` maps to `src/*`                                   |
+| `apps/playground-react`           | Private Vite app; `@/*` maps to `src/*`                                   |
 
 Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
 it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.
@@ -118,7 +118,7 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
   elements. Pending focus is latest-request-wins and checks the current active cell.
 - Public declarations are bundled into one `dist/index.d.ts` via API Extractor. They must
-  contain no `@zealamic/data-grid-core` import/path.
+  contain no `@zealakit/data-grid-core` import/path.
 - Accessibility is headless and composable: use `useDataGridContainer`,
   `getDataGridRowProps`, `getDataGridColumnHeaderProps`, and `useDataGridCell`; do not invent
   labels, counts, row/column positions, disabled states, or `aria-activedescendant`.
@@ -161,9 +161,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 
 ## Open decisions
 
-- Editor layer placement (ADR-0006) remains open. `DataGridEditor` is layer-neutral; the
-  playground's per-cell slot is a demonstration.
-- A first-release TanStack Table adapter (ADR-0007) remains deferred.
+- Editor layer placement remains open (see the decision table in `packages/core/README.md`).
+  `DataGridEditor` is layer-neutral; the playground's per-cell slot is a demonstration.
+- A first-release TanStack Table adapter remains deferred.
 
 ## Commands
 
@@ -190,7 +190,7 @@ Install Playwright Chromium once before E2E: `pnpm exec playwright install chrom
 1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:playground`.
 2. Run `pnpm e2e` when runtime UI/behavior changed.
 3. Confirm `packages/react/dist/index.d.ts` does not reference
-   `@zealamic/data-grid-core` and that only the bundled declaration is published.
+   `@zealakit/data-grid-core` and that only the bundled declaration is published.
 4. Confirm `packages/react/dist/index.js` imports React and contains the bundled Core.
 5. Verify a packed React tarball can be consumed without installing the private Core or a
    virtualization package.
@@ -207,4 +207,5 @@ Install Playwright Chromium once before E2E: `pnpm exec playwright install chrom
 11. Run `pnpm lint`, `pnpm validate:package`, and inspect the release-readiness checklist.
 12. Report files changed and verification results.
 
-Architecture details are in [`docs/architecture/`](docs/architecture/overview.md).
+Engine details are in [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md); the React guide is
+[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md).

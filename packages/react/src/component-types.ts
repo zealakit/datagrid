@@ -7,6 +7,7 @@ import type {
   DataGridClipboardOperationResult,
   DataGridColumn,
   DataGridColumnHeaderProps,
+  DataGridHeaderProps,
   DataGridRowProps,
 } from "./types";
 
@@ -47,6 +48,8 @@ export type GridRowRenderState<TRow, TRowId> = {
   readonly rowId: TRowId;
   readonly rowIndex?: number;
   readonly rowProps: DataGridRowProps;
+  readonly height: number;
+  readonly resizing: boolean;
 };
 
 export type GridRowProps<TRow = unknown, TRowId = unknown> = DataGridElementProps & {
@@ -60,6 +63,8 @@ export type GridColumnHeaderRenderState<TRow, TRowId, TColumnId> = {
   readonly columnId: TColumnId;
   readonly columnIndex?: number;
   readonly columnHeaderProps: DataGridColumnHeaderProps;
+  readonly width: number;
+  readonly resizing: boolean;
 };
 
 export type GridColumnHeaderProps<
@@ -116,3 +121,36 @@ export type GridEditorProps<TRowId = unknown, TColumnId = unknown> = {
    */
   readonly cell?: DataGridCellAddress<TRowId, TColumnId>;
 };
+
+export type GridColumnResizeHandleProps<TColumnId = unknown> = DataGridElementProps & {
+  readonly columnId?: TColumnId;
+  readonly children?: ReactNode;
+};
+
+export type GridRowResizeHandleProps = DataGridElementProps & {
+  readonly children?: ReactNode;
+};
+
+export type GridRowHeaderRenderState<TRow, TRowId> = {
+  readonly row: TRow;
+  readonly rowId: TRowId;
+  readonly label: string | null;
+  readonly selected: boolean;
+  readonly headerProps: DataGridHeaderProps;
+};
+
+export type GridRowHeaderProps<TRow = unknown, TRowId = unknown> = DataGridElementProps & {
+  readonly rowId?: TRowId;
+  readonly scope?: "row";
+  readonly children?: ReactNode | ((state: GridRowHeaderRenderState<TRow, TRowId>) => ReactNode);
+};
+
+export type GridCornerHeaderProps = DataGridElementProps & {
+  readonly children?: ReactNode;
+};
+
+export type GridSelectableColumnHeaderProps<
+  TRow = unknown,
+  TRowId = unknown,
+  TColumnId = unknown,
+> = GridColumnHeaderProps<TRow, TRowId, TColumnId>;

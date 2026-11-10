@@ -32,8 +32,8 @@ single source of truth; do not treat `.cursor/` as a separate directory.
   keyboard/IME, accessibility, and testing rules.
 - `.agent/skills/testing/SKILL.md` contains the required test coverage and placement rules.
 
-Architecture design lives in `docs/architecture/`, starting with
-`docs/architecture/overview.md`. Read the relevant document before implementing core or
+The engine contract lives in `packages/core/README.md`; the adapter guide is
+`packages/react/README.md`. Read them before implementing core or
 adapter behavior.
 
 Phase 13 validates the v1.0.0-beta.1 release candidate: external packed-consumer checks, compatibility

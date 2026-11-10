@@ -15,14 +15,8 @@ repository guidance because framework or DOM leakage into core would break every
 
 ## Read first
 
-- `docs/architecture/overview.md`
-- `docs/architecture/core-responsibilities.md`
-- `docs/architecture/state-model.md`
-- `docs/architecture/store-and-subscriptions.md`
-- `docs/architecture/editing-lifecycle.md`
-- `docs/architecture/editor-contract.md`
-- `docs/architecture/typescript-contracts.md`
-- Relevant ADRs in `docs/architecture/decisions/`
+- `packages/core/README.md` — engine contract, module map, invariants and decisions.
+- `packages/react/README.md` — how the reference adapter consumes the engine.
 
 ## Current phase guard
 
@@ -321,10 +315,10 @@ From the repository root:
 ```bash
 pnpm typecheck
 pnpm test
-pnpm --filter @zealamic/data-grid-core build
-pnpm --filter @zealamic/data-grid-react build
+pnpm --filter @zealakit/data-grid-core build
+pnpm --filter @zealakit/data-grid-react build
 grep -R "from 'react'\|from \"react\"\|from 'vue'\|from \"vue\"\|from 'svelte'\|from \"svelte\"" packages/core/src || true
-grep -R "@zealamic/data-grid-core" packages/react/dist --include='*.d.ts' || true
+grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts' || true
 grep -R "document\.\|window\.\|HTMLElement\|KeyboardEvent\|FocusEvent\|CompositionEvent" packages/core/src || true
 ```
 

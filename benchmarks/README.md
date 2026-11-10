@@ -1,8 +1,8 @@
 # Performance benchmarks
 
 - **Status:** Phase 11 baseline and targeted optimizations
-- **Full methodology:** [`docs/architecture/performance.md`](../docs/architecture/performance.md)
-- **Decision record:** [`ADR-0015`](../docs/architecture/decisions/0015-performance-and-cell-data-revisions.md)
+- **Methodology:** this document
+- **Design rationale:** [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) (per-cell data versions)
 
 ## Environment
 
@@ -54,7 +54,7 @@ React:
 - Two columns per row.
 - Virtual mode renders a 60-row app-owned window (120 cells).
 - Non-virtual mode renders all rows; 1,000 rows means 2,000 cells.
-- The benchmark page is `apps/playground/benchmark.html`, served by Vite separately from the
+- The benchmark page is `apps/playground-react/benchmark.html`, served by Vite separately from the
   normal playground route.
 - The page is not wrapped in StrictMode.
 
@@ -80,7 +80,7 @@ React:
   regressions only.
 - Undo/redo is dispatched through the real keyboard bridge with a synthetic keydown event.
 - The benchmark page is separate from package code; no instrumentation ships in
-  `@zealamic/data-grid-react`.
+  `@zealakit/data-grid-react`.
 
 ## Final Core results
 

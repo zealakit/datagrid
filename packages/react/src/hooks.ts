@@ -1,5 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { cellAddressesEqual, createCellAddress } from "@zealamic/data-grid-core";
+import { cellAddressesEqual, createCellAddress } from "@zealakit/data-grid-core";
 import { getInternal } from "./internal";
 import type {
   DataGrid,

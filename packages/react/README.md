@@ -1,208 +1,358 @@
-# @zealamic/data-grid-react
+# @zealakit/data-grid-react
 
-**Current version: 1.0.0-beta.1 (beta)**
+> **English** · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/packages/react/README_VI.md) · [中文](https://github.com/zealakit/data-grid/blob/main/packages/react/README_CN.md)
 
-Headless React adapter for the private `@zealamic/data-grid-core`. The app owns table
-markup, styles, row data, virtualization, and editor components; the adapter owns React
-subscriptions, keyboard normalization, editing integration, stable-ID focus registration,
-composable ARIA props, editor accessibility relationships, stable-ID range selection,
-browser clipboard integration, operation-based undo/redo, and granular data-update
-reactivity.
+Headless data grid for React. You write the table and the editors; the library handles state,
+keyboard navigation, editing, selection, clipboard and undo/redo.
 
-## Documentation
+- **Version:** `1.0.0-beta.1` (beta)
+- **Peer dependency:** React `^18.0.0 || ^19.0.0`
+- **Bundle:** ESM only, TypeScript declarations included, no runtime dependencies
 
-- [Getting started](https://github.com/zealamic/data-grid/blob/main/docs/getting-started.md)
-- [Core concepts](https://github.com/zealamic/data-grid/blob/main/docs/core-concepts.md)
-- [API reference](https://github.com/zealamic/data-grid/blob/main/docs/api-reference.md)
-- [Custom editors](https://github.com/zealamic/data-grid/blob/main/docs/guides/custom-editors.md)
-- [Architecture](https://github.com/zealamic/data-grid/tree/main/docs/architecture)
-- [v1.0.0-beta.1 release notes](https://github.com/zealamic/data-grid/blob/main/RELEASE_NOTES.md)
-- [Release readiness](https://github.com/zealamic/data-grid/blob/main/RELEASE_READINESS.md)
+---
 
-## Requirements and compatibility
+## 1. What is a "headless" grid?
 
-- React peer: `^18.0.0 || ^19.0.0`; tested with React 19.3.1 (client/E2E) and React 18.3.1
-  (client and SSR).
-- ESM-only package; TypeScript declarations bundled; TS 7.0.2 and 5.9.3 verified with NodeNext.
-- Repository development uses Node 22.12+ and Chromium via Playwright 1.65.
-- Firefox/WebKit and real IME behavior are not currently verified.
-- No runtime dependencies; React remains external.
+There is no `<DataGrid />` component that renders a table for you. Instead you get:
 
-## Install
+| You own                                          | The library owns                                         |
+| ------------------------------------------------ | -------------------------------------------------------- |
+| `<table>`, `<tr>`, `<td>`, CSS, scroll container | Which cell is active, selected, or being edited          |
+| Row data and where it is stored                  | Keyboard navigation and focus movement                   |
+| Editor components (input, select, date…)         | The editing lifecycle (start → validate → commit/cancel) |
+| Saving committed values                          | Selection, ranges, clipboard plans, undo/redo stacks     |
+
+That is why a grid can look like a spreadsheet in one app and like a plain data table in
+another, while behaving the same.
+
+## 2. Install
 
 ```bash
-pnpm add @zealamic/data-grid-react@beta react
+pnpm add @zealakit/data-grid-react@beta react
 ```
 
-See the [getting started guide](https://github.com/zealamic/data-grid/blob/main/docs/getting-started.md)
-for a complete editable table example.
+The private core (`@zealakit/data-grid-core`) is bundled inside this package. Do not install
+it yourself.
 
-React is a peer dependency (`^18` or `^19`). The private core is bundled into this package;
-do not install `@zealamic/data-grid-core`.
+## 3. Quick start (a working grid)
 
-## Create one instance
+```tsx
+import {
+  createDataGrid,
+  getDataGridColumnHeaderProps,
+  getDataGridRowProps,
+  useDataGridCell,
+  useDataGridContainer,
+  useDataGridKeyboard,
+} from "@zealakit/data-grid-react";
+import type { DataGridColumn } from "@zealakit/data-grid-react";
 
-```ts
-import { createDataGrid } from "@zealamic/data-grid-react";
+type Person = { id: number; name: string; role: string };
 
-const grid = createDataGrid({
+const rows: Person[] = [
+  { id: 1, name: "Ada", role: "Engineer" },
+  { id: 2, name: "Grace", role: "Admiral" },
+];
+
+const columns: DataGridColumn<Person, number, string>[] = [
+  { id: "name", getValue: (row) => row.name },
+  { id: "role", getValue: (row) => row.role },
+];
+
+// Create ONE instance for the lifetime of the screen — not inside render.
+const grid = createDataGrid<Person, number, string>({
   rows,
   columns,
   getRowId: (row) => row.id,
-  validateEdit,
-  commitEdit,
-  validateCellChange, // paste validation
-  commitCellChanges, // application-owned batch write
-  history: { limit: 100 },
+});
+
+function Cell({ row, column }: { row: Person; column: DataGridColumn<Person, number, string> }) {
+  const { cellProps } = useDataGridCell(grid, { rowId: row.id, columnId: column.id });
+
+  return <td {...cellProps}>{String(column.getValue(row))}</td>;
+}
+
+export function PeopleGrid() {
+  const onKeyDown = useDataGridKeyboard(grid);
+  const { gridProps } = useDataGridContainer(grid, {
+    rowCount: rows.length + 1, // + header row
+    columnCount: columns.length,
+  });
+
+  return (
+    <table {...gridProps} aria-label="People" onKeyDown={onKeyDown}>
+      <thead>
+        <tr {...getDataGridRowProps({ rowIndex: 1 })}>
+          {columns.map((column, index) => (
+            <th
+              key={column.id}
+              {...getDataGridColumnHeaderProps({ columnIndex: index + 1 })}
+              scope="col"
+            >
+              {column.id}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => (
+          <tr key={row.id} {...getDataGridRowProps({ rowIndex: index + 2 })}>
+            {columns.map((column) => (
+              <Cell key={column.id} row={row} column={column} />
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+```
+
+Click a cell, then use the arrow keys. The active cell is the only tab stop in the grid.
+
+## 4. Mental model (read this once)
+
+1. **One instance.** `createDataGrid(...)` returns a `DataGrid` object. Create it once, outside
+   React renders (module scope or a long-lived container), and pass it down. There is no
+   provider and no context.
+2. **Cells have identity.** A cell is `{ rowId, columnId }`. `rowId` comes from `getRowId`.
+   Never use array indexes for state — rows can be filtered, sorted, or unmounted.
+3. **One of each.** A grid has at most one active cell, one selected cell, one range and one
+   editing session. Selection changes throw while an edit is open: commit or cancel first.
+4. **Drafts are not data.** Editing keeps `initialValue` and `draftValue` on the session. Your
+   rows change only inside `commitEdit` / `commitCellChanges`.
+5. **Subscribe, don't poll.** `useDataGridCell` subscribes to one cell, so an edit rerenders
+   that cell only. `useDataGridState` is for toolbars and status bars.
+
+## 5. Editing
+
+### 5.1 Wire the callbacks
+
+```ts
+const grid = createDataGrid<Person, number, string>({
+  rows,
+  columns,
+  getRowId: (row) => row.id,
+  validateEdit: ({ column, value }) =>
+    String(value ?? "").trim()
+      ? { valid: true }
+      : { valid: false, error: `${column.id} is required` },
+  commitEdit: ({ row, column, value }) => {
+    // Your data, your rules. Mutate the row or replace state — the grid does not care.
+    (row as Record<string, unknown>)[String(column.id)] = value;
+  },
 });
 ```
 
-Create the instance outside React renders (module scope or an application-owned long-lived
-container). It wraps exactly one Core store. Call `grid.dispose()` when the application no
-longer needs it.
+`validateEdit` may return a promise; the session shows `validating` / `committing` while it
+resolves. `commitEdit` may also be async. Results are discarded if the session changed
+meanwhile (`superseded`) or was cancelled.
 
-Columns are application-owned and may include an editor component:
+### 5.2 Mount the editor
 
-```tsx
-const columns = [{ id: "name", getValue: (row) => row.name, component: TextEditor }];
-```
-
-## Hooks
+`DataGridEditor` renders the column's editor only for the editing cell:
 
 ```tsx
-const onKeyDown = useDataGridKeyboard(grid);
-
-const state = useDataGridState(grid); // active, selected, editing, version
-const selection = useDataGridSelection(grid); // active, selected
-const editingSession = useDataGridEditing(grid); // current session or null
-
-const { active, selected, editing, cellProps } = useDataGridCell(grid, cell);
+<td {...cellProps} onDoubleClick={() => grid.beginEdit({ rowId, columnId })}>
+  {editing ? <DataGridEditor grid={grid} cell={{ rowId, columnId }} /> : value}
+</td>;
 ```
 
-- `useDataGridState` is intentionally broad.
-- `useDataGridCell` subscribes only to that cell and returns `role="gridcell"`,
-  `aria-selected`, roving `tabIndex`, and a focus-registering ref.
-- The application sets `role="grid"`/`role="row"`, labels, counts, and headers.
+Or, with the Components API, `<GridEditor />` inside `<GridCell>` (no props needed).
 
-## Editor slot
+### 5.3 Write a custom editor
+
+An editor is a normal React component that receives a fixed contract:
 
 ```tsx
-<DataGridEditor grid={grid} cell={cell} />;
+import { useEffect, useRef } from "react";
+import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+
+export function TextEditor({
+  value,
+  a11y,
+  error,
+  setValue,
+  commit,
+  cancel,
+  registerFocusTarget,
+}: DataGridEditorProps<Person, number, string>) {
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Tell the adapter which element should get focus (works for portals too).
+  useEffect(() => {
+    registerFocusTarget(inputRef.current);
+    return () => registerFocusTarget(null);
+  }, [registerFocusTarget]);
+
+  return (
+    <>
+      <input
+        {...a11y.editorProps} // aria-invalid / aria-busy / aria-describedby
+        ref={inputRef}
+        value={String(value ?? "")}
+        onChange={(event) => setValue(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab") event.stopPropagation(); // Tab stays a grid key
+          if (event.key === "Enter") {
+            event.preventDefault();
+            void commit();
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            cancel();
+          }
+        }}
+      />
+      {error && a11y.errorProps ? <span {...a11y.errorProps}>{String(error.cause)}</span> : null}
+    </>
+  );
+}
 ```
 
-Render the slot inside a cell or in an application-controlled overlay. It mounts only for
-the active editing cell. Editors receive:
+Rules that keep the contract simple:
+
+- Call `registerFocusTarget` with your primary control; call it again when focus moves into a
+  popover, and back when it returns.
+- Commit and cancel **explicitly**. The library never commits on blur, on unmount, or because a
+  virtualized cell scrolled away.
+- Stop propagation for keys you handle; **let Tab through** so commit-and-move still works.
+- For IME, do not call `preventDefault()` on Enter while composing
+  (`event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229`).
+
+Attach it per column with `component`:
 
 ```ts
-type DataGridEditorProps = {
-  readonly value: unknown;
-  readonly initialValue: unknown;
-  readonly session: DataGridEditingSession;
-  readonly row: unknown;
-  readonly column: DataGridColumn;
-  readonly error: DataGridEditError | null;
-  readonly a11y: DataGridEditorA11y;
-  readonly setValue: (value: unknown) => void;
-  readonly commit: () => Promise<DataGridCommitResult | undefined>;
-  readonly cancel: () => DataGridCancelResult | undefined;
-  readonly registerFocusTarget: (element: HTMLElement | null) => void;
-};
+const columns: DataGridColumn<Person, number, string>[] = [
+  { id: "name", getValue: (row) => row.name, component: TextEditor },
+];
 ```
 
-The editor must call `registerFocusTarget` for its primary input on mount. For popovers,
-register the popover input on open and the editor input when focus returns. The adapter does
-not commit on blur, focus movement, or unmount; the editor explicitly calls `commit` or
-`cancel`. Successful commit/cancel restores focus to the cell.
+## 6. Selection and ranges
 
-## Keyboard
+```ts
+grid.selectCell({ rowId: 1, columnId: "name" }); // active + selected
+grid.selectCell(null); // clear
+grid.setRange(anchor, focus); // rectangular range
+grid.extendRange(cell); // grow from the anchor
+grid.clearRange();
+```
 
-Attach the handler to the application's grid container:
+- **Keyboard:** `Shift` + arrows extends a range; plain arrows and `Tab` collapse it.
+- **Pointer:** `useDataGridRangeSelection(grid)` returns `selectionProps.onPointerDown` — spread
+  it on the same element as the keyboard handler to enable drag selection.
+- **Read it:** `useDataGridRange(grid)` returns the resolved range
+  (`rowStart`, `rowEnd`, `columnStart`, `columnEnd`, directions) or `null`.
+- Range commands throw while an edit is open. There is no auto-scroll or overlay: rendering the
+  range highlight is your job (`cellProps["aria-selected"]` is already correct).
+
+## 7. Clipboard (copy / cut / paste)
 
 ```tsx
-const onKeyDown = useDataGridKeyboard(grid);
+const { clipboardProps } = useDataGridClipboard(grid, {
+  onResult: (result) => setStatus(result.status), // "copied" | "cut" | "pasted" | "failed"
+});
 
-return (
-  <table role="grid" aria-label="People" onKeyDown={onKeyDown}>
-    {/* application cells */}
-  </table>
-);
+<table {...gridProps} {...clipboardProps} onKeyDown={onKeyDown} />;
 ```
 
-Editors own keys by calling `preventDefault()` and/or `stopPropagation()` before the event
-reaches the grid. The bridge passes `defaultPrevented` as `editorClaimsKey`, handles
-`isComposing` and legacy `keyCode === 229`, prevents defaults only for grid-claimed keys,
-and avoids duplicate command execution from bubbling. It applies cell focus after navigation
-and successful commit/cancel.
-
-## Virtualization
-
-Virtualization is application-owned. The adapter tracks mounted cells by stable ID and can
-wait for a target cell to mount:
+Paste needs one more callback, because only you can write rows:
 
 ```ts
 const grid = createDataGrid({
-  rows,
-  columns,
-  getRowId,
+  /* ... */
+  validateCellChange: (change) => ({ valid: true }), // optional, per pasted cell
+  commitCellChanges: (changes) => {
+    // All changes in one batch — keep it atomic in your store.
+    for (const change of changes) apply(change.row, change.column.id, change.value);
+  },
+});
+```
+
+Notes: the format is TSV text (`text/plain`); cut captures the payload first, then clears the
+source in one batch; empty pasted cells arrive as `null`; copy/cut/paste inside an editor are
+left to the browser.
+
+## 8. Undo / redo
+
+```ts
+const grid = createDataGrid({ /* ... */ history: { enabled: true, limit: 100 } });
+```
+
+`useDataGridKeyboard` already maps `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` and `Ctrl+Y`. Show the state
+with:
+
+```ts
+const { canUndo, canRedo, undoDepth, redoDepth } = useDataGridHistory(grid);
+```
+
+One successful edit, cut, or paste = one history entry. Failed, cancelled and no-op operations
+are not recorded. Undo/redo go through `commitCellChanges` and **do not revalidate**; if the
+value changed outside the grid, the operation is refused instead of overwriting it. History is
+in memory only, and there are no programmatic `undo()` / `redo()` actions — `grid.clearHistory()`
+is the only history command.
+
+## 9. Keyboard reference
+
+| Key                                 | Action                                         |
+| ----------------------------------- | ---------------------------------------------- |
+| Arrows                              | Move the active cell (clamps at the edges)     |
+| `Tab` / `Shift+Tab`                 | Commit, then move right/left (clamps)          |
+| `Enter` / `Shift+Enter`             | Start editing, or commit and move down/up      |
+| `F2`                                | Start editing                                  |
+| Printable character                 | Start editing with that character as the draft |
+| `Escape`                            | Cancel the edit                                |
+| `Shift` + arrows                    | Extend the range                               |
+| `Ctrl/Cmd+Z` / `Shift+Z` / `Ctrl+Y` | Undo / redo                                    |
+
+`Tab` deliberately stays inside the grid. That is an accessibility tradeoff — document it, or
+provide an explicit "exit grid" control if your users need one.
+
+## 10. Accessibility
+
+The hooks emit the ARIA attributes; you supply names and structure:
+
+```tsx
+const { gridProps } = useDataGridContainer(grid, { rowCount, columnCount }); // role="grid", tabIndex=-1
+<tr {...getDataGridRowProps({ rowIndex })} />                                // role="row"
+<th {...getDataGridColumnHeaderProps({ columnIndex })} />                    // role="columnheader"
+<td {...cellProps} />                                                        // role="gridcell", aria-selected, tabIndex
+```
+
+- Focus is **real DOM focus with a roving tab index** — not `aria-activedescendant`. The active
+  cell has `tabIndex=0`; the grid is a programmatic fallback only.
+- Give the grid an `aria-label`; pass `rowCount`/`columnCount` only when you know them (they
+  include the header row/column).
+- Editors get `a11y.editorProps` (invalid/busy/describedby) and `a11y.errorProps` for the error
+  message. Labels and messages stay yours.
+- No `aria-disabled` / `aria-readonly` is emitted: there is no capability model yet.
+- When a focused cell unmounts (virtualization), the adapter restores focus to a duplicate or
+  to the grid container.
+
+## 11. Virtualization
+
+The library has no virtualizer. It only coordinates with yours:
+
+```ts
+const grid = createDataGrid({
+  /* ... */
   virtualization: {
-    scrollToCell: ({ cell, reason }) => {
-      virtualizer.scrollToIndex(rowIndexById(cell.rowId), {
-        align: "auto",
-      });
-    },
+    scrollToCell: ({ cell, reason }) => window.scrollTo(...), // called only for unmounted cells
     focusTimeoutMs: 1000,
   },
 });
 ```
 
-- `scrollToCell` is optional and is called only for unmounted targets.
-- The app controls the window, scroll container, alignment, and measurement.
-- Pending focus waits for the target to register; only the latest request may focus.
-- Timeouts do not change active/editing state.
-- Editing sessions survive cell unmount/remount; the remounted editor focuses itself.
+Render a window of rows, key cells by `{ rowId, columnId }`, and let `scrollToCell` reveal a
+target before the adapter focuses it. If the edited cell unmounts, the session and draft
+survive; remounting the editor restores focus.
 
-No virtualization package is a dependency. See [virtualization](https://github.com/zealamic/data-grid/blob/main/docs/architecture/virtualization.md)
-for the full contract.
+## 12. Components API (optional)
 
-## Range selection
+Prefer writing markup yourself? Keep doing that. For less boilerplate, the package ships
+headless components over the same instance:
 
 ```tsx
-const range = useDataGridRange(grid); // resolved anchor/focus/bounds or null
-const { selectionProps } = useDataGridRangeSelection(grid);
-
-<div {...gridProps} {...selectionProps} onKeyDown={onKeyDown}>
-  ...
-</div>;
-```
-
-- Shift+Arrow extends a range from the current focus; anchor stays fixed.
-- Normal arrows collapse through existing navigation.
-- Pointer-down starts a single-cell range, move extends, up/cancel finishes; temporary
-  listeners are cleaned up.
-- `useDataGridCell(...).selected` and `aria-selected` are true for range cells.
-- `useDataGridRange` is a range-only subscription; `grid.getRange()` is also available.
-- No CSS/overlay/clipboard is provided. Pointer drag does not auto-scroll or select unmounted
-  virtualized cells.
-
-`aria-multiselectable` is emitted on the grid container.
-
-## Components API
-
-A first-class declarative API is available alongside the existing hooks:
-
-```tsx
-import {
-  Grid,
-  GridBody,
-  GridCell,
-  GridColumnHeader,
-  GridEditor,
-  GridHeader,
-  GridHeaderRow,
-  GridRow,
-} from "@zealamic/data-grid-react";
-
-<Grid grid={grid} as="table" aria-label="People">
+<Grid grid={grid} as="table" rowCount={rows.length + 1} columnCount={2} aria-label="People">
   <GridHeader as="thead">
     <GridHeaderRow as="tr" rowIndex={1}>
       <GridColumnHeader as="th" columnId="name" columnIndex={1}>
@@ -211,124 +361,103 @@ import {
     </GridHeaderRow>
   </GridHeader>
   <GridBody as="tbody">
-    <GridRow rowId={1} rowIndex={2}>
-      <GridCell<Person, number, string> as="td" columnId="name">
-        {({ value, editing }) => (editing ? <GridEditor /> : <span>{String(value)}</span>)}
-      </GridCell>
-    </GridRow>
+    {rows.map((row, index) => (
+      <GridRow key={row.id} as="tr" rowId={row.id} rowIndex={index + 2}>
+        <GridCell as="td" columnId="name" columnIndex={1}>
+          {({ value, editing }) => (editing ? <GridEditor /> : String(value))}
+        </GridCell>
+      </GridRow>
+    ))}
   </GridBody>
 </Grid>;
 ```
 
-`Grid` attaches the same keyboard, pointer range, clipboard, focus, and accessibility behavior
-as the hooks. Every primitive accepts `as` and normal HTML attributes; cells/rows/headers
-support render props. The Components API does not ship styles or a second state store. See the
-[Components API guide](https://github.com/zealamic/data-grid/blob/main/docs/components-api.md).
+`Grid` also installs the keyboard bridge, pointer range selection and clipboard events for its
+subtree. Other components: `GridRowHeader`, `GridSelectableColumnHeader`, `GridCornerHeader`,
+`GridColumnResizeHandle`, `GridRowResizeHandle`.
 
-## Clipboard
+## 13. API cheatsheet
 
-```tsx
-const { clipboardProps } = useDataGridClipboard(grid, {
-  onResult: (result) => setClipboardStatus(result),
-});
+### `DataGrid` (returned by `createDataGrid`)
 
-<div {...gridProps} {...clipboardProps} onKeyDown={onKeyDown}>
-  ...
-</div>;
+| Group     | Members                                                                                                                             |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| State     | `getState()`, `subscribe()`, `subscribeCell()`                                                                                      |
+| Selection | `selectCell()`, `getRange()`, `setRange()`, `extendRange()`, `replaceRange()`, `collapseRange()`, `clearRange()`, `isCellInRange()` |
+| Editing   | `beginEdit()`, `updateDraft()`, `commitEdit()`, `cancelEdit()`                                                                      |
+| Rows/cols | `selectRow()`, `selectRows()`, `selectColumn()`, `selectColumns()`, `selectAll()`                                                   |
+| Headers   | `getHeaderConfig()`, `getRowHeaderLabel()`, `getColumnHeaderLabel()`                                                                |
+| Sizing    | `getColumnSize()`, `getRowSize()`, `setColumnWidth()`, `setRowHeight()`, resize sessions                                            |
+| History   | `clearHistory()`                                                                                                                    |
+| Lifecycle | `dispose()`                                                                                                                         |
+
+### Hooks
+
+| Hook                            | Returns                                                      |
+| ------------------------------- | ------------------------------------------------------------ |
+| `useDataGridState`              | `{ activeCell, selectedCell, range, editing, version }`      |
+| `useDataGridSelection`          | `{ activeCell, selectedCell, range }`                        |
+| `useDataGridEditing`            | the editing session or `null`                                |
+| `useDataGridCell`               | `{ active, selected, editing, cellProps }`                   |
+| `useDataGridRange`              | resolved range or `null`                                     |
+| `useDataGridKeyboard`           | `onKeyDown` handler                                          |
+| `useDataGridRangeSelection`     | `{ selectionProps }`                                         |
+| `useDataGridClipboard`          | `{ clipboardProps }`                                         |
+| `useDataGridHistory`            | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` |
+| `useDataGridColumnSize/RowSize` | `{ width/height, minWidth, maxWidth, resizing }`             |
+| `useDataGridHeaderConfig`       | `{ showRowHeaders, showColumnHeaders, rowHeaderWidth, … }`   |
+
+### `createDataGrid` options
+
+| Option               | Required | Purpose                                              |
+| -------------------- | -------- | ---------------------------------------------------- |
+| `rows`               | yes      | Application-owned rows                               |
+| `columns`            | yes      | `{ id, getValue, component?, minWidth?, maxWidth? }` |
+| `getRowId`           | yes      | Stable, unique row id                                |
+| `validateEdit`       | no       | Runs before commit (sync or async)                   |
+| `commitEdit`         | no       | Writes one committed value                           |
+| `validateCellChange` | no       | Per-cell validation for pasted/cut data              |
+| `commitCellChanges`  | no       | One atomic batch write for clipboard and undo/redo   |
+| `history`            | no       | `{ enabled, limit }`                                 |
+| `virtualization`     | no       | `{ scrollToCell, focusTimeoutMs }`                   |
+| `sizing`             | no       | Default/initial sizes, constraints, change callbacks |
+| `headers`            | no       | Row/column header labels and sizes                   |
+
+### Editor props (`DataGridEditorProps`)
+
+`value`, `initialValue`, `session`, `row`, `column`, `error`, `a11y`, `setValue`, `commit`,
+`cancel`, `registerFocusTarget`.
+
+## 14. Common mistakes
+
+| Symptom                           | Cause                                                       |
+| --------------------------------- | ----------------------------------------------------------- |
+| Selection lost after filtering    | Rows re-keyed by index — use stable `getRowId`              |
+| Grid rerenders on every keystroke | Broad `useDataGridState` in cells — use `useDataGridCell`   |
+| Editor closes but nothing saves   | No `commitEdit` callback, or it does not write the row      |
+| `Escape` closes the whole dialog  | Editor does not call `stopPropagation()`                    |
+| Tab jumps out of the grid layout  | Editor calls `preventDefault()` on Tab — let Tab through    |
+| Paste does nothing                | `commitCellChanges` is missing (paste cannot write for you) |
+| Two grids fight over focus        | One instance rendered in two places — create one per screen |
+
+## 15. Not included (by design)
+
+Fill handle, rich/HTML/Excel clipboard, sorting/filtering (data stays yours), formula engine,
+built-in virtualizer, styled components, read-only/disabled capability model, collaborative or
+persistent history, Vue/Svelte adapters (planned).
+
+## 16. Development
+
+```bash
+pnpm install
+pnpm test        # Vitest, includes adapter behaviour
+pnpm e2e         # Playwright against the development app
+pnpm build       # Rslib build + bundled declarations
 ```
 
-- `copy`, `cut`, and `paste` use browser ClipboardEvents and `text/plain` TSV.
-- Use the platform shortcut (`Cmd+C/X/V` on macOS, `Ctrl+C/X/V` elsewhere). On macOS,
-  `Ctrl+C` is not the browser copy shortcut.
-- Copy preserves the selected range as typed internal data and TSV.
-- Cut writes data before one application batch clear; failed commits leave source data alone.
-- Paste accepts internal typed data or external TSV, resolves stable target IDs, and rejects
-  out-of-bounds rectangles without shifting data.
-- `validateCellChange` runs for every changed paste cell; `commitCellChanges` applies the
-  whole batch. Core never mutates application rows.
-- Validation errors, stale/duplicate/in-flight operations, and commit failures are returned
-  through `onResult`.
-- Editor-owned clipboard events are not intercepted.
-- No HTML/Excel clipboard formats, async Clipboard API permissions, or fill handle are
-  provided.
-
-## Undo / redo
-
-```tsx
-const history = useDataGridHistory(grid);
-```
-
-- Records one operation per edit/cut/multi-cell paste.
-- Undo/redo apply inverse changes through `commitCellChanges`.
-- Current-value conflicts return a conflict result instead of overwriting external changes.
-- Ctrl/Cmd+Z undo; Ctrl/Cmd+Shift+Z or Ctrl+Y redo.
-- Shortcuts inside editor inputs/contenteditable targets are left to native text undo.
-- `history: { enabled, limit }` configures history; default limit is 100.
-- `grid.clearHistory()` invalidates history after an external data refresh.
-- No history buttons, styling, persistence, or collaborative merge are provided.
-
-## Performance
-
-- Cell notifications include a per-cell data version so paste/cut/undo updates rerender only
-  affected cells. Draft-only typing does not rerender a cell when its view state is unchanged.
-- Large affected-cell deduplication is linear, not quadratic.
-- Run `pnpm bench:core` and `pnpm bench:react`; see
-  [performance](https://github.com/zealamic/data-grid/blob/main/docs/architecture/performance.md)
-  and [benchmarks](https://github.com/zealamic/data-grid/blob/main/benchmarks/README.md).
-- Browser benchmark timings include a frame floor; render counts are the primary regression
-  signal.
-
-## Accessibility
-
-Use the prop utilities with application-owned markup:
-
-```tsx
-const { gridProps } = useDataGridContainer(grid, {
-  rowCount: rows.length + 1,
-  columnCount: columns.length,
-});
-
-<div {...gridProps} aria-label="People" onKeyDown={onKeyDown}>
-  <div {...getDataGridRowProps({ rowIndex: 1 })}>
-    <div {...getDataGridColumnHeaderProps({ columnIndex: 1 })}>Name</div>
-  </div>
-</div>;
-```
-
-- The active cell has `tabIndex=0`; other cells have `-1`.
-- The grid container has `tabIndex=-1` as a programmatic focus fallback, not a page tab stop.
-- Cell props include a stable `useId` ID.
-- `aria-rowcount`/`aria-colcount` and row/column indices are emitted only when supplied.
-- No `aria-activedescendant`, disabled, or read-only state is emitted.
-
-Editors receive an `a11y` object:
-
-```tsx
-<input {...props.a11y.editorProps} aria-label="Edit cell" />;
-{
-  props.error && props.a11y.errorProps ? (
-    <p {...props.a11y.errorProps}>{String(props.error.cause)}</p>
-  ) : null;
-}
-```
-
-This provides `aria-invalid`, `aria-busy`, and an `aria-describedby` link to the editor-owned
-error element. Labels and messages remain application-controlled.
-
-See [accessibility](https://github.com/zealamic/data-grid/blob/main/docs/architecture/accessibility.md)
-for the focus model, Tab policy, virtualization notes, and limitations.
-
-## Build
-
-- ESM only.
-- React external.
-- Core bundled.
-- One bundled `dist/index.d.ts`; no private Core import or path.
-- No runtime dependencies.
-
-See [the React adapter architecture](https://github.com/zealamic/data-grid/blob/main/docs/architecture/react-adapter.md)
-for the full contract and
-limitations.
+Every feature in this guide is covered by the adapter tests and the browser suite, including
+custom editors, range selection, clipboard, history, headers, resizing and an app-owned virtual
+window.
 
 ## License
 

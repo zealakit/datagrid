@@ -6,7 +6,7 @@ const targets: readonly string[] = [
   "packages/react/dist",
   "packages/vue/dist",
   "packages/svelte/dist",
-  "apps/playground/dist",
+  "apps/playground-react/dist",
   "coverage",
   "playwright-report",
   "test-results",

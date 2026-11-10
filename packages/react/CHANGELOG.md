@@ -1,4 +1,4 @@
-# @zealamic/data-grid-react
+# @zealakit/data-grid-react
 
 ## 1.0.0-beta.1
 

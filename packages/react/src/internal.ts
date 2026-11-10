@@ -1,4 +1,4 @@
-import type { GridStore } from "@zealamic/data-grid-core";
+import type { GridStore } from "@zealakit/data-grid-core";
 import type { FocusManager } from "./focus-manager";
 import type { DataGrid, DataGridColumn } from "./types";
 

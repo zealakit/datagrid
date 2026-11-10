@@ -1,16 +1,16 @@
 {
-  "name": "@zealamic/data-grid",
+  "name": "@zealakit/data-grid",
   "version": "0.0.0",
   "private": true,
   "description": "A lightweight, headless data grid with cell-level editing, keyboard navigation, and granular reactivity.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zealamic/data-grid.git"
+    "url": "https://github.com/zealakit/data-grid.git"
   },
-  "homepage": "https://github.com/zealamic/data-grid#readme",
+  "homepage": "https://github.com/zealakit/data-grid#readme",
   "bugs": {
-    "url": "https://github.com/zealamic/data-grid/issues"
+    "url": "https://github.com/zealakit/data-grid/issues"
   },
   "type": "module",
   "packageManager": "pnpm@12.14.0",
@@ -18,9 +18,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @zealamic/data-grid-playground dev",
+    "dev": "pnpm --filter @zealakit/data-grid-playground dev",
     "build": "pnpm -r --filter \"./packages/**\" build",
-    "build:playground": "pnpm --filter @zealamic/data-grid-playground build",
+    "build:playground": "pnpm --filter @zealakit/data-grid-playground build",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "lint": "biome lint .",
     "format": "biome format --write .",

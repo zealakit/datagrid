@@ -9,12 +9,12 @@ import {
 
 describe("core foundation", () => {
   it("identifies itself as the private core package", () => {
-    expect(CORE_PACKAGE_NAME).toBe("@zealamic/data-grid-core");
+    expect(CORE_PACKAGE_NAME).toBe("@zealakit/data-grid-core");
   });
 
   it("formats an adapter identity", () => {
-    expect(formatAdapterIdentity("@zealamic/data-grid-react")).toBe(
-      "@zealamic/data-grid-react (core: @zealamic/data-grid-core)",
+    expect(formatAdapterIdentity("@zealakit/data-grid-react")).toBe(
+      "@zealakit/data-grid-react (core: @zealakit/data-grid-core)",
     );
   });
 

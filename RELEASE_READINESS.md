@@ -1,11 +1,11 @@
-# Release readiness — @zealamic/data-grid-react v1.0.0-beta.1
+# Release readiness — @zealakit/data-grid-react v1.0.0-beta.1
 
 - **Prepared:** 2026-11-09
 - **Phase:** 13 — release candidate validation and v1.0.0-beta.1 preparation
 - **Status:** v1.0.0-beta.1 release candidate validated locally; **not published**
-- **Package under release:** `@zealamic/data-grid-react@1.0.0-beta.1`
-- **Private packages:** `@zealamic/data-grid-core`, `@zealamic/data-grid-vue`,
-  `@zealamic/data-grid-svelte` (not publishable)
+- **Package under release:** `@zealakit/data-grid-react@1.0.0-beta.1`
+- **Private packages:** `@zealakit/data-grid-core`, `@zealakit/data-grid-vue`,
+  `@zealakit/data-grid-svelte` (not publishable)
 
 ## Pre-release assessment
 
@@ -18,25 +18,25 @@ was added.
 
 ## Verified release candidate
 
-| Area                         | Result                            | Evidence                                                                                    |
-| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| Version/changelog            | Pass                              | `1.0.0-beta.1`; generated `packages/react/CHANGELOG.md`                                     |
-| Changesets scope             | Pass                              | Only `@zealamic/data-grid-react`; private packages excluded                                 |
-| Build                        | Pass                              | Rslib ESM, bundled declarations, external `react` + `react/jsx-runtime`                     |
-| Public package               | Pass                              | 96.7 kB ESM, bundled d.ts, no private Core path                                             |
-| Tarball                      | Pass                              | `dist/`, LICENSE, README, package.json only                                                 |
-| External consumer (React 19) | Pass                              | Client render, navigation, async validation, edit, range, copy/paste, undo, editor mount    |
-| External consumer (React 18) | Pass                              | Client runtime + SSR render; same public API                                                |
-| External component consumer  | Pass                              | Packed tarball TypeScript + SSR Components API                                              |
-| TypeScript                   | Pass                              | TS 7.0.2 and TS 5.9.3; NodeNext resolution from tarball                                     |
-| Unit/integration             | Pass                              | **294 tests / 19 files**                                                                    |
-| E2E                          | Pass                              | **43 Chromium tests**, including 5 ecosystem examples, Components API, and native clipboard |
-| Lint                         | Pass                              | Biome lint, 173 files                                                                       |
-| Formatting                   | Pass                              | `pnpm format:check` (Biome, double quotes)                                                  |
-| Docs/examples                | Pass                              | Three API branches, Components API guide, API reference, release notes                      |
-| Package validation           | Pass                              | `pnpm validate:package`                                                                     |
-| Playground build             | Pass                              | Vite production build                                                                       |
-| CI workflow                  | Added; **not executed on GitHub** | `.github/workflows/ci.yml`                                                                  |
+| Area                         | Result                            | Evidence                                                                                          |
+| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Version/changelog            | Pass                              | `1.0.0-beta.1`; generated `packages/react/CHANGELOG.md`                                           |
+| Changesets scope             | Pass                              | Only `@zealakit/data-grid-react`; private packages excluded                                       |
+| Build                        | Pass                              | Rslib ESM, bundled declarations, external `react` + `react/jsx-runtime`                           |
+| Public package               | Pass                              | 151.1 kB ESM, bundled d.ts, no private Core path                                                  |
+| Tarball                      | Pass                              | `dist/`, LICENSE, README, package.json only                                                       |
+| External consumer (React 19) | Pass                              | Client render, navigation, async validation, edit, range, copy/paste, undo, editor mount          |
+| External consumer (React 18) | Pass                              | Client runtime + SSR render; same public API                                                      |
+| External component consumer  | Pass                              | Packed tarball TypeScript + SSR Components API                                                    |
+| TypeScript                   | Pass                              | TS 7.0.2 and TS 5.9.3; NodeNext resolution from tarball                                           |
+| Unit/integration             | Pass                              | **347 tests / 23 files**                                                                          |
+| E2E                          | Pass                              | **47 Chromium tests**, including spreadsheet headers, resizing, ecosystem examples, and clipboard |
+| Lint                         | Pass                              | Biome lint, 185 files                                                                             |
+| Formatting                   | Pass                              | `pnpm format:check` (Biome, double quotes)                                                        |
+| Docs/examples                | Pass                              | Three API branches, spreadsheet headers, resizing, Components API guide, API reference            |
+| Package validation           | Pass                              | `pnpm validate:package`                                                                           |
+| Playground build             | Pass                              | Vite production build; headers and resizing demos                                                 |
+| CI workflow                  | Added; **not executed on GitHub** | `.github/workflows/ci.yml`                                                                        |
 
 ## Blocking gates before publishing
 
@@ -66,13 +66,12 @@ The release must use the `beta` dist-tag, not `latest`.
 - The package is client-oriented. SSR rendering works, but `useLayoutEffect` warnings occur and
   hydration is not a tested contract.
 
-## Release notes and docs
+## Docs
 
-- [Release notes](RELEASE_NOTES.md)
-- Generated [changelog](packages/react/CHANGELOG.md)
-- [Getting started](docs/getting-started.md), [API reference](docs/api-reference.md), and
-  [guides](docs/README.md#guides)
-- Known limitations are listed below and in the release notes.
+- Generated [changelog](https://github.com/zealakit/data-grid/blob/main/packages/react/CHANGELOG.md)
+- [React guide and API cheatsheet](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md)
+- [Core internals](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md)
+- Known limitations are listed below.
 
 ## Known limitations
 
@@ -82,15 +81,20 @@ The release must use the `beta` dist-tag, not `latest`.
 - Undo/redo is operation-based, non-persistent, non-collaborative, and does not revalidate.
 - History requires `commitCellChanges`.
 - Undo/redo execution is keyboard-only; there is no public programmatic undo/redo action.
-- Virtualization, measurement, scroll containers, and row heights are app-owned.
+- Virtualization, measurement, and scroll containers are app-owned; Core owns stable-ID row heights and column widths.
 - Pointer range drag does not auto-scroll or select unmounted cells.
 - No screen-reader range/clipboard/history announcements; app-owned status is required.
 - Firefox/WebKit and real IME behavior are not verified.
 - No production-build timing or heap guarantee.
 - Components require explicit generic parameters where React context cannot infer consumer row/column types.
-- The playground statically imports Ant Design, MUI, and form tooling, producing a ~1.27 MB JS bundle; a real app should code-split examples.
+- The playground statically imports Ant Design, MUI, and form tooling, producing a ~1.33 MB JS bundle; a real app should code-split examples.
+- Spreadsheet header configuration is static after creation; there is no filtering/hidden-column model or dynamic header-configuration subscription.
+- Sticky header layout, scroll containers, header labels, and visual styling are application-owned.
+- Auto-fit column sizing is not implemented; Core does not measure text.
+- Sizing constraints are configuration-time; rows/columns are static in this release, so there is no dynamic add/remove/reorder API.
+- Resize operations are not part of undo/redo.
 - No Vue/Svelte/TanStack adapter is public.
-- `@zealamic/data-grid-core` remains private and bundled.
+- `@zealakit/data-grid-core` remains private and bundled.
 
 ## Deterministic final validation
 
@@ -109,7 +113,7 @@ pnpm e2e
 Then inspect the package and tarball:
 
 ```bash
-grep -R "@zealamic/data-grid-core" packages/react/dist --include='*.d.ts' --include='*.js'
+grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts' --include='*.js'
 cd packages/react
 pnpm pack --dry-run
 ```
@@ -151,8 +155,8 @@ The version and changelog are already applied. Do **not** rerun `changeset versi
 7. Verify the registry artifact:
 
    ```bash
-   npm view @zealamic/data-grid-react@1.0.0-beta.1 version dist.tarball peerDependencies
-   npm view @zealamic/data-grid-react dist-tags
+   npm view @zealakit/data-grid-react@1.0.0-beta.1 version dist.tarball peerDependencies
+   npm view @zealakit/data-grid-react dist-tags
    # Expect beta: 1.0.0-beta.1; latest must remain unchanged.
    ```
 8. Verify a fresh external install:
@@ -160,7 +164,7 @@ The version and changelog are already applied. Do **not** rerun `changeset versi
    ```bash
    npm create vite@latest data-grid-release-check -- --template react-ts
    cd data-grid-release-check
-   npm install @zealamic/data-grid-react@beta
+   npm install @zealakit/data-grid-react@beta
    ```
 
    Confirm React remains a peer and no private Core package is installed.

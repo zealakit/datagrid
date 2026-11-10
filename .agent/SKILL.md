@@ -25,13 +25,12 @@ project-structure skill to a **library monorepo**, not an application codebase.
 
 ```text
 data-grid/
-├── apps/playground/             # Vite + React development playground
+├── apps/playground-react/             # Vite + React development playground
 ├── packages/core/               # Private, framework-agnostic core (source-only)
 ├── packages/react/              # Public React adapter, ESM, built with Rslib
 ├── packages/vue/                # Vue adapter skeleton (private)
 ├── packages/svelte/             # Svelte adapter skeleton (private)
 ├── e2e/                         # Playwright browser tests
-├── docs/architecture/           # Core architecture, event flow, and ADRs
 ├── .agent/                      # Canonical agent instructions and skills
 │   └── skills/                  # Focused core-development, React, and testing skills
 ├── .cursor -> .agent            # Cursor-facing symlink
@@ -55,9 +54,9 @@ data-grid/
    `.d.ts` files. Use `import type` for type-only imports.
 5. **Respect package boundaries.** The playground and adapters may consume `core`.
    `core` must never import React, Vue, Svelte, or DOM-specific code.
-6. **Do not publish the core.** `@zealamic/data-grid-core` stays `private: true`.
+6. **Do not publish the core.** `@zealakit/data-grid-core` stays `private: true`.
 7. **Do not expose private core types in public declarations.** The React package's
-   `.d.ts` files must not reference `@zealamic/data-grid-core` or `../core`.
+   `.d.ts` files must not reference `@zealakit/data-grid-core` or `../core`.
 8. **React stays external.** The React adapter must not bundle React.
 9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
    for release-candidate validation, external consumer checks, compatibility verification, and
@@ -77,11 +76,11 @@ both live beside the code they cover.
 
 | Package                          | Role                                               | Publish |
 | -------------------------------- | -------------------------------------------------- | ------- |
-| `@zealamic/data-grid-core`       | Framework-independent logic, bundled into adapters | No      |
-| `@zealamic/data-grid-react`      | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealamic/data-grid-vue`        | Future Vue adapter skeleton                        | No      |
-| `@zealamic/data-grid-svelte`     | Future Svelte adapter skeleton                     | No      |
-| `@zealamic/data-grid-playground` | Local development playground                       | No      |
+| `@zealakit/data-grid-core`       | Framework-independent logic, bundled into adapters | No      |
+| `@zealakit/data-grid-react`      | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
+| `@zealakit/data-grid-vue`        | Future Vue adapter skeleton                        | No      |
+| `@zealakit/data-grid-svelte`     | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/data-grid-playground` | Local development playground                       | No      |
 
 ### Core packaging rules
 
@@ -111,42 +110,13 @@ optimizations, and Phase 12 prepared documentation, examples, package validation
 release readiness; Phase 13 validates the v1.0.0-beta.1 artifact and consumer experience. Vue/Svelte, a built-in virtualizer, a disabled/read-only system,
 collaborative/persistent history, and a floating editor layer remain future work.
 
-Read the relevant document before implementing any core or adapter behavior:
+Read the package document that matches the change:
 
-- [`docs/architecture/overview.md`](../docs/architecture/overview.md) — system context,
-  package direction, open decisions.
-- [`docs/architecture/core-responsibilities.md`](../docs/architecture/core-responsibilities.md)
-  — core/adapter/consumer boundaries and planned module layout.
-- [`docs/architecture/state-model.md`](../docs/architecture/state-model.md) — active,
-  selected, and editing state.
-- [`docs/architecture/store-and-subscriptions.md`](../docs/architecture/store-and-subscriptions.md)
-  — transactions and per-cell subscriptions.
-- [`docs/architecture/editing-lifecycle.md`](../docs/architecture/editing-lifecycle.md)
-  — editing state machine and async behavior.
-- [`docs/architecture/editor-contract.md`](../docs/architecture/editor-contract.md) —
-  editor registration, focus, keyboard, portals.
-- [`docs/architecture/event-flow.md`](../docs/architecture/event-flow.md) — interaction
-  sequences.
-- [`docs/architecture/typescript-contracts.md`](../docs/architecture/typescript-contracts.md)
-  — internal type contracts.
-- [`docs/architecture/keyboard-interaction.md`](../docs/architecture/keyboard-interaction.md)
-  — normalized input, navigation, editor claims, IME, editing coordination.
-- [`docs/architecture/react-adapter.md`](../docs/architecture/react-adapter.md) — React
-  boundary, hooks, editor slot, focus, keyboard bridge, IME, accessibility, build.
-- [`docs/architecture/virtualization.md`](../docs/architecture/virtualization.md) — stable-ID
-  registration, scroll/focus integration, pending focus, virtualized editing, accessibility.
-- [`docs/architecture/accessibility.md`](../docs/architecture/accessibility.md) — ARIA
-  utilities, focus model, editor relationships, virtualization accessibility, limitations.
-- [`docs/architecture/range-selection.md`](../docs/architecture/range-selection.md) — range
-  model, operations, notifications, Shift+Arrow, pointer lifecycle, rendering/accessibility.
-- [`docs/architecture/clipboard.md`](../docs/architecture/clipboard.md) — clipboard data,
-  TSV, batch updates, browser events, stale guards, security/limitations.
-- [`docs/architecture/history.md`](../docs/architecture/history.md) — operation history,
-  undo/redo, conflict policy, limits, React shortcuts.
-- [`docs/architecture/performance.md`](../docs/architecture/performance.md) — benchmark
-  methodology, baselines, budgets, cell data revisions, optimization evidence.
-- [`docs/architecture/decisions/`](../docs/architecture/decisions/README.md) — accepted
-  decisions and intentionally open decisions.
+- [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract, module map,
+  invariants, editing/clipboard/history behavior, compressed design decisions.
+- [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter contract: hooks, editor
+  slot, focus, keyboard bridge, IME, accessibility, virtualization, clipboard and history API.
+- [`benchmarks/README.md`](https://github.com/zealakit/data-grid/blob/main/benchmarks/README.md) — benchmark methodology and results.
 
 The following decisions remain open: editor layer placement (ADR-0006) and a first-release
 TanStack Table adapter (ADR-0007). Do not treat either recommendation as final.
@@ -218,11 +188,11 @@ floating editor layer are not implemented.
 
 - **This file / `project-structure`** — repository layout, naming, package boundaries, and
   verification.
-- [`skills/core-development/SKILL.md`](skills/core-development/SKILL.md) — rules for
+- [`skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md) — rules for
   implementing the framework-agnostic core.
-- [`skills/react-adapter/SKILL.md`](skills/react-adapter/SKILL.md) — React boundary,
+- [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md) — React boundary,
   external-store subscriptions, editor/focus, keyboard/IME, and React testing conventions.
-- [`skills/testing/SKILL.md`](skills/testing/SKILL.md) — unit, subscription, editing,
+- [`skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
   keyboard, focus, and IME test requirements.
 
 ## Playground structure
@@ -230,7 +200,7 @@ floating editor layer are not implemented.
 The playground is a single-screen Vite app with one real feature:
 
 ```text
-apps/playground/src/
+apps/playground-react/src/
 ├── app/
 │   ├── index.tsx                 # Thin app shell
 │   └── features/grid-demo/       # Basic + virtualized demos, custom editor
@@ -248,7 +218,7 @@ import "@/styles/global.css";
 When the playground grows, introduce these folders only when they are needed:
 
 ```text
-apps/playground/src/
+apps/playground-react/src/
 ├── app/
 │   ├── index.tsx                 # Thin shell
 │   ├── router/                   # Route composition, lazy screen imports
@@ -301,14 +271,14 @@ pnpm clean
 ```
 
 Testing requirements, including implemented identity/store/editing/keyboard coverage and
-React/browser requirements, are in [`skills/testing/SKILL.md`](skills/testing/SKILL.md)
-and [`skills/react-adapter/SKILL.md`](skills/react-adapter/SKILL.md).
+React/browser requirements, are in [`skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md)
+and [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md).
 
 Before finishing a structural or build change, also verify:
 
 ```bash
 cat packages/react/dist/index.d.ts
-grep -R "@zealamic/data-grid-core" packages/react/dist --include='*.d.ts'
+grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts'
 grep -n 'from "react"' packages/react/dist/index.js
 ```
 
@@ -375,7 +345,8 @@ containing the bundled core implementation.
 - Root agent entry point: `AGENTS.md`
 - Claude entry point: `CLAUDE.md`
 - Repository overview: `README.md`
-- Architecture docs: `docs/architecture/overview.md`
+- Core internals: `packages/core/README.md`
+- React guide: `packages/react/README.md`
 - Core development skill: `.agent/skills/core-development/SKILL.md`
 - React adapter skill: `.agent/skills/react-adapter/SKILL.md`
 - Testing skill: `.agent/skills/testing/SKILL.md`

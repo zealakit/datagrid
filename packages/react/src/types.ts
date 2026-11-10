@@ -2,6 +2,7 @@ import type {
   ClipboardEventHandler,
   ComponentType,
   KeyboardEvent,
+  KeyboardEventHandler,
   PointerEventHandler,
 } from "react";
 
@@ -252,6 +253,10 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
    * column definitions continue to work.
    */
   readonly editor?: DataGridEditorComponent<TRow, TRowId, TColumnId>;
+  /** Minimum width in pixels for this column. */
+  readonly minWidth?: number;
+  /** Maximum width in pixels for this column. */
+  readonly maxWidth?: number;
 };
 
 /**
@@ -381,6 +386,182 @@ export type DataGridColumnHeaderProps = {
   readonly "aria-colindex"?: number;
 };
 
+export type DataGridHeaderOptions = {
+  readonly showRowHeaders?: boolean;
+  readonly showColumnHeaders?: boolean;
+  readonly showCornerHeader?: boolean;
+  readonly rowHeaderWidth?: number;
+  readonly columnHeaderHeight?: number;
+};
+
+export type DataGridHeaderConfig = {
+  readonly showRowHeaders: boolean;
+  readonly showColumnHeaders: boolean;
+  readonly showCornerHeader: boolean;
+  readonly rowHeaderWidth: number;
+  readonly columnHeaderHeight: number;
+};
+
+export type DataGridRowHeaderState<TRowId = unknown> = {
+  readonly rowId: TRowId;
+  readonly label: string | null;
+  readonly selected: boolean;
+};
+
+export type DataGridColumnHeaderState<TColumnId = unknown> = {
+  readonly columnId: TColumnId;
+  readonly label: string | null;
+  readonly selected: boolean;
+};
+
+export type DataGridHeaderProps = {
+  readonly role: "rowheader" | "columnheader";
+  readonly "aria-selected": boolean;
+  readonly tabIndex: 0;
+  readonly "data-data-grid-row-header"?: "";
+  readonly "data-data-grid-column-header"?: "";
+  readonly "data-data-grid-row-index"?: number;
+  readonly "data-data-grid-column-index"?: number;
+  readonly "data-data-grid-corner-header"?: "";
+  readonly onPointerDown: PointerEventHandler<HTMLElement>;
+  readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
+};
+
+export type DataGridRowHeaderResult<TRow, TRowId> = DataGridRowHeaderState<TRowId> & {
+  readonly row: TRow;
+  readonly headerProps: DataGridHeaderProps;
+};
+
+export type DataGridColumnHeaderResult<TRow, TRowId, TColumnId> =
+  DataGridColumnHeaderState<TColumnId> & {
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly headerProps: DataGridHeaderProps;
+  };
+
+export type DataGridCornerHeaderResult = {
+  readonly selected: boolean;
+  readonly headerProps: DataGridHeaderProps;
+};
+
+export type DataGridResizeSessionId = string & {
+  readonly __brand: "ResizeSessionId";
+};
+
+export type DataGridColumnSize = {
+  readonly width: number;
+  readonly minWidth: number;
+  readonly maxWidth: number;
+};
+
+export type DataGridRowSize = {
+  readonly height: number;
+  readonly minHeight: number;
+  readonly maxHeight: number;
+};
+
+export type DataGridColumnResizeSession<TColumnId> = {
+  readonly id: DataGridResizeSessionId;
+  readonly axis: "column";
+  readonly columnId: TColumnId;
+  readonly startSize: number;
+  readonly size: number;
+  readonly minSize: number;
+  readonly maxSize: number;
+};
+
+export type DataGridRowResizeSession<TRowId> = {
+  readonly id: DataGridResizeSessionId;
+  readonly axis: "row";
+  readonly rowId: TRowId;
+  readonly startSize: number;
+  readonly size: number;
+  readonly minSize: number;
+  readonly maxSize: number;
+};
+
+export type DataGridResizeSession<TRowId, TColumnId> =
+  | DataGridColumnResizeSession<TColumnId>
+  | DataGridRowResizeSession<TRowId>;
+
+export type DataGridSizingState<TRowId, TColumnId> = {
+  readonly defaultColumnWidth: number;
+  readonly defaultRowHeight: number;
+  readonly columnWidths: ReadonlyMap<TColumnId, number>;
+  readonly rowHeights: ReadonlyMap<TRowId, number>;
+  readonly resize: DataGridResizeSession<TRowId, TColumnId> | null;
+  readonly version: number;
+};
+
+export type DataGridSizingOptions<TRow, TRowId, TColumnId> = {
+  readonly defaultColumnWidth?: number;
+  readonly defaultRowHeight?: number;
+  readonly columnWidths?: ReadonlyMap<TColumnId, number>;
+  readonly rowHeights?: ReadonlyMap<TRowId, number>;
+  readonly minimumColumnWidth?: number;
+  readonly maximumColumnWidth?: number;
+  readonly minimumRowHeight?: number;
+  readonly maximumRowHeight?: number;
+  readonly rowSizing?: (
+    row: TRow,
+    index: number,
+  ) => {
+    readonly minHeight?: number;
+    readonly maxHeight?: number;
+  };
+  readonly onColumnWidthsChange?: (widths: ReadonlyMap<TColumnId, number>) => void;
+  readonly onRowHeightsChange?: (heights: ReadonlyMap<TRowId, number>) => void;
+};
+
+export type DataGridColumnResizeStartResult<TRowId, TColumnId> =
+  | { readonly status: "started"; readonly session: DataGridColumnResizeSession<TColumnId> }
+  | { readonly status: "resize-active"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "invalid-column"; readonly columnId: TColumnId };
+
+export type DataGridRowResizeStartResult<TRowId, TColumnId> =
+  | { readonly status: "started"; readonly session: DataGridRowResizeSession<TRowId> }
+  | { readonly status: "resize-active"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "invalid-row"; readonly rowId: TRowId };
+
+export type DataGridResizeUpdateResult<TRowId, TColumnId> =
+  | { readonly status: "updated"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "unchanged"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "invalid-size"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "invalid-session"; readonly sessionId: DataGridResizeSessionId };
+
+export type DataGridResizeCommitResult<TRowId, TColumnId> =
+  | {
+      readonly status: "committed";
+      readonly session: DataGridResizeSession<TRowId, TColumnId>;
+      readonly size: number;
+    }
+  | {
+      readonly status: "unchanged";
+      readonly session: DataGridResizeSession<TRowId, TColumnId>;
+      readonly size: number;
+    }
+  | { readonly status: "invalid-session"; readonly sessionId: DataGridResizeSessionId };
+
+export type DataGridResizeCancelResult<TRowId, TColumnId> =
+  | { readonly status: "cancelled"; readonly session: DataGridResizeSession<TRowId, TColumnId> }
+  | { readonly status: "invalid-session"; readonly sessionId: DataGridResizeSessionId };
+
+export type DataGridSetColumnWidthResult<TColumnId> =
+  | { readonly status: "set"; readonly columnId: TColumnId; readonly width: number }
+  | { readonly status: "unchanged"; readonly columnId: TColumnId; readonly width: number }
+  | { readonly status: "invalid-column"; readonly columnId: TColumnId }
+  | { readonly status: "invalid-size"; readonly columnId: TColumnId; readonly size: number };
+
+export type DataGridSetRowHeightResult<TRowId> =
+  | { readonly status: "set"; readonly rowId: TRowId; readonly height: number }
+  | { readonly status: "unchanged"; readonly rowId: TRowId; readonly height: number }
+  | { readonly status: "invalid-row"; readonly rowId: TRowId }
+  | { readonly status: "invalid-size"; readonly rowId: TRowId; readonly size: number };
+
+export type DataGridResetDimensionResult<TId> =
+  | { readonly status: "reset"; readonly id: TId; readonly size: number }
+  | { readonly status: "unchanged"; readonly id: TId; readonly size: number }
+  | { readonly status: "invalid-dimension"; readonly id: TId };
+
 export type DataGridOptions<TRow, TRowId, TColumnId> = {
   readonly rows: readonly TRow[];
   readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
@@ -398,6 +579,8 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
   readonly commitCellChanges?: DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId>;
   readonly history?: DataGridHistoryOptions;
   readonly virtualization?: DataGridVirtualizationOptions<TRowId, TColumnId>;
+  readonly sizing?: DataGridSizingOptions<TRow, TRowId, TColumnId>;
+  readonly headers?: DataGridHeaderOptions;
 };
 
 export type DataGridSelectionState<TRowId, TColumnId> = {
@@ -476,6 +659,56 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
    * older operations are no longer safe to apply.
    */
   clearHistory(): void;
+  getHeaderConfig(): DataGridHeaderConfig;
+  getRowHeaderLabel(rowId: TRowId): string | null;
+  getColumnHeaderLabel(columnId: TColumnId): string | null;
+  selectRow(rowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectRows(anchorRowId: TRowId, focusRowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectColumn(columnId: TColumnId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectColumns(
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+  ): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectAll(): DataGridRangeChangeResult<TRowId, TColumnId>;
+  isRowSelected(rowId: TRowId): boolean;
+  isColumnSelected(columnId: TColumnId): boolean;
+  isAllSelected(): boolean;
+  subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
+  subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
+  getSizingState(): DataGridSizingState<TRowId, TColumnId>;
+  getColumnWidth(columnId: TColumnId): number | null;
+  getRowHeight(rowId: TRowId): number | null;
+  getColumnSize(columnId: TColumnId): DataGridColumnSize | null;
+  getRowSize(rowId: TRowId): DataGridRowSize | null;
+  startColumnResize(columnId: TColumnId): DataGridColumnResizeStartResult<TRowId, TColumnId>;
+  updateColumnResize(
+    sessionId: DataGridResizeSessionId,
+    width: number,
+  ): DataGridResizeUpdateResult<TRowId, TColumnId>;
+  commitColumnResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCommitResult<TRowId, TColumnId>;
+  cancelColumnResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCancelResult<TRowId, TColumnId>;
+  startRowResize(rowId: TRowId): DataGridRowResizeStartResult<TRowId, TColumnId>;
+  updateRowResize(
+    sessionId: DataGridResizeSessionId,
+    height: number,
+  ): DataGridResizeUpdateResult<TRowId, TColumnId>;
+  commitRowResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCommitResult<TRowId, TColumnId>;
+  cancelRowResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCancelResult<TRowId, TColumnId>;
+  setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
+  setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
+  resetColumnWidth(columnId: TColumnId): DataGridResetDimensionResult<TColumnId>;
+  resetRowHeight(rowId: TRowId): DataGridResetDimensionResult<TRowId>;
+  subscribeSizing(listener: () => void): () => void;
+  subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
+  subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
   dispose(): void;
 };
 

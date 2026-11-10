@@ -1,5 +1,5 @@
 {
-  "name": "@zealamic/data-grid-vue",
+  "name": "@zealakit/data-grid-vue",
   "version": "0.0.0",
   "private": true,
   "description": "Vue adapter skeleton for the headless data grid.",

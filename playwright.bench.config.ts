@@ -29,7 +29,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter @zealamic/data-grid-playground exec vite --host ${host} --port ${port} --strictPort`,
+    command: `pnpm --filter @zealakit/data-grid-playground exec vite --host ${host} --port ${port} --strictPort`,
     url: `http://${host}:${port}/benchmark.html`,
     reuseExistingServer: false,
     timeout: 120_000,

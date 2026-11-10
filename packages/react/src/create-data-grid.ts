@@ -1,9 +1,9 @@
-import { cellAddressesEqual, createGridStore } from "@zealamic/data-grid-core";
+import { cellAddressesEqual, createGridStore } from "@zealakit/data-grid-core";
 import type {
   CellChange as CoreCellChange,
   EditContext as CoreEditContext,
   GridState as CoreGridState,
-} from "@zealamic/data-grid-core";
+} from "@zealakit/data-grid-core";
 import { createFocusManager } from "./focus-manager";
 import { registerInternal, unregisterInternal } from "./internal";
 import type {
@@ -95,6 +95,8 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
         }
       : {}),
     ...(options.history ? { history: options.history } : {}),
+    ...(options.sizing ? { sizing: options.sizing } : {}),
+    ...(options.headers ? { headers: options.headers } : {}),
   });
 
   const virtualization = options.virtualization;
@@ -165,6 +167,105 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     clearHistory() {
       store.clearHistory();
+    },
+    getHeaderConfig() {
+      return store.getHeaderConfig();
+    },
+    getRowHeaderLabel(rowId) {
+      return store.getRowHeaderLabel(rowId);
+    },
+    getColumnHeaderLabel(columnId) {
+      return store.getColumnHeaderLabel(columnId);
+    },
+    selectRow(rowId) {
+      return store.selectRow(rowId);
+    },
+    selectRows(anchorRowId, focusRowId) {
+      return store.selectRows(anchorRowId, focusRowId);
+    },
+    selectColumn(columnId) {
+      return store.selectColumn(columnId);
+    },
+    selectColumns(anchorColumnId, focusColumnId) {
+      return store.selectColumns(anchorColumnId, focusColumnId);
+    },
+    selectAll() {
+      return store.selectAll();
+    },
+    isRowSelected(rowId) {
+      return store.isRowSelected(rowId);
+    },
+    isColumnSelected(columnId) {
+      return store.isColumnSelected(columnId);
+    },
+    isAllSelected() {
+      return store.isAllSelected();
+    },
+    subscribeRowSelection(rowId, listener) {
+      return store.subscribeRowSelection(rowId, listener);
+    },
+    subscribeColumnSelection(columnId, listener) {
+      return store.subscribeColumnSelection(columnId, listener);
+    },
+    getSizingState() {
+      return store.getSizingState();
+    },
+    getColumnWidth(columnId) {
+      return store.getColumnWidth(columnId);
+    },
+    getRowHeight(rowId) {
+      return store.getRowHeight(rowId);
+    },
+    getColumnSize(columnId) {
+      return store.getColumnSize(columnId);
+    },
+    getRowSize(rowId) {
+      return store.getRowSize(rowId);
+    },
+    startColumnResize(columnId) {
+      return store.startColumnResize(columnId);
+    },
+    updateColumnResize(sessionId, width) {
+      return store.updateColumnResize(sessionId, width);
+    },
+    commitColumnResize(sessionId) {
+      return store.commitColumnResize(sessionId);
+    },
+    cancelColumnResize(sessionId) {
+      return store.cancelColumnResize(sessionId);
+    },
+    startRowResize(rowId) {
+      return store.startRowResize(rowId);
+    },
+    updateRowResize(sessionId, height) {
+      return store.updateRowResize(sessionId, height);
+    },
+    commitRowResize(sessionId) {
+      return store.commitRowResize(sessionId);
+    },
+    cancelRowResize(sessionId) {
+      return store.cancelRowResize(sessionId);
+    },
+    setColumnWidth(columnId, width) {
+      return store.setColumnWidth(columnId, width);
+    },
+    setRowHeight(rowId, height) {
+      return store.setRowHeight(rowId, height);
+    },
+    resetColumnWidth(columnId) {
+      return store.resetColumnWidth(columnId);
+    },
+    resetRowHeight(rowId) {
+      return store.resetRowHeight(rowId);
+    },
+    subscribeSizing(listener) {
+      return store.subscribeSizing(listener);
+    },
+    subscribeColumnSize(columnId, listener) {
+      return store.subscribeColumnSize(columnId, listener);
+    },
+    subscribeRowSize(rowId, listener) {
+      return store.subscribeRowSize(rowId, listener);
     },
     dispose() {
       focus.clear();
