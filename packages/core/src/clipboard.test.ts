@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { parseClipboardText, serializeClipboardData } from "./clipboard";
+import {
+  CLIPBOARD_APPLIED_PLAN_LIMIT,
+  parseClipboardText,
+  serializeClipboardData,
+} from "./clipboard";
 import { createCellAddress } from "./identity";
 import { createGridStore } from "./store";
 import type {
@@ -254,7 +258,7 @@ describe("clipboard cut", () => {
     }
 
     expect(planned.plan.text).toBe("Ada\t10\tEngineer");
-    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer" });
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer", score: 10 });
 
     const result = await store.applyCut(planned.plan);
 
@@ -464,7 +468,7 @@ describe("clipboard paste", () => {
     const result = await store.applyPaste(planned.plan);
 
     expect(result.status).toBe("validation-failed");
-    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer" });
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer", score: 10 });
     expect(commit).not.toHaveBeenCalled();
     expect(validate).toHaveBeenCalledTimes(4);
   });
@@ -568,5 +572,116 @@ describe("clipboard paste", () => {
     expect(unconfigured.planPaste(data([[value("x")]]))).toEqual({
       status: "not-configured",
     });
+  });
+});
+
+describe("clearSelectedCells", () => {
+  it("clears the selected range through one batch and records one history operation", async () => {
+    const { store, rows, commit } = createTestStore();
+    store.setRange(cellA, cellB);
+    const changedListener = vi.fn();
+    const unrelatedListener = vi.fn();
+    store.subscribeCell(cellA, changedListener);
+    store.subscribeCell(cellC, unrelatedListener);
+
+    const result = await store.clearSelectedCells();
+
+    expect(result.status).toBe("cleared");
+    if (result.status !== "cleared") {
+      throw new Error("expected cleared");
+    }
+
+    expect(result.changes).toHaveLength(3);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect(rows[0]).toMatchObject({ name: "", role: "", score: 0 });
+    expect(changedListener).toHaveBeenCalledTimes(1);
+    expect(unrelatedListener).not.toHaveBeenCalled();
+    expect(store.getHistoryState().undoDepth).toBe(1);
+
+    const undone = await store.undo();
+
+    expect(undone.status).toBe("undone");
+    if (undone.status === "undone") {
+      expect(undone.operation.type).toBe("clear");
+    }
+
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer", score: 10 });
+  });
+
+  it("is unchanged for already-empty cells and does not call the batch", async () => {
+    const { store, rows, commit } = createTestStore();
+    (rows[0] as unknown as { name: null }).name = null;
+    store.selectCell(cellA);
+
+    await expect(store.clearSelectedCells()).resolves.toEqual({
+      status: "unchanged",
+    });
+    expect(commit).not.toHaveBeenCalled();
+    expect(store.getHistoryState().undoDepth).toBe(0);
+  });
+
+  it("rejects clearing without a target, while editing, or without a batch callback", async () => {
+    const configured = createTestStore();
+
+    await expect(configured.store.clearSelectedCells()).resolves.toEqual({
+      status: "no-selection",
+    });
+
+    configured.store.selectCell(cellA);
+    configured.store.beginEdit(cellA);
+
+    await expect(configured.store.clearSelectedCells()).resolves.toEqual({
+      status: "editing-active",
+    });
+
+    const unconfigured = createUnconfiguredStore();
+    unconfigured.selectCell(cellA);
+
+    await expect(unconfigured.clearSelectedCells()).resolves.toEqual({
+      status: "not-configured",
+    });
+  });
+
+  it("preserves data when the application rejects the clear", async () => {
+    const { store, rows } = createTestStore({
+      commit: () => {
+        throw new Error("reject");
+      },
+    });
+    store.selectCell(cellA);
+
+    const result = await store.clearSelectedCells();
+
+    expect(result).toMatchObject({ status: "commit-failed" });
+    expect(rows[0]?.name).toBe("Ada");
+    expect(store.getHistoryState().undoDepth).toBe(0);
+  });
+});
+
+describe("clipboard plan retention", () => {
+  it("keeps recent duplicate protection while bounding the applied-plan cache", async () => {
+    const { store } = createTestStore();
+    store.selectCell(cellA);
+
+    const first = store.planPaste(data([[value("first")]]));
+
+    if (first.status !== "ready") {
+      throw new Error("expected first paste plan");
+    }
+
+    await expect(store.applyPaste(first.plan)).resolves.toMatchObject({ status: "pasted" });
+    await expect(store.applyPaste(first.plan)).resolves.toEqual({ status: "duplicate" });
+
+    for (let index = 0; index <= CLIPBOARD_APPLIED_PLAN_LIMIT; index += 1) {
+      const planned = store.planPaste(data([[value(`value-${index}`)]]));
+
+      if (planned.status !== "ready") {
+        throw new Error("expected paste plan");
+      }
+
+      await store.applyPaste(planned.plan);
+    }
+
+    await expect(store.applyPaste(first.plan)).resolves.toEqual({ status: "stale" });
   });
 });

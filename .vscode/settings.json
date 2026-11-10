@@ -30,6 +30,7 @@
     "colcount",
     "colindex",
     "contenteditable",
-    "describedby"
+    "describedby",
+    "datagrid"
   ]
 }

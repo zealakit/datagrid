@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 /**
  * Playground-only data model for the Advanced Data Grid showcase.
  *
@@ -88,6 +90,8 @@ export type ColumnDefinition = {
   readonly align: "left" | "right" | "center";
   /** Allowed values for enum and multi-enum columns. */
   readonly options?: readonly string[];
+  /** Optional UI-library note shown in the column header. */
+  readonly provider?: "antd" | "shadcn/ui" | "MUI";
 };
 
 /** Visual order. Frozen columns are always taken from the start of this list. */
@@ -113,6 +117,7 @@ export const COLUMN_DEFINITIONS: Readonly<Record<AdvancedColumnId, ColumnDefinit
     minWidth: 120,
     maxWidth: 320,
     align: "left",
+    provider: "antd",
   },
   age: {
     id: "age",
@@ -131,6 +136,7 @@ export const COLUMN_DEFINITIONS: Readonly<Record<AdvancedColumnId, ColumnDefinit
     minWidth: 160,
     maxWidth: 360,
     align: "left",
+    provider: "shadcn/ui",
   },
   role: {
     id: "role",
@@ -161,6 +167,7 @@ export const COLUMN_DEFINITIONS: Readonly<Record<AdvancedColumnId, ColumnDefinit
     maxWidth: 240,
     align: "left",
     options: DEPARTMENTS,
+    provider: "MUI",
   },
   status: {
     id: "status",
@@ -205,6 +212,12 @@ export const COLUMNS_IN_ORDER: readonly ColumnDefinition[] = COLUMN_ORDER.map(
   (id) => COLUMN_DEFINITIONS[id],
 );
 
+export function columnHeaderLabel(columnId: AdvancedColumnId): string {
+  const definition = COLUMN_DEFINITIONS[columnId];
+
+  return definition.provider ? `${definition.label} (${definition.provider})` : definition.label;
+}
+
 export function isAdvancedColumnId(value: string): value is AdvancedColumnId {
   return Object.hasOwn(COLUMN_DEFINITIONS, value);
 }
@@ -216,6 +229,11 @@ export function columnOptions(columnId: AdvancedColumnId): readonly string[] {
 export type ValidationResult =
   | { readonly valid: true }
   | { readonly valid: false; readonly error: string };
+
+export type AdvancedColumnValidator = (
+  columnId: AdvancedColumnId,
+  value: unknown,
+) => ValidationResult | Promise<ValidationResult>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -230,92 +248,76 @@ function isValidDate(value: string): boolean {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+const roleSchema = z.custom<Role | "">(
+  (value) => typeof value === "string" && ROLES.some((role) => role === value),
+  { message: "Choose a role" },
+);
+const departmentSchema = z.custom<Department | "">(
+  (value) => typeof value === "string" && DEPARTMENTS.some((department) => department === value),
+  { message: "Choose a department" },
+);
+const statusSchema = z.custom<EmploymentStatus | "">(
+  (value) => typeof value === "string" && EMPLOYMENT_STATUSES.some((status) => status === value),
+  { message: "Choose a status" },
+);
+const skillSchema = z.custom<Skill>(
+  (value) => typeof value === "string" && SKILLS.some((skill) => skill === value),
+  { message: "Skills must come from the list" },
+);
+
 /**
- * Validation shared by the edit lifecycle and paste validation. Returning the
- * adapter's structural `{ valid, error }` shape keeps the playground free of a
- * second validation state machine.
+ * One schema is the source of truth for edit validation, paste validation, and
+ * the React Hook Form resolver used by the showcase.
+ */
+export const employeeSchema = z.object({
+  id: z.number().int(),
+  name: z.string().trim().min(2, "Name needs at least 2 characters"),
+  age: z
+    .number()
+    .int("Age must be a whole number between 18 and 70")
+    .min(18, "Age must be a whole number between 18 and 70")
+    .max(70, "Age must be a whole number between 18 and 70"),
+  email: z.string().trim().regex(EMAIL_PATTERN, "Enter a valid email address"),
+  role: roleSchema,
+  skills: z.array(skillSchema).min(1, "Select at least one skill"),
+  department: departmentSchema,
+  status: statusSchema,
+  joinDate: z.string().refine(isValidDate, "Choose a valid date"),
+  salary: z
+    .number()
+    .min(1, "Salary must be between 1 and 1,000,000")
+    .max(1_000_000, "Salary must be between 1 and 1,000,000"),
+  active: z.boolean(),
+});
+
+/** Per-column fields reused for single-cell validation. */
+export const COLUMN_SCHEMAS = {
+  name: employeeSchema.shape.name,
+  age: employeeSchema.shape.age,
+  email: employeeSchema.shape.email,
+  role: employeeSchema.shape.role,
+  skills: employeeSchema.shape.skills,
+  department: employeeSchema.shape.department,
+  status: employeeSchema.shape.status,
+  joinDate: employeeSchema.shape.joinDate,
+  salary: employeeSchema.shape.salary,
+  active: employeeSchema.shape.active,
+} satisfies Record<AdvancedColumnId, z.ZodTypeAny>;
+
+/**
+ * Validation shared by the edit lifecycle and paste validation. The adapter
+ * receives its structural `{ valid, error }` shape; Zod supplies the messages.
  */
 export function validateColumnValue(columnId: AdvancedColumnId, value: unknown): ValidationResult {
-  switch (columnId) {
-    case "name": {
-      if (typeof value !== "string" || value.trim().length < 2) {
-        return { valid: false, error: "Name needs at least 2 characters" };
-      }
+  const result = COLUMN_SCHEMAS[columnId].safeParse(value);
 
-      return { valid: true };
-    }
-    case "email": {
-      if (typeof value !== "string" || !EMAIL_PATTERN.test(value.trim())) {
-        return { valid: false, error: "Enter a valid email address" };
-      }
-
-      return { valid: true };
-    }
-    case "age": {
-      if (typeof value !== "number" || !Number.isInteger(value) || value < 18 || value > 70) {
-        return { valid: false, error: "Age must be a whole number between 18 and 70" };
-      }
-
-      return { valid: true };
-    }
-    case "salary": {
-      if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > 1_000_000) {
-        return { valid: false, error: "Salary must be between 1 and 1,000,000" };
-      }
-
-      return { valid: true };
-    }
-    case "joinDate": {
-      if (typeof value !== "string" || !isValidDate(value)) {
-        return { valid: false, error: "Choose a valid date" };
-      }
-
-      return { valid: true };
-    }
-    case "role": {
-      if (typeof value !== "string" || !ROLES.some((role) => role === value)) {
-        return { valid: false, error: "Choose a role" };
-      }
-
-      return { valid: true };
-    }
-    case "department": {
-      if (typeof value !== "string" || !DEPARTMENTS.some((department) => department === value)) {
-        return { valid: false, error: "Choose a department" };
-      }
-
-      return { valid: true };
-    }
-    case "status": {
-      if (typeof value !== "string" || !EMPLOYMENT_STATUSES.some((status) => status === value)) {
-        return { valid: false, error: "Choose a status" };
-      }
-
-      return { valid: true };
-    }
-    case "skills": {
-      if (!Array.isArray(value) || value.length === 0) {
-        return { valid: false, error: "Select at least one skill" };
-      }
-
-      if (
-        !value.every(
-          (entry) => typeof entry === "string" && SKILLS.some((skill) => skill === entry),
-        )
-      ) {
-        return { valid: false, error: "Skills must come from the list" };
-      }
-
-      return { valid: true };
-    }
-    case "active": {
-      if (typeof value !== "boolean") {
-        return { valid: false, error: "Choose Active or Inactive" };
-      }
-
-      return { valid: true };
-    }
+  if (result.success) {
+    return { valid: true };
   }
+
+  const issue = result.error.issues[0];
+
+  return { valid: false, error: issue?.message ?? "Invalid value" };
 }
 
 function isStringArray(value: unknown): value is string[] {

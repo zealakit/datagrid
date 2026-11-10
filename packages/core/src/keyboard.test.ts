@@ -288,7 +288,12 @@ describe("keyboard navigation", () => {
 
     const orderlessStore: GridStore<Person, number, string> = {
       ...store,
-      getNavigationOrder: () => ({ rowIds: [], columnIds: [] }),
+      getNavigationOrder: () => ({
+        rowIds: [],
+        columnIds: [],
+        getRowIndex: () => -1,
+        getColumnIndex: () => -1,
+      }),
     };
 
     const result = await handleKeyboardInput(orderlessStore, keyInput("ArrowRight"));
@@ -1041,7 +1046,7 @@ describe("keyboard modifier and unsupported keys", () => {
 
     store.selectCell(cellA);
 
-    expect(await handleKeyboardInput(store, keyInput("PageDown"))).toEqual({
+    expect(await handleKeyboardInput(store, keyInput("F4"))).toEqual({
       status: "ignored",
       reason: "unsupported",
     });

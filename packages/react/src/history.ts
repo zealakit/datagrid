@@ -3,8 +3,9 @@ import { getInternal } from "./internal";
 import type { DataGrid, DataGridHistoryState } from "./types";
 
 /**
- * Granular history availability. Undo/redo execution is intentionally not
- * exposed here; the keyboard bridge and application commands use Core.
+ * Granular history availability. Execution lives on the `DataGrid` instance
+ * (`grid.undo()` / `grid.redo()`) so toolbar commands and the keyboard bridge
+ * share one path; this hook stays state-only.
  */
 export function useDataGridHistory<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,

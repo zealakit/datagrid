@@ -1,183 +1,293 @@
-# Release readiness — @zealakit/data-grid-react v1.0.0-beta.1
+# Release readiness — @zealakit/data-grid-react v1.0.0
 
-- **Prepared:** 2026-11-09
-- **Phase:** 13 — release candidate validation and v1.0.0-beta.1 preparation
-- **Status:** v1.0.0-beta.1 release candidate validated locally; **not published**
-- **Package under release:** `@zealakit/data-grid-react@1.0.0-beta.1`
-- **Private packages:** `@zealakit/data-grid-core`, `@zealakit/data-grid-vue`,
-  `@zealakit/data-grid-svelte` (not publishable)
+- **Prepared:** 2026-11-10
+- **Package:** `@zealakit/data-grid-react@1.0.0`
+- **Private packages:** `@zealakit/data-grid-core`, `@zealakit/data-grid-vue`, `@zealakit/data-grid-svelte`
+- **Status:** **READY WITH KNOWN LIMITATIONS**
+- **Published:** No. This audit does not publish, tag, or deploy.
 
-## Pre-release assessment
+## Release summary
 
-Phase 12 had three open release blockers: version/changelog, GitHub CI execution, and
-publish authorization. Phase 13 resolved the version/changelog gap and found one additional
-critical packaging defect during external consumer testing: the Rslib output used
-`React.createElement` without importing React. The build now emits the external automatic
-`react/jsx-runtime`, and package validation guards against the regression. No product feature
-was added.
+The React adapter and bundled Core passed the local release gates: typecheck, 580 unit/integration
+tests across 41 files, 52 Chromium E2E tests, build, playground build, package validation,
+external tarball installation, TypeScript consumption, and SSR rendering with React 18.3.1 and
+React 19.3.1.
 
-## Verified release candidate
+No release-blocking product defect is open. The remaining gates are external release-process
+actions (a GitHub-hosted CI run and maintainer publish authorization) and the manual
+screen-reader/hydration checks listed under Known limitations.
 
-| Area                         | Result                            | Evidence                                                                                          |
-| ---------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Version/changelog            | Pass                              | `1.0.0-beta.1`; generated `packages/react/CHANGELOG.md`                                           |
-| Changesets scope             | Pass                              | Only `@zealakit/data-grid-react`; private packages excluded                                       |
-| Build                        | Pass                              | Rslib ESM, bundled declarations, external `react` + `react/jsx-runtime`                           |
-| Public package               | Pass                              | 151.1 kB ESM, bundled d.ts, no private Core path                                                  |
-| Tarball                      | Pass                              | `dist/`, LICENSE, README, package.json only                                                       |
-| External consumer (React 19) | Pass                              | Client render, navigation, async validation, edit, range, copy/paste, undo, editor mount          |
-| External consumer (React 18) | Pass                              | Client runtime + SSR render; same public API                                                      |
-| External component consumer  | Pass                              | Packed tarball TypeScript + SSR Components API                                                    |
-| TypeScript                   | Pass                              | TS 7.0.2 and TS 5.9.3; NodeNext resolution from tarball                                           |
-| Unit/integration             | Pass                              | **347 tests / 23 files**                                                                          |
-| E2E                          | Pass                              | **47 Chromium tests**, including spreadsheet headers, resizing, ecosystem examples, and clipboard |
-| Lint                         | Pass                              | Biome lint, 185 files                                                                             |
-| Formatting                   | Pass                              | `pnpm format:check` (Biome, double quotes)                                                        |
-| Docs/examples                | Pass                              | Three API branches, spreadsheet headers, resizing, Components API guide, API reference            |
-| Package validation           | Pass                              | `pnpm validate:package`                                                                           |
-| Playground build             | Pass                              | Vite production build; headers and resizing demos                                                 |
-| CI workflow                  | Added; **not executed on GitHub** | `.github/workflows/ci.yml`                                                                        |
+The release cycle fixed release blockers and added the requested configurable cell activation
+mode before the final audit:
 
-## Blocking gates before publishing
+- Repaired five malformed Changesets frontmatter files that made `changeset status` fail.
+- Excluded `.changeset/` from Biome so the formatter cannot rewrite Changeset frontmatter.
+- Applied the pending Changesets: version `1.0.0` and a generated changelog.
+- Added an SSR-safe `useIsomorphicLayoutEffect`; React 18 SSR no longer emits the
+  `useLayoutEffect` warning.
+- Updated release scripts, README install/version/status text, package metadata, and this report.
+- Added a row/column sizing guide and audited the complete public surface.
+- Added configurable `cellActivationMode` (`"single-click"` default, `"double-click"` opt-in)
+  without changing Core, editing, or keyboard semantics.
+- Added a headless, extensible right-click context menu with Copy, Paste, Cut, Clear contents,
+  Select all, custom actions, capability-aware availability, and browser clipboard integration.
 
-No remaining code/package defect is known. These process gates remain:
+No Core behavior, public component architecture, or v2 feature was added.
 
-1. **Run the CI workflow successfully in GitHub.**
-   The workflow exists and its local command sequence passes, but GitHub Actions was not
-   executed from this environment. A green run on the release commit is required.
-2. **Use explicit release authorization and npm credentials.**
-   Publishing was not performed. The maintainer must confirm the target version, registry,
-   npm account, and access before running the commands below.
+## Public API inventory
 
-CI is validation-only. It contains no publish/release step; publishing is always manual.
-The release must use the `beta` dist-tag, not `latest`.
+All public entries are re-exported by `packages/react/src/index.ts` and bundled into
+`dist/index.d.ts`; no public declaration imports `@zealakit/data-grid-core`.
 
-## Compatibility decision
+### Instance and composition
 
-- React peer: `^18.0.0 || ^19.0.0`. Tested with React 19.3.1 (client/E2E) and React 18.3.1
-  (client and SSR).
-- TypeScript: tested with 7.0.2 and 5.9.3 (NodeNext). Public declarations use standard
-  TypeScript constructs.
-- Module format: ESM only. NodeNext and Bundler resolution verified from the packed consumer.
-- Browsers: Chromium via Playwright 1.65. Firefox/WebKit and real OS/browser IME behavior are
-  **not verified**; no support claim is made for them.
-- Repository tooling: Node 22.12+ and pnpm 12.14.0. The local validation host used Node 26.5.1;
-  CI pins Node 22.12.0.
-- The package is client-oriented. SSR rendering works, but `useLayoutEffect` warnings occur and
-  hydration is not a tested contract.
+- `createDataGrid` → adapter-owned `DataGrid`; `DataGridOptions.cellActivationMode`.
+- State/subscriptions: `getState`, `subscribe`, `subscribeCell`, `getCapabilities`,
+  `getCellActivationMode`, `isCellEditable`; `cellActivationMode` is configured at creation.
+- View: `rows`, `columns`, `updateView`, `getView`, `subscribeView`.
+- Selection/range: `selectCell` (accepts `null`), `getRange`, `setRange`, `extendRange`,
+  `replaceRange`, `collapseRange`, `clearRange`, `isCellInRange`, `selectRow`, `selectRows`,
+  `selectColumn`, `selectColumns`, `selectAll`, `isRowSelected`, `isColumnSelected`,
+  `isAllSelected`, `subscribeRowSelection`, `subscribeColumnSelection`.
+- Editing: `beginEdit`, `updateDraft`, `commitEdit`, `cancelEdit`.
+- Clipboard: `copySelection`, `cutSelection`, `pasteText`, `clearSelectedCells`.
+- History: `undo`, `redo`, `clearHistory`; current history state is exposed by
+  `useDataGridHistory`.
+- Sizing: `getSizingState`, `getColumnWidth`, `getRowHeight`, `getColumnSize`, `getRowSize`,
+  `startColumnResize`, `updateColumnResize`, `commitColumnResize`, `cancelColumnResize`,
+  `startRowResize`, `updateRowResize`, `commitRowResize`, `cancelRowResize`, `setColumnWidth`,
+  `setRowHeight`, `resetColumnWidth`, `resetRowHeight`, `subscribeSizing`,
+  `subscribeColumnSize`, `subscribeRowSize`.
+- Headers/accessibility: `getHeaderConfig`, `getRowHeaderLabel`, `getColumnHeaderLabel`.
+- Lifecycle: `dispose`.
 
-## Docs
+### Hooks
 
-- Generated [changelog](https://github.com/zealakit/data-grid/blob/main/packages/react/CHANGELOG.md)
-- [React guide and API cheatsheet](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md)
-- [Core internals](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md)
-- Known limitations are listed below.
+- State: `useDataGridState`, `useDataGridSelection`, `useDataGridEditing`, `useDataGridCell`,
+  `useDataGridRange`, `useDataGridView`.
+- Interaction: `useDataGridKeyboard`, `useDataGridRangeSelection`, `useDataGridClipboard`,
+  `useDataGridHistory`.
+- Sizing: `useDataGridSizing`, `useDataGridColumnSize`, `useDataGridRowSize`,
+  `useDataGridColumnResize`, `useDataGridRowResize`, `useDataGridResizeSession`.
+- Accessibility/layout: `useDataGridAnnouncements`, `useDataGridFrozenLayout`.
+- Auto-fit: `DataGridAutoFitMeasurementContext`, `DataGridAutoFitOptions`; configured through
+  `sizing.autoFit` and applied by the existing sizing commands.
+- Context menu: `useDataGridContextMenu` (state, actions, execute, close, native context-menu
+  props); `DataGridContextMenuState`, `DataGridContextMenuAction`,
+  `DataGridContextMenuActionContext`, `DataGridContextMenuActionResult`,
+  `DataGridContextMenuOptions`, `DataGridContextMenuResult`.
+- Headers/container: `useDataGridContainer`, `useDataGridColumnHeader`,
+  `useDataGridRowHeader`, `useDataGridCornerHeader`, `useDataGridHeaderConfig`.
+
+### Functions and components
+
+- `getDataGridColumnHeaderProps`, `getDataGridRowProps`, `getDataGridColumnLabel`.
+- Components: `Grid`, `GridBody`, `GridCell`, `GridColumnHeader`, `GridCornerHeader`,
+  `GridEditor`, `GridHeader`, `GridHeaderRow`, `GridRow`, `GridRowHeader`,
+  `GridSelectableColumnHeader`, `DataGridEditor`, `GridColumnResizeHandle`,
+  `GridRowResizeHandle`.
+
+### Public types
+
+The declaration bundle exports the adapter-owned types for options, state, selection, ranges,
+editing/validation, capabilities, clipboard/codecs, history, sizing/resizing, headers,
+keyboard, focus, virtualization, announcements, and frozen layout. The authoritative list is
+`packages/react/src/index.ts` / `dist/index.d.ts`; it contains no private Core type.
+
+### Naming and defaults
+
+- `DataGrid*` is the public adapter prefix; `Grid*` names are composed components.
+- `useDataGrid*` is the hook prefix.
+- Selection/range setters accept `null`/clear operations; editing is explicit.
+- Clipboard defaults to TSV/string values; codecs are opt-in per column.
+- Announcements and frozen layout are opt-in; focus/tab behavior works without them.
+- Sizing defaults and constraints are optional; history is opt-in.
+
+## Core correctness audit
+
+No new Core correctness defect was found in the final audit. Existing regression coverage was
+reviewed and re-run:
+
+- **Identity/view:** duplicate IDs rejected; `updateView` is atomic and versioned; navigation
+  order is stable; removed active cells/ranges/editors are reconciled; history references are
+  guarded; cell subscribers are identity-based.
+- **Editing:** drafts are separate from rows; no commit on blur/unmount; stale async
+  validation/commit results are rejected by session ID/revision; failed validation/commit
+  does not mutate data; capability checks are enforced.
+- **Clipboard:** plans carry identity/version; stale/duplicate/in-flight plans are rejected;
+  TSV and typed codecs round-trip; parse/validation failure is atomic; limits and capability
+  checks are enforced; empty cells remain clears.
+- **History:** operation-based previous/new values only; failed/no-op work is not recorded;
+  limits and conflict checks are respected; undo/redo move stacks only after a successful
+  batch.
+- **Subscriptions:** no-op updates preserve state/version; cell notifications are granular;
+  re-entrant selection is deferred; disposals clear listeners; unrelated cells are not
+  notified.
+
+`DataGridView` gained `rowIds`/`columnIds` in Phase 5 so the frozen-layout helper can use stable
+IDs without private access. No Core selection, navigation, or history semantics changed.
+
+## React compatibility and lifecycle
+
+- `useSyncExternalStore` snapshots are cached; cell subscriptions remain granular.
+- Strict Mode, editor registration/cleanup, focus restoration, virtualized mount/unmount,
+  pending-focus timeout/cancellation, dynamic view updates, and event-listener cleanup are
+  covered by the existing React tests.
+- No editor remains registered after unmount; disposal and stale-callback paths are tested.
+- `useIsomorphicLayoutEffect` now avoids React 18 SSR warnings while preserving client layout
+  effects.
+- External tarball consumers passed TypeScript, client mount/selection, and SSR on React
+  **19.3.1** and **18.3.1**.
+- Hydration has not been tested; only server rendering and client mounting are verified.
+
+## SSR and external consumer verification
+
+The final `pnpm pack` artifact was installed outside the workspace, with no private workspace
+link:
+
+- Tarball: `zealakit-data-grid-react-1.0.0.tgz` (~148 kB compressed).
+- Contents: `dist/index.js`, `dist/index.d.ts`, `dist/index.js.map`, `README.md`, `LICENSE`,
+  `package.json`; no source, tests, benchmarks, playground, or workspace files.
+- `dependencies`: none. React is a peer dependency (`^18.0.0 || ^19.0.0`).
+- TypeScript (`NodeNext`, strict) imports resolve from the tarball.
+- Client mount and a selection/subscription update pass in jsdom for both React versions.
+- SSR renders both the hooks API and the Components API with expected data.
+- React 18 and React 19 SSR both complete without the previous layout-effect warning.
+
+SSR is supported. Hydration is not claimed as verified.
+
+## Performance comparison
+
+Current Core sample (10k rows × 10 cols, local host):
+
+| Benchmark                                          |     Median |
+| -------------------------------------------------- | ---------: |
+| Create store                                       |   ~2.31 ms |
+| Arrow navigation                                   | ~0.0009 ms |
+| Home/End navigation                                | ~0.0014 ms |
+| Edit commit with 10k subscribers (previous sample) | ~0.0043 ms |
+| 10k changed-cell view update (previous sample)     |   ~22.5 ms |
+
+Browser benchmark render invariants remain intact:
+
+- 100 rows: 200 mounted cells, initial render ~16.2 ms; update ~31.1 ms.
+- 1,000 non-virtual rows: 2,000 mounted cells, initial render ~75.6 ms.
+- 10,000 virtual rows: 120 mounted cells, initial render ~9.1 ms.
+- Cell update: 2 target renders, **0 unrelated renders**.
+- Range update (51×2): **102** affected cell renders.
+- Editor start/commit, undo, redo: **1** render each.
+- Virtual window change: **120** cell renders.
+
+Historical audit baseline (before Phases 1–5) was 394 tests/27 files, 64 E2E, and
+151.1 kB/23.6 kB gzip. Current is 580 tests/41 files, 52 E2E, and 251.4 kB/39.3 kB gzip.
+The size increase is attributable to the Phase 1–5 command, dynamic-view, capability,
+codec, announcement, and frozen-layout APIs; it is documented for release review.
+
+## Accessibility audit
+
+- Tab entry, roving tabIndex, header tab stops, container fallback, read-only navigation, and
+  capability ARIA are covered by unit/E2E tests.
+- Resize handles expose `role="separator"`, orientation, and `aria-valuenow/min/max`; names are
+  application-supplied. Keyboard resizing and constraint parity are tested.
+- `useDataGridAnnouncements` provides an optional `role="status"` live region with
+  configurable politeness, deduplication, range debounce, and custom formatters.
+- Default labels are deliberately not invented; consumers provide row/column labels.
+- Tab remains a grid-navigation key by design; there is no keyboard trap beyond the documented
+  model.
+- Manual screen-reader matrix (VoiceOver, NVDA, JAWS) and real IME/browser testing were not
+  performed in this environment.
+
+## Documentation status
+
+Updated:
+
+- Root README and translated READMEs: v1.0 status and stable install command.
+- React README: version, install, sizing/auto-fit guide, single/double-click activation,
+  context menu, announcements, frozen layout, range auto-scroll limitation, resize
+  accessibility, API cheatsheet.
+- Vietnamese and Chinese React READMEs: version/install plus announcement and frozen-layout
+  sections.
+- Package changelog: generated `1.0.0` entry.
+- Release scripts: stable `release` and `release:beta`.
+- CI comment: stable publish path.
+
+The public guide covers installation, quick start, lifecycle, rows/columns, selection,
+editing/custom editors, validation, dynamic view, capabilities/read-only, keyboard, clipboard
+and codecs, undo/redo, virtualization, sizing, accessibility, frozen layout, API reference, and
+limitations. Examples use public imports only.
+
+## Package metadata
+
+| Field                        | Value                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Name                         | `@zealakit/data-grid-react`                                                                                               |
+| Version                      | `1.0.0`                                                                                                                   |
+| Description                  | Headless React data grid with editing, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers |
+| License                      | MIT                                                                                                                       |
+| Repository / homepage / bugs | GitHub `zealakit/data-grid`                                                                                               |
+| Type                         | ESM (`"type": "module"`)                                                                                                  |
+| Main / module / types        | `dist/index.js`, `dist/index.js`, `dist/index.d.ts`                                                                       |
+| Exports                      | `types`, `import`, `default`                                                                                              |
+| Files                        | `dist` only (LICENSE/README/package.json included by npm)                                                                 |
+| Runtime dependencies         | None                                                                                                                      |
+| React peer                   | `^18.0.0                                                                                                                  |     | ^19.0.0` |
+| Publish access               | public                                                                                                                    |
+| Changelog                    | `packages/react/CHANGELOG.md` (1.0.0)                                                                                     |
+
+Source maps are shipped in `dist` for adapter debugging; they embed bundled Core source content
+because Core is bundled. This is intentional, not a runtime dependency.
+
+## CI and release workflow
+
+- `.github/workflows/ci.yml` runs install, lint, format, typecheck, unit tests, build,
+  playground build, package validation, and E2E on Chromium.
+- The workflow is validation-only and contains no publish step or npm token.
+- Release is manual: `pnpm release` for `latest`, `pnpm release:beta` for beta.
+- The GitHub-hosted CI run was **not executed in this environment**. The same command sequence
+  passed locally.
 
 ## Known limitations
 
-- No read-only/disabled capability.
-- Tab/Shift+Tab are grid-navigation keys and do not exit the grid.
-- Clipboard is TSV/text-only; no HTML, Excel, formula, or rich formats.
-- Undo/redo is operation-based, non-persistent, non-collaborative, and does not revalidate.
-- History requires `commitCellChanges`.
-- Undo/redo execution is keyboard-only; there is no public programmatic undo/redo action.
-- Virtualization, measurement, and scroll containers are app-owned; Core owns stable-ID row heights and column widths.
-- Pointer range drag does not auto-scroll or select unmounted cells.
-- No screen-reader range/clipboard/history announcements; app-owned status is required.
-- Firefox/WebKit and real IME behavior are not verified.
-- No production-build timing or heap guarantee.
-- Components require explicit generic parameters where React context cannot infer consumer row/column types.
-- The playground statically imports Ant Design, MUI, and form tooling, producing a ~1.33 MB JS bundle; a real app should code-split examples.
-- Spreadsheet header configuration is static after creation; there is no filtering/hidden-column model or dynamic header-configuration subscription.
-- Sticky header layout, scroll containers, header labels, and visual styling are application-owned.
-- Auto-fit column sizing is not implemented; Core does not measure text.
-- Sizing constraints are configuration-time; rows/columns are static in this release, so there is no dynamic add/remove/reorder API.
-- Resize operations are not part of undo/redo.
-- No Vue/Svelte/TanStack adapter is public.
-- `@zealakit/data-grid-core` remains private and bundled.
+- No pointer drag auto-scroll; applications own their scroll container and virtualizer.
+- No built-in virtualization; app-owned virtual windows and `scrollToCell` remain the contract.
+- No multi-range selection, fill handle, HTML/Excel clipboard, sorting/filtering, aggregation,
+  formulas, collaborative/persistent history, or resize history.
+- Frozen layout assumes one header row and application-owned sticky CSS/backgrounds; the
+  row-header gutter is not modeled.
+- Double-click activation uses native browser `dblclick` timing; the mode is fixed at instance
+  creation. Shift+Click remains an immediate range extension; drag starts only after the pointer
+  enters another cell, and double-click is not combined with drag.
+- Context menu presentation (DOM, CSS, positioning, icons, menu keyboard navigation, Escape and
+  outside-click handling) remains application-owned. Built-in clipboard actions require
+  `navigator.clipboard`; permission failures are returned as failed execution results. Cut is
+  implemented as copy → successful clipboard write → atomic clear (one history operation).
+- Announcements default to IDs/positions; meaningful labels require a custom formatter.
+- Edit completion announcements are generic; precise commit/cancel messages require app
+  callbacks.
+- Manual screen-reader and real IME/browser matrices are not complete.
+- Hydration is not verified; SSR is.
+- Source maps include bundled Core source content.
+- GitHub CI execution and maintainer publish authorization are external release gates.
 
-## Deterministic final validation
+## Deferred to v2 or later
 
-```bash
-pnpm install --frozen-lockfile
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
-pnpm build:playground
-pnpm validate:package
-pnpm exec playwright install chromium
-pnpm e2e
-```
+Multi-range selection, fill handle/autofill, HTML/rich/Excel clipboard, built-in sorting and
+filtering, aggregation/formulas, built-in virtualization, collaborative editing, persistent
+history, Vue/Svelte adapters, resize history, and spreadsheet-specific
+advanced features remain out of scope.
 
-Then inspect the package and tarball:
+## Release blockers
 
-```bash
-grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts' --include='*.js'
-cd packages/react
-pnpm pack --dry-run
-```
+No code, package, declaration, consumer-install, SSR, or test blocker remains.
 
-## Manual publishing steps for v1.0.0-beta.1
+External process gates that must still be satisfied before publishing:
 
-The version and changelog are already applied. Do **not** rerun `changeset version`.
-
-1. Confirm authorization, the npm account, and the registry:
-
-   ```bash
-   npm whoami
-   pnpm config get registry
-   git status
-   ```
-2. Re-run the full validation suite above on the release commit.
-3. Inspect the final tarball:
-
-   ```bash
-   cd packages/react
-   pnpm pack --dry-run
-   ```
-4. Commit the release changes if they are not already committed.
-5. Publish only the React package through Changesets:
-
-   ```bash
-   pnpm changeset publish --tag beta
-   ```
-
-   This publishes with the `beta` dist-tag and the existing `publishConfig.access: public`.
-   The root `pnpm release` script is also pinned to `--tag beta` for this beta phase.
-   The `latest` tag remains untouched. If the registry requires an OTP, supply it through
-   the normal npm authentication flow. Do not use `--force` or publish private packages.
-6. Push the release commit and Changesets-created tags:
-
-   ```bash
-   git push --follow-tags
-   ```
-7. Verify the registry artifact:
-
-   ```bash
-   npm view @zealakit/data-grid-react@1.0.0-beta.1 version dist.tarball peerDependencies
-   npm view @zealakit/data-grid-react dist-tags
-   # Expect beta: 1.0.0-beta.1; latest must remain unchanged.
-   ```
-8. Verify a fresh external install:
-
-   ```bash
-   npm create vite@latest data-grid-release-check -- --template react-ts
-   cd data-grid-release-check
-   npm install @zealakit/data-grid-react@beta
-   ```
-
-   Confirm React remains a peer and no private Core package is installed.
-
-### Provenance note
-
-Provenance is not preconfigured because no trusted-publisher/OIDC release workflow or
-credentials exist in this phase. If publishing from a supported GitHub Actions OIDC context,
-use npm provenance for that workflow; do not claim provenance for a manual token publish.
+1. A green GitHub-hosted CI run demonstrating the workflow on the release commit.
+2. Explicit maintainer authorization to publish/tag v1.0.0.
+3. Acknowledgment of the manual accessibility/hydration limitations above.
 
 ## Release decision
 
-**Ready to publish as beta with Known Limitations.** No critical code, package, declaration,
-or consumer defect remains. Publishing is still gated on a green GitHub CI run and explicit maintainer
-authorization; the known limitations above and the unverified browser/IME matrix must be
-acknowledged before release.
+**READY WITH KNOWN LIMITATIONS.** The v1.0.0 artifact is locally validated and consumable
+without the private workspace, but publication remains gated on the external process items
+above.

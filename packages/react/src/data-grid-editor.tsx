@@ -1,7 +1,8 @@
-import { useCallback, useId, useLayoutEffect, useRef } from "react";
+import { useCallback, useId, useRef } from "react";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
 import type { ReactElement } from "react";
 import { cellAddressesEqual } from "@zealakit/data-grid-core";
-import { useDataGridCell, useDataGridEditing } from "./hooks";
+import { useDataGridCell, useDataGridEditing, useDataGridView } from "./hooks";
 import { getInternal } from "./internal";
 import type { DataGridColumn, DataGridEditorA11y, DataGridEditorSlotProps } from "./types";
 
@@ -27,6 +28,9 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
 ): ReactElement | null {
   const { grid, cell } = props;
   const internal = getInternal(grid);
+  // Keep the row/column references current when the host replaces the view
+  // while an editor is mounted.
+  useDataGridView(grid);
   const session = useDataGridEditing(grid);
   const sessionId = session?.id ?? null;
   const sessionCell = session?.cell ?? null;
@@ -54,7 +58,7 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
     [internal, sessionId],
   );
 
-  useLayoutEffect(
+  useIsomorphicLayoutEffect(
     () => () => {
       const target = focusTargetRef.current;
 

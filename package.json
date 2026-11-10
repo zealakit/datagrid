@@ -18,9 +18,11 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @zealakit/data-grid-playground dev",
+    "dev": "pnpm --filter @zealakit/data-grid-playground-react dev",
+    "dev:react": "pnpm --filter @zealakit/data-grid-playground-react dev",
     "build": "pnpm -r --filter \"./packages/**\" build",
-    "build:playground": "pnpm --filter @zealakit/data-grid-playground build",
+    "build:playground": "pnpm --filter @zealakit/data-grid-playground-react build",
+    "build:playground:react": "pnpm --filter @zealakit/data-grid-playground-react build",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "lint": "biome lint .",
     "format": "biome format --write .",
@@ -36,7 +38,8 @@
     "clean": "node --experimental-strip-types scripts/clean.ts",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "changeset publish --tag beta"
+    "release": "changeset publish",
+    "release:beta": "changeset publish --tag beta"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.6",

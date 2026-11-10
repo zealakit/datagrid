@@ -2,6 +2,12 @@ import type { ClipboardCell, ClipboardData, ClipboardParseResult } from "./types
 
 export const CLIPBOARD_MAX_TEXT_LENGTH = 5_000_000;
 export const CLIPBOARD_MAX_CELLS = 100_000;
+/**
+ * Number of recently applied clipboard plan IDs retained for duplicate
+ * protection. Plans older than this window are rejected as stale by the store
+ * version check before they can be applied again.
+ */
+export const CLIPBOARD_APPLIED_PLAN_LIMIT = 256;
 
 const EMPTY_CELL: ClipboardCell = Object.freeze({ kind: "empty" });
 
@@ -14,7 +20,12 @@ function serializeCell(cell: ClipboardCell | undefined): string {
     return "";
   }
 
-  const value = typeof cell.value === "string" ? cell.value : String(cell.value);
+  const value =
+    cell.text !== undefined
+      ? cell.text
+      : typeof cell.value === "string"
+        ? cell.value
+        : String(cell.value);
   const requiresQuotes = value.length === 0 || /[\t\r\n"]/.test(value);
 
   return requiresQuotes ? `"${value.replaceAll('"', '""')}"` : value;

@@ -252,3 +252,59 @@ describe("spreadsheet headers", () => {
     expect(config.rowHeaderWidth).toBe(64);
   });
 });
+
+describe("header focus strategy", () => {
+  it("keeps one tab stop per axis and moves focus with arrow keys", () => {
+    const grid = createHeaderGrid();
+
+    render(<HeaderedGrid grid={grid} />);
+
+    const rowHeaders = screen.getAllByRole("rowheader");
+    const columnA = screen.getByRole("columnheader", { name: "A" });
+    const columnB = screen.getByRole("columnheader", { name: "B" });
+    const corner = screen.getByRole("columnheader", { name: "Select all" });
+
+    expect(rowHeaders[0]?.tabIndex).toBe(0);
+    expect(rowHeaders[1]?.tabIndex).toBe(-1);
+    expect(columnA.tabIndex).toBe(0);
+    expect(columnB.tabIndex).toBe(-1);
+    expect(corner.tabIndex).toBe(-1);
+
+    act(() => {
+      rowHeaders[0]?.focus();
+    });
+    fireEvent.keyDown(rowHeaders[0] as HTMLElement, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(rowHeaders[1]);
+
+    act(() => {
+      columnA.focus();
+    });
+    fireEvent.keyDown(columnA, { key: "ArrowRight" });
+    expect(document.activeElement).toBe(columnB);
+  });
+
+  it("resizes a column from its focused header without a handle tab stop", () => {
+    const grid = createHeaderGrid();
+
+    render(<HeaderedGrid grid={grid} />);
+
+    const columnA = screen.getByRole("columnheader", { name: "A" });
+    const before = grid.getColumnWidth("name");
+
+    columnA.focus();
+    fireEvent.keyDown(columnA, { key: "ArrowRight", shiftKey: true });
+
+    expect(grid.getColumnWidth("name")).toBe((before ?? 0) + 8);
+  });
+
+  it("does not create a tab stop for every header and resize handle", () => {
+    const grid = createHeaderGrid();
+
+    render(<HeaderedGrid grid={grid} />);
+
+    expect(document.querySelectorAll('[tabindex="0"]')).toHaveLength(3);
+    expect(document.querySelectorAll('[data-data-grid-resize-handle][tabindex="0"]')).toHaveLength(
+      0,
+    );
+  });
+});

@@ -28,6 +28,8 @@ export type GridColumn<TRow, TColumnId> = {
   readonly minWidth?: number;
   /** Maximum width in pixels for this column. */
   readonly maxWidth?: number;
+  /** Optional typed clipboard conversion for this column. */
+  readonly clipboardCodec?: ClipboardCodec;
 };
 
 /**
@@ -35,6 +37,17 @@ export type GridColumn<TRow, TColumnId> = {
  * comparison is performed.
  */
 export type CellValue = unknown;
+
+/**
+ * Optional per-column conversion between application values and TSV text.
+ * Serialization affects copy/cut text only; the typed internal clipboard cache
+ * keeps the original value. Parsing applies to external text (or internal cells
+ * without serialized text) before validation and commit.
+ */
+export type ClipboardCodec = {
+  readonly serialize?: (value: CellValue) => string;
+  readonly parse?: (text: string) => CellValue;
+};
 
 /**
  * Identifies one editing session within a grid instance.
@@ -124,6 +137,10 @@ export type StartEditingResult<TRowId, TColumnId> =
   | {
       readonly status: "invalid-cell";
       readonly cell: CellAddress<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "not-editable";
+      readonly cell: CellAddress<TRowId, TColumnId>;
     };
 
 export type UpdateDraftResult<TRowId, TColumnId> =
@@ -141,6 +158,10 @@ export type UpdateDraftResult<TRowId, TColumnId> =
     }
   | {
       readonly status: "commit-in-progress";
+      readonly session: EditingSession<TRowId, TColumnId>;
+    }
+  | {
+      readonly status: "not-editable";
       readonly session: EditingSession<TRowId, TColumnId>;
     };
 
@@ -180,6 +201,11 @@ export type CommitResult<TRowId, TColumnId> =
       readonly sessionId: EditingSessionId;
       readonly cell: CellAddress<TRowId, TColumnId>;
       readonly sessionStatus: "validating" | "committing";
+    }
+  | {
+      readonly status: "not-editable";
+      readonly sessionId: EditingSessionId;
+      readonly cell: CellAddress<TRowId, TColumnId>;
     };
 
 export type CancelEditResult<TRowId, TColumnId> =
@@ -198,7 +224,7 @@ export type CancelEditResult<TRowId, TColumnId> =
       readonly cell: CellAddress<TRowId, TColumnId>;
     };
 
-export type HistoryOperationType = "edit" | "paste" | "cut";
+export type HistoryOperationType = "edit" | "paste" | "cut" | "clear";
 
 export type HistoryCellChange<TRowId, TColumnId> = {
   readonly cell: CellAddress<TRowId, TColumnId>;
@@ -255,6 +281,11 @@ export type HistoryApplyResult<TRowId, TColumnId> =
       readonly status: "commit-failed";
       readonly operation: HistoryOperation<TRowId, TColumnId>;
       readonly error: unknown;
+    }
+  | {
+      readonly status: "not-editable";
+      readonly operation: HistoryOperation<TRowId, TColumnId>;
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
     };
 
 export type HistoryOptions = {
@@ -266,6 +297,11 @@ export type ClipboardCell =
   | {
       readonly kind: "value";
       readonly value: unknown;
+      /**
+       * Text produced by the column serializer. Present on internal copy/cut
+       * payloads; absent on external TSV input.
+       */
+      readonly text?: string;
     }
   | {
       readonly kind: "empty";
@@ -305,13 +341,19 @@ export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
   changes: readonly CellChange<TRow, TRowId, TColumnId>[],
 ) => void | Promise<void>;
 
-export type ClipboardCopyResult =
+export type ClipboardCopyResult<TRowId, TColumnId> =
   | {
       readonly status: "copied";
       readonly data: ClipboardData;
       readonly text: string;
     }
-  | { readonly status: "no-selection" };
+  | { readonly status: "no-selection" }
+  | { readonly status: "disabled" }
+  | {
+      readonly status: "codec-failed";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly error: unknown;
+    };
 
 export type ClipboardCutPlan<TRow, TRowId, TColumnId> = {
   readonly type: "cut";
@@ -329,7 +371,17 @@ export type ClipboardCutPlanResult<TRow, TRowId, TColumnId> =
     }
   | { readonly status: "no-selection" }
   | { readonly status: "not-configured" }
-  | { readonly status: "editing-active" };
+  | { readonly status: "editing-active" }
+  | { readonly status: "disabled" }
+  | {
+      readonly status: "not-editable";
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
+    }
+  | {
+      readonly status: "codec-failed";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly error: unknown;
+    };
 
 export type ClipboardCutApplyResult<TRow, TRowId, TColumnId> =
   | {
@@ -341,7 +393,12 @@ export type ClipboardCutApplyResult<TRow, TRowId, TColumnId> =
   | { readonly status: "stale" }
   | { readonly status: "in-progress" }
   | { readonly status: "duplicate" }
-  | { readonly status: "invalid-plan" };
+  | { readonly status: "invalid-plan" }
+  | { readonly status: "disabled" }
+  | {
+      readonly status: "not-editable";
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
+    };
 
 export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
   readonly type: "paste";
@@ -361,7 +418,17 @@ export type ClipboardPastePlanResult<TRow, TRowId, TColumnId> =
   | { readonly status: "no-target" }
   | { readonly status: "invalid-target" }
   | { readonly status: "not-configured" }
-  | { readonly status: "editing-active" };
+  | { readonly status: "editing-active" }
+  | { readonly status: "disabled" }
+  | {
+      readonly status: "not-editable";
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
+    }
+  | {
+      readonly status: "codec-failed";
+      readonly cell: CellAddress<TRowId, TColumnId>;
+      readonly error: unknown;
+    };
 
 export type ClipboardPasteApplyResult<TRow, TRowId, TColumnId> =
   | {
@@ -377,7 +444,69 @@ export type ClipboardPasteApplyResult<TRow, TRowId, TColumnId> =
   | { readonly status: "stale" }
   | { readonly status: "in-progress" }
   | { readonly status: "duplicate" }
-  | { readonly status: "invalid-plan" };
+  | { readonly status: "invalid-plan" }
+  | { readonly status: "disabled" }
+  | {
+      readonly status: "not-editable";
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
+    };
+
+/**
+ * Result of clearing the selected cells through the application batch callback.
+ * Clearing uses the same write lock and history channel as cut/paste, but it is
+ * not a clipboard plan and is never validated.
+ */
+export type ClearCellsResult<TRow, TRowId, TColumnId> =
+  | {
+      readonly status: "cleared";
+      readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+    }
+  | { readonly status: "unchanged" }
+  | { readonly status: "no-selection" }
+  | { readonly status: "not-configured" }
+  | { readonly status: "editing-active" }
+  | { readonly status: "in-progress" }
+  | { readonly status: "commit-failed"; readonly error: unknown }
+  | {
+      readonly status: "not-editable";
+      readonly cells: readonly CellAddress<TRowId, TColumnId>[];
+    };
+
+/**
+ * Interaction capabilities. Omitted fields default to enabled so existing
+ * applications keep their current behavior.
+ */
+export type GridCapabilities = {
+  readonly editable?: boolean;
+  readonly selectable?: boolean;
+  readonly rangeSelectable?: boolean;
+  readonly clipboard?: {
+    readonly copy?: boolean;
+    readonly cut?: boolean;
+    readonly paste?: boolean;
+  };
+};
+
+export type ResolvedGridCapabilities = {
+  readonly editable: boolean;
+  readonly selectable: boolean;
+  readonly rangeSelectable: boolean;
+  readonly clipboard: {
+    readonly copy: boolean;
+    readonly cut: boolean;
+    readonly paste: boolean;
+  };
+};
+
+export type GridCellEditabilityContext<TRow, TRowId, TColumnId> = {
+  readonly row: TRow;
+  readonly rowId: TRowId;
+  readonly columnId: TColumnId;
+};
+
+export type CellEditabilityResolver<TRow, TRowId, TColumnId> = (
+  context: GridCellEditabilityContext<TRow, TRowId, TColumnId>,
+) => boolean;
 
 /**
  * Inputs required to create an independent grid store.
@@ -418,6 +547,48 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
   readonly sizing?: GridSizingOptions<TRow, TRowId, TColumnId>;
   /** Optional spreadsheet-style row/column header configuration. */
   readonly headers?: GridHeaderOptions;
+  /**
+   * Interaction capabilities. All default to enabled. Capabilities are fixed
+   * for the lifetime of the instance; per-cell editability is evaluated against
+   * the current data view on every check.
+   */
+  readonly capabilities?: GridCapabilities;
+  /**
+   * Optional per-cell editability resolver. Thrown errors are treated as
+   * non-editable. Grid-level `editable: false` short-circuits this callback.
+   */
+  readonly isCellEditable?: CellEditabilityResolver<TRow, TRowId, TColumnId>;
+};
+
+/**
+ * Partial data view replacement. An omitted dimension keeps its current value.
+ * The arrays are validated and committed atomically before any state is
+ * mutated.
+ */
+export type DataViewUpdate<TRow, TColumnId> = {
+  readonly rows?: readonly TRow[];
+  readonly columns?: readonly GridColumn<TRow, TColumnId>[];
+};
+
+export type DataViewSelectionStatus = "preserved" | "clamped" | "cleared";
+export type DataViewEditingStatus = "preserved" | "cancelled";
+
+/**
+ * Outcome of `updateView`.
+ *
+ * - `status`: `unchanged` means neither dimension array was provided as a
+ *   different reference and no state was touched.
+ * - `selection`: `clamped` means a removed active/selected/range endpoint was
+ *   moved to the nearest surviving row/column (or the range was collapsed);
+ *   `cleared` means no valid cell remains.
+ * - `editing`: `cancelled` means the editing cell disappeared or its row/column
+ *   object was replaced while an async validation/commit was in flight.
+ */
+export type DataViewUpdateResult = {
+  readonly status: "updated" | "unchanged";
+  readonly selection: DataViewSelectionStatus;
+  readonly editing: DataViewEditingStatus;
+  readonly version: number;
 };
 
 export type CellRange<TRowId, TColumnId> = {
@@ -454,7 +625,8 @@ export type RangeChangeResult<TRowId, TColumnId> =
   | {
       readonly status: "invalid-cell";
       readonly cell: CellAddress<TRowId, TColumnId>;
-    };
+    }
+  | { readonly status: "disabled" };
 
 export type ExtendRangeResult<TRowId, TColumnId> =
   | RangeChangeResult<TRowId, TColumnId>
@@ -465,9 +637,13 @@ export type CollapseRangeResult<TRowId, TColumnId> =
       readonly status: "collapsed";
       readonly cell: CellAddress<TRowId, TColumnId>;
     }
-  | { readonly status: "no-range" };
+  | { readonly status: "no-range" }
+  | { readonly status: "disabled" };
 
-export type ClearRangeResult = { readonly status: "cleared" } | { readonly status: "no-range" };
+export type ClearRangeResult =
+  | { readonly status: "cleared" }
+  | { readonly status: "no-range" }
+  | { readonly status: "disabled" };
 
 /**
  * The selection state exposed to adapters. `selectedCell` remains the
@@ -487,6 +663,16 @@ export type GridSelectionState<TRowId, TColumnId> = {
 export type GridNavigationOrder<TRowId, TColumnId> = {
   readonly rowIds: readonly TRowId[];
   readonly columnIds: readonly TColumnId[];
+  /**
+   * O(1) position lookup in `rowIds`. Returns `-1` when the row is not in the
+   * current navigation order.
+   */
+  readonly getRowIndex: (rowId: TRowId) => number;
+  /**
+   * O(1) position lookup in `columnIds`. Returns `-1` when the column is not in
+   * the current navigation order.
+   */
+  readonly getColumnIndex: (columnId: TColumnId) => number;
 };
 
 /**
@@ -524,6 +710,19 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * later sorting/filtering support can replace the order behind this method.
    */
   getNavigationOrder(): GridNavigationOrder<TRowId, TColumnId>;
+  /** Resolved, immutable interaction capabilities. */
+  getCapabilities(): ResolvedGridCapabilities;
+  /**
+   * Authoritative editability decision for a cell in the current view.
+   * Unknown cells are not editable.
+   */
+  isCellEditable(cell: CellAddress<TRowId, TColumnId>): boolean;
+  /**
+   * Replaces the row and/or column model atomically without recreating the
+   * store. Omitted dimensions are preserved. Duplicate IDs throw before any
+   * state changes.
+   */
+  updateView(update: DataViewUpdate<TRow, TColumnId>): DataViewUpdateResult;
   setActiveCell(cell: CellAddress<TRowId, TColumnId> | null): void;
   setSelectedCell(cell: CellAddress<TRowId, TColumnId> | null): void;
   /**
@@ -562,7 +761,7 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   isAllSelected(): boolean;
   subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
   subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
-  copySelection(): ClipboardCopyResult;
+  copySelection(): ClipboardCopyResult<TRowId, TColumnId>;
   createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
   applyCut(
     plan: ClipboardCutPlan<TRow, TRowId, TColumnId>,
@@ -574,6 +773,12 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   applyPaste(
     plan: ClipboardPastePlan<TRow, TRowId, TColumnId>,
   ): Promise<ClipboardPasteApplyResult<TRow, TRowId, TColumnId>>;
+  /**
+   * Clears the selected cells (current range, or the selected/active cell)
+   * through `commitCellChanges`. Uses the same write lock and history channel
+   * as clipboard batches. Clearing is not validated.
+   */
+  clearSelectedCells(): Promise<ClearCellsResult<TRow, TRowId, TColumnId>>;
   getHistoryState(): HistoryState;
   subscribeHistory(listener: () => void): () => void;
   undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;

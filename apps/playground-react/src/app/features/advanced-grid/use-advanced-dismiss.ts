@@ -28,7 +28,22 @@ export function useAdvancedDismiss(grid: AdvancedGrid, enabled: boolean): void {
         return;
       }
 
-      if (event.target.closest("[data-adg-popover]")) {
+      if (
+        event.target.closest(
+          [
+            "[data-adg-popover]",
+            "[data-radix-popper-content-wrapper]",
+            ".ant-select-dropdown",
+            ".ant-picker-dropdown",
+            ".MuiPopover-root",
+            ".MuiMenu-root",
+            '[role="listbox"]',
+            '[role="option"]',
+            '[role="menu"]',
+            '[role="dialog"]',
+          ].join(","),
+        )
+      ) {
         return;
       }
 

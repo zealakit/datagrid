@@ -13,6 +13,7 @@ import type {
 
 const ROW_HEADER_SELECTOR = "[data-data-grid-row-header]";
 const COLUMN_HEADER_SELECTOR = "[data-data-grid-column-header]";
+const HEADER_RESIZE_STEP = 8;
 
 /** Converts a one-based visual column position into A, B, ..., AA, ... */
 export function getDataGridColumnLabel(columnIndex: number): string {
@@ -39,6 +40,7 @@ function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
   options: HeaderInteractionOptions<TRowId, TColumnId>,
 ): DataGridHeaderProps {
   const internal = getInternal(grid);
+  const capabilities = grid.getCapabilities();
   const cleanupRef = useRef<(() => void) | null>(null);
   const { kind, id, index, selected } = options;
 
@@ -50,7 +52,11 @@ function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
   useEffect(() => () => finish(), [finish]);
 
   const selectCurrent = useCallback((): void => {
-    if (internal.store.getState().editing) {
+    if (
+      !capabilities.selectable ||
+      !capabilities.rangeSelectable ||
+      internal.store.getState().editing
+    ) {
       return;
     }
 
@@ -59,13 +65,15 @@ function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
     } else {
       grid.selectColumn(id as TColumnId);
     }
-  }, [grid, id, internal, kind]);
+  }, [capabilities, grid, id, internal, kind]);
 
   const onPointerDown = useCallback<PointerEventHandler<HTMLElement>>(
     (event) => {
       if (
         event.button !== 0 ||
         event.isPrimary === false ||
+        !capabilities.selectable ||
+        !capabilities.rangeSelectable ||
         internal.store.getState().editing !== null
       ) {
         return;
@@ -145,7 +153,7 @@ function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
       window.addEventListener("pointercancel", handleCancel);
       cleanupRef.current = cleanup;
     },
-    [grid, id, internal, kind, selectCurrent],
+    [capabilities, grid, id, internal, kind, selectCurrent],
   );
 
   const onKeyDown = useCallback<KeyboardEventHandler<HTMLElement>>(
@@ -154,16 +162,90 @@ function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
         event.preventDefault();
         event.stopPropagation();
         selectCurrent();
+        return;
+      }
+
+      if (event.shiftKey) {
+        let delta = 0;
+
+        if (kind === "column") {
+          if (event.key === "ArrowLeft") {
+            delta = -HEADER_RESIZE_STEP;
+          } else if (event.key === "ArrowRight") {
+            delta = HEADER_RESIZE_STEP;
+          }
+        } else if (event.key === "ArrowUp") {
+          delta = -HEADER_RESIZE_STEP;
+        } else if (event.key === "ArrowDown") {
+          delta = HEADER_RESIZE_STEP;
+        }
+
+        if (delta === 0) {
+          return;
+        }
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        if (kind === "column") {
+          const size = grid.getColumnSize(id as TColumnId);
+
+          if (size) {
+            grid.setColumnWidth(id as TColumnId, size.width + delta);
+          }
+        } else {
+          const size = grid.getRowSize(id as TRowId);
+
+          if (size) {
+            grid.setRowHeight(id as TRowId, size.height + delta);
+          }
+        }
+
+        return;
+      }
+
+      const delta =
+        kind === "row"
+          ? event.key === "ArrowDown"
+            ? 1
+            : event.key === "ArrowUp"
+              ? -1
+              : 0
+          : event.key === "ArrowRight"
+            ? 1
+            : event.key === "ArrowLeft"
+              ? -1
+              : 0;
+
+      if (delta === 0) {
+        return;
+      }
+
+      const gridElement = event.currentTarget.closest('[role="grid"]');
+      const headers = gridElement
+        ? Array.from(
+            gridElement.querySelectorAll<HTMLElement>(
+              kind === "row" ? ROW_HEADER_SELECTOR : COLUMN_HEADER_SELECTOR,
+            ),
+          )
+        : [];
+      const currentIndex = headers.indexOf(event.currentTarget);
+      const next = headers[currentIndex + delta];
+
+      if (next) {
+        event.preventDefault();
+        event.stopPropagation();
+        next.focus();
       }
     },
-    [selectCurrent],
+    [grid, id, kind, selectCurrent],
   );
 
   return useMemo(
     () => ({
       role: kind === "row" ? "rowheader" : "columnheader",
       "aria-selected": selected,
-      tabIndex: 0,
+      tabIndex: index === 0 ? 0 : -1,
       ...(kind === "row"
         ? {
             "data-data-grid-row-header": "" as const,
@@ -227,7 +309,7 @@ export function useDataGridRowHeader<TRow, TRowId, TColumnId>(
     [],
   );
   const state = useHeaderSnapshot(subscribe, read, equals);
-  const rowIndex = internal.store.getNavigationOrder().rowIds.indexOf(rowId);
+  const rowIndex = internal.store.getNavigationOrder().getRowIndex(rowId);
   const headerProps = useHeaderSelectionInteraction(grid, {
     kind: "row",
     id: rowId,
@@ -271,7 +353,7 @@ export function useDataGridColumnHeader<TRow, TRowId, TColumnId>(
     [],
   );
   const state = useHeaderSnapshot(subscribe, read, equals);
-  const columnIndex = internal.store.getNavigationOrder().columnIds.indexOf(columnId);
+  const columnIndex = internal.store.getNavigationOrder().getColumnIndex(columnId);
   const headerProps = useHeaderSelectionInteraction(grid, {
     kind: "column",
     id: columnId,
@@ -291,6 +373,7 @@ export function useDataGridCornerHeader<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridCornerHeaderResult {
   const internal = getInternal(grid);
+  const capabilities = grid.getCapabilities();
   const subscribe = useCallback(
     (listener: () => void) => internal.store.subscribeRange(listener),
     [internal],
@@ -303,6 +386,8 @@ export function useDataGridCornerHeader<TRow, TRowId, TColumnId>(
       if (
         event.button !== 0 ||
         event.isPrimary === false ||
+        !capabilities.selectable ||
+        !capabilities.rangeSelectable ||
         internal.store.getState().editing !== null
       ) {
         return;
@@ -313,7 +398,7 @@ export function useDataGridCornerHeader<TRow, TRowId, TColumnId>(
       event.currentTarget.focus({ preventScroll: true });
       grid.selectAll();
     },
-    [grid, internal],
+    [capabilities, grid, internal],
   );
 
   const onKeyDown = useCallback<KeyboardEventHandler<HTMLElement>>(
@@ -321,17 +406,20 @@ export function useDataGridCornerHeader<TRow, TRowId, TColumnId>(
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         event.stopPropagation();
-        grid.selectAll();
+
+        if (capabilities.selectable && capabilities.rangeSelectable) {
+          grid.selectAll();
+        }
       }
     },
-    [grid],
+    [capabilities, grid],
   );
 
   const headerProps = useMemo<DataGridHeaderProps>(
     () => ({
       role: "columnheader",
       "aria-selected": selected,
-      tabIndex: 0,
+      tabIndex: -1,
       "data-data-grid-corner-header": "",
       onPointerDown,
       onKeyDown,

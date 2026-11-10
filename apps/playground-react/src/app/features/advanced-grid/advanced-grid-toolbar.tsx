@@ -57,22 +57,31 @@ function FilterValueControl({
     const selected = Array.isArray(draft.value) ? draft.value : [];
 
     return (
-      <select
-        className="adg-control adg-control-multiline"
-        aria-label="Filter values"
-        multiple
-        size={Math.min(4, definition.options?.length ?? 3)}
-        value={[...selected]}
-        onChange={(event) => {
-          onChange(Array.from(event.target.selectedOptions, (option) => option.value));
-        }}
-      >
-        {(definition.options ?? []).map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
+      <fieldset className="adg-filter-values" aria-label="Filter values">
+        {(definition.options ?? []).map((option) => {
+          const isSelected = selected.includes(option);
+
+          return (
+            <label
+              key={option}
+              className={isSelected ? "adg-filter-value is-selected" : "adg-filter-value"}
+            >
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={() => {
+                  onChange(
+                    isSelected
+                      ? selected.filter((entry) => entry !== option)
+                      : [...selected, option],
+                  );
+                }}
+              />
+              <span>{option}</span>
+            </label>
+          );
+        })}
+      </fieldset>
     );
   }
 

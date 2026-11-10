@@ -1,4 +1,5 @@
-import { useCallback, useId, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
 import { cellAddressesEqual, createCellAddress } from "@zealakit/data-grid-core";
 import { getInternal } from "./internal";
 import type {
@@ -11,6 +12,7 @@ import type {
   DataGridResolvedRange,
   DataGridSelectionState,
   DataGridState,
+  DataGridView,
 } from "./types";
 
 type CellSnapshot = DataGridCellState & {
@@ -22,6 +24,15 @@ export function useDataGridState<TRow, TRowId, TColumnId>(
 ): DataGridState<TRowId, TColumnId> {
   const subscribe = useCallback((listener: () => void) => grid.subscribe(listener), [grid]);
   const getSnapshot = useCallback(() => grid.getState(), [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridView<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridView<TRow, TRowId, TColumnId> {
+  const subscribe = useCallback((listener: () => void) => grid.subscribeView(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getView(), [grid]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
@@ -86,6 +97,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     const selected =
       cellAddressesEqual(state.selectedCell, address) || internal.store.isCellInRange(address);
     const editing = state.editing !== null && cellAddressesEqual(state.editing.cell, address);
+    const editable = internal.store.isCellEditable(address);
     const cached = snapshotRef.current;
 
     if (
@@ -93,7 +105,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cached.dataVersion === dataVersion &&
       cached.active === active &&
       cached.selected === selected &&
-      cached.editing === editing
+      cached.editing === editing &&
+      cached.editable === editable
     ) {
       return cached;
     }
@@ -102,6 +115,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       active,
       selected,
       editing,
+      editable,
       dataVersion,
     });
     snapshotRef.current = next;
@@ -126,7 +140,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     [internal, rowId, columnId],
   );
 
-  useLayoutEffect(
+  useIsomorphicLayoutEffect(
     () => () => {
       const element = cellElementRef.current;
 
@@ -149,9 +163,10 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       ref: registerCell,
       role: "gridcell",
       "aria-selected": cellState.selected,
+      ...(cellState.editable ? {} : { "aria-readonly": true as const }),
       tabIndex: cellState.active ? 0 : -1,
     }),
-    [id, registerCell, cellState.selected, cellState.active],
+    [id, registerCell, cellState.active, cellState.editable, cellState.selected],
   );
 
   return useMemo(
@@ -159,6 +174,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       active: cellState.active,
       selected: cellState.selected,
       editing: cellState.editing,
+      editable: cellState.editable,
       cellProps,
     }),
     [cellState, cellProps],

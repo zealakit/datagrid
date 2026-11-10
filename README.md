@@ -2,9 +2,49 @@
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/README_VI.md) · [中文](https://github.com/zealakit/data-grid/blob/main/README_CN.md)
 
-A small, headless data grid for React. **You render the table** — markup, styles, editors and
-scroll container are yours. The library owns the behaviour: state, keyboard, editing,
-selection, clipboard and history.
+A **headless** data grid: spreadsheet behaviour — selection, editing, keyboard, clipboard,
+undo — without owning your markup, CSS, or editor UI. One framework-agnostic engine, plus a
+thin adapter per framework.
+
+| You own                                                   | The library owns                                      |
+| --------------------------------------------------------- | ----------------------------------------------------- |
+| Markup (`<table>`, `<div>`, CSS) and the scroll container | Which cell is active, selected, or being edited       |
+| Row data, storage, and saving                             | Keyboard navigation and focus movement                |
+| Editor components (input, select, date picker…)           | Editing lifecycle: start → validate → commit / cancel |
+| Visual feedback (status bars, toasts, highlights)         | Selection, ranges, clipboard plans, undo/redo stacks  |
+
+## Concepts
+
+- **Cells have identity.** A cell is `{ rowId, columnId }`, from your `getRowId` and column
+  ids — never an array index. Rows can be filtered, sorted, or unmounted without losing
+  selection or an open editor.
+- **One state machine.** At most one active cell, one selected cell, one range, and one
+  editing session per grid instance.
+- **Drafts are not data.** Editing keeps an initial value plus a draft. Your rows change only
+  when the application accepts a commit.
+- **Explicit completion.** Validation runs before commit; nothing commits because a cell
+  scrolled away or the editor lost focus.
+- **Granular updates.** Subscriptions are per cell, so an edit rerenders a cell — not the grid.
+- **Headless.** No table component, no bundled CSS, no editor library, no virtualizer
+  dependency.
+
+## Packages
+
+| Package                      | Status      | What it is                                       |
+| ---------------------------- | ----------- | ------------------------------------------------ |
+| `@zealakit/data-grid-core`   | Private     | Framework-agnostic engine, bundled into adapters |
+| `@zealakit/data-grid-react`  | Public v1.0 | React adapter — install this in a React app      |
+| `@zealakit/data-grid-vue`    | Planned     | Vue adapter                                      |
+| `@zealakit/data-grid-svelte` | Planned     | Svelte adapter                                   |
+
+An app installs one package: the adapter, which bundles the engine. React is a peer dependency
+of the React adapter.
+
+## Install and first grid
+
+```bash
+pnpm add @zealakit/data-grid-react
+```
 
 ```tsx
 import {
@@ -14,63 +54,39 @@ import {
   useDataGridKeyboard,
 } from "@zealakit/data-grid-react";
 
+// One instance per screen, created outside render.
 const grid = createDataGrid({ rows, columns, getRowId: (row) => row.id });
 
-function Cell({ rowId, columnId }) {
-  const { cellProps } = useDataGridCell(grid, { rowId, columnId });
-  return <td {...cellProps}>{/* your content */}</td>;
-}
+// Per cell: identity in, accessible props out.
+const { cellProps } = useDataGridCell(grid, { rowId, columnId });
+
+// On the grid container: keyboard navigation, editing and focus.
+const onKeyDown = useDataGridKeyboard(grid);
+const { gridProps } = useDataGridContainer(grid, { rowCount, columnCount });
 ```
 
-## Why this one
-
-- **Stable identity.** Cells are `{ rowId, columnId }`, never array indexes, so filtering,
-  sorting, and virtualization keep selection and editing on the right cell.
-- **One state machine.** One active cell, one selection, one editing session per grid. No
-  duplicate state to sync.
-- **Explicit editing.** Validation runs before commit; drafts never touch your rows; nothing
-  commits on blur or unmount.
-- **Granular updates.** Per-cell subscriptions: an edit rerenders that cell, not the grid.
-- **Accessible by default.** `role="grid"`, roving tab index, real focus, ARIA props generated
-  from the data you supply.
-- **Headless.** No CSS, no table component, no editor library, no virtualizer dependency.
-
-## Packages
-
-| Package                      | Status                       | What it is                                       |
-| ---------------------------- | ---------------------------- | ------------------------------------------------ |
-| `@zealakit/data-grid-react`  | Public beta (`1.0.0-beta.1`) | React adapter — the package you install          |
-| `@zealakit/data-grid-core`   | Private                      | Framework-agnostic engine, bundled into adapters |
-| `@zealakit/data-grid-vue`    | Planned                      | Vue adapter skeleton                             |
-| `@zealakit/data-grid-svelte` | Planned                      | Svelte adapter skeleton                          |
-
-## Install
-
-```bash
-pnpm add @zealakit/data-grid-react@beta react
-```
-
-React is a peer dependency (`^18 || ^19`). The core is bundled — do not install it separately.
+The snippet uses the React adapter because it is the first one implemented. Every adapter
+exposes the same shape: create one instance, give each cell its identity, spread the props the
+adapter returns, and render your own markup.
 
 ## Documentation
 
-| Guide                                                                                                                                                                | Language   |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| [React guide & API](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md)                                                                        | English    |
-| [Hướng dẫn React & API](https://github.com/zealakit/data-grid/blob/main/packages/react/README_VI.md)                                                                 | Tiếng Việt |
-| [React 使用指南与 API](https://github.com/zealakit/data-grid/blob/main/packages/react/README_CN.md)                                                                  | 中文       |
-| [Core internals (contributors)](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md)                                                             | English    |
-| [Contributing](https://github.com/zealakit/data-grid/blob/main/CONTRIBUTING.md) · [Benchmarks](https://github.com/zealakit/data-grid/blob/main/benchmarks/README.md) | English    |
+Each package README is the source of truth for that framework — install, tutorial, editor
+contract, and API cheatsheet.
 
-Start with the React guide for a step-by-step tutorial, then use its API cheatsheet as a
-reference. The core guide explains what happens under the hood and why.
+- **English** — [React guide and API](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md)
+- **Tiếng Việt** — [Hướng dẫn React và API](https://github.com/zealakit/data-grid/blob/main/packages/react/README_VI.md)
+- **中文** — [React 使用指南与 API](https://github.com/zealakit/data-grid/blob/main/packages/react/README_CN.md)
+- **Contributors** — [Core internals](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md), [contributing](https://github.com/zealakit/data-grid/blob/main/CONTRIBUTING.md), [benchmarks](https://github.com/zealakit/data-grid/blob/main/benchmarks/README.md)
 
 ## Status
 
-Beta: the React API is feature-complete for editing, selection, clipboard and history, and is
-verified with React 19 and 18 plus TypeScript 7 and 5.9. Nothing is published to `latest`; see
-[release readiness](https://github.com/zealakit/data-grid/blob/main/RELEASE_READINESS.md). Fill handles, rich/Excel clipboard formats,
-collaborative history, and Vue/Svelte adapters are not implemented.
+v1.0: the React adapter covers editing, configurable single/double-click activation, selection, ranges, dynamic data views, capabilities
+and read-only mode, clipboard with typed column codecs, an extensible right-click context menu, operation history, row/column sizing,
+accessibility announcements, and frozen layout helpers. It is verified with React 19 and React
+18 plus TypeScript 5.9. See [release readiness](https://github.com/zealakit/data-grid/blob/main/RELEASE_READINESS.md).
+Fill handles, rich/Excel clipboard formats, collaborative/persistent history, sorting/filtering,
+built-in virtualization, and the Vue/Svelte adapters are not implemented.
 
 ## License
 

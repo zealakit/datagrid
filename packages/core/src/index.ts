@@ -17,16 +17,24 @@ export function formatAdapterIdentity(adapterPackageName: string): string {
 
 export { cellAddressesEqual, createCellAddress } from "./identity";
 export type { CellAddress } from "./identity";
-export { handleKeyboardInput } from "./keyboard";
+export {
+  DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
+  getKeyboardIntent,
+  handleKeyboardInput,
+} from "./keyboard";
 export type {
   KeyboardIgnoreReason,
   KeyboardInput,
+  KeyboardIntent,
+  KeyboardIntentState,
   KeyboardNavigation,
   KeyboardNoopReason,
+  KeyboardOptions,
   KeyboardResult,
   NavigationDirection,
 } from "./keyboard";
 export {
+  CLIPBOARD_APPLIED_PLAN_LIMIT,
   CLIPBOARD_MAX_CELLS,
   CLIPBOARD_MAX_TEXT_LENGTH,
   parseClipboardText,
@@ -78,15 +86,25 @@ export type {
   CellValue,
   ClearRangeResult,
   ClipboardCell,
+  ClipboardCodec,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
   ClipboardCutPlanResult,
   ClipboardData,
+  DataViewEditingStatus,
+  DataViewSelectionStatus,
+  DataViewUpdate,
+  DataViewUpdateResult,
+  CellEditabilityResolver,
+  GridCapabilities,
+  GridCellEditabilityContext,
+  ResolvedGridCapabilities,
   ClipboardParseResult,
   ClipboardPasteApplyResult,
   ClipboardPastePlan,
   ClipboardPastePlanResult,
+  ClearCellsResult,
   CollapseRangeResult,
   CommitResult,
   EditChange,

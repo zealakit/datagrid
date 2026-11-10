@@ -1,5 +1,7 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
+import { ConfigProvider, theme as antdTheme } from "antd";
+import { createTheme, ThemeProvider } from "@mui/material";
 import type { DataGridClipboardOperationResult } from "@zealakit/data-grid-react";
 import { AdvancedGridFeatures } from "./advanced-grid-features";
 import { AdvancedGridStatus } from "./advanced-grid-status";
@@ -17,7 +19,25 @@ import {
 import type { AdvancedColumnId } from "./model";
 import { useAdvancedDismiss } from "./use-advanced-dismiss";
 import { useAdvancedGrid } from "./use-advanced-grid";
+import { useAdvancedValidation } from "./use-advanced-validation";
 import { EMPTY_VIEW, type GridView } from "./view-model";
+
+function usePrefersDark(): boolean {
+  const [prefersDark, setPrefersDark] = useState(
+    () =>
+      typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    const update = () => setPrefersDark(query.matches);
+
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  return prefersDark;
+}
 
 function formatClipboardMessage(
   result: DataGridClipboardOperationResult<number, AdvancedColumnId>,
@@ -53,6 +73,11 @@ export function AdvancedGridExample(): ReactElement {
   const [view, setView] = useState<GridView>(EMPTY_VIEW);
   const [viewRevision, setViewRevision] = useState(0);
   const [clipboardMessage, setClipboardMessage] = useState<string | null>(null);
+  const prefersDark = usePrefersDark();
+  const muiTheme = useMemo(
+    () => createTheme({ palette: { mode: prefersDark ? "dark" : "light" } }),
+    [prefersDark],
+  );
 
   // A disabled data-view feature stops contributing to the row list.
   const effectiveView = useMemo<GridView>(
@@ -64,7 +89,13 @@ export function AdvancedGridExample(): ReactElement {
     [features.filters, features.search, features.sorting, view],
   );
 
-  const { grid, visibleRows } = useAdvancedGrid(employees, effectiveView, viewRevision);
+  const validateValue = useAdvancedValidation();
+  const { grid, visibleRows } = useAdvancedGrid(
+    employees,
+    effectiveView,
+    viewRevision,
+    validateValue,
+  );
 
   useAdvancedDismiss(grid, features.editing);
 
@@ -118,66 +149,76 @@ export function AdvancedGridExample(): ReactElement {
   };
 
   return (
-    <section className="adg-example" aria-labelledby="adg-title">
-      <header className="adg-header">
-        <div>
-          <p className="example-kicker">Featured example</p>
-          <h2 id="adg-title">Advanced Data Grid</h2>
-          <p className="adg-subtitle">Interactive data management and feature showcase</p>
-        </div>
-        <div className="adg-header-meta">
-          <code className="example-source">
-            src/app/features/advanced-grid/advanced-grid-example.tsx
-          </code>
-          <p className="adg-hint">
-            100 rows · 10 columns · every editor, filter, and pane below uses the published API.
-          </p>
-        </div>
-      </header>
+    <ThemeProvider theme={muiTheme}>
+      <ConfigProvider
+        theme={{ algorithm: prefersDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm }}
+      >
+        <section className="adg-example" aria-labelledby="adg-title">
+          <header className="adg-header">
+            <div>
+              <p className="example-kicker">Featured example</p>
+              <h2 id="adg-title">Advanced Data Grid</h2>
+              <p className="adg-subtitle">
+                Excel-inspired cells, Ant Design/shadcn/ui/MUI editors, and RHF + Zod validation
+              </p>
+            </div>
+            <div className="adg-header-meta">
+              <code className="example-source">
+                src/app/features/advanced-grid/advanced-grid-example.tsx
+              </code>
+              <p className="adg-hint">
+                100 rows · 10 columns · Excel-style cells · every editor, filter, and pane below
+                uses the published API.
+              </p>
+            </div>
+          </header>
 
-      <div className="adg-workbench">
-        <div className="adg-main">
-          <AdvancedGridToolbar
-            features={features}
-            view={view}
-            visibleCount={visibleRows.length}
-            onViewChange={setView}
-            onRefresh={() => setViewRevision((current) => current + 1)}
-            onReset={() => setView(EMPTY_VIEW)}
-          />
+          <div className="adg-workbench">
+            <div className="adg-main">
+              <AdvancedGridToolbar
+                features={features}
+                view={view}
+                visibleCount={visibleRows.length}
+                onViewChange={setView}
+                onRefresh={() => setViewRevision((current) => current + 1)}
+                onReset={() => setView(EMPTY_VIEW)}
+              />
 
-          <AdvancedGridTable
-            grid={grid}
-            rows={visibleRows}
-            features={features}
-            sort={effectiveView.sort}
-            onClipboardResult={handleClipboardResult}
-          />
+              <AdvancedGridTable
+                grid={grid}
+                rows={visibleRows}
+                features={features}
+                sort={effectiveView.sort}
+                onClipboardResult={handleClipboardResult}
+              />
 
-          <AdvancedGridStatus
-            grid={grid}
-            totalRows={employees.length}
-            visibleRows={visibleRows}
-            sort={effectiveView.sort}
-            filters={effectiveView.filters}
-            clipboardMessage={clipboardMessage}
-          />
+              <AdvancedGridStatus
+                grid={grid}
+                totalRows={employees.length}
+                visibleRows={visibleRows}
+                sort={effectiveView.sort}
+                filters={effectiveView.filters}
+                clipboardMessage={clipboardMessage}
+              />
 
-          <p className="adg-hint adg-keyboard-hint">
-            <kbd>Enter</kbd>/<kbd>F2</kbd> edits · <kbd>Esc</kbd> cancels · <kbd>Tab</kbd> commits
-            and moves · <kbd>Shift</kbd>+arrows extends the range · <kbd>Ctrl/Cmd</kbd>+<kbd>C</kbd>
-            /<kbd>X</kbd>/<kbd>V</kbd> clipboard · <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd> undo
-          </p>
-        </div>
+              <p className="adg-hint adg-keyboard-hint">
+                <kbd>Enter</kbd>/<kbd>F2</kbd> edits · <kbd>Esc</kbd> cancels · <kbd>Tab</kbd>{" "}
+                commits and moves · <kbd>Shift</kbd>+arrows extends the range · <kbd>Ctrl/Cmd</kbd>+
+                <kbd>C</kbd>/<kbd>X</kbd>/<kbd>V</kbd> clipboard · <kbd>Ctrl/Cmd</kbd>+<kbd>Z</kbd>{" "}
+                undo
+              </p>
+            </div>
 
-        <aside className="adg-side">
-          <AdvancedGridFeatures
-            features={features}
-            onToggle={handleToggle}
-            onFrozenChange={handleFrozenChange}
-          />
-        </aside>
-      </div>
-    </section>
+            <aside className="adg-side">
+              <AdvancedGridFeatures
+                features={features}
+                onToggle={handleToggle}
+                onFrozenChange={handleFrozenChange}
+              />
+            </aside>
+          </div>
+        </section>
+      </ConfigProvider>
+    </ThemeProvider>
   );
 }

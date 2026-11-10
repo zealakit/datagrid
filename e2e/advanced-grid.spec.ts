@@ -27,6 +27,9 @@ test("is the featured default example with the full dataset", async ({ page }) =
   await expect(page.getByTestId("adg-status-visible")).toHaveText("100");
   await expect(page.getByTestId("adg-status-selected")).toHaveText("Row 1 · Name");
   await expect(page.getByTestId("adg-status-editing")).toHaveText("none");
+  await expect(page.getByTestId("adg-header-name")).toHaveText("Name (antd)");
+  await expect(page.getByTestId("adg-header-email")).toHaveText("Email (shadcn/ui)");
+  await expect(page.getByTestId("adg-header-department")).toHaveText("Department (MUI)");
 });
 
 test("edits text, number, and date cells through the real editing lifecycle", async ({ page }) => {
@@ -36,13 +39,23 @@ test("edits text, number, and date cells through the real editing lifecycle", as
   await nameCell.click();
   await page.keyboard.press("F2");
 
-  const nameInput = page.getByRole("textbox", { name: "Edit name" });
+  const nameInput = page.getByRole("textbox", { name: "Edit name (antd)" });
   await expect(nameInput).toBeFocused();
   await nameInput.fill("Radia Turing Updated");
   await nameInput.press("Enter");
 
   await expect(nameCell).toHaveText("Radia Turing Updated");
   await expect(page.getByTestId("adg-status-editing")).toHaveText("none");
+
+  const emailCell = cell(page, 1, "email");
+  await emailCell.click();
+  await page.keyboard.press("F2");
+
+  const emailInput = page.getByRole("textbox", { name: "Edit email (shadcn/ui)" });
+  await emailInput.fill("radia.turing@example.com");
+  await emailInput.press("Enter");
+
+  await expect(emailCell).toHaveText("radia.turing@example.com");
 
   const ageCell = cell(page, 1, "age");
   await ageCell.click();
@@ -75,6 +88,14 @@ test("edits select, checkbox, and multi-select cells", async ({ page }) => {
   await page.getByRole("combobox", { name: "Edit role" }).selectOption("Engineer");
 
   await expect(roleCell).toHaveText("Engineer");
+
+  const departmentCell = cell(page, 1, "department");
+  await departmentCell.click();
+  await page.keyboard.press("F2");
+  await page.getByRole("combobox", { name: "Edit department (MUI)" }).click();
+  await page.getByRole("option", { name: "Data" }).click();
+
+  await expect(departmentCell).toHaveText("Data");
 
   const activeCell = cell(page, 1, "active");
   await activeCell.click();
@@ -133,7 +154,10 @@ test("filters by enum, number, and boolean, then removes the filters", async ({ 
   await page.goto("/");
 
   await page.getByLabel("Filter column").selectOption("role");
-  await page.getByLabel("Filter values").selectOption(["Designer"]);
+  await page
+    .getByRole("group", { name: "Filter values" })
+    .getByRole("checkbox", { name: "Designer" })
+    .check();
   await page.getByTestId("adg-add-filter").click();
 
   await expect(page.getByTestId("adg-status-filters")).toHaveText("1 active");
@@ -202,7 +226,7 @@ test("freezes rows and columns with computed sticky offsets", async ({ page }) =
   // Frozen cells still edit.
   await cell(page, 2, "name").click();
   await page.keyboard.press("F2");
-  await page.getByRole("textbox", { name: "Edit name" }).fill("Frozen Edit");
+  await page.getByRole("textbox", { name: "Edit name (antd)" }).fill("Frozen Edit");
   await page.keyboard.press("Enter");
 
   await expect(cell(page, 2, "name")).toHaveText("Frozen Edit");
@@ -237,6 +261,54 @@ test("toggles headers, resizing, and layout without losing data", async ({ page 
 
   await expect(page.getByTestId("adg-status-total")).toHaveText("100");
   await expect(cell(page, 1, "name")).toHaveText("Radia Turing");
+});
+
+test("auto-fits columns from a double-click on the header boundary", async ({ page }) => {
+  await page.goto("/");
+
+  const header = page.getByTestId("adg-header-name");
+  const before = (await header.boundingBox())?.width ?? 0;
+
+  await page.getByRole("separator", { name: "Resize Name column" }).dblclick();
+
+  const after = (await header.boundingBox())?.width ?? 0;
+
+  expect(after).toBeLessThan(before);
+  expect(after).toBeGreaterThanOrEqual(120);
+  await expect(page.getByTestId("adg-cell-1-name")).toContainText("Radia Turing");
+});
+
+test("auto-fits a row after a manual resize", async ({ page }) => {
+  await page.goto("/");
+
+  const handle = page.locator(".adg-row-resize").first();
+  await handle.scrollIntoViewIfNeeded();
+  const handleBox = await handle.boundingBox();
+  const row = page.getByTestId("adg-row-1");
+
+  if (!handleBox) {
+    throw new Error("Expected the row resize handle to have a box");
+  }
+
+  await page.mouse.move(handleBox.x + handleBox.width / 2, handleBox.y + handleBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    handleBox.x + handleBox.width / 2,
+    handleBox.y + handleBox.height / 2 + 44,
+    { steps: 4 },
+  );
+  await page.mouse.up();
+
+  const manualHeight = (await row.boundingBox())?.height ?? 0;
+
+  expect(manualHeight).toBeGreaterThan(60);
+
+  await handle.dblclick();
+
+  const autoHeight = (await row.boundingBox())?.height ?? 0;
+
+  expect(autoHeight).toBeLessThan(manualHeight);
+  expect(autoHeight).toBeGreaterThanOrEqual(32);
 });
 
 test("resizes columns and rows from the cell edges", async ({ page }) => {
@@ -344,10 +416,10 @@ test("disables editing and range selection without leaving broken keys", async (
 
   await cell(page, 1, "name").click();
   await page.keyboard.press("F2");
-  await expect(page.getByRole("textbox", { name: "Edit name" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Edit name (antd)" })).toHaveCount(0);
 
   await cell(page, 1, "name").dblclick();
-  await expect(page.getByRole("textbox", { name: "Edit name" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Edit name (antd)" })).toHaveCount(0);
 
   // Navigation still works while editing is disabled.
   await page.keyboard.press("ArrowRight");
@@ -390,7 +462,7 @@ test("disables copy and undo shortcuts", async ({ page, context }) => {
 
   await cell(page, 1, "name").click();
   await page.keyboard.press("F2");
-  const input = page.getByRole("textbox", { name: "Edit name" });
+  const input = page.getByRole("textbox", { name: "Edit name (antd)" });
   await input.fill("Undo Toggle");
   await input.press("Enter");
   await expect(cell(page, 1, "name")).toHaveText("Undo Toggle");
@@ -404,6 +476,44 @@ test("disables copy and undo shortcuts", async ({ page, context }) => {
   await cell(page, 1, "name").click();
   await page.keyboard.press(`${modifier}+Z`);
   await expect(cell(page, 1, "name")).toHaveText("Radia Turing");
+});
+
+test("opens a headless context menu and runs built-in clipboard actions", async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+
+  const cell = page.getByTestId("adg-cell-3-email");
+
+  await cell.click({ button: "right" });
+
+  const menu = page.getByTestId("adg-context-menu");
+
+  await expect(menu).toBeVisible();
+  await expect(page.getByRole("menuitem")).toHaveCount(5);
+  await expect(page.getByRole("menuitem", { name: /Copy/ })).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByTestId("adg-context-action-paste")).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(cell).toBeFocused();
+
+  await cell.click({ button: "right" });
+  await page.getByTestId("adg-context-action-copy").click();
+
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe("ken.hamilton@example.com");
+
+  await page.evaluate(() => navigator.clipboard.writeText("Pasted From Menu"));
+  await page.getByTestId("adg-cell-4-name").click({ button: "right" });
+  await page.getByTestId("adg-context-action-paste").click();
+
+  await expect(page.getByTestId("adg-cell-4-name")).toHaveText("Pasted From Menu");
 });
 
 test("copies, pastes, and undoes one clipboard operation", async ({ page, context }) => {
@@ -448,18 +558,11 @@ test("selects rows, columns, and the whole grid from headers", async ({ page }) 
   await expect(page.getByTestId("adg-status-range")).toHaveText("1 × 10");
 });
 
-test("keeps every existing example available", async ({ page }) => {
+test("keeps the Excel comparison tab available", async ({ page }) => {
   await page.goto("/");
 
-  for (const [tab, grid] of [
-    ["Basic", "Basic example people"],
-    ["shadcn/ui", "shadcn example people"],
-    ["Excel", "Excel-style sheet"],
-    ["Headers", "Excel-style header example"],
-  ] as const) {
-    await page.getByRole("tab", { name: tab }).click();
-    await expect(page.getByRole("grid", { name: grid })).toBeVisible();
-  }
+  await page.getByRole("tab", { name: "Excel" }).click();
+  await expect(page.getByRole("grid", { name: "Excel-style sheet" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Advanced Data Grid" }).click();
   await expect(page.getByRole("grid", GRID)).toBeVisible();
@@ -505,5 +608,5 @@ test("survives toggling every feature off and back on", async ({ page }) => {
 
   await cell(page, 1, "name").click();
   await page.keyboard.press("F2");
-  await expect(page.getByRole("textbox", { name: "Edit name" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Edit name (antd)" })).toBeVisible();
 });

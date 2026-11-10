@@ -1,7 +1,7 @@
 {
   "name": "@zealakit/data-grid-react",
-  "version": "1.0.0-beta.1",
-  "description": "Headless React data grid adapter with editing, range selection, clipboard, and undo/redo.",
+  "version": "1.0.0",
+  "description": "Headless React data grid with editing, activation modes, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
     "headless",
     "table",
     "editable",
+    "accessible",
     "spreadsheet"
   ],
   "author": "Zealakit",

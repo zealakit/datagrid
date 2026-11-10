@@ -20,6 +20,7 @@ import {
   GridRowResizeHandle,
   GridSelectableColumnHeader,
   useDataGridColumnSize,
+  useDataGridContextMenu,
   useDataGridHeaderConfig,
   useDataGridRowSize,
 } from "@zealakit/data-grid-react";
@@ -27,6 +28,7 @@ import type {
   DataGridClipboardOperationResult,
   GridColumnHeaderProps,
 } from "@zealakit/data-grid-react";
+import { AdvancedContextMenu } from "./advanced-context-menu";
 import type { AdvancedGrid } from "./create-advanced-grid";
 import { CellContent } from "./cell-renderers";
 import { blocksGridKey, parseCellAddress } from "./grid-interactions";
@@ -34,6 +36,7 @@ import { frozenColumnLeft, frozenRowTop, type FeatureFlags } from "./layout";
 import {
   COLUMNS_IN_ORDER,
   COLUMN_ORDER,
+  columnHeaderLabel,
   type AdvancedColumnId,
   type ColumnDefinition,
   type Employee,
@@ -228,7 +231,7 @@ function HeaderCellBase({
   };
   const content = (
     <>
-      <span className="adg-head-label">{column.label}</span>
+      <span className="adg-head-label">{columnHeaderLabel(column.id)}</span>
       {features.sorting && activeSort ? (
         <span className="adg-sort-arrow" aria-hidden="true">
           {activeSort.direction === "asc" ? "▲" : "▼"}
@@ -406,6 +409,7 @@ export function AdvancedGridTable({
   onClipboardResult,
 }: AdvancedGridTableProps) {
   const headerConfig = useDataGridHeaderConfig(grid);
+  const contextMenu = useDataGridContextMenu(grid);
   const gutterWidth = features.rowHeaders ? headerConfig.rowHeaderWidth : 0;
   const headerHeight = features.columnHeaders ? headerConfig.columnHeaderHeight : 0;
   // Frozen panes start after the header only while the header is actually
@@ -467,11 +471,12 @@ export function AdvancedGridTable({
   }, []);
 
   return (
-    <div className="adg-scroll">
+    <div className="adg-scroll adg-excel-scroll">
       <Grid
         grid={grid}
         as="table"
-        className="adg-table"
+        {...contextMenu.contextMenuProps}
+        className="adg-table adg-excel"
         aria-label="Advanced employee grid"
         data-testid="adg-table"
         rowCount={rows.length + (features.columnHeaders ? 1 : 0)}
@@ -562,6 +567,7 @@ export function AdvancedGridTable({
           )}
         </GridBody>
       </Grid>
+      <AdvancedContextMenu controller={contextMenu} />
     </div>
   );
 }

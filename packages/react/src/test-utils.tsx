@@ -6,12 +6,17 @@ import { DataGridEditor } from "./data-grid-editor";
 import { useDataGridCell } from "./hooks";
 import { useDataGridKeyboard } from "./keyboard";
 import type {
+  CellActivationMode,
   DataGrid,
+  DataGridCapabilities,
   DataGridCellChangeCommitHandler,
+  DataGridCellChangeValidator,
+  DataGridCellEditabilityResolver,
   DataGridCellValue,
   DataGridColumn,
   DataGridCommitHandler,
   DataGridHistoryOptions,
+  DataGridKeyboardOptions,
   DataGridEditorComponent,
   DataGridEditorProps,
   DataGridValidator,
@@ -78,8 +83,12 @@ export type TestGridOptions = {
   readonly editor?: DataGridEditorComponent<Person, number, string>;
   readonly rows?: readonly Person[];
   readonly commitCellChanges?: DataGridCellChangeCommitHandler<Person, number, string>;
+  readonly validateCellChange?: DataGridCellChangeValidator<Person, number, string>;
   readonly history?: DataGridHistoryOptions;
   readonly virtualization?: DataGridVirtualizationOptions<number, string>;
+  readonly cellActivationMode?: CellActivationMode;
+  readonly capabilities?: DataGridCapabilities;
+  readonly isCellEditable?: DataGridCellEditabilityResolver<Person, number, string>;
 };
 
 export type TestGrid = {
@@ -106,6 +115,7 @@ export function createTestGrid(options: TestGridOptions = {}): TestGrid {
           change.value;
       }
     });
+  const validateCellChange = options.validateCellChange;
   const commitEdit =
     options.commitEdit ??
     ((context) => {
@@ -120,8 +130,12 @@ export function createTestGrid(options: TestGridOptions = {}): TestGrid {
     ...(validateEdit ? { validateEdit } : {}),
     commitEdit,
     commitCellChanges,
+    ...(validateCellChange ? { validateCellChange } : {}),
     ...(options.history ? { history: options.history } : {}),
     ...(options.virtualization ? { virtualization: options.virtualization } : {}),
+    ...(options.cellActivationMode ? { cellActivationMode: options.cellActivationMode } : {}),
+    ...(options.capabilities ? { capabilities: options.capabilities } : {}),
+    ...(options.isCellEditable ? { isCellEditable: options.isCellEditable } : {}),
   });
 
   return { grid, rows, columns };
@@ -158,10 +172,12 @@ function HarnessCell({
 
 export function GridHarness({
   grid,
+  keyboardOptions,
 }: {
   readonly grid: DataGrid<Person, number, string>;
+  readonly keyboardOptions?: DataGridKeyboardOptions<number, string>;
 }): ReactElement {
-  const onKeyDown = useDataGridKeyboard(grid);
+  const onKeyDown = useDataGridKeyboard(grid, keyboardOptions);
   const { gridProps } = useDataGridContainer(grid, {
     rowCount: grid.rows.length,
     columnCount: grid.columns.length,

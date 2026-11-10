@@ -31,7 +31,7 @@ store.getState(); // immutable snapshot
 | `identity.ts`  | `CellAddress`, `createCellAddress`, equality                                                   |
 | `types.ts`     | Options, state, store, editing session, clipboard and history contracts                        |
 | `editing.ts`   | Immutable session transitions, `Object.is` value equality                                      |
-| `keyboard.ts`  | Normalized `KeyboardInput` → `KeyboardResult` (no DOM)                                         |
+| `keyboard.ts`  | Normalized `KeyboardInput` → `KeyboardResult`; shared `getKeyboardIntent` (no DOM)             |
 | `clipboard.ts` | Tagged clipboard cells, quoted TSV codec, input limits                                         |
 | `headers.ts`   | A/B/C column labels, header config normalisation                                               |
 | `sizing.ts`    | Stable-ID dimensions, resize sessions, min/max guards                                          |
@@ -56,6 +56,78 @@ store.getState(); // immutable snapshot
    editing state, or data version changed.
 9. **Core is DOM-free.** No events, focus, portals, IME, or clipboard access. Adapters translate.
 10. **One writer.** Rows change only through application callbacks — cut/paste/undo included.
+11. **View updates are atomic.** `updateView` validates the whole row/column model before
+    mutating state; a duplicate ID or invalid constraint leaves the previous view untouched.
+12. **Capabilities gate mutations.** Every capability defaults to enabled. Grid-level
+    read-only and per-cell editability are checked by the store before any mutation path.
+
+## Capabilities
+
+```ts
+createGridStore({
+  rows,
+  columns,
+  getRowId,
+  capabilities: {
+    editable: true, // default
+    selectable: true, // default
+    rangeSelectable: true, // default
+    clipboard: { copy: true, cut: true, paste: true }, // defaults
+  },
+  isCellEditable: ({ row, rowId, columnId }) => row.locked !== true,
+});
+```
+
+Resolved capabilities are available from `getCapabilities()`; editability is queried with
+`isCellEditable(cell)`. Precedence:
+
+1. `editable: false` blocks editing regardless of `isCellEditable`.
+2. `isCellEditable` is evaluated against the current row/column object on every check; it is
+   never cached, and a thrown resolver is treated as non-editable.
+3. `selectable` gates selection commands; `rangeSelectable` additionally gates range/header
+   selection. Single-cell selection still works when only `rangeSelectable` is false.
+4. Clipboard flags are independent. Copy does not require editability; cut/paste/clear require
+   editability for every affected cell and apply atomically.
+
+Blocked mutations return explicit results (`not-editable` with affected cells, `disabled`).
+Cut/paste/clear checks all target cells before the batch callback, so mixed permissions never
+partially write. Undo/redo are blocked when the grid is read-only or a target cell is not
+editable; history stacks are left unchanged. Capabilities themselves are immutable for the
+instance lifetime; per-cell permissions follow `updateView`, and an editing session is cancelled
+if its cell loses editability.
+
+## Dynamic data view
+
+`updateView({ rows?, columns? })` replaces the row and/or column model without recreating the
+store. Omitted dimensions are preserved.
+
+- **Atomic.** Duplicate IDs and invalid sizing constraints throw before any state changes.
+- **Identity first.** Reordering keeps `{ rowId, columnId }`; new IDs become navigable, removed
+  IDs stop being navigable.
+- **`unchanged`** means neither dimension array was provided as a different reference. A new
+  array with identical elements is still an update, but cells are notified only when their
+  effective `getValue` result changes (`Object.is`).
+- **Selection.** A valid active/selected cell is preserved. A removed cell is clamped to the
+  nearest surviving row/column at its previous position; the result reports `clamped`. If no
+  valid cell remains, selection is reported as `cleared`. A range is preserved only while both
+  endpoints exist; otherwise it collapses (the raw range becomes `null`) and bounds are
+  recomputed using the new order.
+- **Editing.** A valid editing cell keeps its session and draft across row/column replacement
+  and reorder. Removing the editing cell cancels the session. If an async validation/commit is
+  in flight and its row or column object is replaced, the session is cancelled so the stale
+  result cannot be applied. Core never auto-commits during a view update.
+- **History.** History is not rewritten or discarded. Operations targeting removed cells return
+  `invalid-cell`; reintroducing the same ID makes the operation eligible again, subject to the
+  normal current-value conflict check.
+- **Sizing.** Explicit widths/heights are preserved by ID, clamped to new constraints, and
+  pruned for removed IDs. New IDs use the configured defaults. Header labels and range bounds
+  are recomputed from the new order.
+- **Notifications.** Changed cells get one new data version; unchanged cells do not notify.
+  Header subscriptions fire when labels/indices change. Range membership is recomputed across
+  reorder, insertion, and removal.
+
+Sorting, filtering, and pagination stay application-owned: compute the desired row array and
+call `updateView`.
 
 ## Editing lifecycle
 
@@ -73,12 +145,25 @@ the successful result carries the `EditChange`.
 `committed` or `unchanged`. Navigation clamps at the edges. Printable keys seed a draft through
 `beginEdit` options, once.
 
+Home/End move within the current row; Ctrl/Cmd+Home/End move to the grid boundaries;
+PageUp/PageDown move by `pageRowCount` (default 10) and clamp. Shift variants extend the range.
+`Ctrl` and `Meta` are equivalent; other modified keys are browser-owned. Page size is supplied by
+the adapter through `handleKeyboardInput(store, input, { pageRowCount })`, so Core stays free of
+viewport/DOM knowledge.
+
 ## Clipboard and history
 
 - Clipboard data is `{ kind: "value" | "empty" }` cells; TSV is the only external format.
+- A column may provide `clipboardCodec.serialize` / `clipboardCodec.parse`. Serialized text is
+  carried beside the raw value for cut/copy text; parsing runs before validation/commit for
+  external text. Empty cells are clear operations and are never parsed. Codec exceptions fail
+  copy/cut/paste explicitly; paste remains atomic.
 - Copy/cut/paste plans carry an id + store version, so stale, duplicate or in-flight plans are
-  rejected instead of applied twice.
+  rejected instead of applied twice. The duplicate cache is bounded; retained IDs cover the
+  supported application lifecycle.
 - Cut captures the payload first, then clears the source with **one** `commitCellChanges` batch.
+- `clearSelectedCells()` uses the same batch write lock and history channel as cut, without a
+  clipboard payload or validation. It records one `clear` operation.
 - History stores affected-cell previous/new values (never grid snapshots). One successful
   operation = one entry; failures, no-ops and cancels are not recorded. Undo/redo reuse
   `commitCellChanges`, move stacks only after success, and refuse to overwrite a value that
@@ -87,7 +172,9 @@ the successful result carries the `EditChange`.
 ## What core does not do
 
 DOM, focus, keyboard events, IME, clipboard access, rendering, virtualization/measurement,
-sorting/filtering, data persistence, capability (read-only/disabled) state.
+sorting/filtering/pagination algorithms, data persistence. Capability _policy_ lives in the
+application; Core owns capability _enforcement_ for state mutations. `updateView` accepts an
+application-computed view but never computes one.
 
 ## Design decisions
 
@@ -110,6 +197,9 @@ Compressed from the original ADRs; "open" means the decision is not final.
 | 0013 | Clipboard planning in core, browser events in the adapter, batch writes by the app | Final        |
 | 0014 | Operation-based history, conflict-checked, in memory only                          | Final        |
 | 0015 | Per-cell data versions instead of blanket memoization                              | Final        |
+| 0016 | Atomic dynamic data view; identity-preserving, adapter-owned sorting/filtering     | Final        |
+| 0017 | Capability-gated mutations; per-cell editability resolved against the current view | Final        |
+| 0018 | Column clipboard codecs; TSV stays the only external format                        | Final        |
 
 Also open: `Tab` stays a grid navigation key (documented tradeoff), and there is no
 disabled/read-only capability model yet.

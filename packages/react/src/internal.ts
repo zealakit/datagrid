@@ -1,6 +1,6 @@
 import type { GridStore } from "@zealakit/data-grid-core";
 import type { FocusManager } from "./focus-manager";
-import type { DataGrid, DataGridColumn } from "./types";
+import type { DataGrid, DataGridAutoFitOptions, DataGridColumn } from "./types";
 
 /**
  * Internal runtime association for a public DataGrid. This keeps the private
@@ -11,6 +11,8 @@ export type InternalGrid<TRow, TRowId, TColumnId> = {
   readonly focus: FocusManager<TRowId, TColumnId>;
   readonly rowsById: ReadonlyMap<TRowId, TRow>;
   readonly columnsById: ReadonlyMap<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>;
+  readonly autoFit?: DataGridAutoFitOptions<TRow, TRowId, TColumnId>;
+  readonly subscribeDispose: (listener: () => void) => () => void;
 };
 
 const internals = new WeakMap<object, unknown>();

@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
 import { parseClipboardText, type ClipboardData } from "@zealakit/data-grid-core";
+import { emitGridAnnouncement } from "./announcement-events";
 import { isEditorTarget } from "./editor-target";
 import { getInternal } from "./internal";
 import type {
   DataGrid,
+  DataGridCellAddress,
   DataGridCellChangeError,
   DataGridClipboardFailureReason,
   DataGridClipboardOperationResult,
@@ -32,12 +34,14 @@ function failure<TRowId, TColumnId>(
   reason: DataGridClipboardFailureReason,
   errors?: readonly DataGridCellChangeError<TRowId, TColumnId>[],
   error?: unknown,
+  cells?: readonly DataGridCellAddress<TRowId, TColumnId>[],
 ): DataGridClipboardOperationResult<TRowId, TColumnId> {
   return {
     operation,
     status: "failed",
     reason,
     ...(errors ? { errors } : {}),
+    ...(cells ? { cells } : {}),
     ...(error === undefined ? {} : { error }),
   };
 }
@@ -52,13 +56,32 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
   options?: DataGridClipboardOptions<TRowId, TColumnId>,
 ): DataGridClipboardResult {
   const store = getInternal(grid).store;
+  const capabilities = grid.getCapabilities();
   const cacheRef = useRef<CachedClipboard | null>(null);
   const onResult = options?.onResult;
   const emit = useCallback(
     (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => {
       onResult?.(result);
+
+      if (result.status === "failed") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: result.operation,
+          status: "failure",
+          reason: result.reason,
+        });
+      } else {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: result.operation,
+          status: "success",
+          rows: result.rows,
+          columns: result.columns,
+          ...("changes" in result ? { changes: result.changes } : {}),
+        });
+      }
     },
-    [onResult],
+    [grid, onResult],
   );
 
   useEffect(
@@ -74,10 +97,20 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      if (!capabilities.clipboard.copy) {
+        emit(failure("copy", "disabled"));
+        return;
+      }
+
       const result = store.copySelection();
 
+      if (result.status === "codec-failed") {
+        emit(failure("copy", "codec-failed", undefined, result.error, [result.cell]));
+        return;
+      }
+
       if (result.status !== "copied") {
-        emit(failure("copy", "no-selection"));
+        emit(failure("copy", result.status === "disabled" ? "disabled" : "no-selection"));
         return;
       }
 
@@ -103,7 +136,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         ...clipboardDimensions(result.data),
       });
     },
-    [emit, store],
+    [capabilities, emit, store],
   );
 
   const handleCut = useCallback(
@@ -112,18 +145,31 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      if (!capabilities.clipboard.cut) {
+        emit(failure("cut", "disabled"));
+        return;
+      }
+
       const planned = store.createCutPlan();
 
       if (planned.status !== "ready") {
+        if (planned.status === "codec-failed") {
+          emit(failure("cut", "codec-failed", undefined, planned.error, [planned.cell]));
+          return;
+        }
+
         emit(
-          failure(
-            "cut",
-            planned.status === "no-selection" ||
-              planned.status === "not-configured" ||
-              planned.status === "editing-active"
-              ? planned.status
-              : "invalid-plan",
-          ),
+          planned.status === "not-editable"
+            ? failure("cut", "not-editable", undefined, undefined, planned.cells)
+            : failure(
+                "cut",
+                planned.status === "no-selection" ||
+                  planned.status === "not-configured" ||
+                  planned.status === "editing-active" ||
+                  planned.status === "disabled"
+                  ? planned.status
+                  : "invalid-plan",
+              ),
         );
         return;
       }
@@ -168,18 +214,28 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
             return;
           }
 
-          emit(failure("cut", result.status));
+          if (result.status === "not-editable") {
+            emit(failure("cut", "not-editable", undefined, undefined, result.cells));
+            return;
+          }
+
+          emit(failure("cut", result.status === "disabled" ? "disabled" : result.status));
         })
         .catch((error: unknown) => {
           emit(failure("cut", "commit-failed", undefined, error));
         });
     },
-    [emit, store],
+    [capabilities, emit, store],
   );
 
   const handlePaste = useCallback(
     (event: ClipboardEvent<HTMLElement>) => {
       if (event.defaultPrevented || isEditorTarget(event.target)) {
+        return;
+      }
+
+      if (!capabilities.clipboard.paste) {
+        emit(failure("paste", "disabled"));
         return;
       }
 
@@ -227,17 +283,25 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
       const planned = store.planPaste(data);
 
       if (planned.status !== "ready") {
+        if (planned.status === "codec-failed") {
+          emit(failure("paste", "codec-failed", undefined, planned.error, [planned.cell]));
+          return;
+        }
+
         emit(
-          failure(
-            "paste",
-            planned.status === "no-data" ||
-              planned.status === "no-target" ||
-              planned.status === "invalid-target" ||
-              planned.status === "not-configured" ||
-              planned.status === "editing-active"
-              ? planned.status
-              : "invalid-plan",
-          ),
+          planned.status === "not-editable"
+            ? failure("paste", "not-editable", undefined, undefined, planned.cells)
+            : failure(
+                "paste",
+                planned.status === "no-data" ||
+                  planned.status === "no-target" ||
+                  planned.status === "invalid-target" ||
+                  planned.status === "not-configured" ||
+                  planned.status === "editing-active" ||
+                  planned.status === "disabled"
+                  ? planned.status
+                  : "invalid-plan",
+              ),
         );
         return;
       }
@@ -269,13 +333,18 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
             return;
           }
 
-          emit(failure("paste", result.status));
+          if (result.status === "not-editable") {
+            emit(failure("paste", "not-editable", undefined, undefined, result.cells));
+            return;
+          }
+
+          emit(failure("paste", result.status === "disabled" ? "disabled" : result.status));
         })
         .catch((error: unknown) => {
           emit(failure("paste", "commit-failed", undefined, error));
         });
     },
-    [emit, store],
+    [capabilities, emit, store],
   );
 
   const clipboardProps = useMemo(

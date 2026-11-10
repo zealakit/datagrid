@@ -74,13 +74,13 @@ both live beside the code they cover.
 
 ## Package roles
 
-| Package                          | Role                                               | Publish |
-| -------------------------------- | -------------------------------------------------- | ------- |
-| `@zealakit/data-grid-core`       | Framework-independent logic, bundled into adapters | No      |
-| `@zealakit/data-grid-react`      | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealakit/data-grid-vue`        | Future Vue adapter skeleton                        | No      |
-| `@zealakit/data-grid-svelte`     | Future Svelte adapter skeleton                     | No      |
-| `@zealakit/data-grid-playground` | Local development playground                       | No      |
+| Package                                | Role                                               | Publish |
+| -------------------------------------- | -------------------------------------------------- | ------- |
+| `@zealakit/data-grid-core`             | Framework-independent logic, bundled into adapters | No      |
+| `@zealakit/data-grid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
+| `@zealakit/data-grid-vue`              | Future Vue adapter skeleton                        | No      |
+| `@zealakit/data-grid-svelte`           | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/data-grid-playground-react` | React development playground                       | No      |
 
 ### Core packaging rules
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/data-grid-core";
 import { getInternal } from "./internal";
 import type {
@@ -35,18 +35,25 @@ function findCellElement(target: EventTarget | null): HTMLElement | null {
 }
 
 /**
- * Basic pointer range selection for a grid container.
+ * Pointer activation and range selection for a grid container.
  *
  * Attach `selectionProps` to the same element that hosts the keyboard bridge.
  * A window-level move/up listener exists only for the duration of a drag and is
  * always removed on pointer-up, pointer-cancel, a new interaction, or unmount.
  * Cells are resolved through the adapter's registered DOM element, never by
  * array position.
+ *
+ * In `double-click` mode an unmodified single click is intentionally inert;
+ * native `dblclick` activates the cell. A pointer drag is still recognized when
+ * the pointer moves into another cell, which keeps range selection usable
+ * without a timer-based click detector. Shift+Click remains an immediate range
+ * extension because it is an explicit modifier action.
  */
 export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridRangeSelectionResult {
   const internal = getInternal(grid);
+  const capabilities = grid.getCapabilities();
   const cleanupRef = useRef<(() => void) | null>(null);
 
   const finish = useCallback((): void => {
@@ -59,6 +66,7 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
       if (
         event.button !== 0 ||
         event.isPrimary === false ||
+        !capabilities.selectable ||
         internal.store.getState().editing !== null
       ) {
         return;
@@ -76,10 +84,118 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
         return;
       }
 
-      const result = grid.setRange(cell, cell);
+      const state = internal.store.getState();
+      const activationMode = grid.getCellActivationMode();
 
-      if (result.status === "invalid-cell") {
+      // In double-click mode, defer unmodified activation until native
+      // dblclick. Shift+Click with range support remains the explicit
+      // immediate range-extension path below.
+      if (activationMode === "double-click" && (!event.shiftKey || !capabilities.rangeSelectable)) {
+        event.preventDefault();
+        finish();
+
+        if (!capabilities.rangeSelectable) {
+          if (state.activeCell && cellAddressesEqual(state.activeCell, cell)) {
+            void internal.focus.requestFocus(cell, "navigation");
+          }
+
+          return;
+        }
+
+        if (state.activeCell && cellAddressesEqual(state.activeCell, cell)) {
+          void internal.focus.requestFocus(cell, "navigation");
+        }
+
+        const pointerId = event.pointerId;
+        const startCell = cell;
+        let lastCell: DataGridCellAddress<TRowId, TColumnId> = cell;
+        let dragging = false;
+
+        const handleMove = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId !== pointerId) {
+            return;
+          }
+
+          if (nativeEvent.buttons === 0) {
+            finish();
+            return;
+          }
+
+          const moveElement = findCellElement(nativeEvent.target);
+
+          if (!moveElement) {
+            return;
+          }
+
+          const moveCell = internal.focus.getCellForElement(moveElement);
+
+          if (!moveCell || cellAddressesEqual(moveCell, lastCell)) {
+            return;
+          }
+
+          const result = dragging ? grid.extendRange(moveCell) : grid.setRange(startCell, moveCell);
+
+          if (result.status === "invalid-cell" || result.status === "disabled") {
+            return;
+          }
+
+          nativeEvent.preventDefault();
+          dragging = true;
+          lastCell = moveCell;
+          void internal.focus.requestFocus(moveCell, "navigation");
+        };
+
+        const handleUp = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId === pointerId) {
+            finish();
+          }
+        };
+
+        const handleCancel = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId === pointerId) {
+            finish();
+          }
+        };
+
+        window.addEventListener("pointermove", handleMove, { passive: false });
+        window.addEventListener("pointerup", handleUp);
+        window.addEventListener("pointercancel", handleCancel);
+
+        cleanupRef.current = () => {
+          window.removeEventListener("pointermove", handleMove);
+          window.removeEventListener("pointerup", handleUp);
+          window.removeEventListener("pointercancel", handleCancel);
+        };
+
         return;
+      }
+
+      if (!capabilities.rangeSelectable) {
+        grid.selectCell(cell);
+        event.preventDefault();
+        finish();
+        void internal.focus.requestFocus(cell, "navigation");
+        return;
+      }
+
+      if (event.shiftKey) {
+        const extension = grid.extendRange(cell);
+
+        if (extension.status === "no-anchor") {
+          const selection = grid.setRange(cell, cell);
+
+          if (selection.status === "invalid-cell") {
+            return;
+          }
+        } else if (extension.status === "invalid-cell") {
+          return;
+        }
+      } else {
+        const result = grid.setRange(cell, cell);
+
+        if (result.status === "invalid-cell") {
+          return;
+        }
       }
 
       event.preventDefault();
@@ -112,7 +228,7 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
 
         const extension = grid.extendRange(moveCell);
 
-        if (extension.status === "invalid-cell") {
+        if (extension.status === "invalid-cell" || extension.status === "disabled") {
           return;
         }
 
@@ -145,7 +261,55 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
 
       void internal.focus.requestFocus(cell, "navigation");
     },
-    [finish, grid, internal],
+    [capabilities, finish, grid, internal],
+  );
+
+  const onDoubleClick = useCallback(
+    (event: ReactMouseEvent<HTMLElement>) => {
+      if (
+        grid.getCellActivationMode() !== "double-click" ||
+        event.defaultPrevented ||
+        !capabilities.selectable ||
+        internal.store.getState().editing !== null
+      ) {
+        return;
+      }
+
+      const element = findCellElement(event.target);
+
+      if (!element) {
+        return;
+      }
+
+      const cell = internal.focus.getCellForElement(element);
+
+      if (!cell) {
+        return;
+      }
+
+      event.preventDefault();
+      finish();
+
+      const state = internal.store.getState();
+
+      if (state.activeCell && cellAddressesEqual(state.activeCell, cell)) {
+        void internal.focus.requestFocus(cell, "navigation");
+        return;
+      }
+
+      if (capabilities.rangeSelectable) {
+        const result = grid.setRange(cell, cell);
+
+        if (result.status === "invalid-cell" || result.status === "disabled") {
+          return;
+        }
+      } else {
+        grid.selectCell(cell);
+      }
+
+      void internal.focus.requestFocus(cell, "navigation");
+    },
+    [capabilities, finish, grid, internal],
   );
 
   useEffect(
@@ -156,8 +320,8 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
   );
 
   const selectionProps = useMemo<DataGridRangeSelectionProps>(
-    () => ({ onPointerDown }),
-    [onPointerDown],
+    () => ({ onPointerDown, onDoubleClick }),
+    [onDoubleClick, onPointerDown],
   );
 
   return useMemo(() => ({ selectionProps }), [selectionProps]);

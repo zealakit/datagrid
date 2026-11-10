@@ -46,7 +46,7 @@ describe("grid accessibility utilities", () => {
     expect(container.getAttribute("aria-rowcount")).toBe("2");
     expect(container.getAttribute("aria-colcount")).toBe("2");
     expect(container.getAttribute("aria-multiselectable")).toBe("true");
-    expect(container.getAttribute("tabindex")).toBe("-1");
+    expect(container.getAttribute("tabindex")).toBe("0");
     expect(container.hasAttribute("aria-activedescendant")).toBe(false);
 
     const firstCell = screen.getByTestId("cell-1-name");
@@ -68,7 +68,43 @@ describe("grid accessibility utilities", () => {
     expect(screen.getByTestId("cell-1-name").getAttribute("aria-selected")).toBe("true");
     expect(screen.getByTestId("cell-1-name").getAttribute("tabindex")).toBe("0");
     expect(screen.getByTestId("cell-1-role").getAttribute("tabindex")).toBe("-1");
+    expect(container.getAttribute("tabindex")).toBe("-1");
     expect(grid.getState().activeCell).toEqual(cellA);
+  });
+
+  it("enters the grid from the container without stealing Tab", () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    const container = screen.getByRole("grid", { name: "Test grid" });
+
+    container.focus();
+
+    expect(grid.getState().activeCell).toBeNull();
+    expect(fireEvent.keyDown(container, { key: "Tab" })).toBe(true);
+    expect(grid.getState().activeCell).toBeNull();
+
+    expect(fireEvent.keyDown(container, { key: "ArrowDown" })).toBe(false);
+    expect(grid.getState().activeCell).toEqual({ rowId: 1, columnId: "name" });
+    expect(document.activeElement).toBe(screen.getByTestId("cell-1-name"));
+    expect(container.getAttribute("tabindex")).toBe("-1");
+    expect(screen.getByTestId("cell-1-name").getAttribute("tabindex")).toBe("0");
+  });
+
+  it("keeps a single cell tab stop and no container tab stop once active", () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    act(() => {
+      grid.selectCell(cellA);
+    });
+
+    const tabStops = Array.from(document.querySelectorAll('[tabindex="0"]'));
+
+    expect(tabStops).toHaveLength(1);
+    expect(tabStops[0]).toBe(screen.getByTestId("cell-1-name"));
   });
 
   it("does not emit disabled or read-only attributes without a capability model", () => {

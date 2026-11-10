@@ -1,5 +1,5 @@
 # Validation-only CI. This workflow never publishes or creates release tags.
-# Publishing is manual: pnpm changeset publish --tag beta
+# Publishing is manual: pnpm changeset publish (or pnpm release:beta for a beta)
 name: CI
 
 on:

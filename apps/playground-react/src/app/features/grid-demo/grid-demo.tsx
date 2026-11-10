@@ -39,6 +39,10 @@ const grid = createDataGrid<Person, number, string>({
   rows: people,
   columns,
   getRowId: (row) => row.id,
+  cellActivationMode:
+    new URLSearchParams(window.location.search).get("activation") === "double-click"
+      ? "double-click"
+      : "single-click",
   validateEdit: async (context) => {
     if (String(context.value ?? "").trim().length > 0) {
       return { valid: true };

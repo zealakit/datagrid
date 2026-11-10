@@ -1,14 +1,31 @@
 import { createDataGrid } from "@zealakit/data-grid-react";
 import type { DataGrid, DataGridColumn } from "@zealakit/data-grid-react";
-import { applyCellValue, COLUMN_ORDER, COLUMN_DEFINITIONS, validateColumnValue } from "./model";
-import type { AdvancedColumnId, Employee } from "./model";
+import { applyCellValue, COLUMN_ORDER, COLUMN_DEFINITIONS } from "./model";
+import type { AdvancedColumnId, AdvancedColumnValidator, Employee } from "./model";
 import { BooleanCellEditor, SelectCellEditor } from "./editors/choice-editors";
+import {
+  AntdNameEditor,
+  MuiDepartmentEditor,
+  ShadcnEmailEditor,
+} from "./editors/ecosystem-editors";
 import { MultiSelectCellEditor } from "./editors/multi-select-editor";
 import { DateCellEditor, NumberCellEditor, TextCellEditor } from "./editors/text-editors";
 
 export type AdvancedGrid = DataGrid<Employee, number, AdvancedColumnId>;
 
 function editorFor(columnId: AdvancedColumnId) {
+  if (columnId === "name") {
+    return AntdNameEditor;
+  }
+
+  if (columnId === "email") {
+    return ShadcnEmailEditor;
+  }
+
+  if (columnId === "department") {
+    return MuiDepartmentEditor;
+  }
+
   switch (COLUMN_DEFINITIONS[columnId].kind) {
     case "number":
       return NumberCellEditor;
@@ -63,6 +80,7 @@ export function createAdvancedGrid(
   rows: readonly Employee[],
   previous: AdvancedGrid | undefined,
   columnWidths: ReadonlyMap<AdvancedColumnId, number>,
+  validateValue: AdvancedColumnValidator,
   onColumnWidthsChange: (widths: ReadonlyMap<AdvancedColumnId, number>) => void,
 ): AdvancedGrid {
   const grid = createDataGrid<Employee, number, AdvancedColumnId>({
@@ -81,8 +99,8 @@ export function createAdvancedGrid(
     },
     headers: GRID_HEADER_CONFIG,
     history: { enabled: true, limit: 100 },
-    validateEdit: (context) => validateColumnValue(context.column.id, context.value),
-    validateCellChange: (change) => validateColumnValue(change.column.id, change.value),
+    validateEdit: (context) => validateValue(context.column.id, context.value),
+    validateCellChange: (change) => validateValue(change.column.id, change.value),
     commitEdit: (context) => {
       applyCellValue(context.row, context.column.id, context.value);
     },

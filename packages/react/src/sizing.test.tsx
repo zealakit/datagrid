@@ -13,7 +13,7 @@ import {
 } from "./components";
 import { GridColumnResizeHandle, GridRowResizeHandle } from "./components";
 import { useDataGridColumnSize, useDataGridRowSize, useDataGridSizing } from "./sizing";
-import type { DataGrid } from "./types";
+import type { DataGrid, DataGridAutoFitMeasurementContext, DataGridAutoFitOptions } from "./types";
 
 type Row = { id: number; name: string; role: string };
 
@@ -27,7 +27,9 @@ const columns = [
   { id: "role", getValue: (row: Row) => row.role },
 ];
 
-function createGrid(): DataGrid<Row, number, string> {
+function createGrid(
+  autoFit?: DataGridAutoFitOptions<Row, number, string>,
+): DataGrid<Row, number, string> {
   return createDataGrid<Row, number, string>({
     rows,
     columns,
@@ -36,6 +38,7 @@ function createGrid(): DataGrid<Row, number, string> {
       defaultColumnWidth: 160,
       defaultRowHeight: 36,
       rowSizing: (row) => (row.id === 1 ? { minHeight: 30, maxHeight: 80 } : {}),
+      ...(autoFit ? { autoFit } : {}),
     },
   });
 }
@@ -88,7 +91,7 @@ describe("React sizing", () => {
     expect(columnHandle.getAttribute("aria-valuenow")).toBe("160");
     expect(columnHandle.getAttribute("aria-valuemin")).toBe("80");
     expect(columnHandle.getAttribute("aria-valuemax")).toBe("260");
-    expect(columnHandle.tabIndex).toBe(0);
+    expect(columnHandle.tabIndex).toBe(-1);
 
     const rowHandle = screen.getByRole("separator", { name: "Resize row 1" });
 
@@ -96,6 +99,115 @@ describe("React sizing", () => {
     expect(rowHandle.getAttribute("aria-valuenow")).toBe("36");
     expect(rowHandle.getAttribute("aria-valuemin")).toBe("30");
     expect(rowHandle.getAttribute("aria-valuemax")).toBe("80");
+  });
+
+  it("auto-fits a column from a measurement hook and respects max constraints", () => {
+    let captured:
+      | (DataGridAutoFitMeasurementContext<Row, number, string> & { columnId: string })
+      | undefined;
+    const measureColumn = vi.fn(
+      (context: DataGridAutoFitMeasurementContext<Row, number, string> & { columnId: string }) => {
+        captured = context;
+        return 240;
+      },
+    );
+    const grid = createGrid({ measureColumn });
+    render(<ResizableGrid grid={grid} />);
+    const handle = screen.getByRole("separator", { name: "Resize name column" });
+
+    fireEvent.doubleClick(handle);
+
+    expect(measureColumn).toHaveBeenCalled();
+    expect(captured?.columnId).toBe("name");
+    expect(captured?.elements.length).toBeGreaterThan(0);
+    expect(grid.getColumnWidth("name")).toBe(240);
+    expect(grid.getSizingState().resize).toBeNull();
+
+    fireEvent.doubleClick(handle);
+    expect(grid.getColumnWidth("name")).toBe(240);
+  });
+
+  it("does not notify when auto-fit resolves to the existing size", () => {
+    const grid = createGrid({ measureColumn: () => 160 });
+    render(<ResizableGrid grid={grid} />);
+    let notifications = 0;
+    const unsubscribe = grid.subscribeSizing(() => {
+      notifications += 1;
+    });
+
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize name column" }));
+
+    expect(grid.getColumnWidth("name")).toBe(160);
+    expect(notifications).toBe(0);
+    unsubscribe();
+  });
+
+  it("preserves the current size when a measurement hook returns an invalid value", () => {
+    const grid = createGrid({ measureColumn: () => Number.NaN });
+    render(<ResizableGrid grid={grid} />);
+
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize name column" }));
+
+    expect(grid.getColumnWidth("name")).toBe(160);
+  });
+
+  it("clamps auto-fit column and row results to configured constraints", () => {
+    const grid = createGrid({
+      measureColumn: () => 999,
+      measureRow: () => 999,
+    });
+    render(<ResizableGrid grid={grid} />);
+
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize name column" }));
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize row 1" }));
+
+    expect(grid.getColumnWidth("name")).toBe(260);
+    expect(grid.getRowHeight(1)).toBe(80);
+  });
+
+  it("auto-fits row height through the measurement hook", () => {
+    const grid = createGrid({ measureRow: () => 64 });
+    render(<ResizableGrid grid={grid} />);
+
+    fireEvent.doubleClick(screen.getByRole("separator", { name: "Resize row 1" }));
+
+    expect(grid.getRowHeight(1)).toBe(64);
+  });
+
+  it("ignores double-clicks on header content and cell content", () => {
+    const measureColumn = vi.fn(() => 240);
+    const measureRow = vi.fn(() => 64);
+    const grid = createGrid({ measureColumn, measureRow });
+    render(<ResizableGrid grid={grid} />);
+
+    fireEvent.doubleClick(screen.getByText("Name"));
+    fireEvent.doubleClick(screen.getByText("Ada"));
+
+    expect(measureColumn).not.toHaveBeenCalled();
+    expect(measureRow).not.toHaveBeenCalled();
+    expect(grid.getColumnWidth("name")).toBe(160);
+    expect(grid.getRowHeight(1)).toBe(36);
+  });
+
+  it("keeps manual drag resizing independent of auto-fit", () => {
+    const measureColumn = vi.fn(() => 240);
+    const grid = createGrid({ measureColumn });
+    render(<ResizableGrid grid={grid} />);
+    const handle = screen.getByRole("separator", { name: "Resize name column" });
+
+    act(() => {
+      fireEvent.pointerDown(handle, {
+        button: 0,
+        isPrimary: true,
+        pointerId: 9,
+        clientX: 100,
+      });
+      fireEvent.pointerMove(window, { pointerId: 9, clientX: 130, buttons: 1 });
+      fireEvent.pointerUp(window, { pointerId: 9, clientX: 130 });
+    });
+
+    expect(grid.getColumnWidth("name")).toBe(190);
+    expect(measureColumn).not.toHaveBeenCalled();
   });
 
   it("drags and commits a column width", () => {

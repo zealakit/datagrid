@@ -208,6 +208,45 @@ test("exposes grid semantics and editor validation relationships", async ({ page
   expect(invalidReferences).toEqual([]);
 });
 
+test("supports Home, End, and Ctrl+End navigation", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByTestId("cell-1-name").click();
+
+  await page.keyboard.press("End");
+  await expect(page.getByTestId("cell-1-role")).toBeFocused();
+
+  await page.keyboard.press("Home");
+  await expect(page.getByTestId("cell-1-name")).toBeFocused();
+
+  await page.keyboard.press("Control+End");
+  await expect(page.getByTestId("cell-3-role")).toBeFocused();
+
+  await page.keyboard.press("Control+Home");
+  await expect(page.getByTestId("cell-1-name")).toBeFocused();
+});
+
+test("defers cell activation to double-click when configured", async ({ page }) => {
+  await page.goto("/?activation=double-click");
+
+  await expect(page.getByTestId("status-active")).toHaveText("1 / name");
+
+  await page.getByTestId("cell-1-role").click();
+
+  await expect(page.getByTestId("status-active")).toHaveText("1 / name");
+  await expect(page.getByTestId("status-range")).toHaveText("none");
+
+  await page.getByTestId("cell-1-role").dblclick();
+
+  await expect(page.getByTestId("status-active")).toHaveText("1 / role");
+  await expect(page.getByTestId("cell-1-role")).toBeFocused();
+
+  await page.keyboard.press("ArrowDown");
+
+  await expect(page.getByTestId("status-active")).toHaveText("2 / role");
+  await expect(page.getByTestId("cell-2-role")).toBeFocused();
+});
+
 test("extends and collapses a range with Shift+Arrow", async ({ page }) => {
   await page.goto("/");
 
@@ -261,6 +300,25 @@ test("selects a rectangular range with pointer drag", async ({ page }) => {
 
   await expect(page.getByTestId("status-range")).toHaveText("1/name → 1/name");
   await expect(page.getByTestId("cell-2-role")).toHaveAttribute("aria-selected", "false");
+});
+
+test("extends a range with Shift+Click from the existing anchor", async ({ page }) => {
+  await page.goto("/");
+
+  await page.getByTestId("cell-1-name").click();
+  await page.getByTestId("cell-2-role").click({ modifiers: ["Shift"] });
+
+  await expect(page.getByTestId("status-range")).toHaveText("1/name → 2/role");
+  await expect(page.getByTestId("cell-2-role")).toBeFocused();
+
+  await page.getByTestId("cell-1-role").click({ modifiers: ["Shift"] });
+
+  await expect(page.getByTestId("status-range")).toHaveText("1/name → 1/role");
+  await expect(page.getByTestId("cell-1-role")).toBeFocused();
+
+  await page.getByTestId("cell-1-role").click();
+
+  await expect(page.getByTestId("status-range")).toHaveText("1/role → 1/role");
 });
 
 test("copies a range as TSV and pastes external tabular data", async ({ page }) => {

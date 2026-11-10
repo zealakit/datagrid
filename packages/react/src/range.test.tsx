@@ -298,3 +298,75 @@ describe("React range selection", () => {
     });
   });
 });
+
+describe("Shift+Click range extension", () => {
+  it("extends from the existing anchor on Shift+Click and keeps normal click behavior", () => {
+    const { grid } = createTestGrid();
+
+    render(<PointerHarness grid={grid} />);
+
+    const first = screen.getByTestId("pointer-cell-1-name");
+    const secondColumn = screen.getByTestId("pointer-cell-1-role");
+    const last = screen.getByTestId("pointer-cell-2-role");
+
+    fireEvent.pointerDown(first, {
+      pointerId: 10,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    });
+
+    expect(grid.getState().range).toEqual({ anchor: cellA, focus: cellA });
+
+    fireEvent.pointerDown(last, {
+      pointerId: 11,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+      shiftKey: true,
+    });
+
+    expect(grid.getState().range).toEqual({ anchor: cellA, focus: cellD });
+    expect(grid.getState().activeCell).toEqual(cellD);
+
+    fireEvent.pointerDown(screen.getByTestId("pointer-cell-2-name"), {
+      pointerId: 12,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+      shiftKey: true,
+    });
+
+    expect(grid.getState().range).toEqual({ anchor: cellA, focus: cellC });
+
+    fireEvent.pointerDown(secondColumn, {
+      pointerId: 13,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+    });
+
+    expect(grid.getState().range).toEqual({ anchor: cellB, focus: cellB });
+  });
+
+  it("preserves an existing range anchor across Shift+Click", () => {
+    const { grid } = createTestGrid();
+
+    render(<PointerHarness grid={grid} />);
+
+    act(() => {
+      grid.setRange(cellC, cellD);
+    });
+
+    fireEvent.pointerDown(screen.getByTestId("pointer-cell-1-name"), {
+      pointerId: 14,
+      button: 0,
+      buttons: 1,
+      isPrimary: true,
+      shiftKey: true,
+    });
+
+    expect(grid.getState().range).toEqual({ anchor: cellC, focus: cellA });
+    expect(grid.getState().activeCell).toEqual(cellA);
+  });
+});

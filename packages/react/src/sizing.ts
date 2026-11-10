@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import type { KeyboardEventHandler, PointerEventHandler } from "react";
+import type { KeyboardEventHandler, MouseEventHandler, PointerEventHandler } from "react";
+import { autoFitColumn, autoFitRow } from "./auto-fit";
 import { getInternal } from "./internal";
 import type {
   DataGrid,
@@ -20,7 +21,11 @@ export type DataGridRowSizeResult = DataGridRowSize & {
 
 export type DataGridResizeHandleProps = {
   readonly role: "separator";
-  readonly tabIndex: 0;
+  /**
+   * Resize handles are pointer-focusable and keyboard-operable when focused, but
+   * are not page tab stops. Header keyboard resizing provides tab-free access.
+   */
+  readonly tabIndex: -1;
   readonly "aria-orientation": "vertical" | "horizontal";
   readonly "aria-valuenow": number;
   readonly "aria-valuemin": number;
@@ -29,6 +34,7 @@ export type DataGridResizeHandleProps = {
   readonly "data-resizing"?: "true";
   readonly onPointerDown: PointerEventHandler<HTMLElement>;
   readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
+  readonly onDoubleClick: MouseEventHandler<HTMLElement>;
 };
 
 export type DataGridColumnResizeResult = DataGridColumnSizeResult & {
@@ -178,6 +184,7 @@ type ResizeInteractionOptions<TRowId, TColumnId> = {
   readonly commit: (sessionId: import("./types").DataGridResizeSessionId) => void;
   readonly cancel: (sessionId: import("./types").DataGridResizeSessionId) => void;
   readonly setSize: (size: number) => void;
+  readonly autoFit: (handle: HTMLElement) => void;
 };
 
 function useResizeInteraction<TRowId, TColumnId>(
@@ -185,8 +192,19 @@ function useResizeInteraction<TRowId, TColumnId>(
 ): DataGridResizeHandleProps {
   const cleanupRef = useRef<(() => void) | null>(null);
   const activeSessionRef = useRef<import("./types").DataGridResizeSessionId | null>(null);
-  const { axis, size, minSize, maxSize, resizing, start, update, commit, cancel, setSize } =
-    options;
+  const {
+    axis,
+    size,
+    minSize,
+    maxSize,
+    resizing,
+    start,
+    update,
+    commit,
+    cancel,
+    setSize,
+    autoFit,
+  } = options;
 
   const finish = useCallback((): void => {
     cleanupRef.current?.();
@@ -219,19 +237,13 @@ function useResizeInteraction<TRowId, TColumnId>(
       event.preventDefault();
       event.stopPropagation();
 
-      const result = start();
-
-      if (result.status !== "started") {
-        return;
-      }
-
-      const session = result.session;
       const pointerId = event.pointerId;
-      activeSessionRef.current = session.id;
       const target = event.currentTarget;
       const startCoordinate = axis === "column" ? event.clientX : event.clientY;
       const previousUserSelect = document.body.style.userSelect;
       const previousCursor = document.body.style.cursor;
+      let sessionId: import("./types").DataGridResizeSessionId | null = null;
+      let sessionStartSize = 0;
 
       document.body.style.userSelect = "none";
       document.body.style.cursor = axis === "column" ? "col-resize" : "row-resize";
@@ -259,6 +271,24 @@ function useResizeInteraction<TRowId, TColumnId>(
         }
       };
 
+      const startSession = (): boolean => {
+        if (sessionId) {
+          return true;
+        }
+
+        const result = start();
+
+        if (result.status !== "started") {
+          return false;
+        }
+
+        sessionId = result.session.id;
+        sessionStartSize = result.session.startSize;
+        activeSessionRef.current = sessionId;
+
+        return true;
+      };
+
       const handleMove = (nativeEvent: PointerEvent): void => {
         if (nativeEvent.pointerId !== pointerId) {
           return;
@@ -268,12 +298,26 @@ function useResizeInteraction<TRowId, TColumnId>(
           cleanup();
           cleanupRef.current = null;
           activeSessionRef.current = null;
-          commit(session.id);
+
+          if (sessionId) {
+            commit(sessionId);
+          }
+
+          return;
+        }
+
+        if (!startSession()) {
+          cleanup();
+          cleanupRef.current = null;
           return;
         }
 
         const coordinate = axis === "column" ? nativeEvent.clientX : nativeEvent.clientY;
-        update(session.id, session.startSize + coordinate - startCoordinate);
+
+        update(
+          sessionId as import("./types").DataGridResizeSessionId,
+          sessionStartSize + coordinate - startCoordinate,
+        );
       };
 
       const handleUp = (nativeEvent: PointerEvent): void => {
@@ -284,7 +328,10 @@ function useResizeInteraction<TRowId, TColumnId>(
         cleanup();
         cleanupRef.current = null;
         activeSessionRef.current = null;
-        commit(session.id);
+
+        if (sessionId) {
+          commit(sessionId);
+        }
       };
 
       const handleCancel = (nativeEvent: PointerEvent): void => {
@@ -295,7 +342,10 @@ function useResizeInteraction<TRowId, TColumnId>(
         cleanup();
         cleanupRef.current = null;
         activeSessionRef.current = null;
-        cancel(session.id);
+
+        if (sessionId) {
+          cancel(sessionId);
+        }
       };
 
       window.addEventListener("pointermove", handleMove, { passive: true });
@@ -304,6 +354,22 @@ function useResizeInteraction<TRowId, TColumnId>(
       cleanupRef.current = cleanup;
     },
     [axis, cancel, commit, start, update],
+  );
+
+  const onDoubleClick = useCallback<MouseEventHandler<HTMLElement>>(
+    (event) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (!resizing) {
+        autoFit(event.currentTarget);
+      }
+    },
+    [autoFit, resizing],
   );
 
   const onKeyDown = useCallback<KeyboardEventHandler<HTMLElement>>(
@@ -337,7 +403,7 @@ function useResizeInteraction<TRowId, TColumnId>(
   return useMemo(
     () => ({
       role: "separator",
-      tabIndex: 0,
+      tabIndex: -1,
       "aria-orientation": axis === "column" ? "vertical" : "horizontal",
       "aria-valuenow": size,
       "aria-valuemin": minSize,
@@ -346,8 +412,9 @@ function useResizeInteraction<TRowId, TColumnId>(
       ...(resizing ? { "data-resizing": "true" as const } : {}),
       onPointerDown,
       onKeyDown,
+      onDoubleClick,
     }),
-    [axis, maxSize, minSize, onKeyDown, onPointerDown, resizing, size],
+    [axis, maxSize, minSize, onDoubleClick, onKeyDown, onPointerDown, resizing, size],
   );
 }
 
@@ -381,6 +448,12 @@ export function useDataGridColumnResize<TRow, TRowId, TColumnId>(
     },
     [grid, columnId],
   );
+  const autoFit = useCallback(
+    (handle: HTMLElement) => {
+      autoFitColumn(grid, columnId, handle);
+    },
+    [columnId, grid],
+  );
   const handleProps = useResizeInteraction({
     axis: "column",
     id: columnId,
@@ -393,6 +466,7 @@ export function useDataGridColumnResize<TRow, TRowId, TColumnId>(
     commit,
     cancel,
     setSize,
+    autoFit,
   });
 
   return useMemo(() => ({ ...size, handleProps }), [handleProps, size]);
@@ -428,6 +502,12 @@ export function useDataGridRowResize<TRow, TRowId, TColumnId>(
     },
     [grid, rowId],
   );
+  const autoFit = useCallback(
+    (handle: HTMLElement) => {
+      autoFitRow(grid, rowId, handle);
+    },
+    [grid, rowId],
+  );
   const handleProps = useResizeInteraction({
     axis: "row",
     id: rowId,
@@ -440,6 +520,7 @@ export function useDataGridRowResize<TRow, TRowId, TColumnId>(
     commit,
     cancel,
     setSize,
+    autoFit,
   });
 
   return useMemo(() => ({ ...size, handleProps }), [handleProps, size]);

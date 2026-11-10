@@ -1,24 +1,10 @@
 import { useState } from "react";
 import { AdvancedGridExample } from "@/app/features/advanced-grid/advanced-grid-example";
-import { BasicExample } from "./basic/basic-example";
-import { ShadcnExample } from "./shadcn/shadcn-example";
-import { AntdExample } from "./antd/antd-example";
-import { MuiExample } from "./mui/mui-example";
-import { ReactHookFormZodExample } from "./react-hook-form-zod/react-hook-form-zod-example";
 import { ExcelExample } from "./excel/excel-example";
-import { ResizeExample } from "./resize/resize-example";
-import { HeadersExample } from "./headers/headers-example";
 
 const examples = [
   { id: "advanced", label: "Advanced Data Grid", component: AdvancedGridExample },
-  { id: "basic", label: "Basic", component: BasicExample },
-  { id: "shadcn", label: "shadcn/ui", component: ShadcnExample },
-  { id: "antd", label: "Ant Design", component: AntdExample },
-  { id: "mui", label: "Material UI", component: MuiExample },
-  { id: "rhf", label: "RHF + Zod", component: ReactHookFormZodExample },
   { id: "excel", label: "Excel", component: ExcelExample },
-  { id: "resize", label: "Resize", component: ResizeExample },
-  { id: "headers", label: "Headers", component: HeadersExample },
 ] as const;
 
 type ExampleId = (typeof examples)[number]["id"];
@@ -35,13 +21,12 @@ export function EcosystemExamples() {
     <section className="ecosystem-examples" aria-labelledby="ecosystem-heading">
       <div className="examples-heading">
         <div>
-          <p className="eyebrow">Feature showcase and public API integrations</p>
+          <p className="eyebrow">Feature showcase and public API integration</p>
           <h2 id="ecosystem-heading">Examples</h2>
         </div>
         <p className="hint">
-          Start with the featured Advanced Data Grid, then compare the same public API across UI
-          libraries. Every example is app-owned; library and form tooling live only in this
-          playground, never in the published adapter.
+          The featured Advanced Data Grid mixes Ant Design, shadcn/ui, and Material UI editors in
+          one headless grid. The Excel sheet remains as a focused spreadsheet comparison.
         </p>
       </div>
 

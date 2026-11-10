@@ -1,11 +1,17 @@
 import { useCallback } from "react";
 import type { KeyboardEvent } from "react";
-import { handleKeyboardInput } from "@zealakit/data-grid-core";
+import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/data-grid-core";
 import type { KeyboardInput, KeyboardNavigation, KeyboardResult } from "@zealakit/data-grid-core";
+import { emitGridAnnouncement } from "./announcement-events";
 import { isEditorTarget } from "./editor-target";
 import { getInternal } from "./internal";
 import type { FocusManager } from "./focus-manager";
-import type { DataGrid, DataGridKeyboardHandler } from "./types";
+import type {
+  DataGrid,
+  DataGridKeyboardHandler,
+  DataGridKeyboardOptions,
+  DataGridKeyboardResult,
+} from "./types";
 
 const HANDLED_KEYBOARD_EVENT = Symbol("data-grid-keyboard-handled");
 
@@ -47,52 +53,15 @@ function normalizeKeyboardInput(event: KeyboardEvent<HTMLElement>): KeyboardInpu
   };
 }
 
-/**
- * Prevents browser defaults only when the grid will actually claim the key.
- * In particular, printable characters and unclaimed arrows while editing must
- * remain available to the editor.
- */
-function shouldPreventDefault(
-  input: KeyboardInput,
-  editing: boolean,
-  hasActiveCell: boolean,
-): boolean {
-  if (
-    input.isComposing ||
-    input.editorClaimsKey ||
-    input.ctrlKey ||
-    input.altKey ||
-    input.metaKey
-  ) {
-    return false;
-  }
-
-  if (editing) {
-    return input.key === "Tab" || input.key === "Enter" || input.key === "Escape";
-  }
-
-  if (!hasActiveCell) {
-    return false;
-  }
-
-  if (
-    input.key === "ArrowUp" ||
-    input.key === "ArrowDown" ||
-    input.key === "ArrowLeft" ||
-    input.key === "ArrowRight"
-  ) {
-    return true;
-  }
-
-  if (input.key === "Tab" || input.key === "Enter" || input.key === "F2") {
-    return true;
-  }
-
-  if (input.key === "Escape") {
-    return false;
-  }
-
-  return input.isPrintable;
+function isGridEntryKey(key: string): boolean {
+  return (
+    key === "ArrowUp" ||
+    key === "ArrowDown" ||
+    key === "ArrowLeft" ||
+    key === "ArrowRight" ||
+    key === "Enter" ||
+    key === "F2"
+  );
 }
 
 function focusNavigation<TRowId, TColumnId>(
@@ -129,10 +98,53 @@ function applyFocus<TRowId, TColumnId>(
   }
 }
 
+function toDataGridKeyboardResult<TRowId, TColumnId>(
+  result: KeyboardResult<TRowId, TColumnId>,
+): DataGridKeyboardResult<TRowId, TColumnId> {
+  switch (result.status) {
+    case "ignored":
+      return { status: "ignored", reason: result.reason };
+    case "noop":
+      return { status: "noop", reason: result.reason };
+    case "navigated":
+      return { status: "navigated", navigation: result.navigation };
+    case "range-extended":
+      return {
+        status: "range-extended",
+        range: result.range,
+        navigation: result.navigation,
+      };
+    case "edit-started":
+      return {
+        status: "edit-started",
+        session: result.session,
+        initialCharacter: result.initialCharacter,
+      };
+    case "edit-cancelled":
+      return {
+        status: "edit-cancelled",
+        sessionId: result.sessionId,
+        cell: result.cell,
+      };
+    case "commit-completed":
+      return {
+        status: "commit-completed",
+        commit: result.commit,
+        navigation: result.navigation,
+      };
+    case "commit-blocked":
+      return { status: "commit-blocked", commit: result.commit };
+  }
+}
+
 export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
+  options: DataGridKeyboardOptions<TRowId, TColumnId> = {},
 ): DataGridKeyboardHandler {
   const internal = getInternal(grid);
+  const onResult = options.onResult;
+  const onCommitBlocked = options.onCommitBlocked;
+  const pageRowCount = options.pageRowCount;
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -162,9 +174,18 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
 
         const pending = historyShortcut === "undo" ? internal.store.undo() : internal.store.redo();
 
-        void pending.catch(() => {
-          // History failures are surfaced through Core results/history state.
-        });
+        void pending
+          .then((result) => {
+            if (result.status === "undone" || result.status === "redone") {
+              emitGridAnnouncement(grid, {
+                type: "history",
+                action: result.status === "undone" ? "undo" : "redo",
+              });
+            }
+          })
+          .catch(() => {
+            // History failures are surfaced through Core results/history state.
+          });
 
         return;
       }
@@ -172,19 +193,59 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
       const state = internal.store.getState();
       const input = normalizeKeyboardInput(event);
 
-      if (shouldPreventDefault(input, state.editing !== null, state.activeCell !== null)) {
+      if (
+        state.activeCell === null &&
+        state.editing === null &&
+        isGridEntryKey(input.key) &&
+        !input.isComposing &&
+        !input.editorClaimsKey &&
+        !input.ctrlKey &&
+        !input.altKey &&
+        !input.metaKey
+      ) {
+        const order = internal.store.getNavigationOrder();
+        const rowId = order.rowIds[0];
+        const columnId = order.columnIds[0];
+
+        if (rowId !== undefined && columnId !== undefined) {
+          const cell = { rowId, columnId };
+          event.preventDefault();
+          internal.store.selectCell(cell);
+          void internal.focus.requestFocus(cell, "navigation");
+          return;
+        }
+      }
+
+      const intent = getKeyboardIntent(input, {
+        editing: state.editing !== null,
+        hasActiveCell: state.activeCell !== null,
+      });
+
+      if (intent.preventDefault) {
         event.preventDefault();
       }
 
-      void handleKeyboardInput(internal.store, input)
+      void handleKeyboardInput(
+        internal.store,
+        input,
+        pageRowCount === undefined ? undefined : { pageRowCount },
+      )
         .then((result) => {
           applyFocus(result, internal.focus);
+
+          const publicResult = toDataGridKeyboardResult(result);
+
+          onResult?.(publicResult);
+
+          if (publicResult.status === "commit-blocked") {
+            onCommitBlocked?.(publicResult.commit);
+          }
         })
         .catch(() => {
           // Core only rejects on invalid/disposed-store usage. There is no
           // user-facing error channel for keyboard dispatch.
         });
     },
-    [internal],
+    [grid, internal, onCommitBlocked, onResult, pageRowCount],
   );
 }

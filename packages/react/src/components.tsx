@@ -2,12 +2,13 @@ import { createContext, useCallback, useContext, useMemo } from "react";
 import type {
   ElementType,
   KeyboardEvent as ReactKeyboardEvent,
+  MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
   ReactElement,
   ReactNode,
 } from "react";
 import { DataGridEditor } from "./data-grid-editor";
-import { useDataGridContainer, getDataGridColumnHeaderProps, getDataGridRowProps } from "./a11y";
+import { getDataGridColumnHeaderProps, getDataGridRowProps, useDataGridContainer } from "./a11y";
 import { useDataGridClipboard } from "./clipboard";
 import { useDataGridCell } from "./hooks";
 import { useDataGridColumnHeader, useDataGridCornerHeader, useDataGridRowHeader } from "./headers";
@@ -93,20 +94,25 @@ export function Grid<TRow, TRowId, TColumnId>(
     rowCount,
     columnCount,
     onClipboardResult,
+    keyboardOptions,
     children,
     onKeyDown,
     onPointerDown,
+    onDoubleClick,
     onCopy,
     onCut,
     onPaste,
     ...rest
   } = props;
   const internal = getInternal(grid);
+  const capabilities = grid.getCapabilities();
+  const canUseKeyboard = capabilities.editable || capabilities.selectable;
+  const canUsePointer = capabilities.selectable;
   const { gridProps } = useDataGridContainer(grid, {
     ...(rowCount !== undefined ? { rowCount } : {}),
     ...(columnCount !== undefined ? { columnCount } : {}),
   });
-  const onGridKeyDown = useDataGridKeyboard(grid);
+  const onGridKeyDown = useDataGridKeyboard(grid, keyboardOptions);
   const { selectionProps } = useDataGridRangeSelection(grid);
   const { clipboardProps } = useDataGridClipboard(
     grid,
@@ -142,6 +148,16 @@ export function Grid<TRow, TRowId, TColumnId>(
       }
     },
     [onPointerDown, selectionProps],
+  );
+  const handleDoubleClick = useCallback(
+    (event: Parameters<typeof selectionProps.onDoubleClick>[0]) => {
+      onDoubleClick?.(event);
+
+      if (!event.defaultPrevented) {
+        selectionProps.onDoubleClick(event);
+      }
+    },
+    [onDoubleClick, selectionProps],
   );
   const handleCopy = useCallback(
     (event: Parameters<typeof clipboardProps.onCopy>[0]) => {
@@ -180,11 +196,12 @@ export function Grid<TRow, TRowId, TColumnId>(
       <Component
         {...gridProps}
         {...rest}
-        onKeyDown={handleKeyDown}
-        onPointerDown={handlePointerDown}
-        onCopy={handleCopy}
-        onCut={handleCut}
-        onPaste={handlePaste}
+        onKeyDown={canUseKeyboard ? handleKeyDown : onKeyDown}
+        onPointerDown={canUsePointer ? handlePointerDown : onPointerDown}
+        onDoubleClick={canUsePointer ? handleDoubleClick : onDoubleClick}
+        onCopy={capabilities.clipboard.copy ? handleCopy : onCopy}
+        onCut={capabilities.clipboard.cut ? handleCut : onCut}
+        onPaste={capabilities.clipboard.paste ? handlePaste : onPaste}
       >
         {children}
       </Component>
@@ -330,7 +347,7 @@ export function GridCell<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
   }
 
   const cell = useMemo(() => ({ rowId, columnId }), [rowId, columnId]);
-  const { active, selected, editing, cellProps } = useDataGridCell(context.grid, cell);
+  const { active, selected, editing, editable, cellProps } = useDataGridCell(context.grid, cell);
   const Component = elementType(as, "div");
   const elementProps: DataGridCellProps & { readonly "aria-colindex"?: number } = {
     ...cellProps,
@@ -347,6 +364,7 @@ export function GridCell<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
     active,
     selected,
     editing,
+    editable,
     cellProps: elementProps,
   };
 
@@ -427,7 +445,15 @@ export function GridCornerHeader(props: GridCornerHeaderProps): ReactElement {
 export function GridColumnResizeHandle<TColumnId = unknown>(
   props: GridColumnResizeHandleProps<TColumnId>,
 ): ReactElement {
-  const { as, columnId: explicitColumnId, onPointerDown, onKeyDown, style, ...rest } = props;
+  const {
+    as,
+    columnId: explicitColumnId,
+    onPointerDown,
+    onKeyDown,
+    onDoubleClick,
+    style,
+    ...rest
+  } = props;
   const context = useGridContext<unknown, unknown, TColumnId>();
   const headerColumnId = useContext(GridColumnHeaderContext) as TColumnId | null;
   const columnId = explicitColumnId ?? headerColumnId;
@@ -458,13 +484,20 @@ export function GridColumnResizeHandle<TColumnId = unknown>(
           handleProps.onKeyDown(event);
         }
       }}
+      onDoubleClick={(event: ReactMouseEvent<HTMLElement>) => {
+        onDoubleClick?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onDoubleClick(event);
+        }
+      }}
     />
   );
 }
 
 /** Headless row resize handle. Render it inside a `GridRow`. */
 export function GridRowResizeHandle(props: GridRowResizeHandleProps): ReactElement {
-  const { as, onPointerDown, onKeyDown, style, ...rest } = props;
+  const { as, onPointerDown, onKeyDown, onDoubleClick, style, ...rest } = props;
   const context = useGridContext<unknown, unknown, unknown>();
   const rowContext = useContext(GridRowContext);
 
@@ -492,6 +525,13 @@ export function GridRowResizeHandle(props: GridRowResizeHandleProps): ReactEleme
 
         if (!event.defaultPrevented) {
           handleProps.onKeyDown(event);
+        }
+      }}
+      onDoubleClick={(event: ReactMouseEvent<HTMLElement>) => {
+        onDoubleClick?.(event);
+
+        if (!event.defaultPrevented) {
+          handleProps.onDoubleClick(event);
         }
       }}
     />

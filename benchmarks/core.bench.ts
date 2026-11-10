@@ -232,6 +232,13 @@ describe("core performance baseline", () => {
     );
 
     samples.push(
+      await measure("Home/End navigation (10k rows)", 5_000, async () => {
+        await handleKeyboardInput(store, keyInput("End"));
+        await handleKeyboardInput(store, keyInput("Home"));
+      }),
+    );
+
+    samples.push(
       await measure("set/clear full range (no subscribers)", 100, () => {
         store.setRange(firstCell, lastCell);
         store.clearRange();
@@ -347,6 +354,95 @@ describe("core performance baseline", () => {
       }),
     );
 
+    const viewStore = createStore({ history: { enabled: false } });
+    viewStore.selectCell(firstCell);
+    const reorderedRows = [...rows].reverse();
+    const viewRowsA = createRows(ROW_COUNT);
+    const viewRowsB = createRows(ROW_COUNT);
+    const addedRows = [
+      ...rows,
+      {
+        id: ROW_COUNT + 1,
+        ...Object.fromEntries(columns.map((_, index) => [`c${index}`, "extra"])),
+      } as Row,
+    ];
+    const columnsA = [...columns];
+    const columnsB = columns.map((column) => ({ ...column }));
+    let viewToggle = false;
+
+    samples.push(
+      await measure("update 10k rows (new objects, same values)", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({ rows: viewToggle ? viewRowsA : viewRowsB });
+      }),
+    );
+
+    samples.push(
+      await measure("reorder 10k rows", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({ rows: viewToggle ? rows : reorderedRows });
+      }),
+    );
+
+    samples.push(
+      await measure("add/remove rows around 10k", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({ rows: viewToggle ? addedRows : rows });
+      }),
+    );
+
+    samples.push(
+      await measure("update 10 columns", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({ columns: viewToggle ? columnsA : columnsB });
+      }),
+    );
+
+    samples.push(
+      await measure("update rows + columns together", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({
+          rows: viewToggle ? viewRowsA : viewRowsB,
+          columns: viewToggle ? columnsA : columnsB,
+        });
+      }),
+    );
+
+    viewStore.selectCell(firstCell);
+
+    samples.push(
+      await measure("update 10k rows with selection preserved", 20, () => {
+        viewToggle = !viewToggle;
+        viewStore.updateView({ rows: viewToggle ? viewRowsA : viewRowsB });
+      }),
+    );
+
+    const notificationStore = createStore({ history: { enabled: false } });
+    const notificationCleanups: Array<() => void> = [];
+
+    for (let rowIndex = 1; rowIndex <= ROW_COUNT; rowIndex += 1) {
+      notificationCleanups.push(
+        notificationStore.subscribeCell({ rowId: rowIndex, columnId: "c0" }, () => undefined),
+      );
+    }
+
+    const notificationRowsA = createRows(ROW_COUNT);
+    const notificationRowsB = notificationRowsA.map((row) => ({ ...row, c0: "changed" }));
+    let notificationToggle = false;
+
+    samples.push(
+      await measure("view update with 10k changed-cell notifications", 5, () => {
+        notificationToggle = !notificationToggle;
+        notificationStore.updateView({
+          rows: notificationToggle ? notificationRowsA : notificationRowsB,
+        });
+      }),
+    );
+
+    for (const cleanup of notificationCleanups) {
+      cleanup();
+    }
+
     for (const cleanup of cleanups) {
       cleanup();
     }
@@ -380,5 +476,7 @@ describe("core performance baseline", () => {
     clipboardStore.dispose();
     pasteStore.dispose();
     historyStore.dispose();
+    viewStore.dispose();
+    notificationStore.dispose();
   }, 120_000);
 });

@@ -1,9 +1,19 @@
-import { cellAddressesEqual, createGridStore } from "@zealakit/data-grid-core";
+import { cellAddressesEqual, createGridStore, parseClipboardText } from "@zealakit/data-grid-core";
 import type {
   CellChange as CoreCellChange,
   EditContext as CoreEditContext,
+  GridColumn as CoreGridColumn,
   GridState as CoreGridState,
 } from "@zealakit/data-grid-core";
+import { emitGridAnnouncement } from "./announcement-events";
+import {
+  clipboardDimensions,
+  failedPaste,
+  pasteValidationErrors,
+  toClearCellsResult,
+  toCopySelectionResult,
+  toHistoryResult,
+} from "./commands";
 import { createFocusManager } from "./focus-manager";
 import { registerInternal, unregisterInternal } from "./internal";
 import type {
@@ -13,6 +23,7 @@ import type {
   DataGridEditContext,
   DataGridOptions,
   DataGridState,
+  DataGridView,
 } from "./types";
 
 function toPublicState<TRow, TRowId, TColumnId>(
@@ -38,6 +49,47 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   const columnsById = new Map<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>();
   options.columns.forEach((column) => {
     columnsById.set(column.id, column);
+  });
+  const coreColumnsById = new Map<TColumnId, CoreGridColumn<TRow, TColumnId>>();
+  const cellActivationMode =
+    options.cellActivationMode === "double-click" ? "double-click" : "single-click";
+  const disposeListeners = new Set<() => void>();
+
+  let currentRows = options.rows;
+  let currentColumns = options.columns;
+  let currentCoreColumns = toCoreColumns(options.columns);
+  let currentView: DataGridView<TRow, TRowId, TColumnId> = Object.freeze({
+    rows: currentRows,
+    columns: Object.freeze([...currentColumns]),
+    rowIds: Object.freeze([]),
+    columnIds: Object.freeze([]),
+    version: 0,
+  });
+  const viewListeners = new Set<() => void>();
+
+  function toCoreColumns(
+    source: readonly DataGridColumn<TRow, TRowId, TColumnId>[],
+  ): readonly CoreGridColumn<TRow, TColumnId>[] {
+    return source.map((column) => {
+      const existingDefinition = columnsById.get(column.id);
+      const existingCoreColumn = coreColumnsById.get(column.id);
+
+      if (existingDefinition === column && existingCoreColumn) {
+        return existingCoreColumn;
+      }
+
+      return Object.freeze({
+        id: column.id,
+        getValue: column.getValue,
+        ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
+        ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),
+        ...(column.clipboardCodec !== undefined ? { clipboardCodec: column.clipboardCodec } : {}),
+      });
+    });
+  }
+
+  currentCoreColumns.forEach((column) => {
+    coreColumnsById.set(column.id, column);
   });
 
   const validateEdit = options.validateEdit;
@@ -70,8 +122,8 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   }
 
   const store = createGridStore<TRow, TRowId, TColumnId>({
-    rows: options.rows,
-    columns: options.columns,
+    rows: currentRows,
+    columns: currentCoreColumns,
     getRowId: options.getRowId,
     ...(validateEdit
       ? {
@@ -97,6 +149,18 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     ...(options.history ? { history: options.history } : {}),
     ...(options.sizing ? { sizing: options.sizing } : {}),
     ...(options.headers ? { headers: options.headers } : {}),
+    ...(options.capabilities ? { capabilities: options.capabilities } : {}),
+    ...(options.isCellEditable ? { isCellEditable: options.isCellEditable } : {}),
+  });
+
+  currentRows = store.getState().rows;
+  const initialOrder = store.getNavigationOrder();
+  currentView = Object.freeze({
+    rows: currentRows,
+    columns: currentView.columns,
+    rowIds: initialOrder.rowIds,
+    columnIds: initialOrder.columnIds,
+    version: 0,
   });
 
   const virtualization = options.virtualization;
@@ -111,8 +175,21 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   let cachedPublicState = toPublicState(cachedCoreState);
 
   const grid: DataGrid<TRow, TRowId, TColumnId> = {
-    rows: options.rows,
-    columns: options.columns,
+    get rows() {
+      return currentView.rows;
+    },
+    get columns() {
+      return currentView.columns;
+    },
+    getCapabilities() {
+      return store.getCapabilities();
+    },
+    getCellActivationMode() {
+      return cellActivationMode;
+    },
+    isCellEditable(cell) {
+      return store.isCellEditable(cell);
+    },
     getState() {
       const coreState = store.getState();
 
@@ -128,6 +205,97 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     subscribeCell(cell, listener) {
       return store.subscribeCell(cell, listener);
+    },
+    updateView(update) {
+      const previousActiveCell = store.getState().activeCell;
+      const nextRowsById = update.rows
+        ? new Map(update.rows.map((row, index) => [options.getRowId(row, index), row] as const))
+        : null;
+      const nextColumnsById = update.columns
+        ? new Map(update.columns.map((column) => [column.id, column] as const))
+        : null;
+      const focusedElement =
+        typeof document === "undefined"
+          ? null
+          : document.activeElement instanceof HTMLElement
+            ? document.activeElement
+            : null;
+      const focusedCell = focusedElement ? focus.getCellForElement(focusedElement) : null;
+      const nextCoreColumns = update.columns ? toCoreColumns(update.columns) : undefined;
+      const result = store.updateView({
+        ...(update.rows ? { rows: update.rows } : {}),
+        ...(nextCoreColumns ? { columns: nextCoreColumns } : {}),
+      });
+
+      if (result.status !== "updated") {
+        return result;
+      }
+
+      const nextRows = store.getState().rows;
+
+      if (nextRowsById) {
+        rowsById.clear();
+        nextRowsById.forEach((row, rowId) => {
+          rowsById.set(rowId, row);
+        });
+      }
+
+      currentRows = nextRows;
+
+      if (update.columns) {
+        currentColumns = update.columns;
+        currentCoreColumns = nextCoreColumns as readonly CoreGridColumn<TRow, TColumnId>[];
+        columnsById.clear();
+        coreColumnsById.clear();
+        nextColumnsById?.forEach((column, columnId) => {
+          columnsById.set(columnId, column);
+        });
+        currentCoreColumns.forEach((column) => {
+          coreColumnsById.set(column.id, column);
+        });
+      }
+
+      const order = store.getNavigationOrder();
+      currentView = Object.freeze({
+        rows: currentRows,
+        columns: Object.freeze([...currentColumns]),
+        rowIds: order.rowIds,
+        columnIds: order.columnIds,
+        version: result.version,
+      });
+
+      for (const listener of [...viewListeners]) {
+        listener();
+      }
+
+      if (focusedCell) {
+        const focusedStillValid =
+          rowsById.has(focusedCell.rowId) && columnsById.has(focusedCell.columnId);
+        const focusWasActive =
+          previousActiveCell !== null && cellAddressesEqual(focusedCell, previousActiveCell);
+
+        if (!focusedStillValid || (focusWasActive && result.selection !== "preserved")) {
+          const nextActive = store.getState().activeCell;
+
+          if (nextActive) {
+            void focus.requestFocus(nextActive, "restore");
+          } else {
+            focus.focusFallback();
+          }
+        }
+      }
+
+      return result;
+    },
+    getView() {
+      return currentView;
+    },
+    subscribeView(listener) {
+      viewListeners.add(listener);
+
+      return () => {
+        viewListeners.delete(listener);
+      };
     },
     selectCell(cell) {
       store.selectCell(cell);
@@ -167,6 +335,314 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     clearHistory() {
       store.clearHistory();
+    },
+    undo() {
+      return store.undo().then((result) => {
+        if (result.status === "undone") {
+          emitGridAnnouncement(grid, { type: "history", action: "undo" });
+        }
+
+        return toHistoryResult(result);
+      });
+    },
+    redo() {
+      return store.redo().then((result) => {
+        if (result.status === "redone") {
+          emitGridAnnouncement(grid, { type: "history", action: "redo" });
+        }
+
+        return toHistoryResult(result);
+      });
+    },
+    copySelection() {
+      const result = store.copySelection();
+
+      if (result.status === "copied") {
+        const dimensions = clipboardDimensions(result.data);
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "copy",
+          status: "success",
+          ...dimensions,
+        });
+      } else {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "copy",
+          status: "failure",
+          reason:
+            result.status === "codec-failed"
+              ? "codec-failed"
+              : result.status === "disabled"
+                ? "disabled"
+                : "no-selection",
+        });
+      }
+
+      return toCopySelectionResult(result);
+    },
+    async cutSelection() {
+      const planned = store.createCutPlan();
+
+      if (planned.status !== "ready") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "cut",
+          status: "failure",
+          reason: planned.status === "not-editable" ? "not-editable" : planned.status,
+        });
+
+        if (planned.status === "not-editable") {
+          return { status: "failed", reason: "not-editable", cells: planned.cells };
+        }
+
+        if (planned.status === "codec-failed") {
+          return {
+            status: "failed",
+            reason: "codec-failed",
+            cells: [planned.cell],
+            error: planned.error,
+          };
+        }
+
+        return { status: "failed", reason: planned.status };
+      }
+
+      const dimensions = clipboardDimensions(planned.plan.data);
+      const result = await store.applyCut(planned.plan);
+
+      if (result.status === "cut") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "cut",
+          status: "success",
+          ...dimensions,
+          changes: result.changes.length,
+        });
+
+        return {
+          status: "cut",
+          text: planned.plan.text,
+          ...dimensions,
+          changes: result.changes.length,
+        };
+      }
+
+      if (result.status === "unchanged") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "cut",
+          status: "success",
+          ...dimensions,
+          changes: 0,
+        });
+
+        return {
+          status: "unchanged",
+          text: planned.plan.text,
+          ...dimensions,
+          changes: 0,
+        };
+      }
+
+      if (result.status === "commit-failed") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "cut",
+          status: "failure",
+          reason: "commit-failed",
+        });
+
+        return {
+          status: "failed",
+          reason: "commit-failed",
+          text: planned.plan.text,
+          ...dimensions,
+          error: result.error,
+        };
+      }
+
+      if (result.status === "not-editable") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "cut",
+          status: "failure",
+          reason: "not-editable",
+        });
+
+        return {
+          status: "failed",
+          reason: "not-editable",
+          text: planned.plan.text,
+          ...dimensions,
+          cells: result.cells,
+        };
+      }
+
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "cut",
+        status: "failure",
+        reason: result.status,
+      });
+
+      return {
+        status: "failed",
+        reason: result.status,
+        text: planned.plan.text,
+        ...dimensions,
+      };
+    },
+    async pasteText(text, target) {
+      const parsed = parseClipboardText(text);
+
+      if (parsed.status === "invalid") {
+        return failedPaste("parse-failed");
+      }
+
+      if (parsed.status === "too-large") {
+        return failedPaste("too-large");
+      }
+
+      if (parsed.data.rows.length === 0) {
+        return failedPaste("no-data");
+      }
+
+      const planned = target ? store.planPaste(parsed.data, target) : store.planPaste(parsed.data);
+
+      if (planned.status !== "ready") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason:
+            planned.status === "not-editable"
+              ? "not-editable"
+              : planned.status === "codec-failed"
+                ? "codec-failed"
+                : planned.status,
+        });
+
+        if (planned.status === "not-editable") {
+          return failedPaste("not-editable", undefined, planned.cells);
+        }
+
+        if (planned.status === "codec-failed") {
+          return failedPaste("codec-failed", planned.error, [planned.cell]);
+        }
+
+        return failedPaste(planned.status);
+      }
+
+      const dimensions = clipboardDimensions(planned.plan.data);
+      const result = await store.applyPaste(planned.plan);
+
+      if (result.status === "pasted") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "success",
+          ...dimensions,
+          changes: result.changes.length,
+        });
+
+        return {
+          status: "pasted",
+          ...dimensions,
+          changes: result.changes.length,
+        };
+      }
+
+      if (result.status === "unchanged") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "success",
+          ...dimensions,
+          changes: 0,
+        });
+
+        return { status: "unchanged", ...dimensions, changes: 0 };
+      }
+
+      if (result.status === "validation-failed") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason: "validation-failed",
+        });
+
+        return {
+          status: "failed",
+          reason: "validation-failed",
+          errors: pasteValidationErrors(result.errors),
+        };
+      }
+
+      if (result.status === "commit-failed") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason: "commit-failed",
+        });
+
+        return { status: "failed", reason: "commit-failed", error: result.error };
+      }
+
+      if (result.status === "not-editable") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason: "not-editable",
+        });
+
+        return failedPaste("not-editable", undefined, result.cells);
+      }
+
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "paste",
+        status: "failure",
+        reason: result.status,
+      });
+
+      return failedPaste(result.status);
+    },
+    async clearSelectedCells() {
+      const result = await store.clearSelectedCells();
+
+      if (result.status === "cleared") {
+        emitGridAnnouncement(grid, {
+          type: "clear",
+          status: "success",
+          cells: result.changes.length,
+        });
+      } else if (result.status === "unchanged") {
+        emitGridAnnouncement(grid, { type: "clear", status: "unchanged" });
+      } else if (result.status === "commit-failed") {
+        emitGridAnnouncement(grid, {
+          type: "clear",
+          status: "failure",
+          reason: "commit-failed",
+        });
+      } else if (result.status === "not-editable") {
+        emitGridAnnouncement(grid, {
+          type: "clear",
+          status: "failure",
+          reason: "not-editable",
+        });
+      } else {
+        emitGridAnnouncement(grid, {
+          type: "clear",
+          status: "failure",
+          reason: result.status,
+        });
+      }
+
+      return toClearCellsResult(result);
     },
     getHeaderConfig() {
       return store.getHeaderConfig();
@@ -269,8 +745,15 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     dispose() {
       focus.clear();
+      viewListeners.clear();
       store.dispose();
       unregisterInternal(grid);
+
+      for (const listener of [...disposeListeners]) {
+        listener();
+      }
+
+      disposeListeners.clear();
     },
   };
 
@@ -279,6 +762,14 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     focus,
     rowsById,
     columnsById,
+    ...(options.sizing?.autoFit ? { autoFit: options.sizing.autoFit } : {}),
+    subscribeDispose(listener) {
+      disposeListeners.add(listener);
+
+      return () => {
+        disposeListeners.delete(listener);
+      };
+    },
   });
 
   return Object.freeze(grid);

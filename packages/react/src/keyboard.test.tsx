@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { StrictMode } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useDataGridKeyboard } from "./keyboard";
-import type { DataGridCellAddress } from "./types";
+import type { DataGridCellAddress, DataGridKeyboardResult } from "./types";
 import { createTestGrid, GridHarness } from "./test-utils";
 
 afterEach(cleanup);
@@ -364,5 +364,159 @@ describe("React keyboard bridge", () => {
     await waitFor(() => {
       expect(document.activeElement).toBe(screen.getByTestId("cell-2-name"));
     });
+  });
+});
+
+describe("React advanced keyboard navigation", () => {
+  it("handles Home, End, and Ctrl/Meta boundaries", () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    const first = clickCell("cell-1-name");
+    const secondColumn = screen.getByTestId("cell-1-role");
+
+    expect(fireEvent.keyDown(secondColumn, { key: "Home" })).toBe(false);
+    expect(grid.getState().activeCell).toEqual(cellA);
+
+    expect(fireEvent.keyDown(first, { key: "End" })).toBe(false);
+    expect(grid.getState().activeCell).toEqual(cellAScore);
+
+    expect(fireEvent.keyDown(secondColumn, { key: "End", ctrlKey: true })).toBe(false);
+    expect(grid.getState().activeCell).toEqual({ rowId: 2, columnId: "role" });
+
+    expect(fireEvent.keyDown(secondColumn, { key: "Home", metaKey: true })).toBe(false);
+    expect(grid.getState().activeCell).toEqual(cellA);
+  });
+
+  it("supports Shift+Home/End range extension", () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    const cell = clickCell("cell-1-role");
+
+    expect(fireEvent.keyDown(cell, { key: "Home", shiftKey: true })).toBe(false);
+    expect(grid.getState().range).toEqual({
+      anchor: cellAScore,
+      focus: cellA,
+    });
+  });
+
+  it("uses the configured page size for PageDown", () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} keyboardOptions={{ pageRowCount: 1 }} />);
+
+    const cell = clickCell("cell-1-name");
+
+    expect(fireEvent.keyDown(cell, { key: "PageDown" })).toBe(false);
+    expect(grid.getState().activeCell).toEqual({ rowId: 2, columnId: "name" });
+  });
+
+  it("leaves advancing keys to the editor while editing and during composition", async () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    const cell = clickCell("cell-1-name");
+
+    expect(fireEvent.keyDown(cell, { key: "Home", isComposing: true })).toBe(true);
+    expect(grid.getState().activeCell).toEqual(cellA);
+
+    fireEvent.keyDown(cell, { key: "Enter" });
+    const input = await screen.findByTestId("editor-input");
+
+    expect(fireEvent.keyDown(input, { key: "End" })).toBe(true);
+    expect(grid.getState().activeCell).toEqual(cellA);
+    expect(grid.getState().editing?.cell).toEqual(cellA);
+  });
+});
+
+describe("React keyboard result callbacks", () => {
+  it("reports one result for a navigation action", async () => {
+    const { grid } = createTestGrid();
+    const results: DataGridKeyboardResult<number, string>[] = [];
+
+    render(
+      <GridHarness grid={grid} keyboardOptions={{ onResult: (result) => results.push(result) }} />,
+    );
+
+    const first = clickCell("cell-1-name");
+
+    fireEvent.keyDown(first, { key: "ArrowRight" });
+
+    await waitFor(() => {
+      expect(results).toHaveLength(1);
+    });
+    expect(results[0]).toMatchObject({
+      status: "navigated",
+      navigation: { status: "moved", to: cellAScore },
+    });
+  });
+
+  it("reports a blocked commit without reporting navigation", async () => {
+    const { grid } = createTestGrid({
+      validateEdit: () => ({ valid: false, error: "required" }),
+    });
+    const results: DataGridKeyboardResult<number, string>[] = [];
+    const blocked = vi.fn();
+
+    render(
+      <GridHarness
+        grid={grid}
+        keyboardOptions={{
+          onResult: (result) => results.push(result),
+          onCommitBlocked: blocked,
+        }}
+      />,
+    );
+
+    const cell = clickCell("cell-1-name");
+
+    fireEvent.keyDown(cell, { key: "Enter" });
+    const input = await screen.findByTestId("editor-input");
+    fireEvent.change(input, { target: { value: "changed" } });
+    fireEvent.keyDown(input, { key: "Tab" });
+
+    await waitFor(() => {
+      expect(blocked).toHaveBeenCalledTimes(1);
+    });
+
+    expect(blocked.mock.calls[0]?.[0]).toMatchObject({ status: "validation-failed" });
+    expect(results.at(-1)).toMatchObject({ status: "commit-blocked" });
+    expect(results.some((result) => result.status === "navigated")).toBe(false);
+    expect(grid.getState().activeCell).toEqual(cellA);
+    expect(grid.getState().editing).not.toBeNull();
+  });
+
+  it("does not call onCommitBlocked for a successful commit", async () => {
+    const { grid } = createTestGrid();
+    const results: DataGridKeyboardResult<number, string>[] = [];
+    const blocked = vi.fn();
+
+    render(
+      <GridHarness
+        grid={grid}
+        keyboardOptions={{
+          onResult: (result) => results.push(result),
+          onCommitBlocked: blocked,
+        }}
+      />,
+    );
+
+    const cell = clickCell("cell-1-name");
+
+    fireEvent.keyDown(cell, { key: "Enter" });
+    const input = await screen.findByTestId("editor-input");
+    fireEvent.change(input, { target: { value: "changed" } });
+    fireEvent.keyDown(input, { key: "Tab" });
+
+    await waitFor(() => {
+      expect(results.at(-1)?.status).toBe("commit-completed");
+    });
+
+    expect(blocked).not.toHaveBeenCalled();
+    expect(grid.getState().activeCell).toEqual(cellAScore);
   });
 });

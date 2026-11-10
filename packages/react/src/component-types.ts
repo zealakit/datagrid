@@ -8,6 +8,7 @@ import type {
   DataGridColumn,
   DataGridColumnHeaderProps,
   DataGridHeaderProps,
+  DataGridKeyboardOptions,
   DataGridRowProps,
 } from "./types";
 
@@ -27,6 +28,7 @@ export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & {
   readonly onClipboardResult?: (
     result: DataGridClipboardOperationResult<TRowId, TColumnId>,
   ) => void;
+  readonly keyboardOptions?: DataGridKeyboardOptions<TRowId, TColumnId>;
   readonly children?: ReactNode;
 };
 
@@ -91,6 +93,7 @@ export type GridCellRenderState<TRow, TRowId, TColumnId> = {
   readonly active: boolean;
   readonly selected: boolean;
   readonly editing: boolean;
+  readonly editable: boolean;
   readonly cellProps: DataGridCellProps;
 };
 

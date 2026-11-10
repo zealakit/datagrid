@@ -4,7 +4,7 @@ import {
   INITIAL_COLUMN_WIDTHS,
   type AdvancedGrid,
 } from "./create-advanced-grid";
-import type { AdvancedColumnId, Employee } from "./model";
+import type { AdvancedColumnId, AdvancedColumnValidator, Employee } from "./model";
 import { computeViewRows, type GridView } from "./view-model";
 
 type GridSlot = {
@@ -29,6 +29,7 @@ export function useAdvancedGrid(
   rows: readonly Employee[],
   view: GridView,
   revision: number,
+  validateValue: AdvancedColumnValidator,
 ): AdvancedGridView {
   const visibleRows = useMemo(() => computeViewRows(rows, view), [rows, view]);
   const signature = `${revision}:${visibleRows.map((row) => row.id).join(",")}`;
@@ -41,9 +42,15 @@ export function useAdvancedGrid(
   if (!slot || slot.signature !== signature) {
     slotRef.current = {
       signature,
-      grid: createAdvancedGrid(visibleRows, slot?.grid, widthsRef.current, (widths) => {
-        widthsRef.current = widths;
-      }),
+      grid: createAdvancedGrid(
+        visibleRows,
+        slot?.grid,
+        widthsRef.current,
+        validateValue,
+        (widths) => {
+          widthsRef.current = widths;
+        },
+      ),
     };
   }
 
