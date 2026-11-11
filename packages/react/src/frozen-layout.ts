@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { CSSProperties } from "react";
-import { useDataGridView } from "./hooks";
+import { useDataGridView } from "./hooks/hooks";
 import { useDataGridHeaderConfig } from "./headers";
 import { useDataGridSizing } from "./sizing";
 import type {

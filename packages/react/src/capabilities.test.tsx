@@ -2,15 +2,15 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Grid, GridBody, GridCell, GridRow } from "./components";
+import { Grid, GridBody, GridCell, GridRow } from "./components/base";
 import { createDataGrid } from "./create-data-grid";
-import { DataGridEditor } from "./data-grid-editor";
-import { useDataGridCell } from "./hooks";
+import { DataGridEditor } from "./components/base/data-grid-editor";
+import { useDataGridCell } from "./hooks/hooks";
 import { useDataGridKeyboard } from "./keyboard";
 import { useDataGridRangeSelection } from "./range-selection";
 import { useDataGridClipboard } from "./clipboard";
 import { useDataGridContainer } from "./a11y";
-import { useDataGridView } from "./hooks";
+import { useDataGridView } from "./hooks/hooks";
 import type {
   DataGrid,
   DataGridCapabilities,

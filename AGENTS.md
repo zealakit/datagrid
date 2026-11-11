@@ -4,16 +4,16 @@ This is the entry point for AI coding agents.
 
 Read these before making changes:
 
-1. [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md) — repository structure, naming, boundaries,
+1. [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md) — repository structure, naming, boundaries,
    verification.
-2. [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md)
+2. [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/core-development/SKILL.md)
    — rules for implementing `packages/core`.
-3. [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md)
+3. [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md)
    — React boundary, hooks, editor/focus, keyboard/IME, testing.
-4. [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — required test
+4. [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — required test
    coverage and placement.
-5. [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract, invariants, and
-   design decisions; [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter guide.
+5. [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract, invariants, and
+   design decisions; [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter guide.
 
 > `.cursor` is a symlink to `.agent`. Edit `.agent/`, never `.cursor/`.
 
@@ -95,6 +95,16 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 
 ### React adapter
 
+- The root `@zealakit/datagrid-react` entry exposes three layers over one instance:
+  **Hooks & Functions** (`createDataGrid`, `useDataGrid*`, prop helpers), **Base Components**
+  (`Grid*`, `DataGridEditor`; root `Grid` takes `instance`, with deprecated `grid` alias), and
+  **Prebuilt Components** (`DataGrid`; managed `features`/aliases or external `instance`,
+  with deprecated `grid` alias). Do not add required `/headless`, `/components`, or
+  `/prebuilt` subpaths.
+- Dependency direction: Core → Hooks & Functions; hooks → Base Components; Hooks/Base →
+  Prebuilt Components. Hooks and Base must not import Prebuilt; implementation modules import
+  direct modules, never the root barrel. Prebuilt may compose Base and call hooks, but must
+  reuse the same instance/engine and must not duplicate state or interaction logic.
 - `createDataGrid` returns an adapter-owned `DataGrid` wrapper around one private Core store;
   never re-export the Core store or Core types.
 - Create one instance outside React renders; no provider/context and no store creation in
@@ -179,6 +189,7 @@ pnpm build
 pnpm build:playground
 pnpm e2e
 pnpm validate:package
+pnpm validate:tree-shaking
 pnpm bench
 pnpm clean
 ```
@@ -204,8 +215,9 @@ Install Playwright Chromium once before E2E: `pnpm exec playwright install chrom
    conflicts preserve history/data, and undo/redo stacks move only after success.
 10. Run Core/browser benchmarks when changing hot paths; verify single-cell updates render no
     unrelated cells and draft-only notifications do not rerender cells.
-11. Run `pnpm lint`, `pnpm validate:package`, and inspect the release-readiness checklist.
+11. Run `pnpm lint`, `pnpm validate:package`, and `pnpm validate:tree-shaking` when exports,
+    imports, or build configuration change; inspect the release-readiness checklist.
 12. Report files changed and verification results.
 
-Engine details are in [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md); the React guide is
-[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md).
+Engine details are in [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md); the React guide is
+[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md).

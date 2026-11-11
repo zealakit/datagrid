@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Grid, GridBody, GridCell, GridRow } from "./components";
+import { Grid, GridBody, GridCell, GridRow } from "./components/base";
 import { createDataGrid } from "./create-data-grid";
-import { DataGridEditor } from "./data-grid-editor";
-import { useDataGridCell, useDataGridView } from "./hooks";
+import { DataGridEditor } from "./components/base/data-grid-editor";
+import { useDataGridCell, useDataGridView } from "./hooks/hooks";
 import type { DataGrid, DataGridCellAddress, DataGridColumn, DataGridEditorProps } from "./types";
 
 type Person = {

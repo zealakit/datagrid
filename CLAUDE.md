@@ -4,15 +4,15 @@
 
 The imported instructions are authoritative. Read these before changing the repository:
 
-- [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md) — structure, naming, package boundaries, verification.
-- [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md) —
+- [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md) — structure, naming, package boundaries, verification.
+- [`.agent/skills/core-development/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/core-development/SKILL.md) —
   framework-agnostic core rules.
-- [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md) — React
+- [`.agent/skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md) — React
   adapter boundary, subscriptions, editors/focus, keyboard/IME, testing.
-- [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — test coverage and
+- [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — test coverage and
   placement.
-- [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract and invariants;
-  [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter guide and API.
+- [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract and invariants;
+  [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter guide and API.
 
 ## Current phase
 
@@ -41,6 +41,9 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
 - Printable type-to-edit seeds the draft once via `beginEdit` options.
 - Cell subscriptions must not notify unrelated cells; no-op updates must not notify.
 - React is a peer dependency and must stay external in the React adapter build.
+- One root entry exposes Hooks & Functions, Base Components, and Prebuilt Components. Keep the
+  dependency direction one-way (Core → hooks → Base → Prebuilt) and never import the root
+  barrel from implementation modules; Prebuilt must reuse the same instance/engine.
 - Public React declarations must not reference the private core; they are bundled into one
   `dist/index.d.ts`.
 - Virtualization is optional and app-owned: use `scrollToCell` only for unmounted targets,

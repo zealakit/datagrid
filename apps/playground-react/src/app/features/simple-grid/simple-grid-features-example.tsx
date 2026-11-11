@@ -180,7 +180,7 @@ export function SimpleGridFeaturesDemo(): ReactElement {
     <section className="demo" aria-labelledby="simple-features-heading">
       <div className="demo-heading">
         <div>
-          <p className="eyebrow">Simple API · Feature configuration</p>
+          <p className="eyebrow">Prebuilt Components · Feature configuration</p>
           <h2 id="simple-features-heading">Interaction composition</h2>
         </div>
         <p className="hint">
@@ -219,7 +219,7 @@ export function SimpleGridFeaturesDemo(): ReactElement {
           onCellsChange={handleCellsChange}
           onGridReady={handleGridReady}
           defaultActiveCell="first"
-          aria-label="Simple API feature grid"
+          aria-label="Prebuilt Components feature grid"
           data-testid="simple-feature-grid"
         />
       </div>

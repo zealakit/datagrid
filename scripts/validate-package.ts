@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
@@ -12,6 +14,52 @@ const svelteDir = join(root, "packages/svelte");
 function readJson(path: string): Record<string, unknown> {
   return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
 }
+
+const expectedRuntimeExports = [
+  "createDataGrid",
+  "getDataGridColumnHeaderProps",
+  "getDataGridColumnLabel",
+  "getDataGridRowProps",
+  "useDataGridAnnouncements",
+  "useDataGridCell",
+  "useDataGridClipboard",
+  "useDataGridColumnHeader",
+  "useDataGridColumnResize",
+  "useDataGridColumnSize",
+  "useDataGridContainer",
+  "useDataGridContextMenu",
+  "useDataGridCornerHeader",
+  "useDataGridEditing",
+  "useDataGridFrozenLayout",
+  "useDataGridHeaderConfig",
+  "useDataGridHistory",
+  "useDataGridKeyboard",
+  "useDataGridRange",
+  "useDataGridRangeSelection",
+  "useDataGridResizeSession",
+  "useDataGridRowHeader",
+  "useDataGridRowResize",
+  "useDataGridRowSize",
+  "useDataGridSelection",
+  "useDataGridSizing",
+  "useDataGridState",
+  "useDataGridView",
+  "DataGridEditor",
+  "Grid",
+  "GridBody",
+  "GridCell",
+  "GridColumnHeader",
+  "GridColumnResizeHandle",
+  "GridCornerHeader",
+  "GridEditor",
+  "GridHeader",
+  "GridHeaderRow",
+  "GridRow",
+  "GridRowHeader",
+  "GridRowResizeHandle",
+  "GridSelectableColumnHeader",
+  "DataGrid",
+] as const;
 
 const corePackage = readJson(join(coreDir, "package.json"));
 const vuePackage = readJson(join(vueDir, "package.json"));
@@ -31,6 +79,11 @@ assert.deepEqual(reactPackage.files, ["dist"]);
 assert.equal((reactPackage.publishConfig as Record<string, unknown> | undefined)?.access, "public");
 
 const exportsField = reactPackage.exports as Record<string, Record<string, string>> | undefined;
+assert.deepEqual(
+  Object.keys(exportsField ?? {}),
+  ["."],
+  "The package must expose one public entry point; no required subpaths",
+);
 assert.equal(exportsField?.["."]?.types, "./dist/index.d.ts");
 assert.equal(exportsField?.["."]?.import, "./dist/index.js");
 assert.equal(exportsField?.["."]?.default, "./dist/index.js");
@@ -38,6 +91,11 @@ assert.equal(reactPackage.types, "./dist/index.d.ts");
 assert.equal(reactPackage.main, "./dist/index.js");
 assert.equal(reactPackage.module, "./dist/index.js");
 assert.deepEqual(reactPackage.dependencies ?? {}, {});
+assert.equal(
+  reactPackage.sideEffects,
+  false,
+  "The package must remain side-effect free for tree shaking",
+);
 assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^18.0.0 || ^19.0.0");
 
 const declarationPath = join(reactDir, "dist/index.d.ts");
@@ -60,10 +118,191 @@ assert.ok(
   runtime.includes("react/jsx-runtime"),
   "Runtime must use the external automatic JSX runtime",
 );
+for (const exported of [
+  "createDataGrid",
+  "useDataGridState",
+  "useDataGridCell",
+  "useDataGridHistory",
+  "Grid",
+  "GridBody",
+  "GridRow",
+  "GridCell",
+  "GridHeader",
+  "DataGrid",
+]) {
+  assert.ok(
+    declaration.includes(`export declare function ${exported}`) ||
+      declaration.includes(`export declare const ${exported}`) ||
+      declaration.includes(`export { ${exported}`),
+    `Root declaration is missing ${exported}`,
+  );
+}
+assert.ok(
+  !declaration.includes("export * from"),
+  "Root declarations must use explicit exports, not wildcard re-exports",
+);
 assert.ok(
   !runtime.includes("React.createElement") || runtime.includes("import React"),
   "Generated JSX must have a React binding",
 );
+for (const exportedType of [
+  "DataGrid",
+  "DataGridOptions",
+  "DataGridColumn",
+  "DataGridState",
+  "DataGridView",
+  "DataGridProps",
+  "DataGridExternalProps",
+  "DataGridColumns",
+  "GridProps",
+  "GridCellProps",
+  "DataGridEditorProps",
+  "DataGridFeatures",
+  "DataGridCellAddress",
+]) {
+  assert.ok(
+    declaration.includes(`export declare type ${exportedType}`),
+    `Root declaration is missing public type ${exportedType}`,
+  );
+}
+
+const runtimeModule = (await import(pathToFileURL(runtimePath).href)) as Record<string, unknown>;
+
+assert.deepEqual(
+  Object.keys(runtimeModule).sort(),
+  [...expectedRuntimeExports].sort(),
+  "Runtime exports must exactly match the intended public surface",
+);
+for (const exported of expectedRuntimeExports) {
+  assert.notEqual(runtimeModule[exported], undefined, `${exported} must be exported`);
+}
+for (const internal of [
+  "getInternal",
+  "registerInternal",
+  "unregisterInternal",
+  "createGridStore",
+  "createFocusManager",
+  "SimpleEditorSlot",
+  "resolveSimpleColumns",
+  "resolveSimpleFeatures",
+  "autoFitColumn",
+  "autoFitRow",
+  "isEditorTarget",
+]) {
+  assert.equal(internal in runtimeModule, false, `Internal export leaked: ${internal}`);
+}
+
+function validateConsumerDeclarations(): void {
+  const consumerDir = mkdtempSync(join(tmpdir(), "datagrid-react-consumer-"));
+  const nodeModulesLink = join(consumerDir, "node_modules");
+  const tscPath = join(reactDir, "node_modules/typescript/bin/tsc");
+
+  try {
+    symlinkSync(
+      join(reactDir, "node_modules"),
+      nodeModulesLink,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+
+    writeFileSync(
+      join(consumerDir, "consumer.tsx"),
+      `import {
+  createDataGrid,
+  useDataGridState,
+  Grid,
+  GridBody,
+  GridRow,
+  GridCell,
+  DataGrid,
+} from "@zealakit/datagrid-react";
+import type {
+  DataGridOptions,
+  DataGridColumn,
+  DataGridProps,
+  DataGridExternalProps,
+  DataGridColumns,
+  GridProps,
+  GridCellProps,
+} from "@zealakit/datagrid-react";
+
+type Row = { id: number; name: string };
+const rows: readonly Row[] = [{ id: 1, name: "Ada" }];
+const columns: DataGridColumns<Row> = [{ id: "name", accessorKey: "name" }];
+const grid = createDataGrid<Row, number, string>({
+  rows,
+  columns: [{ id: "name", getValue: (row) => row.name }],
+  getRowId: (row) => row.id,
+});
+
+const options: DataGridOptions<Row, number, string> = {
+  rows,
+  columns: [{ id: "name", getValue: (row) => row.name }],
+  getRowId: (row) => row.id,
+};
+const instanceColumns: DataGridColumn<Row, number, string>[] = [
+  { id: "name", getValue: (row) => row.name },
+];
+const managed: DataGridProps<Row, number> = { rows, columns, getRowId: (row) => row.id };
+const external: DataGridExternalProps<Row, number> = { instance: grid };
+const base: GridProps<Row, number, string> = { instance: grid };
+const cellProps: GridCellProps<Row, number, string> = { columnId: "name" };
+
+export function App() {
+  useDataGridState(grid);
+  void options;
+  void instanceColumns;
+  void cellProps;
+  return (
+    <>
+      <Grid {...base}>
+        <GridBody>
+          <GridRow rowId={1}>
+            <GridCell columnId="name">Ada</GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>
+      <DataGrid {...managed} />
+      <DataGrid {...external} />
+    </>
+  );
+}
+`,
+    );
+    writeFileSync(
+      join(consumerDir, "tsconfig.json"),
+      JSON.stringify(
+        {
+          compilerOptions: {
+            strict: true,
+            noEmit: true,
+            target: "ES2022",
+            module: "ESNext",
+            moduleResolution: "Bundler",
+            jsx: "react-jsx",
+            skipLibCheck: true,
+            types: [],
+            paths: {
+              "@zealakit/datagrid-react": [declarationPath],
+            },
+          },
+          include: ["consumer.tsx"],
+        },
+        null,
+        2,
+      ),
+    );
+
+    assert.ok(existsSync(tscPath), "TypeScript compiler is required for consumer validation");
+    execFileSync(process.execPath, [tscPath, "-p", join(consumerDir, "tsconfig.json")], {
+      cwd: consumerDir,
+      encoding: "utf8",
+    });
+  } finally {
+    rmSync(consumerDir, { recursive: true, force: true });
+  }
+}
+
+validateConsumerDeclarations();
 
 const packOutput = execFileSync("pnpm", ["pack", "--dry-run"], {
   cwd: reactDir,

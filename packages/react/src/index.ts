@@ -1,85 +1,74 @@
-// Functions and composable prop utilities
-export { getDataGridColumnHeaderProps, getDataGridRowProps, useDataGridContainer } from "./a11y";
-export { createDataGrid } from "./create-data-grid";
-export { DataGrid } from "./simple-data-grid";
-
-// Hooks API
+/**
+ * Single public entry point for @zealakit/datagrid-react.
+ *
+ * All consumer imports come from the package root. This file uses explicit
+ * named exports from the three layers and public type modules; it is the only
+ * public package boundary. Internal modules must import their direct source
+ * modules, never this barrel.
+ */
+// ---------------------------------------------------------------------------
+// Hooks & Functions — low-level, headless APIs for complete control.
+// ---------------------------------------------------------------------------
 export {
+  createDataGrid,
+  getDataGridColumnHeaderProps,
+  getDataGridColumnLabel,
+  getDataGridRowProps,
+} from "./functions";
+export {
+  useDataGridAnnouncements,
   useDataGridCell,
+  useDataGridClipboard,
+  useDataGridColumnHeader,
+  useDataGridColumnResize,
+  useDataGridColumnSize,
+  useDataGridContainer,
+  useDataGridContextMenu,
+  useDataGridCornerHeader,
   useDataGridEditing,
+  useDataGridFrozenLayout,
+  useDataGridHeaderConfig,
+  useDataGridHistory,
+  useDataGridKeyboard,
   useDataGridRange,
+  useDataGridRangeSelection,
+  useDataGridResizeSession,
+  useDataGridRowHeader,
+  useDataGridRowResize,
+  useDataGridRowSize,
   useDataGridSelection,
+  useDataGridSizing,
   useDataGridState,
   useDataGridView,
 } from "./hooks";
-export {
-  getDataGridColumnLabel,
-  useDataGridColumnHeader,
-  useDataGridCornerHeader,
-  useDataGridHeaderConfig,
-  useDataGridRowHeader,
-} from "./headers";
-export { useDataGridAnnouncements } from "./announcements";
-export { useDataGridClipboard } from "./clipboard";
-export { useDataGridContextMenu } from "./context-menu";
-export { useDataGridFrozenLayout } from "./frozen-layout";
-export { useDataGridHistory } from "./history";
-export { useDataGridKeyboard } from "./keyboard";
-export { useDataGridRangeSelection } from "./range-selection";
-export {
-  useDataGridColumnResize,
-  useDataGridColumnSize,
-  useDataGridResizeSession,
-  useDataGridRowResize,
-  useDataGridRowSize,
-  useDataGridSizing,
-} from "./sizing";
-export {
-  GridColumnResizeHandle,
-  GridRowResizeHandle,
-} from "./components";
 
-// Components API
+// ---------------------------------------------------------------------------
+// Base Components — composable building blocks over one shared grid instance.
+// ---------------------------------------------------------------------------
 export {
+  DataGridEditor,
   Grid,
   GridBody,
   GridCell,
   GridColumnHeader,
+  GridColumnResizeHandle,
   GridCornerHeader,
   GridEditor,
-  GridRowHeader,
-  GridSelectableColumnHeader,
   GridHeader,
   GridHeaderRow,
   GridRow,
-} from "./components";
-export { DataGridEditor } from "./data-grid-editor";
+  GridRowHeader,
+  GridRowResizeHandle,
+  GridSelectableColumnHeader,
+} from "./components/base";
 
+// ---------------------------------------------------------------------------
+// Prebuilt Components — ready-to-use grid UI composed from the two layers above.
+// ---------------------------------------------------------------------------
+export { DataGrid } from "./components/prebuilt";
+
+// Hooks & Functions types
 export type {
-  DataGridBeginEditOptions,
-  DataGridCancelResult,
-  DataGridCellAddress,
-  DataGridCapabilities,
-  DataGridCellChange,
-  DataGridCellChangeCommitHandler,
-  DataGridCellEditabilityContext,
-  DataGridCellEditabilityResolver,
-  DataGridCellChangeError,
-  DataGridCellChangeValidator,
-  DataGridCellProps,
-  DataGridCellResult,
-  DataGridCellState,
-  DataGridCellValue,
-  DataGridClearCellsResult,
-  CellActivationMode,
-  DataGridContextMenuAction,
-  DataGridContextMenuActionContext,
-  DataGridContextMenuActionResult,
-  DataGridContextMenuCloseOptions,
-  DataGridContextMenuOptions,
-  DataGridContextMenuProps,
-  DataGridContextMenuResult,
-  DataGridContextMenuState,
   DataGridAnnouncementEvent,
   DataGridAnnouncementFormatter,
   DataGridAnnouncementRegionProps,
@@ -87,6 +76,22 @@ export type {
   DataGridAnnouncementsResult,
   DataGridAutoFitMeasurementContext,
   DataGridAutoFitOptions,
+  DataGridBeginEditOptions,
+  DataGridCancelResult,
+  DataGridCapabilities,
+  DataGridCellAddress,
+  DataGridCellChange,
+  DataGridCellChangeCommitHandler,
+  DataGridCellChangeError,
+  DataGridCellChangeValidator,
+  DataGridCellEditabilityContext,
+  DataGridCellEditabilityResolver,
+  DataGridCellProps,
+  DataGridCellResult,
+  DataGridCellState,
+  DataGridCellValue,
+  CellActivationMode,
+  DataGridClearCellsResult,
   DataGridClearRangeResult,
   DataGridClipboardCodec,
   DataGridClipboardFailureReason,
@@ -96,15 +101,29 @@ export type {
   DataGridClipboardResult,
   DataGridCollapseRangeResult,
   DataGridColumn,
-  DataGridCopySelectionResult,
-  DataGridCutSelectionResult,
   DataGridColumnHeaderOptions,
   DataGridColumnHeaderProps,
+  DataGridColumnHeaderResult,
+  DataGridColumnHeaderState,
+  DataGridColumnResizeSession,
+  DataGridColumnResizeStartResult,
+  DataGridColumnSize,
+  DataGridCommitHandler,
+  DataGridCommitResult,
   DataGridContainerOptions,
   DataGridContainerProps,
   DataGridContainerResult,
-  DataGridCommitHandler,
-  DataGridCommitResult,
+  DataGridContextMenuAction,
+  DataGridContextMenuActionContext,
+  DataGridContextMenuActionResult,
+  DataGridContextMenuCloseOptions,
+  DataGridContextMenuOptions,
+  DataGridContextMenuProps,
+  DataGridContextMenuResult,
+  DataGridContextMenuState,
+  DataGridCopySelectionResult,
+  DataGridCornerHeaderResult,
+  DataGridCutSelectionResult,
   DataGridEditChange,
   DataGridEditContext,
   DataGridEditError,
@@ -120,6 +139,9 @@ export type {
   DataGridFocusReason,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
+  DataGridHeaderConfig,
+  DataGridHeaderOptions,
+  DataGridHeaderProps,
   DataGridHistoryCellChange,
   DataGridHistoryConflict,
   DataGridHistoryOperation,
@@ -141,37 +163,28 @@ export type {
   DataGridRangeDirection,
   DataGridRangeSelectionProps,
   DataGridRangeSelectionResult,
-  DataGridRowOptions,
-  DataGridRowProps,
-  DataGridScrollToCell,
-  DataGridScrollToCellContext,
-  DataGridResolvedCapabilities,
-  DataGridResolvedRange,
-  DataGridColumnResizeSession,
-  DataGridColumnResizeStartResult,
-  DataGridColumnHeaderResult,
-  DataGridColumnHeaderState,
-  DataGridColumnSize,
-  DataGridCornerHeaderResult,
-  DataGridHeaderConfig,
-  DataGridHeaderOptions,
-  DataGridHeaderProps,
-  DataGridRowHeaderResult,
-  DataGridRowHeaderState,
   DataGridResetDimensionResult,
   DataGridResizeCancelResult,
   DataGridResizeCommitResult,
   DataGridResizeSession,
   DataGridResizeSessionId,
   DataGridResizeUpdateResult,
+  DataGridResolvedCapabilities,
+  DataGridResolvedRange,
+  DataGridRowHeaderResult,
+  DataGridRowHeaderState,
+  DataGridRowOptions,
+  DataGridRowProps,
   DataGridRowResizeSession,
   DataGridRowResizeStartResult,
   DataGridRowSize,
+  DataGridScrollToCell,
+  DataGridScrollToCellContext,
+  DataGridSelectionState,
   DataGridSetColumnWidthResult,
   DataGridSetRowHeightResult,
   DataGridSizingOptions,
   DataGridSizingState,
-  DataGridSelectionState,
   DataGridStartEditingResult,
   DataGridState,
   DataGridUpdateDraftResult,
@@ -181,6 +194,31 @@ export type {
   DataGridViewUpdate,
   DataGridVirtualizationOptions,
 } from "./types";
+
+// Base Components types
+export type {
+  DataGridElementProps,
+  GridBodyProps,
+  GridCellCustomProps,
+  GridCellProps,
+  GridCellRenderState,
+  GridColumnHeaderProps,
+  GridColumnHeaderRenderState,
+  GridColumnResizeHandleProps,
+  GridCornerHeaderProps,
+  GridEditorProps,
+  GridHeaderProps,
+  GridHeaderRowProps,
+  GridProps,
+  GridRowHeaderProps,
+  GridRowHeaderRenderState,
+  GridRowProps,
+  GridRowRenderState,
+  GridRowResizeHandleProps,
+  GridSelectableColumnHeaderProps,
+} from "./components/base";
+
+// Prebuilt Components types
 export type {
   DataGridAccessorColumnDef,
   DataGridCellCustomProps,
@@ -197,39 +235,20 @@ export type {
   DataGridColumnValidationResult,
   DataGridColumnValidator,
   DataGridColumns,
+  DataGridExternalFeatures,
+  DataGridExternalProps,
   DataGridFeatures,
   DataGridHeaderCustomProps,
   DataGridHistoryFeatures,
   DataGridProps,
+  DataGridResolvedColumn,
   DataGridRowContext,
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
   DataGridSelectionMode,
-  DataGridResolvedColumn,
   DataGridSelectOption,
   DataGridValueColumnDef,
-} from "./simple-types";
-export type {
-  DataGridElementProps,
-  GridBodyProps,
-  GridCellCustomProps,
-  GridCellProps,
-  GridCellRenderState,
-  GridColumnHeaderProps,
-  GridColumnHeaderRenderState,
-  GridColumnResizeHandleProps,
-  GridCornerHeaderProps,
-  GridRowHeaderProps,
-  GridRowHeaderRenderState,
-  GridSelectableColumnHeaderProps,
-  GridEditorProps,
-  GridHeaderProps,
-  GridHeaderRowProps,
-  GridProps,
-  GridRowProps,
-  GridRowRenderState,
-  GridRowResizeHandleProps,
-} from "./component-types";
+} from "./components/prebuilt";
 
 export type {
   DataGridColumnResizeResult,

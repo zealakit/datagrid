@@ -33,11 +33,11 @@ Duration    ~3.4s
 
 Phân bố:
 
-| Khu vực | Test file | Test case (xấp xỉ/theo grep) |
-| --- | --- | --- |
-| `packages/core` | 17 | ~313 |
-| `packages/react` | 28 | ~297 |
-| playground unit (advanced-grid) | 4 | ~47 |
+| Khu vực                         | Test file | Test case (xấp xỉ/theo grep) |
+| ------------------------------- | --------- | ---------------------------- |
+| `packages/core`                 | 17        | ~313                         |
+| `packages/react`                | 28        | ~297                         |
+| playground unit (advanced-grid) | 4         | ~47                          |
 
 > Con số `657` là kết quả thực tế của `pnpm test` tại thời điểm tổng hợp. Các con số trong
 > `RELEASE_READINESS.md` (580 test/41 file) là mốc trước khi Simple API được thêm.
@@ -161,56 +161,56 @@ pnpm release:beta   # beta tag
 
 ### 4.2 Core — kết quả cuối (`core-final.log`)
 
-| Benchmark | Median | p95 |
-| --- | ---: | ---: |
-| Create store | 1.19 ms | 1.50 ms |
-| Read state/selection/range | 0.0002 ms | 0.0002 ms |
-| Active/selected update | 0.0009 ms | 0.0033 ms |
-| Subscribe/unsubscribe 10k cells | 2.81 ms | 7.05 ms |
-| Edit commit with 10k subscribers | 0.0038 ms | 0.0075 ms |
-| Start edit + draft + cancel | 0.0012 ms | 0.0024 ms |
-| Arrow navigation | 0.061 ms | 0.117 ms |
-| Tab navigation | 0.117 ms | 0.135 ms |
-| Set/clear full range, no subscribers | 0.002 ms | 0.0032 ms |
-| Query membership ×1M | 39.8 ms (~40 ns/query) | — |
-| Full range with 10k observed cells | **5.83 ms** | 5.85 ms |
-| Serialize TSV 100×10 | 0.076 ms | 0.098 ms |
-| Parse TSV 100×10 | 0.117 ms | 0.144 ms |
-| Copy payload 100×10 | 0.174 ms | 0.299 ms |
-| Plan paste 100×10 | 0.076 ms | 0.092 ms |
-| Apply paste 100×10 | 0.083 ms | 0.108 ms |
-| Paste + undo + redo 20×10 | 0.023 ms | 0.047 ms |
+| Benchmark                            |                 Median |       p95 |
+| ------------------------------------ | ---------------------: | --------: |
+| Create store                         |                1.19 ms |   1.50 ms |
+| Read state/selection/range           |              0.0002 ms | 0.0002 ms |
+| Active/selected update               |              0.0009 ms | 0.0033 ms |
+| Subscribe/unsubscribe 10k cells      |                2.81 ms |   7.05 ms |
+| Edit commit with 10k subscribers     |              0.0038 ms | 0.0075 ms |
+| Start edit + draft + cancel          |              0.0012 ms | 0.0024 ms |
+| Arrow navigation                     |               0.061 ms |  0.117 ms |
+| Tab navigation                       |               0.117 ms |  0.135 ms |
+| Set/clear full range, no subscribers |               0.002 ms | 0.0032 ms |
+| Query membership ×1M                 | 39.8 ms (~40 ns/query) |         — |
+| Full range with 10k observed cells   |            **5.83 ms** |   5.85 ms |
+| Serialize TSV 100×10                 |               0.076 ms |  0.098 ms |
+| Parse TSV 100×10                     |               0.117 ms |  0.144 ms |
+| Copy payload 100×10                  |               0.174 ms |  0.299 ms |
+| Plan paste 100×10                    |               0.076 ms |  0.092 ms |
+| Apply paste 100×10                   |               0.083 ms |  0.108 ms |
+| Paste + undo + redo 20×10            |               0.023 ms |  0.047 ms |
 
 ### 4.3 Tối ưu dedupe
 
 Trước: `getAffectedCells` dùng `Array.some` → quadratic khi range/paste lớn.
 
-| Case | Before | After | Cải thiện |
-| --- | ---: | ---: | ---: |
-| Full range with 10k observed cells | 950.93 ms | 5.83 ms | ~163× |
+| Case                               |    Before |   After | Cải thiện |
+| ---------------------------------- | --------: | ------: | --------: |
+| Full range with 10k observed cells | 950.93 ms | 5.83 ms |     ~163× |
 
 Cách sửa: ordered two-level `Map<rowId, Set<columnId>>`, giữ first-seen order.
 
 ### 4.4 React — render invariants
 
-| Scenario | Initial render | Mounted cells | Update median | Renders | Unrelated renders |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 100 rows non-virtual | 17.1 ms | 200 | 30.8 ms | 2 | 0 |
-| 1.000 rows non-virtual | 80.6 ms | 2.000 | 31.7 ms | 2 | 0 |
-| 10.000 rows virtual | 9.0 ms | 120 | 31.1 ms | 2 | 0 |
-| 1.000 rows virtual | 8.9 ms | 120 | 31.1 ms | 2 | 0 |
+| Scenario               | Initial render | Mounted cells | Update median | Renders | Unrelated renders |
+| ---------------------- | -------------: | ------------: | ------------: | ------: | ----------------: |
+| 100 rows non-virtual   |        17.1 ms |           200 |       30.8 ms |       2 |                 0 |
+| 1.000 rows non-virtual |        80.6 ms |         2.000 |       31.7 ms |       2 |                 0 |
+| 10.000 rows virtual    |         9.0 ms |           120 |       31.1 ms |       2 |                 0 |
+| 1.000 rows virtual     |         8.9 ms |           120 |       31.1 ms |       2 |                 0 |
 
 Render count:
 
-| Operation | Renders |
-| --- | ---: |
-| Selection update | 2 |
-| Range set 51×2 | 102 |
-| Editor start | 1 |
-| Editor commit | 1 |
-| Undo | 1 |
-| Redo | 1 |
-| Virtual window change | 120 |
+| Operation             | Renders |
+| --------------------- | ------: |
+| Selection update      |       2 |
+| Range set 51×2        |     102 |
+| Editor start          |       1 |
+| Editor commit         |       1 |
+| Undo                  |       1 |
+| Redo                  |       1 |
+| Virtual window change |     120 |
 
 ### 4.5 Ngân sách / ngưỡng
 
@@ -556,7 +556,7 @@ Nếu tài liệu mâu thuẫn với code, **code thắng**; nếu câu hỏi v�
 
 ## 12. Đọc tiếp
 
-- Tổng quan: [`01-tong-quan.md`](./01-tong-quan.md)
-- Core: [`02-kien-truc-core.md`](./02-kien-truc-core.md)
-- React/API: [`03-react-adapter.md`](./03-react-adapter.md)
-- Context pack: [`chatgpt-context-pack.vi.md`](./chatgpt-context-pack.vi.md)
+- Tổng quan: [`01-tong-quan.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/01-tong-quan.md)
+- Core: [`02-kien-truc-core.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/02-kien-truc-core.md)
+- React/API: [`03-react-adapter.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/03-react-adapter.md)
+- Context pack: [`chatgpt-context-pack.vi.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/chatgpt-context-pack.vi.md)

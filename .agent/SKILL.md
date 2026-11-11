@@ -112,11 +112,11 @@ collaborative/persistent history, and a floating editor layer remain future work
 
 Read the package document that matches the change:
 
-- [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) — engine contract, module map,
+- [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract, module map,
   invariants, editing/clipboard/history behavior, compressed design decisions.
-- [`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) — adapter contract: hooks, editor
+- [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter contract: hooks, editor
   slot, focus, keyboard bridge, IME, accessibility, virtualization, clipboard and history API.
-- [`benchmarks/README.md`](https://github.com/zealakit/data-grid/blob/main/benchmarks/README.md) — benchmark methodology and results.
+- [`benchmarks/README.md`](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md) — benchmark methodology and results.
 
 The following decisions remain open: editor layer placement (ADR-0006) and a first-release
 TanStack Table adapter (ADR-0007). Do not treat either recommendation as final.
@@ -125,13 +125,30 @@ TanStack Table adapter (ADR-0007). Do not treat either recommendation as final.
 
 `packages/react` currently contains:
 
+The public API has three conceptual layers under one root entry:
+
+- **Hooks & Functions** — `functions/` (`createDataGrid`, prop helpers) and `hooks/`
+  (`useDataGrid*`). Headless; no dependency on Base or Prebuilt Components.
+- **Base Components** — `components/base/` (`components.tsx`, `component-types.ts`,
+  `data-grid-editor.tsx`, `props.ts`). Composable grid/row/cell/header/editor primitives over
+  the same instance. Root `Grid` receives `instance` (deprecated `grid` alias); managed
+  role/ARIA/ref props win, user `className`/`style`/events compose. No dependency on Prebuilt
+  Components.
+- **Prebuilt Components** — `components/prebuilt/` (`simple-*`, now the `DataGrid` layer).
+  Composes Base Components and hooks; reuses the same instance/engine and does not duplicate
+  state or interaction behavior. Managed mode uses `features` plus `editable`/`clipboard`/
+  `history` aliases (explicit `features` wins); external mode takes `instance` (`grid` is a
+  deprecated alias) and owns disposal in the application.
+
+Key modules:
+
 - `types.ts` — adapter-owned public types with no private core import.
 - `create-data-grid.ts` — one public `DataGrid` wrapper around one private Core store.
-- `hooks.ts` — broad state, selection/editing, and granular cell subscriptions;
+- `hooks/hooks.ts` — broad state, selection/editing, and granular cell subscriptions;
   `useDataGridCell` returns ARIA props and a focus ref.
 - `keyboard.ts` — DOM normalization, composition/legacy IME guards, editor claims,
   `preventDefault` policy, bubbling deduplication, and focus after Core results.
-- `data-grid-editor.tsx` — active-cell editor slot and explicit editor focus target.
+- `components/base/data-grid-editor.tsx` — active-cell editor slot and explicit editor focus target.
 - `focus-manager.ts` — stable-ID registry, pending focus requests, optional app scroll
   callback, latest-request/active-cell guards, timeout, and container fallback.
 - `a11y.ts` — composable grid/row/header props, optional counts/indices, container
@@ -144,7 +161,8 @@ TanStack Table adapter (ADR-0007). Do not treat either recommendation as final.
   rerender cells.
 - `useDataGridRange`/`useDataGridRangeSelection`, `useDataGridClipboard`,
   `useDataGridHistory`, and range-aware cell selection.
-- `index.ts` — public exports only.
+- `index.ts` — explicit public exports from the three layers; no wildcard internals.
+- Implementation modules import direct sibling modules, never the root barrel.
 
 React remains a peer dependency and stays external; core is bundled; declarations are
 bundled into one clean file. The playground demonstrates the adapter with application-owned
@@ -188,11 +206,11 @@ floating editor layer are not implemented.
 
 - **This file / `project-structure`** — repository layout, naming, package boundaries, and
   verification.
-- [`skills/core-development/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/core-development/SKILL.md) — rules for
+- [`skills/core-development/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/core-development/SKILL.md) — rules for
   implementing the framework-agnostic core.
-- [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md) — React boundary,
+- [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md) — React boundary,
   external-store subscriptions, editor/focus, keyboard/IME, and React testing conventions.
-- [`skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
+- [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
   keyboard, focus, and IME test requirements.
 
 ## Playground structure
@@ -271,8 +289,8 @@ pnpm clean
 ```
 
 Testing requirements, including implemented identity/store/editing/keyboard coverage and
-React/browser requirements, are in [`skills/testing/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/testing/SKILL.md)
-and [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/skills/react-adapter/SKILL.md).
+React/browser requirements, are in [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md)
+and [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md).
 
 Before finishing a structural or build change, also verify:
 

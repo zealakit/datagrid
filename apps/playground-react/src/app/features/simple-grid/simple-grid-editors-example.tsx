@@ -216,7 +216,7 @@ export function SimpleGridEditorsDemo(): ReactElement {
     <section className="demo" aria-labelledby="simple-editors-heading">
       <div className="demo-heading">
         <div>
-          <p className="eyebrow">Simple API · Default column types & editors</p>
+          <p className="eyebrow">Prebuilt Components · Default column types & editors</p>
           <h2 id="simple-editors-heading">Editable columns</h2>
         </div>
         <p className="hint">
@@ -233,7 +233,7 @@ export function SimpleGridEditorsDemo(): ReactElement {
           getRowId={(row) => row.id}
           onCellChange={handleCellChange}
           defaultActiveCell="first"
-          aria-label="Simple API editable team grid"
+          aria-label="Prebuilt Components editable team grid"
           data-testid="simple-editors-grid"
         />
       </div>

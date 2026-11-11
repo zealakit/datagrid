@@ -3,16 +3,21 @@
 Thư mục này chứa tài liệu được biên soạn để **huấn luyện/ngữ cảnh hoá ChatGPT** (hoặc một trợ lý
 AI khác) hiểu tổng thể và chi tiết dự án Zealakit Data Grid.
 
+> **Cập nhật thuật ngữ:** public React API hiện có ba lớp — **Hooks & Functions**,
+> **Base Components**, và **Prebuilt Components** (`<DataGrid>`). Tài liệu cũ có thể dùng
+> “Simple API” (nay là Prebuilt Components) và “Advanced API” (nay là Hooks & Functions +
+> Base Components). Khi xung đột, ưu tiên `packages/react/README.md` và source hiện tại.
+
 ## Nội dung
 
-| File | Dùng để |
-| --- | --- |
-| [`01-tong-quan.md`](./01-tong-quan.md) | Bức tranh tổng thể: dự án là gì, giải quyết gì, kiến trúc, mô hình miền, bản đồ repo, thuật ngữ |
-| [`02-kien-truc-core.md`](./02-kien-truc-core.md) | Engine `packages/core`: state, selection/range, editing, keyboard, clipboard, history, sizing, capabilities, `updateView`, notification |
-| [`03-react-adapter.md`](./03-react-adapter.md) | Adapter React: lifecycle, hooks, components, editor/focus, keyboard bridge, pointer, clipboard, context menu, Simple API, API reference |
-| [`04-van-hanh-va-release.md`](./04-van-hanh-va-release.md) | Test, benchmark, CI, trạng thái release, giới hạn, roadmap, FAQ, nguồn sự thật |
-| [`05-bo-cau-hoi-kiem-tra.md`](./05-bo-cau-hoi-kiem-tra.md) | 90 câu hỏi kiểm tra/seed Q&A, gồm câu hỏi bẫy và bài tập viết code |
-| [`chatgpt-context-pack.vi.md`](./chatgpt-context-pack.vi.md) | Bản rút gọn để dán vào system prompt/custom instructions |
+| File                                                                                                                      | Dùng để                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`01-tong-quan.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/01-tong-quan.md)                       | Bức tranh tổng thể: dự án là gì, giải quyết gì, kiến trúc, mô hình miền, bản đồ repo, thuật ngữ                                                                   |
+| [`02-kien-truc-core.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/02-kien-truc-core.md)             | Engine `packages/core`: state, selection/range, editing, keyboard, clipboard, history, sizing, capabilities, `updateView`, notification                           |
+| [`03-react-adapter.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/03-react-adapter.md)               | Adapter React: ba lớp API, lifecycle, hooks, Base Components, editor/focus, keyboard bridge, pointer, clipboard, context menu, Prebuilt `DataGrid`, API reference |
+| [`04-van-hanh-va-release.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/04-van-hanh-va-release.md)   | Test, benchmark, CI, trạng thái release, giới hạn, roadmap, FAQ, nguồn sự thật                                                                                    |
+| [`05-bo-cau-hoi-kiem-tra.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/05-bo-cau-hoi-kiem-tra.md)   | 90 câu hỏi kiểm tra/seed Q&A, gồm câu hỏi bẫy và bài tập viết code                                                                                                |
+| [`chatgpt-context-pack.vi.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/chatgpt-context-pack.vi.md) | Bản rút gọn để dán vào system prompt/custom instructions                                                                                                          |
 
 ## Cách dùng với ChatGPT
 

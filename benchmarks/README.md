@@ -2,7 +2,7 @@
 
 - **Status:** Phase 11 baseline and targeted optimizations
 - **Methodology:** this document
-- **Design rationale:** [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) (per-cell data versions)
+- **Design rationale:** [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) (per-cell data versions)
 
 ## Environment
 
@@ -141,6 +141,24 @@ Additional render counts (median per operation):
 | Undo                            |       1 |
 | Redo                            |       1 |
 | Virtual window change           |     120 |
+
+## Phase 6 regression re-run
+
+Re-run after the Phase 1–6 public API/Base Component/Prebuilt refactor on the same host
+(macOS M1 Pro, Node.js 26.5.1, Chromium from Playwright, React 19.3.1):
+
+| Scenario                | Initial render | Mounted cells | Update median | Update renders | Unrelated renders |
+| ----------------------- | -------------: | ------------: | ------------: | -------------: | ----------------: |
+| 100 rows, non-virtual   |        15.9 ms |           200 |       30.9 ms |              2 |                 0 |
+| 1,000 rows, non-virtual |        75.8 ms |         2,000 |       31.7 ms |              2 |                 0 |
+| 10,000 rows, virtual    |         9.4 ms |           120 |       31.9 ms |              2 |                 0 |
+| 1,000 rows, virtual     |         7.3 ms |           120 |       31.8 ms |              2 |                 0 |
+
+Range (51×2): 102 affected renders; editor start/commit, undo, redo: 1 render each; virtual
+window change: 120 renders. Core medians remained within the documented soft budgets (create
+store ~1.95 ms; full range with 10k observed cells ~5.63 ms; TSV serialize/parse ~0.08/0.12 ms).
+No render-count invariant regressed. Operation timings include the documented two-frame
+measurement floor and are not CI gates.
 
 ## Cell data-revision fix
 

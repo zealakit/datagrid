@@ -11,7 +11,7 @@ import {
   GridRow,
   GridRowHeader,
   GridSelectableColumnHeader,
-} from "./components";
+} from "./components/base";
 import { createDataGrid } from "./create-data-grid";
 import { getDataGridColumnLabel, useDataGridHeaderConfig } from "./headers";
 import type { DataGrid, DataGridColumn } from "./types";

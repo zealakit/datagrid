@@ -4,6 +4,14 @@
 
 ### Minor Changes
 
+- Refactor the React public API into three layers exported from the single package root:
+  Hooks & Functions, Base Components, and Prebuilt Components. `Grid` and external
+  `DataGrid` accept `instance` while preserving the deprecated `grid` alias. Managed
+  `DataGrid` supports `editable`, `clipboard`, and `history` convenience aliases alongside
+  `features`. Base Components forward refs on React 18 and React 19, protect managed
+  ARIA/identity props, and compose user classes, styles, and event handlers consistently.
+- Add repeatable production consumer validation for the three API levels, public root
+  exports, declarations, and tree-shaking.
 - Add double-click auto-fit for column widths and row heights, with DOM content
   measurement, min/max constraint enforcement, no-op notification suppression, and optional
   full-data measurement hooks for virtualized/custom content.

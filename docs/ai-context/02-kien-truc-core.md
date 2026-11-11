@@ -33,16 +33,16 @@ trỏ `main`/`types` về `src/index.ts`; script `build` chỉ là `tsc --noEmit
 
 ## 2. Module map
 
-| File | Trách nhiệm |
-| --- | --- |
-| `identity.ts` | `CellAddress`, `createCellAddress`, `cellAddressesEqual` |
-| `types.ts` | Toàn bộ contract: options/state/store, editing, clipboard, history, capabilities, view, sizing |
-| `editing.ts` | Session bất biến, `Object.is`, `EditChange`, session id |
-| `keyboard.ts` | `KeyboardInput`, `KeyboardIntent`, `KeyboardResult`, `handleKeyboardInput` |
-| `clipboard.ts` | `ClipboardCell`/`ClipboardData`, TSV serialize/parse, giới hạn |
-| `headers.ts` | `A/B/C…` label, chuẩn hoá header config |
-| `sizing.ts` | Defaults, constraints, resize session types, clamp/validate số |
-| `store.ts` | `createGridStore`: selection, editing orchestration, range, clipboard, history, sizing, subscriptions, `updateView`, `dispose` |
+| File           | Trách nhiệm                                                                                                                    |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `identity.ts`  | `CellAddress`, `createCellAddress`, `cellAddressesEqual`                                                                       |
+| `types.ts`     | Toàn bộ contract: options/state/store, editing, clipboard, history, capabilities, view, sizing                                 |
+| `editing.ts`   | Session bất biến, `Object.is`, `EditChange`, session id                                                                        |
+| `keyboard.ts`  | `KeyboardInput`, `KeyboardIntent`, `KeyboardResult`, `handleKeyboardInput`                                                     |
+| `clipboard.ts` | `ClipboardCell`/`ClipboardData`, TSV serialize/parse, giới hạn                                                                 |
+| `headers.ts`   | `A/B/C…` label, chuẩn hoá header config                                                                                        |
+| `sizing.ts`    | Defaults, constraints, resize session types, clamp/validate số                                                                 |
+| `store.ts`     | `createGridStore`: selection, editing orchestration, range, clipboard, history, sizing, subscriptions, `updateView`, `dispose` |
 
 Test đi kèm (17 file Core): `identity`, `store`, `editing`, `keyboard`, `keyboard-intent`,
 `keyboard-navigation`, `range`, `clipboard`, `clipboard-codec`, `history`, `capabilities`,
@@ -96,7 +96,7 @@ type GridState<TRow, TRowId, TColumnId> = {
   readonly columns: readonly GridColumn<TRow, TColumnId>[];
   readonly activeCell: CellAddress | null;
   readonly selectedCell: CellAddress | null;
-  readonly range: CellRange | null;      // { anchor, focus } thô
+  readonly range: CellRange | null; // { anchor, focus } thô
   readonly editing: EditingSession | null;
   readonly version: number;
 };
@@ -113,7 +113,7 @@ type GridState<TRow, TRowId, TColumnId> = {
 type GridNavigationOrder<TRowId, TColumnId> = {
   readonly rowIds: readonly TRowId[];
   readonly columnIds: readonly TColumnId[];
-  readonly getRowIndex: (rowId) => number;      // -1 nếu không tồn tại
+  readonly getRowIndex: (rowId) => number; // -1 nếu không tồn tại
   readonly getColumnIndex: (columnId) => number;
 };
 ```
@@ -222,12 +222,12 @@ type GridStore<TRow, TRowId, TColumnId> = {
 
 ### 6.1 Setters
 
-| Lệnh | Tác động | Ghi chú |
-| --- | --- | --- |
-| `setActiveCell(cell \| null)` | chỉ đổi active | `null` clear active |
-| `setSelectedCell(cell \| null)` | chỉ đổi selected | `null` clear selected |
-| `selectCell(cell \| null)` | đổi **cả** active + selected | dùng cho navigation/pointer |
-| `clearSelection()` | clear cả hai | no-op nếu đã rỗng |
+| Lệnh                            | Tác động                     | Ghi chú                     |
+| ------------------------------- | ---------------------------- | --------------------------- |
+| `setActiveCell(cell \| null)`   | chỉ đổi active               | `null` clear active         |
+| `setSelectedCell(cell \| null)` | chỉ đổi selected             | `null` clear selected       |
+| `selectCell(cell \| null)`      | đổi **cả** active + selected | dùng cho navigation/pointer |
+| `clearSelection()`              | clear cả hai                 | no-op nếu đã rỗng           |
 
 Tất cả các lệnh selection:
 
@@ -249,8 +249,12 @@ Tất cả các lệnh selection:
 
 ```ts
 type ResolvedCellRange = {
-  anchor; focus;
-  rowStart; rowEnd; columnStart; columnEnd;
+  anchor;
+  focus;
+  rowStart;
+  rowEnd;
+  columnStart;
+  columnEnd;
   rowDirection: "forward" | "backward" | "none";
   columnDirection: "forward" | "backward" | "none";
 };
@@ -346,8 +350,14 @@ dispose, hoặc thay bằng session mới → `invalid-session`; revision đổi
 ### 7.6 Commit result union
 
 ```ts
-"committed" | "unchanged" | "validation-failed" | "commit-failed" |
-"invalid-session" | "superseded" | "commit-in-progress" | "not-editable"
+"committed" |
+  "unchanged" |
+  "validation-failed" |
+  "commit-failed" |
+  "invalid-session" |
+  "superseded" |
+  "commit-in-progress" |
+  "not-editable";
 ```
 
 ---
@@ -359,7 +369,10 @@ dispose, hoặc thay bằng session mới → `invalid-session`; revision đổi
 ```ts
 type KeyboardInput = {
   key: string;
-  shiftKey; ctrlKey; altKey; metaKey;
+  shiftKey;
+  ctrlKey;
+  altKey;
+  metaKey;
   isPrintable: boolean;
   isComposing: boolean;
   editorClaimsKey: boolean;
@@ -397,21 +410,21 @@ Adapter chỉ `preventDefault` khi `intent.preventDefault === true`.
 
 ### 8.4 Bảng phím
 
-| Phím | Hành vi |
-| --- | --- |
-| Arrow | Di chuyển active, clamp ở biên, không wrap; clear range |
-| Shift+Arrow | Mở rộng range từ focus; tại biên không tạo range mới; khi đang edit là no-op |
-| Tab / Shift+Tab | Commit trước (nếu đang edit), chỉ navigate khi `committed`/`unchanged`; clamp |
-| Enter / Shift+Enter | Bắt đầu edit khi idle; khi đang edit commit rồi move xuống/lên nếu commit thành công |
-| F2 | Bắt đầu edit ô active; không tạo session trùng |
-| Printable | Bắt đầu edit với `initialDraftValue` = ký tự; bỏ qua nếu đang edit |
-| Escape | Cancel session; không có session → no-op |
-| Home / End | Cột đầu/cuối trong hàng hiện tại |
-| Ctrl/Cmd+Home / End | Ô đầu/cuối của grid |
-| PageUp / PageDown | Di chuyển `pageRowCount` hàng (mặc định 10), clamp |
-| Shift+Home/End | Mở rộng range tới biên hàng |
-| Shift+PageUp/PageDown | Mở rộng range một trang |
-| Ctrl/Cmd+Shift+Home/End | Mở rộng range tới biên grid |
+| Phím                    | Hành vi                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------ |
+| Arrow                   | Di chuyển active, clamp ở biên, không wrap; clear range                              |
+| Shift+Arrow             | Mở rộng range từ focus; tại biên không tạo range mới; khi đang edit là no-op         |
+| Tab / Shift+Tab         | Commit trước (nếu đang edit), chỉ navigate khi `committed`/`unchanged`; clamp        |
+| Enter / Shift+Enter     | Bắt đầu edit khi idle; khi đang edit commit rồi move xuống/lên nếu commit thành công |
+| F2                      | Bắt đầu edit ô active; không tạo session trùng                                       |
+| Printable               | Bắt đầu edit với `initialDraftValue` = ký tự; bỏ qua nếu đang edit                   |
+| Escape                  | Cancel session; không có session → no-op                                             |
+| Home / End              | Cột đầu/cuối trong hàng hiện tại                                                     |
+| Ctrl/Cmd+Home / End     | Ô đầu/cuối của grid                                                                  |
+| PageUp / PageDown       | Di chuyển `pageRowCount` hàng (mặc định 10), clamp                                   |
+| Shift+Home/End          | Mở rộng range tới biên hàng                                                          |
+| Shift+PageUp/PageDown   | Mở rộng range một trang                                                              |
+| Ctrl/Cmd+Shift+Home/End | Mở rộng range tới biên grid                                                          |
 
 - `Ctrl` và `Meta` tương đương; các modifier khác do browser xử lý.
 - `pageRowCount` do adapter truyền (`handleKeyboardInput(store, input, { pageRowCount })`);
@@ -421,8 +434,14 @@ Adapter chỉ `preventDefault` khi `intent.preventDefault === true`.
 ### 8.5 Keyboard result
 
 ```ts
-"ignored" | "noop" | "navigated" | "range-extended" |
-"edit-started" | "edit-cancelled" | "commit-completed" | "commit-blocked"
+"ignored" |
+  "noop" |
+  "navigated" |
+  "range-extended" |
+  "edit-started" |
+  "edit-cancelled" |
+  "commit-completed" |
+  "commit-blocked";
 ```
 
 - `ignored.reason`: `composing | editor-owned | modifier | unsupported`.
@@ -439,9 +458,7 @@ Adapter chỉ `preventDefault` khi `intent.preventDefault === true`.
 ### 9.1 Mô hình dữ liệu
 
 ```ts
-type ClipboardCell =
-  | { kind: "value"; value: unknown; text?: string }
-  | { kind: "empty" };
+type ClipboardCell = { kind: "value"; value: unknown; text?: string } | { kind: "empty" };
 
 type ClipboardData = { rows: readonly (readonly ClipboardCell[])[] };
 ```
@@ -545,6 +562,7 @@ Mặc định `false`.
 
 Trong React với immutable state, tại thời điểm commit callback chạy, store có thể vẫn thấy giá trị
 cũ. Khi `recordCommittedValues: true`, Core ghi giá trị **đích** (target) nếu:
+
 - giá trị hiện tại trong model vẫn bằng `previousValue`, và
 - `previousValue !== value`.
 
@@ -573,8 +591,17 @@ Simple API bật option này.
 ### 10.4 History result
 
 ```ts
-"undone" | "redone" | "empty" | "disabled" | "editing-active" | "in-progress" |
-"not-configured" | "conflict" | "invalid-cell" | "commit-failed" | "not-editable"
+"undone" |
+  "redone" |
+  "empty" |
+  "disabled" |
+  "editing-active" |
+  "in-progress" |
+  "not-configured" |
+  "conflict" |
+  "invalid-cell" |
+  "commit-failed" |
+  "not-editable";
 ```
 
 ---
@@ -583,14 +610,14 @@ Simple API bật option này.
 
 ### 11.1 Sizing defaults
 
-| Hằng | Giá trị |
-| --- | --- |
-| `DEFAULT_COLUMN_WIDTH` | 160 |
-| `DEFAULT_ROW_HEIGHT` | 36 |
-| `MIN_COLUMN_WIDTH` | 48 |
-| `MAX_COLUMN_WIDTH` | 1200 |
-| `MIN_ROW_HEIGHT` | 24 |
-| `MAX_ROW_HEIGHT` | 600 |
+| Hằng                   | Giá trị |
+| ---------------------- | ------- |
+| `DEFAULT_COLUMN_WIDTH` | 160     |
+| `DEFAULT_ROW_HEIGHT`   | 36      |
+| `MIN_COLUMN_WIDTH`     | 48      |
+| `MAX_COLUMN_WIDTH`     | 1200    |
+| `MIN_ROW_HEIGHT`       | 24      |
+| `MAX_ROW_HEIGHT`       | 600     |
 
 - Có thể override `defaultColumnWidth`, `defaultRowHeight`, `minimumColumnWidth`,
   `maximumColumnWidth`, `minimumRowHeight`, `maximumRowHeight`.
@@ -619,11 +646,11 @@ Simple API bật option này.
 
 ```ts
 type GridHeaderConfig = {
-  showRowHeaders: boolean;      // default true
-  showColumnHeaders: boolean;   // default true
-  showCornerHeader: boolean;    // default true nếu cả hai hiển thị
-  rowHeaderWidth: number;       // default 48
-  columnHeaderHeight: number;   // default 30
+  showRowHeaders: boolean; // default true
+  showColumnHeaders: boolean; // default true
+  showCornerHeader: boolean; // default true nếu cả hai hiển thị
+  rowHeaderWidth: number; // default 48
+  columnHeaderHeight: number; // default 30
 };
 ```
 
@@ -666,18 +693,18 @@ Mọi field mặc định `true`:
 
 ### 12.3 Enforcement matrix
 
-| Hành động | Điều kiện |
-| --- | --- |
-| `beginEdit` | editable + cell editable |
-| `updateDraft`/`commitEdit` | session cell còn editable |
-| selection setters | selectable (no-op nếu false) |
-| range/header selection | selectable + rangeSelectable |
-| copy | clipboard.copy |
-| cut | clipboard.cut + editable + tất cả cell editable |
-| paste | clipboard.paste + editable + tất cả target editable |
-| clear | editable + tất cả cell editable |
-| undo/redo | editable + tất cả target editable |
-| pointer drag/keyboard range | selectable + rangeSelectable |
+| Hành động                   | Điều kiện                                           |
+| --------------------------- | --------------------------------------------------- |
+| `beginEdit`                 | editable + cell editable                            |
+| `updateDraft`/`commitEdit`  | session cell còn editable                           |
+| selection setters           | selectable (no-op nếu false)                        |
+| range/header selection      | selectable + rangeSelectable                        |
+| copy                        | clipboard.copy                                      |
+| cut                         | clipboard.cut + editable + tất cả cell editable     |
+| paste                       | clipboard.paste + editable + tất cả target editable |
+| clear                       | editable + tất cả cell editable                     |
+| undo/redo                   | editable + tất cả target editable                   |
+| pointer drag/keyboard range | selectable + rangeSelectable                        |
 
 ### 12.4 Read-only và ARIA
 
@@ -763,15 +790,15 @@ Core **không** sort/filter. Ứng dụng tính rows/columns mới rồi gọi `
 
 ### 14.1 Các kênh
 
-| Kênh | Ai dùng | Nội dung |
-| --- | --- | --- |
-| `subscribe` | toolbar/status, broad state | `GridState` |
-| `subscribeCell(cell)` | từng cell | thay đổi active/selected/editing/editable/data version |
-| `subscribeRange` | range UI/announcements | range membership/resolved range |
-| `subscribeHistory` | undo/redo UI | history state |
-| `subscribeSizing` / `subscribeColumnSize` / `subscribeRowSize` | sizing UI | sizing state/size |
-| `subscribeRowSelection` / `subscribeColumnSelection` | header UI | selected theo hàng/cột |
-| React `subscribeView` | screen-level view | rows/columns/version |
+| Kênh                                                           | Ai dùng                     | Nội dung                                               |
+| -------------------------------------------------------------- | --------------------------- | ------------------------------------------------------ |
+| `subscribe`                                                    | toolbar/status, broad state | `GridState`                                            |
+| `subscribeCell(cell)`                                          | từng cell                   | thay đổi active/selected/editing/editable/data version |
+| `subscribeRange`                                               | range UI/announcements      | range membership/resolved range                        |
+| `subscribeHistory`                                             | undo/redo UI                | history state                                          |
+| `subscribeSizing` / `subscribeColumnSize` / `subscribeRowSize` | sizing UI                   | sizing state/size                                      |
+| `subscribeRowSelection` / `subscribeColumnSelection`           | header UI                   | selected theo hàng/cột                                 |
+| React `subscribeView`                                          | screen-level view           | rows/columns/version                                   |
 
 ### 14.2 Quy tắc notify
 
@@ -852,26 +879,26 @@ Core **không** sort/filter. Ứng dụng tính rows/columns mới rồi gọi `
 
 ## 17. Anti-patterns trong Core
 
-| Không làm | Làm |
-| --- | --- |
-| Lưu active/edit theo index | `CellAddress` |
-| Ghép ID thành string key | nested `Map` theo ID thật |
-| Mutate row khi draft đổi | giữ draft trong session |
-| Commit trước validate | validate → commit |
-| Áp async result cũ | check session id + revision |
-| Import React/DOM | giữ Core thuần |
-| Query DOM focus | adapter lo focus |
-| Global singleton store | factory mỗi instance |
-| Hủy edit khi cell unmount | giữ session, adapter remount |
+| Không làm                             | Làm                                     |
+| ------------------------------------- | --------------------------------------- |
+| Lưu active/edit theo index            | `CellAddress`                           |
+| Ghép ID thành string key              | nested `Map` theo ID thật               |
+| Mutate row khi draft đổi              | giữ draft trong session                 |
+| Commit trước validate                 | validate → commit                       |
+| Áp async result cũ                    | check session id + revision             |
+| Import React/DOM                      | giữ Core thuần                          |
+| Query DOM focus                       | adapter lo focus                        |
+| Global singleton store                | factory mỗi instance                    |
+| Hủy edit khi cell unmount             | giữ session, adapter remount            |
 | Notify toàn bộ cell khi selection đổi | chỉ cell đổi active/selected/membership |
-| Dùng index cho range bounds | resolve ID theo navigation order |
-| System clipboard trong Core | plan trong Core, event ở React |
-| Mutate rows khi cut/paste/undo | `commitCellChanges` |
-| Snapshot toàn grid cho history | previous/new values |
-| Record failed/no-op/cancel | chỉ record thành công |
-| `Array.some` trong hot path | nested Map/Set |
-| Trả global data version cho mọi cell | per-cell data version |
-| Tối ưu không benchmark | đo trước/sau |
+| Dùng index cho range bounds           | resolve ID theo navigation order        |
+| System clipboard trong Core           | plan trong Core, event ở React          |
+| Mutate rows khi cut/paste/undo        | `commitCellChanges`                     |
+| Snapshot toàn grid cho history        | previous/new values                     |
+| Record failed/no-op/cancel            | chỉ record thành công                   |
+| `Array.some` trong hot path           | nested Map/Set                          |
+| Trả global data version cho mọi cell  | per-cell data version                   |
+| Tối ưu không benchmark                | đo trước/sau                            |
 
 ---
 
@@ -951,5 +978,5 @@ if (copied.status === "copied") {
 
 ## 20. Đọc tiếp
 
-- Adapter React và API công khai: [`03-react-adapter.md`](./03-react-adapter.md)
-- Kiểm thử, benchmark, release: [`04-van-hanh-va-release.md`](./04-van-hanh-va-release.md)
+- Adapter React và API công khai: [`03-react-adapter.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/03-react-adapter.md)
+- Kiểm thử, benchmark, release: [`04-van-hanh-va-release.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/04-van-hanh-va-release.md)

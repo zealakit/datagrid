@@ -7,7 +7,7 @@
 >
 > 1. `01-tong-quan.md` — bức tranh tổng thể, mô hình miền, bản đồ repository, thuật ngữ.
 > 2. `02-kien-truc-core.md` — engine `packages/core` chi tiết.
-> 3. `03-react-adapter.md` — adapter `packages/react`, hai API (Advanced/Simple), API reference.
+> 3. `03-react-adapter.md` — adapter `packages/react`, ba lớp API (Hooks & Functions, Base Components, Prebuilt Components), API reference.
 > 4. `04-van-hanh-va-release.md` — kiểm thử, benchmark, quy trình release, giới hạn, FAQ.
 >
 > Kèm `chatgpt-context-pack.vi.md` — bản rút gọn để dán vào system prompt/custom instructions.
@@ -16,12 +16,12 @@
 
 ## 0. Tư liệu này được chụp tại thời điểm nào?
 
-- Repository: `zealakit/data-grid` (monorepo pnpm).
-- Commit gần nhất khi tổng hợp: `bca397c` — *update: finalize v1.0 interactions, context menu,
-  auto-fit, and playground cleanup*.
-- Trạng thái working tree: có thay đổi **chưa commit** bổ sung **Simple API** (`<DataGrid>`),
-  các file `simple-*.ts(x)`, changeset `simple-data-grid-*`, playground `simple-grid/`, và
-  `e2e/simple-grid.spec.ts`.
+- Repository: `zealakit/datagrid` (monorepo pnpm).
+- Commit gần nhất khi tổng hợp: `bca397c` — _update: finalize v1.0 interactions, context menu,
+  auto-fit, and playground cleanup_.
+- Public React API được tổ chức thành ba lớp dưới một entry point: **Hooks & Functions**,
+  **Base Components**, và **Prebuilt Components** (`<DataGrid>`). “Simple API” cũ tương ứng
+  Prebuilt Components; “Advanced API” cũ tương ứng Hooks & Functions + Base Components.
 - Phiên bản package công khai: `@zealakit/datagrid-react@1.0.0` (chưa publish).
 - Kết quả kiểm thử tại thời điểm chụp: **49 test file / 657 test pass** (`pnpm test`), gồm Core,
   React adapter và playground unit tests.
@@ -59,15 +59,15 @@ Một câu:
 
 Khi tự xây một bảng dữ liệu có hành vi bảng tính, các khó khăn thường gặp:
 
-| Vấn đề | Cách Zealakit giải quyết |
-| --- | --- |
-| State tương tác rối (ô active, ô selected, vùng chọn, editor đang mở) | Một store/instance với **một** state machine; tối đa một active, một selected, một range, một editing session |
-| Dùng index mảng làm identity → mất selection khi sort/filter/virtualize | Identity logic `{ rowId, columnId }` từ `getRowId` + column `id`; index không bao giờ là identity |
-| Editor commit ngoài ý muốn khi blur/unmount/scroll | Commit/cancel **tường minh**; không commit on blur/unmount; session sống độc lập với DOM |
-| Validation/commit async bị race | Kết quả async được guard bằng `sessionId` + `revision`; kết quả cũ bị `superseded`/`invalid-session` |
-| Mỗi lần sửa làm rerender cả grid | Subscription theo từng ô + `dataVersion` theo ô; draft-only không rerender cell |
-| Clipboard/undo ghi dữ liệu trực tiếp vào nguồn | Core lập **plan**, ứng dụng thực thi batch callback; history lưu previous/new values |
-| Sort/filter làm mất editor hoặc range | `updateView` atomic, giữ identity, clamp/cancel có báo cáo; Core không tự sort/filter |
+| Vấn đề                                                                  | Cách Zealakit giải quyết                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| State tương tác rối (ô active, ô selected, vùng chọn, editor đang mở)   | Một store/instance với **một** state machine; tối đa một active, một selected, một range, một editing session |
+| Dùng index mảng làm identity → mất selection khi sort/filter/virtualize | Identity logic `{ rowId, columnId }` từ `getRowId` + column `id`; index không bao giờ là identity             |
+| Editor commit ngoài ý muốn khi blur/unmount/scroll                      | Commit/cancel **tường minh**; không commit on blur/unmount; session sống độc lập với DOM                      |
+| Validation/commit async bị race                                         | Kết quả async được guard bằng `sessionId` + `revision`; kết quả cũ bị `superseded`/`invalid-session`          |
+| Mỗi lần sửa làm rerender cả grid                                        | Subscription theo từng ô + `dataVersion` theo ô; draft-only không rerender cell                               |
+| Clipboard/undo ghi dữ liệu trực tiếp vào nguồn                          | Core lập **plan**, ứng dụng thực thi batch callback; history lưu previous/new values                          |
+| Sort/filter làm mất editor hoặc range                                   | `updateView` atomic, giữ identity, clamp/cancel có báo cáo; Core không tự sort/filter                         |
 
 ---
 
@@ -113,7 +113,7 @@ Khi tự xây một bảng dữ liệu có hành vi bảng tính, các khó khă
 - **Package publishable duy nhất:** `@zealakit/datagrid-react`.
 - **Private:** `@zealakit/datagrid-core`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`,
   playground.
-- **Đã publish chưa?** Chưa. `RELEASE_READINESS.md` kết luận *READY WITH KNOWN LIMITATIONS*;
+- **Đã publish chưa?** Chưa. `RELEASE_READINESS.md` kết luận _READY WITH KNOWN LIMITATIONS_;
   còn 3 cổng quy trình bên ngoài: CI trên GitHub xanh, maintainer cho phép publish/tag, xác nhận
   các giới hạn accessibility/hydration.
 - **Simple API:** đã có trong code và build `dist`, nhưng đang là thay đổi **chưa release**
@@ -128,13 +128,13 @@ Khi tự xây một bảng dữ liệu có hành vi bảng tính, các khó khă
 
 ## 6. Bản đồ package
 
-| Package | Vai trò | Publish | Build |
-| --- | --- | --- | --- |
-| `@zealakit/datagrid-core` | Engine framework-agnostic, DOM-free, source-only | Không (`private: true`) | `tsc --noEmit` (chỉ typecheck, không tạo dist) |
-| `@zealakit/datagrid-react` | Adapter React công khai, ESM, bundle Core bên trong | Có | Rslib + API Extractor |
-| `@zealakit/datagrid-vue` | Skeleton, chưa triển khai | Không | typecheck |
-| `@zealakit/datagrid-svelte` | Skeleton, chưa triển khai | Không | typecheck |
-| `@zealakit/datagrid-playground-react` | Vite + React playground/development app | Không | Vite |
+| Package                               | Vai trò                                             | Publish                 | Build                                          |
+| ------------------------------------- | --------------------------------------------------- | ----------------------- | ---------------------------------------------- |
+| `@zealakit/datagrid-core`             | Engine framework-agnostic, DOM-free, source-only    | Không (`private: true`) | `tsc --noEmit` (chỉ typecheck, không tạo dist) |
+| `@zealakit/datagrid-react`            | Adapter React công khai, ESM, bundle Core bên trong | Có                      | Rslib + API Extractor                          |
+| `@zealakit/datagrid-vue`              | Skeleton, chưa triển khai                           | Không                   | typecheck                                      |
+| `@zealakit/datagrid-svelte`           | Skeleton, chưa triển khai                           | Không                   | typecheck                                      |
+| `@zealakit/datagrid-playground-react` | Vite + React playground/development app             | Không                   | Vite                                           |
 
 **Quan hệ phụ thuộc:** adapter → core. Core là `devDependency` của React (không phải runtime
 dependency), được Rslib inline vào `packages/react/dist`. React là `peerDependency` và được
@@ -223,12 +223,12 @@ type CellAddress<TRowId, TColumnId> = { readonly rowId: TRowId; readonly columnI
 
 ### 8.2 “Một thứ mỗi loại”
 
-| Thành phần | Ý nghĩa |
-| --- | --- |
-| `activeCell` | Ô có focus logic; là tab stop duy nhất trong grid |
-| `selectedCell` | Ô selected/focus của vùng chọn; với range, đây là `focus` |
-| `range` | `{ anchor, focus }` thô; bounds/direction được suy ra từ navigation order |
-| `editing` | Session duy nhất, có `id`, `cell`, `initialValue`, `draftValue`, `revision`, `status`, `error` |
+| Thành phần     | Ý nghĩa                                                                                        |
+| -------------- | ---------------------------------------------------------------------------------------------- |
+| `activeCell`   | Ô có focus logic; là tab stop duy nhất trong grid                                              |
+| `selectedCell` | Ô selected/focus của vùng chọn; với range, đây là `focus`                                      |
+| `range`        | `{ anchor, focus }` thô; bounds/direction được suy ra từ navigation order                      |
+| `editing`      | Session duy nhất, có `id`, `cell`, `initialValue`, `draftValue`, `revision`, `status`, `error` |
 
 `selectCell(cell)` đặt **cả** active và selected trong một transaction. `setActiveCell` chỉ đổi
 active; `setSelectedCell` chỉ đổi selected; truyền `null` để clear từng trường.
@@ -249,11 +249,11 @@ active; `setSelectedCell` chỉ đổi selected; truyền `null` để clear t�
 
 ```ts
 type EditingSession = {
-  id: EditingSessionId;       // "edit-1", "edit-2"… unique per instance, không tái sử dụng
+  id: EditingSessionId; // "edit-1", "edit-2"… unique per instance, không tái sử dụng
   cell: CellAddress;
-  initialValue: unknown;      // giá trị lúc bắt đầu
-  draftValue: unknown;        // giá trị đang sửa
-  revision: number;           // tăng mỗi lần draft đổi; dùng để chống race
+  initialValue: unknown; // giá trị lúc bắt đầu
+  draftValue: unknown; // giá trị đang sửa
+  revision: number; // tăng mỗi lần draft đổi; dùng để chống race
   status: "editing" | "validating" | "committing";
   error: { phase: "validation" | "commit"; cause: unknown } | null;
 };
@@ -284,18 +284,18 @@ type EditingSession = {
 
 ## 9. Phân chia trách nhiệm
 
-| Ứng dụng sở hữu | Thư viện sở hữu |
-| --- | --- |
-| Markup (`<table>`, `<div>`, CSS), scroll container | Ô nào active/selected/đang edit |
-| Row data, storage, persistence | Điều hướng bàn phím và di chuyển focus |
-| Editor components (input, select, date, popover…) | Vòng đời edit: start → validate → commit/cancel |
-| Quyết định ghi dữ liệu (`commitEdit`, `commitCellChanges`) | Selection, range, clipboard plan, undo/redo stack |
-| Sorting/filtering/pagination (tính row array rồi `updateView`) | Tính atomic của view update, clamp/cancel có báo cáo |
-| Virtualizer/windowing, `scrollToCell` | Focus request, pending focus, timeout, fallback |
-| Toolbar, context-menu UI, toast/status bar | Context-menu state/actions/execute; announcement region |
-| Nhãn ARIA, accessible name, error message | ARIA role/relationship cơ học; `aria-selected`, `aria-readonly`, tabIndex |
-| Capability policy (ai được sửa) | Capability enforcement trong Core |
-| CSS cho frozen layout | Tính sticky style/offset/z-index |
+| Ứng dụng sở hữu                                                | Thư viện sở hữu                                                           |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Markup (`<table>`, `<div>`, CSS), scroll container             | Ô nào active/selected/đang edit                                           |
+| Row data, storage, persistence                                 | Điều hướng bàn phím và di chuyển focus                                    |
+| Editor components (input, select, date, popover…)              | Vòng đời edit: start → validate → commit/cancel                           |
+| Quyết định ghi dữ liệu (`commitEdit`, `commitCellChanges`)     | Selection, range, clipboard plan, undo/redo stack                         |
+| Sorting/filtering/pagination (tính row array rồi `updateView`) | Tính atomic của view update, clamp/cancel có báo cáo                      |
+| Virtualizer/windowing, `scrollToCell`                          | Focus request, pending focus, timeout, fallback                           |
+| Toolbar, context-menu UI, toast/status bar                     | Context-menu state/actions/execute; announcement region                   |
+| Nhãn ARIA, accessible name, error message                      | ARIA role/relationship cơ học; `aria-selected`, `aria-readonly`, tabIndex |
+| Capability policy (ai được sửa)                                | Capability enforcement trong Core                                         |
+| CSS cho frozen layout                                          | Tính sticky style/offset/z-index                                          |
 
 ---
 
@@ -371,31 +371,31 @@ data-grid/
 
 ### File quan trọng
 
-| File | Nội dung |
-| --- | --- |
-| `packages/core/src/types.ts` | Toàn bộ contract: options, state, editing, clipboard, history, sizing |
-| `packages/core/src/store.ts` | `createGridStore` — “trái tim” của engine (~3.950 dòng) |
-| `packages/core/src/editing.ts` | Chuyển trạng thái session bất biến, `Object.is` |
-| `packages/core/src/keyboard.ts` | Chuẩn hoá input, intent, command resolution |
-| `packages/core/src/clipboard.ts` | TSV codec, quoting, giới hạn |
-| `packages/core/src/sizing.ts` | Defaults, constraints, resize session types |
-| `packages/core/src/headers.ts` | A/B/C label, header config |
-| `packages/react/src/create-data-grid.ts` | Wrapper `DataGrid` quanh một Core store |
-| `packages/react/src/types.ts` | Toàn bộ public types của adapter |
-| `packages/react/src/hooks.ts` | `useSyncExternalStore`, cell snapshot, ARIA cell props |
-| `packages/react/src/data-grid-editor.tsx` | Editor slot + focus target + a11y |
-| `packages/react/src/focus-manager.ts` | Registry theo ID, pending focus, timeout, fallback |
-| `packages/react/src/keyboard.ts` | DOM → Core keyboard bridge, history shortcut |
-| `packages/react/src/range-selection.ts` | Pointer drag/activation, window listeners tạm thời |
-| `packages/react/src/clipboard.ts` | ClipboardEvents + typed cache |
-| `packages/react/src/context-menu.ts` | Headless context menu + built-in actions |
-| `packages/react/src/simple-data-grid.tsx` | Managed `<DataGrid>` (Simple API) |
-| `packages/react/src/simple-columns.ts` | Chuẩn hoá column, editor mặc định, validation |
-| `packages/react/src/simple-features.ts` | Mapping feature flags → capability/history |
-| `packages/react/src/components.tsx` | Components API (`Grid`, `GridCell`…) |
-| `apps/playground-react/src/app/features/advanced-grid/` | Demo “featured”, app-owned sort/filter/frozen/context menu |
-| `apps/playground-react/src/examples/excel/` | Demo bảng tính Excel-style |
-| `e2e/*.spec.ts` | 57 test browser |
+| File                                                    | Nội dung                                                              |
+| ------------------------------------------------------- | --------------------------------------------------------------------- |
+| `packages/core/src/types.ts`                            | Toàn bộ contract: options, state, editing, clipboard, history, sizing |
+| `packages/core/src/store.ts`                            | `createGridStore` — “trái tim” của engine (~3.950 dòng)               |
+| `packages/core/src/editing.ts`                          | Chuyển trạng thái session bất biến, `Object.is`                       |
+| `packages/core/src/keyboard.ts`                         | Chuẩn hoá input, intent, command resolution                           |
+| `packages/core/src/clipboard.ts`                        | TSV codec, quoting, giới hạn                                          |
+| `packages/core/src/sizing.ts`                           | Defaults, constraints, resize session types                           |
+| `packages/core/src/headers.ts`                          | A/B/C label, header config                                            |
+| `packages/react/src/create-data-grid.ts`                | Wrapper `DataGrid` quanh một Core store                               |
+| `packages/react/src/types.ts`                           | Toàn bộ public types của adapter                                      |
+| `packages/react/src/hooks.ts`                           | `useSyncExternalStore`, cell snapshot, ARIA cell props                |
+| `packages/react/src/data-grid-editor.tsx`               | Editor slot + focus target + a11y                                     |
+| `packages/react/src/focus-manager.ts`                   | Registry theo ID, pending focus, timeout, fallback                    |
+| `packages/react/src/keyboard.ts`                        | DOM → Core keyboard bridge, history shortcut                          |
+| `packages/react/src/range-selection.ts`                 | Pointer drag/activation, window listeners tạm thời                    |
+| `packages/react/src/clipboard.ts`                       | ClipboardEvents + typed cache                                         |
+| `packages/react/src/context-menu.ts`                    | Headless context menu + built-in actions                              |
+| `packages/react/src/simple-data-grid.tsx`               | Managed `<DataGrid>` (Simple API)                                     |
+| `packages/react/src/simple-columns.ts`                  | Chuẩn hoá column, editor mặc định, validation                         |
+| `packages/react/src/simple-features.ts`                 | Mapping feature flags → capability/history                            |
+| `packages/react/src/components.tsx`                     | Components API (`Grid`, `GridCell`…)                                  |
+| `apps/playground-react/src/app/features/advanced-grid/` | Demo “featured”, app-owned sort/filter/frozen/context menu            |
+| `apps/playground-react/src/examples/excel/`             | Demo bảng tính Excel-style                                            |
+| `e2e/*.spec.ts`                                         | 57 test browser                                                       |
 
 ---
 
@@ -414,7 +414,11 @@ function Cell({ row, column }) {
 function PeopleGrid() {
   const onKeyDown = useDataGridKeyboard(grid);
   const { gridProps } = useDataGridContainer(grid, { rowCount, columnCount });
-  return <table {...gridProps} onKeyDown={onKeyDown}>{/* markup tự viết */}</table>;
+  return (
+    <table {...gridProps} onKeyDown={onKeyDown}>
+      {/* markup tự viết */}
+    </table>
+  );
 }
 ```
 
@@ -429,13 +433,15 @@ function PeopleGrid() {
 ```tsx
 <DataGrid
   rows={users}
-  columns={columns}          // accessorKey/getValue + type + editable
+  columns={columns} // accessorKey/getValue + type + editable
   getRowId={(row) => row.id}
   features={{ selection: "range", clipboard: true, history: true, columnResizing: true }}
   onCellChange={saveCell}
   onCellsChange={saveBatch}
-  onGridReady={(grid) => {/* cùng instance type với Advanced */}}
-/>
+  onGridReady={(grid) => {
+    /* cùng instance type với Advanced */
+  }}
+/>;
 ```
 
 - Tự tạo instance, tự render `<table>`, header, row header, editor mặc định, resize handle.
@@ -447,12 +453,12 @@ function PeopleGrid() {
 
 ### Khi nào chọn gì?
 
-| Chọn Simple khi | Chọn Advanced khi |
-| --- | --- |
+| Chọn Simple khi                                                       | Chọn Advanced khi                                                          |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | Muốn nhanh, cột kiểu text/number/select/date/boolean, editor mặc định | Cần tự quyết định cấu trúc row/cell, virtual window, toolbar, context menu |
-| Dữ liệu vừa/nhỏ, render toàn bộ rows | Dữ liệu lớn, app-owned virtualization |
-| Chấp nhận recreation khi đổi capability | Cần kiểm soát policy/capability trực tiếp, ổn định instance tuyệt đối |
-| Cần `onGridReady` để escape hatch | Cần can thiệp sâu vào focus/editor/scroll |
+| Dữ liệu vừa/nhỏ, render toàn bộ rows                                  | Dữ liệu lớn, app-owned virtualization                                      |
+| Chấp nhận recreation khi đổi capability                               | Cần kiểm soát policy/capability trực tiếp, ổn định instance tuyệt đối      |
+| Cần `onGridReady` để escape hatch                                     | Cần can thiệp sâu vào focus/editor/scroll                                  |
 
 ---
 
@@ -526,33 +532,33 @@ Thư viện **không** làm và không nên được mô tả là có:
 
 ## 15. Thuật ngữ
 
-| Thuật ngữ | Nghĩa trong dự án |
-| --- | --- |
-| **Headless** | Không render UI/CSS; chỉ state + props + hành vi |
-| **Cell identity** | `{ rowId, columnId }`, không dùng index |
-| **Active cell** | Ô có focus logic, tab stop duy nhất |
-| **Selected cell** | Ô selected/focus của range |
-| **Range** | Vùng chữ nhật giữa `anchor` và `focus` |
-| **Draft** | Giá trị tạm trong editing session, chưa ghi vào row |
-| **Session** | Một phiên edit duy nhất, có id/revision/status |
-| **Plan** | Mô tả cut/paste đã validate, có id/version/changes |
-| **Codec** | Cặp `serialize`/`parse` theo cột cho clipboard |
-| **Capability** | Quyền tương tác: editable/selectable/rangeSelectable/clipboard |
-| **Data version** | Số version riêng của từng ô, dùng để rerender đúng ô |
-| **View** | Cặp rows/columns hiện tại; thay bằng `updateView` |
-| **Navigation order** | Thứ tự rowIds/columnIds hiện tại, nguồn cho di chuyển/range |
-| **Roving tabindex** | Chỉ ô active có `tabIndex=0`, còn lại `-1` |
-| **Batch** | Một lần ghi nhiều cell qua `commitCellChanges`, atomic |
-| **Adapter** | Lớp framework (React) chuyển DOM event ↔ Core command |
-| **Simple API** | `<DataGrid>` managed, tự render bảng và editor mặc định |
-| **Advanced API** | `createDataGrid` + hooks/components, app tự render |
-| **Operation** | Một entry history (edit/paste/cut/clear) |
+| Thuật ngữ            | Nghĩa trong dự án                                              |
+| -------------------- | -------------------------------------------------------------- |
+| **Headless**         | Không render UI/CSS; chỉ state + props + hành vi               |
+| **Cell identity**    | `{ rowId, columnId }`, không dùng index                        |
+| **Active cell**      | Ô có focus logic, tab stop duy nhất                            |
+| **Selected cell**    | Ô selected/focus của range                                     |
+| **Range**            | Vùng chữ nhật giữa `anchor` và `focus`                         |
+| **Draft**            | Giá trị tạm trong editing session, chưa ghi vào row            |
+| **Session**          | Một phiên edit duy nhất, có id/revision/status                 |
+| **Plan**             | Mô tả cut/paste đã validate, có id/version/changes             |
+| **Codec**            | Cặp `serialize`/`parse` theo cột cho clipboard                 |
+| **Capability**       | Quyền tương tác: editable/selectable/rangeSelectable/clipboard |
+| **Data version**     | Số version riêng của từng ô, dùng để rerender đúng ô           |
+| **View**             | Cặp rows/columns hiện tại; thay bằng `updateView`              |
+| **Navigation order** | Thứ tự rowIds/columnIds hiện tại, nguồn cho di chuyển/range    |
+| **Roving tabindex**  | Chỉ ô active có `tabIndex=0`, còn lại `-1`                     |
+| **Batch**            | Một lần ghi nhiều cell qua `commitCellChanges`, atomic         |
+| **Adapter**          | Lớp framework (React) chuyển DOM event ↔ Core command          |
+| **Simple API**       | `<DataGrid>` managed, tự render bảng và editor mặc định        |
+| **Advanced API**     | `createDataGrid` + hooks/components, app tự render             |
+| **Operation**        | Một entry history (edit/paste/cut/clear)                       |
 
 ---
 
 ## 16. Đọc tiếp
 
-- Chi tiết engine: [`02-kien-truc-core.md`](./02-kien-truc-core.md)
-- Chi tiết React adapter + API: [`03-react-adapter.md`](./03-react-adapter.md)
-- Kiểm thử/release/roadmap/FAQ: [`04-van-hanh-va-release.md`](./04-van-hanh-va-release.md)
-- Bản rút gọn cho system prompt: [`chatgpt-context-pack.vi.md`](./chatgpt-context-pack.vi.md)
+- Chi tiết engine: [`02-kien-truc-core.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/02-kien-truc-core.md)
+- Chi tiết React adapter + API: [`03-react-adapter.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/03-react-adapter.md)
+- Kiểm thử/release/roadmap/FAQ: [`04-van-hanh-va-release.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/04-van-hanh-va-release.md)
+- Bản rút gọn cho system prompt: [`chatgpt-context-pack.vi.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/chatgpt-context-pack.vi.md)

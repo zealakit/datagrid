@@ -1,0 +1,265 @@
+# Hooks & Functions
+
+**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md)
+
+[Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · **Hooks & Functions** · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
+
+## What this layer provides
+
+Hooks expose reactive grid state and subscriptions. Functions create instances, produce reusable
+ARIA props, and support imperative operations. Both can be used independently of Prebuilt
+Components.
+
+```tsx
+import { createDataGrid, useDataGridState } from "@zealakit/datagrid-react";
+
+const grid = createDataGrid({
+  rows,
+  columns,
+  getRowId: (row) => row.id,
+});
+
+function Status() {
+  const state = useDataGridState(grid);
+  return <span>{state.activeCell ? String(state.activeCell.columnId) : "none"}</span>;
+}
+```
+
+Create one instance outside React renders. It can be shared by hooks, Base Components, and
+Prebuilt Components.
+
+## Hooks reference
+
+### State, view, and cells
+
+| Hook                   | Returns                                                 | Typical use                    |
+| ---------------------- | ------------------------------------------------------- | ------------------------------ |
+| `useDataGridState`     | Active/selected cell, range, editing session, version   | Status bars and broad UI state |
+| `useDataGridSelection` | Active cell, selected cell, range                       | Custom selection UI            |
+| `useDataGridEditing`   | Active editing session or `null`                        | Custom editing UI              |
+| `useDataGridRange`     | Resolved range bounds/directions or `null`              | Range-aware UI                 |
+| `useDataGridView`      | Current rows, columns, IDs, and version                 | Rendering the current view     |
+| `useDataGridCell`      | Active/selected/editing/editable state plus `cellProps` | Custom cell markup             |
+
+`useDataGridCell` is the granular subscription for cells. It does not subscribe to unrelated
+cells.
+
+### Interaction
+
+| Hook                        | Returns                                                      | Typical use                         |
+| --------------------------- | ------------------------------------------------------------ | ----------------------------------- |
+| `useDataGridKeyboard`       | `onKeyDown` handler                                          | Connect keyboard navigation/editing |
+| `useDataGridRangeSelection` | `selectionProps` (`onPointerDown`/`onDoubleClick`)           | Pointer selection and drag ranges   |
+| `useDataGridClipboard`      | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Browser clipboard integration       |
+| `useDataGridHistory`        | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Undo/redo buttons                   |
+| `useDataGridContextMenu`    | Menu state, actions, execute, close, native props            | Application-owned context menu      |
+
+### Sizing and resizing
+
+| Hook                       | Returns                          | Typical use               |
+| -------------------------- | -------------------------------- | ------------------------- |
+| `useDataGridSizing`        | Sizing snapshot                  | Sizing status or controls |
+| `useDataGridResizeSession` | Active resize session or `null`  | Custom resize UI          |
+| `useDataGridColumnSize`    | Column width/min/max/resizing    | Column layout             |
+| `useDataGridRowSize`       | Row height/min/max/resizing      | Row layout                |
+| `useDataGridColumnResize`  | Column handle props and commands | Custom column handles     |
+| `useDataGridRowResize`     | Row handle props and commands    | Custom row handles        |
+
+### Headers, accessibility, and layout
+
+| Hook                       | Returns                                     | Typical use                 |
+| -------------------------- | ------------------------------------------- | --------------------------- |
+| `useDataGridContainer`     | Container ARIA and focus registration props | Root container              |
+| `useDataGridHeaderConfig`  | Header configuration                        | Custom header layout        |
+| `useDataGridColumnHeader`  | Column header props, label, selection       | Column headers              |
+| `useDataGridRowHeader`     | Row header props, label, selection          | Row headers                 |
+| `useDataGridCornerHeader`  | Corner header props                         | Select-all corner           |
+| `useDataGridAnnouncements` | Live-region props and message               | Screen-reader announcements |
+| `useDataGridFrozenLayout`  | Sticky style helpers                        | Frozen rows/columns         |
+
+There is deliberately no `aria-activedescendant` model. Base Components and hooks use real DOM
+focus with a roving `tabIndex`.
+
+## Functions reference
+
+| Function                       | Description                                  | Typical use               |
+| ------------------------------ | -------------------------------------------- | ------------------------- |
+| `createDataGrid`               | Creates the adapter-owned grid instance.     | Initialize any API level. |
+| `getDataGridRowProps`          | Returns composable row ARIA props.           | Custom row markup.        |
+| `getDataGridColumnHeaderProps` | Returns composable column-header ARIA props. | Custom header markup.     |
+| `getDataGridColumnLabel`       | Returns a one-based column label.            | Simple generated labels.  |
+
+`createDataGrid` is configured with `rows`, `columns`, and `getRowId`. Optional options include
+editing callbacks, validation, batch writes, history, sizing, headers, capabilities, keyboard
+page size, virtualization focus integration, and activation mode. See the
+[API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md#createdatagrid-options).
+
+## Example: hooks with Base Components
+
+```tsx
+import {
+  createDataGrid,
+  Grid,
+  GridBody,
+  GridCell,
+  GridRow,
+  useDataGridSelection,
+} from "@zealakit/datagrid-react";
+import type { DataGrid } from "@zealakit/datagrid-react";
+
+type Person = { id: number; name: string };
+
+const grid = createDataGrid<Person, number, string>({
+  rows: [
+    { id: 1, name: "Ada" },
+    { id: 2, name: "Grace" },
+  ],
+  columns: [{ id: "name", getValue: (row) => row.name }],
+  getRowId: (row) => row.id,
+});
+
+function SelectionStatus({ grid }: { grid: DataGrid<Person, number, string> }) {
+  const { activeCell, selectedCell } = useDataGridSelection(grid);
+  return (
+    <p>
+      Active: {activeCell ? `${activeCell.rowId}/${activeCell.columnId}` : "none"} · Selected:{" "}
+      {selectedCell ? `${selectedCell.rowId}/${selectedCell.columnId}` : "none"}
+    </p>
+  );
+}
+
+export function App() {
+  return (
+    <>
+      <SelectionStatus grid={grid} />
+      <Grid instance={grid} aria-label="People">
+        <GridBody>
+          {grid.rows.map((row) => (
+            <GridRow key={row.id} rowId={row.id}>
+              <GridCell columnId="name">{row.name}</GridCell>
+            </GridRow>
+          ))}
+        </GridBody>
+      </Grid>
+    </>
+  );
+}
+```
+
+## Example: custom behavior with functions
+
+```tsx
+import { useDataGridHistory } from "@zealakit/datagrid-react";
+import type { DataGrid } from "@zealakit/datagrid-react";
+
+type Person = { id: number; name: string };
+
+function Toolbar({ grid }: { grid: DataGrid<Person, number, string> }) {
+  const history = useDataGridHistory(grid);
+
+  const copy = async () => {
+    const result = grid.copySelection();
+    if (result.status === "copied") {
+      await navigator.clipboard.writeText(result.text);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" onClick={() => void grid.undo()} disabled={!history.canUndo}>
+        Undo
+      </button>
+      <button type="button" onClick={() => void grid.redo()} disabled={!history.canRedo}>
+        Redo
+      </button>
+      <button type="button" onClick={() => void copy()}>
+        Copy
+      </button>
+    </>
+  );
+}
+```
+
+`copySelection` is synchronous. If you use `cutSelection` or `pasteText`, they resolve after
+your application batch callback finishes.
+
+## Feature notes
+
+### Editing
+
+`createDataGrid` accepts `validateEdit` and `commitEdit`. `validateEdit` may return a promise;
+`commitEdit` may be async. Results are guarded by session ID and draft revision. Commit and cancel
+are explicit; the grid never commits on blur, unmount, or scroll. Custom editors receive the
+editor contract documented in the [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md#editor-contract).
+
+### Capabilities and read-only mode
+
+```ts
+const grid = createDataGrid({
+  rows,
+  columns,
+  getRowId: (row) => row.id,
+  capabilities: {
+    editable: false,
+    selectable: true,
+    rangeSelectable: false,
+    clipboard: { copy: true, cut: false, paste: false },
+  },
+  isCellEditable: ({ columnId }) => columnId !== "id",
+});
+```
+
+Capabilities are fixed for the instance. Read-only cells emit `aria-readonly`; no disabled
+capability model is implemented.
+
+### Clipboard
+
+Use `useDataGridClipboard` for browser copy/cut/paste events, or call `grid.copySelection()`,
+`grid.cutSelection()`, `grid.pasteText(text)`, and `grid.clearSelectedCells()` from a toolbar.
+The external format is TSV text. Paste uses `validateCellChange` and `commitCellChanges`; the grid
+never mutates rows itself. Columns may provide a `clipboardCodec` for typed serialization/parsing.
+
+### History
+
+Configure `history: { enabled: true, limit?: number }`. `useDataGridHistory` exposes availability,
+and `grid.undo()` / `grid.redo()` perform writes through `commitCellChanges`. History stores
+affected-cell previous/new values only, not full-grid snapshots.
+
+### Sizing and auto-fit
+
+Sizing is configured through `sizing` and can be controlled with `setColumnWidth`,
+`setRowHeight`, reset methods, and resize hooks. Auto-fit is user-triggered; virtualized grids can
+provide `sizing.autoFit.measureColumn`/`measureRow` to measure off-window content. Resize history
+is not implemented.
+
+### Context menu
+
+`useDataGridContextMenu` returns state, built-in/custom actions, execution, close, and native
+context-menu props. Menu DOM, CSS, positioning, icons, keyboard roving, Escape handling, and
+outside-click behavior remain application-owned. Built-in clipboard actions require
+`navigator.clipboard`; permission failures are returned as failed results.
+
+### Announcements and frozen layout
+
+`useDataGridAnnouncements` provides an optional live region; labels/messages remain
+application-owned. `useDataGridFrozenLayout` provides sticky style helpers; the application owns
+the scroll container, background styling, and virtualization.
+
+### Virtualization
+
+The library has no built-in virtualizer. Render a window of rows/cells and use
+`virtualization.scrollToCell` plus `focusTimeoutMs` for unmounted focus targets. Cell registration
+uses stable `{ rowId, columnId }` identity, so remounting a cell or editor restores the session and
+focus.
+
+## When to use this layer
+
+Use Hooks & Functions when:
+
+- the grid markup is entirely application-owned;
+- you are building a toolbar, status bar, context menu, or custom editor;
+- you need a custom integration with an app-owned virtual window or data source;
+- you want to share the same instance with Prebuilt or Base UI.
+
+For structure, use [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md). For a complete default UI, use
+[Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md).

@@ -2,8 +2,8 @@ import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 import { getDataGridRowProps, useDataGridContainer } from "./a11y";
 import { createDataGrid } from "./create-data-grid";
-import { DataGridEditor } from "./data-grid-editor";
-import { useDataGridCell } from "./hooks";
+import { DataGridEditor } from "./components/base/data-grid-editor";
+import { useDataGridCell } from "./hooks/hooks";
 import { useDataGridKeyboard } from "./keyboard";
 import type {
   CellActivationMode,

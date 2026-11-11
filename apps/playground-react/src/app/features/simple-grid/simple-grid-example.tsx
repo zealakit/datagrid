@@ -137,7 +137,7 @@ export function SimpleGridDemo() {
     <section className="demo" aria-labelledby="simple-grid-heading">
       <div className="demo-heading">
         <div>
-          <p className="eyebrow">Simple API · Getting started</p>
+          <p className="eyebrow">Prebuilt Components · Getting started</p>
           <h2 id="simple-grid-heading">Minimal DataGrid</h2>
         </div>
         <p className="hint">
@@ -177,7 +177,7 @@ export function SimpleGridDemo() {
           getRowId={(row) => row.id}
           defaultActiveCell="first"
           onGridReady={handleGridReady}
-          aria-label="Simple API team grid"
+          aria-label="Prebuilt Components team grid"
           data-testid="simple-grid"
         />
       </div>

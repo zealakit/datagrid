@@ -1,6 +1,6 @@
 # Zealakit Data Grid — ChatGPT Context Pack
 
-> **Cách dùng:** dán toàn bộ file này vào *Custom Instructions* / *System Prompt* của ChatGPT,
+> **Cách dùng:** dán toàn bộ file này vào _Custom Instructions_ / _System Prompt_ của ChatGPT,
 > hoặc dùng làm “knowledge file” ưu tiên. Nếu cần ngữ cảnh sâu hơn, tải thêm 5 file
 > `01-tong-quan.md` → `05-bo-cau-hoi-kiem-tra.md`.
 >
@@ -40,22 +40,22 @@ của bạn.”
 
 ## 3. Sự thật nền tảng (hard facts)
 
-| Hạng mục | Giá trị |
-| --- | --- |
-| Package công khai | `@zealakit/datagrid-react@1.0.0` |
-| Core | `@zealakit/datagrid-core`, private, source-only, bundled |
-| Peer dependency | React `^18.0.0 \|\| ^19.0.0` |
-| Runtime dependencies | Không |
-| Build | ESM, Rslib, declarations bundle `dist/index.d.ts` |
-| Trạng thái publish | **Chưa publish**; “READY WITH KNOWN LIMITATIONS” |
-| Simple API | Có trong source/build hiện tại; changeset minor đang chờ release |
-| Test hiện tại | 49 file / **657 test pass** (`pnpm test`) |
-| E2E | 57 test declaration Playwright Chromium; chưa chạy lại trong phiên tổng hợp |
-| SSR | Đã verify React 18/19 |
-| Hydration | **Chưa verify** |
-| Vue/Svelte | Skeleton private, chưa triển khai |
-| Core tests | Node, không DOM |
-| React tests | jsdom |
+| Hạng mục             | Giá trị                                                                     |
+| -------------------- | --------------------------------------------------------------------------- |
+| Package công khai    | `@zealakit/datagrid-react@1.0.0`                                            |
+| Core                 | `@zealakit/datagrid-core`, private, source-only, bundled                    |
+| Peer dependency      | React `^18.0.0 \|\| ^19.0.0`                                                |
+| Runtime dependencies | Không                                                                       |
+| Build                | ESM, Rslib, declarations bundle `dist/index.d.ts`                           |
+| Trạng thái publish   | **Chưa publish**; “READY WITH KNOWN LIMITATIONS”                            |
+| Simple API           | Có trong source/build hiện tại; changeset minor đang chờ release            |
+| Test hiện tại        | 49 file / **657 test pass** (`pnpm test`)                                   |
+| E2E                  | 57 test declaration Playwright Chromium; chưa chạy lại trong phiên tổng hợp |
+| SSR                  | Đã verify React 18/19                                                       |
+| Hydration            | **Chưa verify**                                                             |
+| Vue/Svelte           | Skeleton private, chưa triển khai                                           |
+| Core tests           | Node, không DOM                                                             |
+| React tests          | jsdom                                                                       |
 
 **Không** nói package “đã phát hành trên npm” hoặc “production-ready không giới hạn”. Nói:
 “1.0.0 đã build/validate local; publish còn chờ CI + authorization; Simple API chưa release.”
@@ -328,26 +328,26 @@ chưa release; hydration chưa verify; Vue/Svelte chưa có.”
 
 ## 12. Từ vựng nhanh
 
-| Term | Nghĩa |
-| --- | --- |
-| Headless | Không render UI/CSS; chỉ state/props/hành vi |
-| Cell identity | `{rowId, columnId}` |
-| Active cell | Ô focus logic, tab stop duy nhất |
-| Selected cell | Ô selected/focus của range |
-| Range | Vùng chữ nhật anchor→focus |
-| Draft | Giá trị tạm trong session |
-| Session | Phiên edit duy nhất |
-| Plan | Mô tả cut/paste có id/version/changes |
-| Codec | serialize/parse theo cột |
-| Capability | editable/selectable/rangeSelectable/clipboard |
-| Data version | Version riêng từng ô |
-| View | rows/columns hiện tại |
-| Navigation order | Thứ tự rowIds/columnIds |
-| Roving tabindex | Chỉ active cell tabIndex=0 |
-| Batch | Một lần ghi nhiều cell qua commitCellChanges |
-| Simple API | `<DataGrid>` managed |
-| Advanced API | `createDataGrid` + hooks/components |
-| Operation | Một entry history |
+| Term             | Nghĩa                                         |
+| ---------------- | --------------------------------------------- |
+| Headless         | Không render UI/CSS; chỉ state/props/hành vi  |
+| Cell identity    | `{rowId, columnId}`                           |
+| Active cell      | Ô focus logic, tab stop duy nhất              |
+| Selected cell    | Ô selected/focus của range                    |
+| Range            | Vùng chữ nhật anchor→focus                    |
+| Draft            | Giá trị tạm trong session                     |
+| Session          | Phiên edit duy nhất                           |
+| Plan             | Mô tả cut/paste có id/version/changes         |
+| Codec            | serialize/parse theo cột                      |
+| Capability       | editable/selectable/rangeSelectable/clipboard |
+| Data version     | Version riêng từng ô                          |
+| View             | rows/columns hiện tại                         |
+| Navigation order | Thứ tự rowIds/columnIds                       |
+| Roving tabindex  | Chỉ active cell tabIndex=0                    |
+| Batch            | Một lần ghi nhiều cell qua commitCellChanges  |
+| Simple API       | `<DataGrid>` managed                          |
+| Advanced API     | `createDataGrid` + hooks/components           |
+| Operation        | Một entry history                             |
 
 ---
 

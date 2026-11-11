@@ -10,8 +10,8 @@ import {
   GridHeader,
   GridHeaderRow,
   GridRow,
-} from "./components";
-import { GridColumnResizeHandle, GridRowResizeHandle } from "./components";
+} from "./components/base";
+import { GridColumnResizeHandle, GridRowResizeHandle } from "./components/base";
 import { useDataGridColumnSize, useDataGridRowSize, useDataGridSizing } from "./sizing";
 import type { DataGrid, DataGridAutoFitMeasurementContext, DataGridAutoFitOptions } from "./types";
 

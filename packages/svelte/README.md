@@ -23,5 +23,5 @@ implementation.
 
 ## Contributing
 
-Start with [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) (engine contract) and
-[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) (reference adapter).
+Start with [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) (engine contract) and
+[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) (reference adapter).

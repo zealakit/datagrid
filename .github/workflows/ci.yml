@@ -30,6 +30,7 @@ jobs:
       - run: pnpm build
       - run: pnpm build:playground
       - run: pnpm validate:package
+      - run: pnpm validate:tree-shaking --skip-build
 
   e2e:
     needs: verify

@@ -8,17 +8,21 @@ import {
   GridBody,
   GridCell,
   GridColumnHeader,
+  GridColumnResizeHandle,
+  GridCornerHeader,
   GridEditor,
   GridHeader,
   GridHeaderRow,
   GridRow,
-} from "./components";
-import { useDataGridState } from "./hooks";
+  GridRowHeader,
+  GridSelectableColumnHeader,
+} from "./components/base";
+import { useDataGridState } from "./hooks/hooks";
 import type { DataGridCellAddress } from "./types";
 import { createTestGrid, TextEditor } from "./test-utils";
 import type { Person } from "./test-utils";
 import type { DataGridEditorProps } from "./types";
-import type { GridCellCustomProps } from "./component-types";
+import type { GridCellCustomProps } from "./components/base/component-types";
 
 afterEach(cleanup);
 
@@ -567,5 +571,322 @@ describe("headless components API", () => {
 
     fireEvent.click(cell);
     expect(onCustomClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts an instance prop and keeps managed root props and refs", () => {
+    const { grid } = createTestGrid();
+    const rootRef = vi.fn();
+
+    render(
+      <Grid
+        instance={grid}
+        as="table"
+        ref={rootRef}
+        role="table"
+        tabIndex={-1}
+        aria-rowcount={999}
+        aria-colcount={999}
+        aria-multiselectable={false}
+        className="instance-grid"
+        style={{ color: "red" }}
+        aria-label="Instance grid"
+      >
+        <GridBody as="tbody">
+          <GridRow as="tr" rowId={1}>
+            <GridCell as="td" columnId="name">
+              Ada
+            </GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const root = screen.getByRole("grid", { name: "Instance grid" });
+
+    expect(root.tagName).toBe("TABLE");
+    expect(root.getAttribute("role")).toBe("grid");
+    expect(root.getAttribute("tabIndex")).toBe("0");
+    expect(root.hasAttribute("aria-rowcount")).toBe(false);
+    expect(root.hasAttribute("aria-colcount")).toBe(false);
+    expect(root.getAttribute("aria-multiselectable")).toBe("true");
+    expect(root.className).toBe("instance-grid");
+    expect(root.style.color).toBe("red");
+    expect(rootRef).toHaveBeenCalledWith(root);
+  });
+
+  it("does not let user props replace managed structure or cell ARIA", () => {
+    const { grid } = createTestGrid();
+
+    render(
+      <Grid instance={grid} aria-label="Managed prop grid">
+        <GridHeader role="presentation">
+          <GridHeaderRow role="presentation" aria-rowindex={99} rowIndex={1}>
+            <GridColumnHeader
+              columnId="name"
+              columnIndex={1}
+              role="presentation"
+              aria-colindex={99}
+            >
+              Name
+            </GridColumnHeader>
+          </GridHeaderRow>
+        </GridHeader>
+        <GridBody role="presentation">
+          <GridRow rowId={1} rowIndex={2} role="presentation" aria-rowindex={99}>
+            <GridCell
+              columnId="name"
+              columnIndex={1}
+              role="presentation"
+              tabIndex={0}
+              id="custom-cell-id"
+              aria-selected={true}
+              data-data-grid-cell="custom"
+            >
+              Ada
+            </GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const header = screen.getByRole("columnheader", { name: "Name" });
+    const cell = screen.getByRole("gridcell");
+
+    const rows = screen.getAllByRole("row");
+
+    expect(screen.getAllByRole("rowgroup")).toHaveLength(2);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.getAttribute("aria-rowindex")).toBe("1");
+    expect(rows[1]?.getAttribute("aria-rowindex")).toBe("2");
+    expect(header.getAttribute("role")).toBe("columnheader");
+    expect(header.getAttribute("aria-colindex")).toBe("1");
+    expect(cell.getAttribute("role")).toBe("gridcell");
+    expect(cell.getAttribute("aria-colindex")).toBe("1");
+    expect(cell.getAttribute("aria-selected")).toBe("false");
+    expect(cell.getAttribute("tabIndex")).toBe("-1");
+    expect(cell.getAttribute("id")).not.toBe("custom-cell-id");
+    expect(cell.getAttribute("data-data-grid-cell")).toBe("");
+  });
+
+  it("composes user refs on cells without replacing the internal focus ref", () => {
+    const { grid } = createTestGrid();
+    const cellRef = vi.fn();
+
+    render(
+      <Grid instance={grid} aria-label="Cell ref grid">
+        <GridBody>
+          <GridRow rowId={1}>
+            <GridCell ref={cellRef} columnId="name">
+              Ada
+            </GridCell>
+            <GridCell columnId="role">Engineer</GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const cell = screen.getByRole("gridcell", { name: "Ada" });
+
+    expect(cellRef).toHaveBeenCalledWith(cell);
+
+    act(() => {
+      grid.selectCell(cellA);
+    });
+
+    expect(cell.getAttribute("tabIndex")).toBe("0");
+  });
+
+  it("runs user root event handlers before the managed keyboard bridge", () => {
+    const { grid } = createTestGrid();
+    const onKeyDown = vi.fn();
+
+    render(
+      <Grid instance={grid} onKeyDown={onKeyDown} aria-label="Handler grid">
+        <GridBody>
+          <GridRow rowId={1}>
+            <GridCell columnId="name">Ada</GridCell>
+            <GridCell columnId="role">Engineer</GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const root = screen.getByRole("grid", { name: "Handler grid" });
+    const cell = screen.getByRole("gridcell", { name: "Ada" });
+
+    act(() => {
+      grid.selectCell(cellA);
+      cell.focus();
+    });
+
+    fireEvent.keyDown(root, { key: "ArrowRight" });
+
+    expect(onKeyDown).toHaveBeenCalledTimes(1);
+    expect(grid.getState().activeCell).toEqual(cellB);
+  });
+
+  it("keeps multiple instances on one page independent", () => {
+    const first = createTestGrid();
+    const second = createTestGrid();
+
+    render(
+      <>
+        <Grid instance={first.grid} aria-label="First grid">
+          <GridBody>
+            <GridRow rowId={1}>
+              <GridCell columnId="name" data-testid="first-cell">
+                Ada
+              </GridCell>
+            </GridRow>
+          </GridBody>
+        </Grid>
+        <Grid instance={second.grid} aria-label="Second grid">
+          <GridBody>
+            <GridRow rowId={1}>
+              <GridCell columnId="name" data-testid="second-cell">
+                Ada
+              </GridCell>
+            </GridRow>
+          </GridBody>
+        </Grid>
+      </>,
+    );
+
+    act(() => {
+      first.grid.selectCell(cellA);
+    });
+
+    expect(screen.getByTestId("first-cell").getAttribute("aria-selected")).toBe("true");
+    expect(screen.getByTestId("second-cell").getAttribute("aria-selected")).toBe("false");
+    expect(second.grid.getState().activeCell).toBeNull();
+
+    const secondRoot = screen.getByRole("grid", { name: "Second grid" });
+
+    act(() => {
+      second.grid.selectCell(cellA);
+      screen.getByTestId("second-cell").focus();
+    });
+    fireEvent.keyDown(secondRoot, { key: "ArrowRight" });
+
+    expect(first.grid.getState().activeCell).toEqual(cellA);
+    expect(second.grid.getState().activeCell).toEqual(cellB);
+  });
+
+  it("supports the instance prop under StrictMode and cleans up on unmount", () => {
+    const { grid } = createTestGrid();
+
+    const { unmount } = render(
+      <StrictMode>
+        <Grid instance={grid} aria-label="Strict instance grid">
+          <GridBody>
+            <GridRow rowId={1}>
+              <GridCell columnId="name">Ada</GridCell>
+            </GridRow>
+          </GridBody>
+        </Grid>
+      </StrictMode>,
+    );
+
+    expect(screen.getByRole("grid", { name: "Strict instance grid" })).toBeTruthy();
+
+    unmount();
+
+    expect(() => {
+      act(() => {
+        grid.selectCell(cellA);
+      });
+    }).not.toThrow();
+  });
+
+  it("protects managed props on selectable headers, row headers, corner headers, and handles", () => {
+    const { grid } = createTestGrid();
+
+    render(
+      <Grid instance={grid} as="table" aria-label="Header prop grid">
+        <GridHeader as="thead">
+          <GridHeaderRow as="tr">
+            <GridSelectableColumnHeader
+              as="th"
+              columnId="name"
+              role="presentation"
+              aria-colindex={99}
+              onPointerDown={() => undefined}
+            >
+              Name
+            </GridSelectableColumnHeader>
+            <GridCornerHeader as="th" role="presentation" tabIndex={0} aria-selected={false} />
+          </GridHeaderRow>
+        </GridHeader>
+        <GridBody as="tbody">
+          <GridRow as="tr" rowId={1}>
+            <GridRowHeader
+              rowId={1}
+              role="presentation"
+              tabIndex={-1}
+              aria-selected={false}
+              aria-label="Custom row label"
+            />
+            <GridCell as="td" columnId="name">
+              Ada
+              <GridColumnResizeHandle
+                columnId="name"
+                role="button"
+                tabIndex={0}
+                aria-valuenow={999}
+                aria-label="Resize name"
+              />
+            </GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const selectableHeader = screen.getByRole("columnheader", { name: "Name" });
+    const rowHeader = screen.getByRole("rowheader", { name: "Custom row label" });
+    const handle = screen.getByRole("separator", { name: "Resize name" });
+
+    expect(selectableHeader.getAttribute("role")).toBe("columnheader");
+    expect(selectableHeader.getAttribute("aria-colindex")).toBeNull();
+    expect(rowHeader.getAttribute("role")).toBe("rowheader");
+    expect(rowHeader.getAttribute("aria-selected")).toBe("false");
+    expect(rowHeader.getAttribute("tabIndex")).toBe("0");
+    expect(handle.getAttribute("role")).toBe("separator");
+    expect(handle.getAttribute("tabIndex")).toBe("-1");
+    expect(handle.getAttribute("aria-valuenow")).not.toBe("999");
+  });
+
+  it("lets user root handlers prevent the managed keyboard bridge", () => {
+    const { grid } = createTestGrid();
+
+    render(
+      <Grid
+        instance={grid}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowRight") {
+            event.preventDefault();
+          }
+        }}
+        aria-label="Prevented handler grid"
+      >
+        <GridBody>
+          <GridRow rowId={1}>
+            <GridCell columnId="name">Ada</GridCell>
+            <GridCell columnId="role">Engineer</GridCell>
+          </GridRow>
+        </GridBody>
+      </Grid>,
+    );
+
+    const cell = screen.getByRole("gridcell", { name: "Ada" });
+
+    act(() => {
+      grid.selectCell(cellA);
+      cell.focus();
+    });
+    fireEvent.keyDown(screen.getByRole("grid", { name: "Prevented handler grid" }), {
+      key: "ArrowRight",
+    });
+
+    expect(grid.getState().activeCell).toEqual(cellA);
   });
 });

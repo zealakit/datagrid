@@ -28,6 +28,6 @@ would follow the React surface.
 
 ## Contributing
 
-Read [`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) for the engine contract and
-[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) for the reference adapter. Do not add public
+Read [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) for the engine contract and
+[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) for the reference adapter. Do not add public
 Vue APIs before the core contract is stable.

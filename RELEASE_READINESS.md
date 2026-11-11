@@ -1,6 +1,6 @@
 # Release readiness — Zealakit Data Grid v1.0.0
 
-- **Prepared:** 2026-11-10
+- **Prepared:** 2026-11-11
 - **Package:** `@zealakit/datagrid-react@1.0.0`
 - **Private packages:** `@zealakit/datagrid-core`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`
 - **Status:** **READY WITH KNOWN LIMITATIONS**
@@ -8,17 +8,20 @@
 
 ## Release summary
 
-The React adapter and bundled Core passed the local release gates: typecheck, 580 unit/integration
-tests across 41 files, 52 Chromium E2E tests, build, playground build, package validation,
-external tarball installation, TypeScript consumption, and SSR rendering with React 18.3.1 and
-React 19.3.1.
+The React adapter and bundled Core passed the final local release gates: typecheck, **687
+unit/integration tests across 53 files**, **57 Chromium E2E tests**, build, playground build,
+package validation, consumer declaration compilation, tree-shaking validation, Core/browser
+benchmarks, external tarball installation, client rendering with React 18.3.1 and React 19.3.1,
+and SSR rendering with React 18.3.1 and React 19.3.1.
 
 No release-blocking product defect is open. The remaining gates are external release-process
 actions (a GitHub-hosted CI run and maintainer publish authorization) and the manual
 screen-reader/hydration checks listed under Known limitations.
 
-The release cycle fixed release blockers and added the requested configurable cell activation
-mode before the final audit:
+The Phase 1–6 architecture cycle consolidated the public API into three layers under one root
+entry, added the Base Components `instance`/ref contract, migrated the Prebuilt `DataGrid` to the
+same instance model, and added repeatable package/tree-shaking validation. The release cycle also
+added the requested configurable cell activation mode before the final audit:
 
 - Repaired five malformed Changesets frontmatter files that made `changeset status` fail.
 - Excluded `.changeset/` from Biome so the formatter cannot rewrite Changeset frontmatter.
@@ -32,12 +35,33 @@ mode before the final audit:
 - Added a headless, extensible right-click context menu with Copy, Paste, Cut, Clear contents,
   Select all, custom actions, capability-aware availability, and browser clipboard integration.
 
-No Core behavior, public component architecture, or v2 feature was added.
+No Core behavior or v2 feature was added.
+
+## Final three-layer architecture
+
+All runtime APIs and public types are exported from the package root only. There are no supported
+subpath imports.
+
+- **Hooks & Functions** — `createDataGrid`, `useDataGrid*`, `getDataGrid*Props`; independently
+  usable without Base or Prebuilt components.
+- **Base Components** — `Grid`, `GridHeader`, `GridHeaderRow`, `GridBody`, `GridRow`, `GridCell`,
+  `GridColumnHeader`, `GridSelectableColumnHeader`, `GridRowHeader`, `GridCornerHeader`,
+  `GridColumnResizeHandle`, `GridRowResizeHandle`, `GridEditor`, `DataGridEditor`.
+  `Grid` accepts `instance` (with deprecated `grid` alias). User refs are forwarded on React 18
+  and React 19. Managed role/ARIA/identity props win; `className`/`style` merge; user event
+  handlers run before managed handlers unless `preventDefault()` is called.
+- **Prebuilt Components** — `DataGrid`. Managed mode uses `features` plus `editable`/`clipboard`/
+  `history` aliases. External mode accepts `instance` (with deprecated `grid` alias), never
+  disposes the supplied instance, and supports presentation-only feature flags.
+- All layers use the same adapter-owned `DataGrid` wrapper and bundled Core engine. Prebuilt
+  composes Base components and hooks; no parallel state, interaction, editing, clipboard, or
+  history implementation exists.
 
 ## Public API inventory
 
 All public entries are re-exported by `packages/react/src/index.ts` and bundled into
-`dist/index.d.ts`; no public declaration imports `@zealakit/datagrid-core`.
+`dist/index.d.ts`; no public declaration imports `@zealakit/datagrid-core`. The root exposes
+**43 runtime exports and 176 public types** (219 symbols total), with no subpath entry points.
 
 ### Instance and composition
 
@@ -85,7 +109,7 @@ All public entries are re-exported by `packages/react/src/index.ts` and bundled 
 - Components: `Grid`, `GridBody`, `GridCell`, `GridColumnHeader`, `GridCornerHeader`,
   `GridEditor`, `GridHeader`, `GridHeaderRow`, `GridRow`, `GridRowHeader`,
   `GridSelectableColumnHeader`, `DataGridEditor`, `GridColumnResizeHandle`,
-  `GridRowResizeHandle`.
+  `GridRowResizeHandle`; Prebuilt `DataGrid`.
 
 ### Public types
 
@@ -97,6 +121,11 @@ keyboard, focus, virtualization, announcements, and frozen layout. The authorita
 ### Naming and defaults
 
 - `DataGrid*` is the public adapter prefix; `Grid*` names are composed components.
+- Managed `DataGrid` accepts `features` plus `editable`/`clipboard`/`history` aliases; explicit
+  `features` wins when both are supplied. External `DataGrid` accepts `instance` (`grid` is a
+  deprecated alias) and never owns disposal.
+- Base `Grid` accepts `instance` (`grid` is a deprecated alias); Base refs are forwarded on
+  React 18 and React 19.
 - `useDataGrid*` is the hook prefix.
 - Selection/range setters accept `null`/clear operations; editing is explicit.
 - Clipboard defaults to TSV/string values; codecs are opt-in per column.
@@ -136,6 +165,9 @@ IDs without private access. No Core selection, navigation, or history semantics 
 - No editor remains registered after unmount; disposal and stale-callback paths are tested.
 - `useIsomorphicLayoutEffect` now avoids React 18 SSR warnings while preserving client layout
   effects.
+- Base Components use React `forwardRef`, so the documented component `ref` contract works on
+  React 18.3.1 and React 19.3.1. This was verified from the packed tarball with client rendering,
+  ref callbacks, managed/external `DataGrid`, and SSR.
 - External tarball consumers passed TypeScript, client mount/selection, and SSR on React
   **19.3.1** and **18.3.1**.
 - Hydration has not been tested; only server rendering and client mounting are verified.
@@ -145,14 +177,17 @@ IDs without private access. No Core selection, navigation, or history semantics 
 The final `pnpm pack` artifact was installed outside the workspace, with no private workspace
 link:
 
-- Tarball: `zealakit-datagrid-react-1.0.0.tgz` (~148 kB compressed).
+- Tarball: `zealakit-datagrid-react-1.0.0.tgz` (~209 kB compressed).
 - Contents: `dist/index.js`, `dist/index.d.ts`, `dist/index.js.map`, `README.md`, `LICENSE`,
   `package.json`; no source, tests, benchmarks, playground, or workspace files.
 - `dependencies`: none. React is a peer dependency (`^18.0.0 || ^19.0.0`).
 - TypeScript (`NodeNext`, strict) imports resolve from the tarball.
-- Client mount and a selection/subscription update pass in jsdom for both React versions.
-- SSR renders both the hooks API and the Components API with expected data.
-- React 18 and React 19 SSR both complete without the previous layout-effect warning.
+- Client mount, Base Components with refs, managed `DataGrid`, and external-instance
+  `DataGrid` pass in jsdom for both React versions.
+- SSR renders both the hooks API and the Base Components API with expected data.
+- React 18 and React 19 SSR both complete without layout-effect warnings.
+- A React 18 + TypeScript 5.9 consumer declaration compile passes; the repository itself uses
+  TypeScript 7.
 
 SSR is supported. Hydration is not claimed as verified.
 
@@ -160,28 +195,30 @@ SSR is supported. Hydration is not claimed as verified.
 
 Current Core sample (10k rows × 10 cols, local host):
 
-| Benchmark                                          |     Median |
-| -------------------------------------------------- | ---------: |
-| Create store                                       |   ~2.31 ms |
-| Arrow navigation                                   | ~0.0009 ms |
-| Home/End navigation                                | ~0.0014 ms |
-| Edit commit with 10k subscribers (previous sample) | ~0.0043 ms |
-| 10k changed-cell view update (previous sample)     |   ~22.5 ms |
+| Benchmark                        |     Median |
+| -------------------------------- | ---------: |
+| Create store                     |   ~1.95 ms |
+| Arrow navigation                 | ~0.0008 ms |
+| Home/End navigation              | ~0.0013 ms |
+| Edit commit with 10k subscribers | ~0.0043 ms |
+| 10k changed-cell view update     |   ~20.2 ms |
 
 Browser benchmark render invariants remain intact:
 
-- 100 rows: 200 mounted cells, initial render ~16.2 ms; update ~31.1 ms.
-- 1,000 non-virtual rows: 2,000 mounted cells, initial render ~75.6 ms.
-- 10,000 virtual rows: 120 mounted cells, initial render ~9.1 ms.
+- 100 rows: 200 mounted cells, initial render ~15.9 ms; update ~30.9 ms.
+- 1,000 non-virtual rows: 2,000 mounted cells, initial render ~75.8 ms.
+- 10,000 virtual rows: 120 mounted cells, initial render ~9.4 ms.
 - Cell update: 2 target renders, **0 unrelated renders**.
 - Range update (51×2): **102** affected cell renders.
 - Editor start/commit, undo, redo: **1** render each.
 - Virtual window change: **120** cell renders.
 
-Historical audit baseline (before Phases 1–5) was 394 tests/27 files, 64 E2E, and
-151.1 kB/23.6 kB gzip. Current is 580 tests/41 files, 52 E2E, and 251.4 kB/39.3 kB gzip.
-The size increase is attributable to the Phase 1–5 command, dynamic-view, capability,
-codec, announcement, and frozen-layout APIs; it is documented for release review.
+Current package build is **309.5 kB / 49.1 kB gzip**, with bundled declarations and no Core
+imports. The historical audit baseline before the architecture phases was 394 tests/27 files,
+64 E2E, and 151.1 kB/23.6 kB gzip. The current surface is 687 tests/53 files, 57 E2E, and
+309.5 kB/49.1 kB gzip; the increase reflects the three-layer API, command/dynamic-view,
+capability, codec, announcement, and frozen-layout surface, and is documented for release
+review.
 
 ## Accessibility audit
 
@@ -207,7 +244,10 @@ Updated:
   accessibility, API cheatsheet.
 - Vietnamese and Chinese React READMEs: version/install plus announcement and frozen-layout
   sections.
-- Package changelog: generated `1.0.0` entry.
+- Package changelog: generated `1.0.0` entry, updated with the three-layer public API
+  architecture and external-instance/feature-alias changes. The stale Simple API changesets were
+  consolidated into the unreleased `1.0.0` changelog; an empty release-validation changeset keeps
+  `changeset status` clean without another version bump.
 - Release scripts: stable `release` and `release:beta`.
 - CI comment: stable publish path.
 
@@ -218,21 +258,21 @@ limitations. Examples use public imports only.
 
 ## Package metadata
 
-| Field                        | Value                                                                                                                                                   |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Name                         | `@zealakit/datagrid-react`                                                                                                                              |
-| Version                      | `1.0.0`                                                                                                                                                 |
-| Description                  | Zealakit Data Grid React adapter: a headless data grid with editing, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers |
-| License                      | MIT                                                                                                                                                     |
-| Repository / homepage / bugs | GitHub `zealakit/data-grid`                                                                                                                             |
-| Type                         | ESM (`"type": "module"`)                                                                                                                                |
-| Main / module / types        | `dist/index.js`, `dist/index.js`, `dist/index.d.ts`                                                                                                     |
-| Exports                      | `types`, `import`, `default`                                                                                                                            |
-| Files                        | `dist` only (LICENSE/README/package.json included by npm)                                                                                               |
-| Runtime dependencies         | None                                                                                                                                                    |
-| React peer                   | `^18.0.0                                                                                                                                                |     | ^19.0.0` |
-| Publish access               | public                                                                                                                                                  |
-| Changelog                    | `packages/react/CHANGELOG.md` (1.0.0)                                                                                                                   |
+| Field                        | Value                                                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                         | `@zealakit/datagrid-react`                                                                                                                                                |
+| Version                      | `1.0.0`                                                                                                                                                                   |
+| Description                  | Zealakit Data Grid React adapter: headless hooks, composable base components, and a prebuilt DataGrid with editing, clipboard, history, sizing, and accessibility helpers |
+| License                      | MIT                                                                                                                                                                       |
+| Repository / homepage / bugs | GitHub `zealakit/datagrid`                                                                                                                                                |
+| Type                         | ESM (`"type": "module"`)                                                                                                                                                  |
+| Main / module / types        | `dist/index.js`, `dist/index.js`, `dist/index.d.ts`                                                                                                                       |
+| Exports                      | `types`, `import`, `default`                                                                                                                                              |
+| Files                        | `dist` only (LICENSE/README/package.json included by npm)                                                                                                                 |
+| Runtime dependencies         | None                                                                                                                                                                      |
+| React peer                   | `^18.0.0 \|\| ^19.0.0`                                                                                                                                                    |
+| Publish access               | public                                                                                                                                                                    |
+| Changelog                    | `packages/react/CHANGELOG.md` (1.0.0)                                                                                                                                     |
 
 Source maps are shipped in `dist` for adapter debugging; they embed bundled Core source content
 because Core is bundled. This is intentional, not a runtime dependency.
@@ -240,7 +280,7 @@ because Core is bundled. This is intentional, not a runtime dependency.
 ## CI and release workflow
 
 - `.github/workflows/ci.yml` runs install, lint, format, typecheck, unit tests, build,
-  playground build, package validation, and E2E on Chromium.
+  playground build, package validation, tree-shaking validation, and E2E on Chromium.
 - The workflow is validation-only and contains no publish step or npm token.
 - Release is manual: `pnpm release` for `latest`, `pnpm release:beta` for beta.
 - The GitHub-hosted CI run was **not executed in this environment**. The same command sequence
@@ -266,6 +306,12 @@ because Core is bundled. This is intentional, not a runtime dependency.
   callbacks.
 - Manual screen-reader and real IME/browser matrices are not complete.
 - Hydration is not verified; SSR is.
+- External Prebuilt `DataGrid` renders the supplied instance's core columns with humanized
+  headers and instance editors; it does not accept a second Prebuilt column metadata list.
+  Custom external cells/headers require Base Components or managed `DataGrid`.
+- Tree-shaking is verified with Vite/Rolldown production consumers only; other bundlers may make
+  different elimination decisions.
+- Deprecated `grid` aliases remain on Base `Grid` and external `DataGrid` for compatibility.
 - Source maps include bundled Core source content.
 - GitHub CI execution and maintainer publish authorization are external release gates.
 

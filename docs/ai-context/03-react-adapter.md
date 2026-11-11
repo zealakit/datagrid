@@ -1,7 +1,40 @@
 # Zealakit Data Grid — React Adapter & API
 
-> Tài liệu cho `@zealakit/datagrid-react@1.0.0` (bao gồm Simple API đang chờ release).
+> Tài liệu cho `@zealakit/datagrid-react@1.0.0`.
 > Nguồn tham chiếu: `packages/react/README.md`, `packages/react/src/*`, `packages/react/dist/index.d.ts`.
+
+> **Cập nhật kiến trúc:** package hiện tổ chức public API thành ba lớp dưới một entry point:
+> **Hooks & Functions** (`functions/`, `hooks/`), **Base Components** (`components/base/`), và
+> **Prebuilt Components** (`components/prebuilt/`, `<DataGrid>`). Các thuật ngữ “Simple API” và
+> “Advanced API” trong tài liệu cũ tương ứng với Prebuilt Components và Hooks & Functions +
+> Base Components. Cả ba lớp dùng chung một instance/engine; xem mục 0 và README tiếng Anh.
+
+## 0. Ba lớp API và hướng phụ thuộc
+
+```text
+Core Engine
+    |
+Hooks & Functions
+    |
+Base Components
+    |
+Prebuilt Components (DataGrid)
+```
+
+- **Hooks & Functions:** `createDataGrid`, `useDataGrid*`, `getDataGrid*Props`; không phụ thuộc
+  Base/Prebuilt.
+- **Base Components:** `Grid`, `GridHeader`, `GridHeaderRow`, `GridBody`, `GridRow`, `GridCell`,
+  `GridColumnHeader`, `GridEditor`, resize handles, `DataGridEditor`. Root `Grid` nhận
+  `instance` (chính) hoặc `grid` (alias deprecated). Managed role/ARIA/ref được bảo vệ; user
+  `className`/`style` merge; event handler chạy trước handler managed trừ khi `preventDefault()`.
+- **Prebuilt Components:** `DataGrid` managed hoặc external instance (`<DataGrid instance={grid} />`;
+  `grid` là alias deprecated), compose Base Components + hooks, không có engine/state riêng.
+  Managed mode dùng `features`; `editable`/`clipboard`/`history` là alias tiện dụng, `features`
+  explicit thắng khi cả hai được truyền.
+- Không có subpath bắt buộc; mọi API import từ `@zealakit/datagrid-react`.
+- Implementation module import trực tiếp module nội bộ, không import root barrel.
+- `DataGrid` managed tự tạo/dispose instance; external mode không dispose instance do caller sở hữu.
+  Hai mode loại trừ nhau ở kiểu props.
 
 ---
 
@@ -42,9 +75,15 @@ const grid = createDataGrid<TRow, TRowId, TColumnId>({
   validateCellChange,
   commitCellChanges,
   history: { enabled: true, limit: 100 },
-  sizing: { /* … */ },
-  headers: { /* … */ },
-  capabilities: { /* … */ },
+  sizing: {
+    /* … */
+  },
+  headers: {
+    /* … */
+  },
+  capabilities: {
+    /* … */
+  },
   isCellEditable: ({ row, rowId, columnId }) => true,
   cellActivationMode: "single-click", // hoặc "double-click"
   virtualization: { scrollToCell, focusTimeoutMs: 1000 },
@@ -53,22 +92,22 @@ const grid = createDataGrid<TRow, TRowId, TColumnId>({
 
 ### `DataGridOptions`
 
-| Option | Bắt buộc | Ý nghĩa |
-| --- | --- | --- |
-| `rows` | Có | Mảng row do ứng dụng sở hữu |
-| `columns` | Có | `DataGridColumn[]` |
-| `getRowId` | Có | ID hàng ổn định/duy nhất |
-| `validateEdit` | Không | Validate một edit (sync/async) |
-| `commitEdit` | Không | Ghi một giá trị đã commit |
-| `validateCellChange` | Không | Validate từng cell cho paste |
-| `commitCellChanges` | Không | Ghi batch atomic cho cut/paste/clear/undo/redo |
-| `history` | Không | `{ enabled?, limit?, recordCommittedValues? }` |
-| `virtualization` | Không | `{ scrollToCell?, focusTimeoutMs? }` |
-| `sizing` | Không | Kích thước, constraints, callback, auto-fit |
-| `headers` | Không | Cấu hình row/column header |
-| `capabilities` | Không | `editable/selectable/rangeSelectable/clipboard` |
-| `isCellEditable` | Không | Resolver theo cell |
-| `cellActivationMode` | Không | `"single-click"` (default) / `"double-click"` |
+| Option               | Bắt buộc | Ý nghĩa                                         |
+| -------------------- | -------- | ----------------------------------------------- |
+| `rows`               | Có       | Mảng row do ứng dụng sở hữu                     |
+| `columns`            | Có       | `DataGridColumn[]`                              |
+| `getRowId`           | Có       | ID hàng ổn định/duy nhất                        |
+| `validateEdit`       | Không    | Validate một edit (sync/async)                  |
+| `commitEdit`         | Không    | Ghi một giá trị đã commit                       |
+| `validateCellChange` | Không    | Validate từng cell cho paste                    |
+| `commitCellChanges`  | Không    | Ghi batch atomic cho cut/paste/clear/undo/redo  |
+| `history`            | Không    | `{ enabled?, limit?, recordCommittedValues? }`  |
+| `virtualization`     | Không    | `{ scrollToCell?, focusTimeoutMs? }`            |
+| `sizing`             | Không    | Kích thước, constraints, callback, auto-fit     |
+| `headers`            | Không    | Cấu hình row/column header                      |
+| `capabilities`       | Không    | `editable/selectable/rangeSelectable/clipboard` |
+| `isCellEditable`     | Không    | Resolver theo cell                              |
+| `cellActivationMode` | Không    | `"single-click"` (default) / `"double-click"`   |
 
 ### `DataGridColumn`
 
@@ -77,7 +116,7 @@ type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly id: TColumnId;
   readonly getValue: (row: TRow) => unknown;
   readonly component?: DataGridEditorComponent; // ưu tiên
-  readonly editor?: DataGridEditorComponent;    // deprecated alias
+  readonly editor?: DataGridEditorComponent; // deprecated alias
   readonly minWidth?: number;
   readonly maxWidth?: number;
   readonly clipboardCodec?: DataGridClipboardCodec;
@@ -153,22 +192,22 @@ const result = grid.updateView({ rows: visibleRows });
 
 ### 3.4 Các hook subscription
 
-| Hook | Trả về | Ghi chú |
-| --- | --- | --- |
-| `useDataGridState(grid)` | `DataGridState` | Broad state; dùng toolbar/status |
-| `useDataGridSelection(grid)` | `{activeCell, selectedCell, range}` | Không editing/version |
-| `useDataGridEditing(grid)` | session hoặc null | |
-| `useDataGridRange(grid)` | resolved range hoặc null | Subscribe `subscribeRange` |
-| `useDataGridView(grid)` | `DataGridView` | Chỉ view |
-| `useDataGridCell(grid, cell)` | `{active, selected, editing, editable, cellProps}` | Granular |
-| `useDataGridHistory(grid)` | `{enabled, limit, canUndo, canRedo, undoDepth, redoDepth}` | State-only |
-| `useDataGridSizing(grid)` | sizing state | |
-| `useDataGridColumnSize(grid, id)` | `{width, minWidth, maxWidth, resizing}` | |
-| `useDataGridRowSize(grid, id)` | `{height, minHeight, maxHeight, resizing}` | |
-| `useDataGridResizeSession(grid)` | session hoặc null | |
-| `useDataGridHeaderConfig(grid)` | header config | Config cố định |
-| `useDataGridAnnouncements(grid, options)` | `{regionProps, message, announce}` | Optional |
-| `useDataGridFrozenLayout(grid, options)` | style helpers | Optional |
+| Hook                                      | Trả về                                                     | Ghi chú                          |
+| ----------------------------------------- | ---------------------------------------------------------- | -------------------------------- |
+| `useDataGridState(grid)`                  | `DataGridState`                                            | Broad state; dùng toolbar/status |
+| `useDataGridSelection(grid)`              | `{activeCell, selectedCell, range}`                        | Không editing/version            |
+| `useDataGridEditing(grid)`                | session hoặc null                                          |                                  |
+| `useDataGridRange(grid)`                  | resolved range hoặc null                                   | Subscribe `subscribeRange`       |
+| `useDataGridView(grid)`                   | `DataGridView`                                             | Chỉ view                         |
+| `useDataGridCell(grid, cell)`             | `{active, selected, editing, editable, cellProps}`         | Granular                         |
+| `useDataGridHistory(grid)`                | `{enabled, limit, canUndo, canRedo, undoDepth, redoDepth}` | State-only                       |
+| `useDataGridSizing(grid)`                 | sizing state                                               |                                  |
+| `useDataGridColumnSize(grid, id)`         | `{width, minWidth, maxWidth, resizing}`                    |                                  |
+| `useDataGridRowSize(grid, id)`            | `{height, minHeight, maxHeight, resizing}`                 |                                  |
+| `useDataGridResizeSession(grid)`          | session hoặc null                                          |                                  |
+| `useDataGridHeaderConfig(grid)`           | header config                                              | Config cố định                   |
+| `useDataGridAnnouncements(grid, options)` | `{regionProps, message, announce}`                         | Optional                         |
+| `useDataGridFrozenLayout(grid, options)`  | style helpers                                              | Optional                         |
 
 ### 3.5 `useDataGridCell` — trọng tâm hiệu năng
 
@@ -269,10 +308,12 @@ const grid = createDataGrid({
 Các component headless, render element do app chọn qua `as`.
 
 ```tsx
-<Grid grid={grid} as="table" rowCount={rows.length + 1} columnCount={2} aria-label="People">
+<Grid instance={grid} as="table" rowCount={rows.length + 1} columnCount={2} aria-label="People">
   <GridHeader as="thead">
     <GridHeaderRow as="tr" rowIndex={1}>
-      <GridColumnHeader as="th" columnId="name" columnIndex={1}>Name</GridColumnHeader>
+      <GridColumnHeader as="th" columnId="name" columnIndex={1}>
+        Name
+      </GridColumnHeader>
     </GridHeaderRow>
   </GridHeader>
   <GridBody as="tbody">
@@ -284,24 +325,24 @@ Các component headless, render element do app chọn qua `as`.
       </GridRow>
     ))}
   </GridBody>
-</Grid>
+</Grid>;
 ```
 
 ### Danh sách component
 
-| Component | Vai trò |
-| --- | --- |
-| `Grid` | Root; đăng ký container, keyboard bridge, pointer selection, clipboard events; nhận `keyboardOptions`, `onClipboardResult` |
-| `GridHeader` / `GridHeaderRow` / `GridBody` | Element wrappers (`thead`/`tr`/`tbody`) |
-| `GridRow` | `role="row"`, row context |
-| `GridCell` | `role="gridcell"`, cell subscription, `customProps`, render function |
-| `GridColumnHeader` | Header cơ bản (không selection/resize) |
-| `GridSelectableColumnHeader` | Header có chọn cột + resize keyboard |
-| `GridRowHeader` | Row header + chọn hàng |
-| `GridCornerHeader` | Chọn toàn grid |
-| `GridColumnResizeHandle` / `GridRowResizeHandle` | Handle resize + keyboard + auto-fit |
-| `GridEditor` | Editor slot cho cell đang edit (đọc context) |
-| `DataGridEditor` | Editor slot độc lập, nhận `grid` + `cell` |
+| Component                                        | Vai trò                                                                                                                    |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `Grid`                                           | Root; đăng ký container, keyboard bridge, pointer selection, clipboard events; nhận `keyboardOptions`, `onClipboardResult` |
+| `GridHeader` / `GridHeaderRow` / `GridBody`      | Element wrappers (`thead`/`tr`/`tbody`)                                                                                    |
+| `GridRow`                                        | `role="row"`, row context                                                                                                  |
+| `GridCell`                                       | `role="gridcell"`, cell subscription, `customProps`, render function                                                       |
+| `GridColumnHeader`                               | Header cơ bản (không selection/resize)                                                                                     |
+| `GridSelectableColumnHeader`                     | Header có chọn cột + resize keyboard                                                                                       |
+| `GridRowHeader`                                  | Row header + chọn hàng                                                                                                     |
+| `GridCornerHeader`                               | Chọn toàn grid                                                                                                             |
+| `GridColumnResizeHandle` / `GridRowResizeHandle` | Handle resize + keyboard + auto-fit                                                                                        |
+| `GridEditor`                                     | Editor slot cho cell đang edit (đọc context)                                                                               |
+| `DataGridEditor`                                 | Editor slot độc lập, nhận `grid` + `cell`                                                                                  |
 
 ### `GridCell`
 
@@ -322,7 +363,7 @@ Các component headless, render element do app chọn qua `as`.
 ```tsx
 <td {...cellProps}>
   {editing ? <DataGridEditor grid={grid} cell={{ rowId, columnId }} /> : value}
-</td>
+</td>;
 ```
 
 - Chỉ render editor cho cell đang edit.
@@ -334,7 +375,7 @@ Các component headless, render element do app chọn qua `as`.
 
 ```ts
 type DataGridEditorProps = {
-  value: unknown;                 // draft
+  value: unknown; // draft
   initialValue: unknown;
   session: DataGridEditingSession;
   row: TRow;
@@ -375,7 +416,15 @@ type DataGridEditorProps = {
 ### 6.4 Ví dụ editor
 
 ```tsx
-function TextEditor({ value, a11y, error, setValue, commit, cancel, registerFocusTarget }: DataGridEditorProps<Person, number, string>) {
+function TextEditor({
+  value,
+  a11y,
+  error,
+  setValue,
+  commit,
+  cancel,
+  registerFocusTarget,
+}: DataGridEditorProps<Person, number, string>) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     registerFocusTarget(ref.current);
@@ -392,8 +441,14 @@ function TextEditor({ value, a11y, error, setValue, commit, cancel, registerFocu
         onKeyDown={(e) => {
           if (e.key !== "Tab") e.stopPropagation();
           if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
-          if (e.key === "Enter") { e.preventDefault(); void commit(); }
-          if (e.key === "Escape") { e.preventDefault(); cancel(); }
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void commit();
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            cancel();
+          }
         }}
       />
       {error && a11y.errorProps ? <span {...a11y.errorProps}>{String(error.cause)}</span> : null}
@@ -426,8 +481,12 @@ function TextEditor({ value, a11y, error, setValue, commit, cancel, registerFocu
 ```ts
 useDataGridKeyboard(grid, {
   pageRowCount: visibleRowCount, // mặc định 10
-  onResult: (result) => { /* navigated / ignored / noop / edit-started… */ },
-  onCommitBlocked: (commit) => { /* validation/commit fail, in-progress */ },
+  onResult: (result) => {
+    /* navigated / ignored / noop / edit-started… */
+  },
+  onCommitBlocked: (commit) => {
+    /* validation/commit fail, in-progress */
+  },
 });
 ```
 
@@ -471,10 +530,10 @@ const { selectionProps } = useDataGridRangeSelection(grid);
 
 ### 8.2 `cellActivationMode`
 
-| Mode | Hành vi |
-| --- | --- |
-| `"single-click"` (default) | Pointer down activate cell + bắt đầu range |
-| `"double-click"` | Single click thường **inert**; native `dblclick` activate; keyboard vẫn hoạt động |
+| Mode                       | Hành vi                                                                           |
+| -------------------------- | --------------------------------------------------------------------------------- |
+| `"single-click"` (default) | Pointer down activate cell + bắt đầu range                                        |
+| `"double-click"`           | Single click thường **inert**; native `dblclick` activate; keyboard vẫn hoạt động |
 
 - `double-click` không mở editor; muốn edit dùng F2/Enter/type-to-edit/API.
 - Shift+Click vẫn là range extension ngay (modifier tường minh).
@@ -509,10 +568,10 @@ const { clipboardProps } = useDataGridClipboard(grid, {
 ### 9.2 Command API (toolbar/context menu)
 
 ```ts
-const copied = grid.copySelection();          // sync
+const copied = grid.copySelection(); // sync
 if (copied.status === "copied") await navigator.clipboard.writeText(copied.text);
 
-const cut = await grid.cutSelection();        // copy + clear; trả text dù clear fail
+const cut = await grid.cutSelection(); // copy + clear; trả text dù clear fail
 const pasted = await grid.pasteText(tsv);
 const cleared = await grid.clearSelectedCells();
 ```
@@ -568,29 +627,40 @@ const contextMenu = useDataGridContextMenu(grid, {
   ],
 });
 
-<Grid grid={grid} {...contextMenu.contextMenuProps}>{/* … */}</Grid>;
+<Grid instance={grid} {...contextMenu.contextMenuProps}>
+  {/* … */}
+</Grid>;
 
-{contextMenu.state ? (
-  <div role="menu" style={{ position: "fixed", left: contextMenu.state.clientX, top: contextMenu.state.clientY }}>
-    {contextMenu.actions.map((action) => (
-      <button key={action.id} role="menuitem" disabled={action.disabled}
-        onClick={() => void contextMenu.execute(action.id)}>
-        {action.label}
-      </button>
-    ))}
-  </div>
-) : null}
+{
+  contextMenu.state ? (
+    <div
+      role="menu"
+      style={{ position: "fixed", left: contextMenu.state.clientX, top: contextMenu.state.clientY }}
+    >
+      {contextMenu.actions.map((action) => (
+        <button
+          key={action.id}
+          role="menuitem"
+          disabled={action.disabled}
+          onClick={() => void contextMenu.execute(action.id)}
+        >
+          {action.label}
+        </button>
+      ))}
+    </div>
+  ) : null;
+}
 ```
 
 ### 11.1 Built-in actions
 
-| ID | Label | Group | Order | Điều kiện |
-| --- | --- | --- | --- | --- |
-| `copy` | Copy | clipboard | 10 | clipboard.copy + có `navigator.clipboard.writeText` |
-| `paste` | Paste | clipboard | 20 | clipboard.paste + editable + target editable + `readText` |
-| `cut` | Cut | clipboard | 30 | clipboard.cut + editable + selection editable + `writeText` |
-| `clear` | Clear contents | clipboard | 40 | editable + selection editable |
-| `select-all` | Select all | selection | 100 | selectable + rangeSelectable |
+| ID           | Label          | Group     | Order | Điều kiện                                                   |
+| ------------ | -------------- | --------- | ----- | ----------------------------------------------------------- |
+| `copy`       | Copy           | clipboard | 10    | clipboard.copy + có `navigator.clipboard.writeText`         |
+| `paste`      | Paste          | clipboard | 20    | clipboard.paste + editable + target editable + `readText`   |
+| `cut`        | Cut            | clipboard | 30    | clipboard.cut + editable + selection editable + `writeText` |
+| `clear`      | Clear contents | clipboard | 40    | editable + selection editable                               |
+| `select-all` | Select all     | selection | 100   | selectable + rangeSelectable                                |
 
 - Built-in IDs reserved.
 - Custom action mặc định order 200; sort theo `order` rồi `id` ổn định.
@@ -622,13 +692,15 @@ const contextMenu = useDataGridContextMenu(grid, {
 
 ```tsx
 const { regionProps, message, announce } = useDataGridAnnouncements(grid, {
-  politeness: "polite",          // hoặc "assertive"
+  politeness: "polite", // hoặc "assertive"
   clearDelayMs: 1000,
   rangeDelayMs: 150,
-  format: (event) => event.type === "active-cell" ? "Cell selected" : undefined,
+  format: (event) => (event.type === "active-cell" ? "Cell selected" : undefined),
 });
 
-<div {...regionProps} className="sr-only">{message}</div>;
+<div {...regionProps} className="sr-only">
+  {message}
+</div>;
 ```
 
 - `regionProps`: `role="status"`, `aria-live`, `aria-atomic`.
@@ -690,8 +762,8 @@ const grid = createDataGrid({
 ### 14.2 API & hooks
 
 ```ts
-grid.getColumnSize("name");     // { width, minWidth, maxWidth } | null
-grid.getRowSize(row.id);        // { height, minHeight, maxHeight } | null
+grid.getColumnSize("name"); // { width, minWidth, maxWidth } | null
+grid.getRowSize(row.id); // { height, minHeight, maxHeight } | null
 grid.setColumnWidth("name", 220);
 grid.setRowHeight(row.id, 52);
 grid.resetColumnWidth("name");
@@ -774,8 +846,12 @@ const columns = [
   { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true },
   { id: "age", header: "Age", accessorKey: "age", type: "number", editable: true },
   {
-    id: "status", header: "Status", accessorKey: "status", type: "select",
-    options: ["active", "inactive"] as const, editable: true,
+    id: "status",
+    header: "Status",
+    accessorKey: "status",
+    type: "select",
+    options: ["active", "inactive"] as const,
+    editable: true,
   },
   { id: "joined", header: "Joined", accessorKey: "joined", type: "date", editable: true },
 ] satisfies DataGridColumns<User>;
@@ -793,7 +869,9 @@ const columns = [
   }}
   onCellChange={(change) => saveOne(change)}
   onCellsChange={(changes) => saveBatch(changes)}
-  onGridReady={(grid) => {/* Advanced instance */}}
+  onGridReady={(grid) => {
+    /* Advanced instance */
+  }}
   defaultActiveCell="first"
   emptyState="No users"
 />;
@@ -801,14 +879,14 @@ const columns = [
 
 ### 16.3 Column types
 
-| `type` | Display mặc định | Editor mặc định | Value contract |
-| --- | --- | --- | --- |
-| `text` | String | Text input | `string` |
-| `number` | String | Numeric input | `number` hữu hạn |
-| `select` | Option label | Native select | actual option value |
-| `date` | ISO string | Date input | `YYYY-MM-DD` string |
-| `boolean` | Yes/No | Checkbox | `boolean` |
-| `custom` | String fallback | Custom `editor` bắt buộc | bất kỳ |
+| `type`    | Display mặc định | Editor mặc định          | Value contract      |
+| --------- | ---------------- | ------------------------ | ------------------- |
+| `text`    | String           | Text input               | `string`            |
+| `number`  | String           | Numeric input            | `number` hữu hạn    |
+| `select`  | Option label     | Native select            | actual option value |
+| `date`    | ISO string       | Date input               | `YYYY-MM-DD` string |
+| `boolean` | Yes/No           | Checkbox                 | `boolean`           |
+| `custom`  | String fallback  | Custom `editor` bắt buộc | bất kỳ              |
 
 - `options` có thể là value hoặc `{ value, label, disabled? }`.
 - `date` không convert timezone; `Date` object cần custom formatter/editor.
@@ -820,32 +898,32 @@ const columns = [
 
 ### 16.4 Column customization fields
 
-| Field | Tác dụng |
-| --- | --- |
-| `header` | ReactNode hoặc function `{column, columnIndex}` |
-| `width/minWidth/maxWidth` | Kích thước ban đầu/constraint |
-| `editable` | `boolean` hoặc function `{row, columnId}` |
-| `formatValue(value, row)` | Format hiển thị |
-| `cell(context)` | Render body |
-| `cellProps` | Object/function attr an toàn; grid-managed keys bị loại |
-| `headerProps` | Object/function attr an toàn; event handler bị loại |
-| `editor` | Custom editor (typed value) |
-| `validate(context)` | `boolean`, `string`, hoặc `{valid}`; chạy sau built-in validation |
-| `options` | Select options |
-| `clipboardCodec` | Override codec mặc định |
-| `meta` | Metadata ứng dụng; grid không đọc |
+| Field                     | Tác dụng                                                          |
+| ------------------------- | ----------------------------------------------------------------- |
+| `header`                  | ReactNode hoặc function `{column, columnIndex}`                   |
+| `width/minWidth/maxWidth` | Kích thước ban đầu/constraint                                     |
+| `editable`                | `boolean` hoặc function `{row, columnId}`                         |
+| `formatValue(value, row)` | Format hiển thị                                                   |
+| `cell(context)`           | Render body                                                       |
+| `cellProps`               | Object/function attr an toàn; grid-managed keys bị loại           |
+| `headerProps`             | Object/function attr an toàn; event handler bị loại               |
+| `editor`                  | Custom editor (typed value)                                       |
+| `validate(context)`       | `boolean`, `string`, hoặc `{valid}`; chạy sau built-in validation |
+| `options`                 | Select options                                                    |
+| `clipboardCodec`          | Override codec mặc định                                           |
+| `meta`                    | Metadata ứng dụng; grid không đọc                                 |
 
 ### 16.5 Feature flags
 
-| Feature | Default | Điều kiện |
-| --- | --- | --- |
-| `selection` | `"cell"` | `false`, `"cell"`, hoặc `"range"` |
-| `editing` | `true` nếu có editable column + writer | Cần `onCellChange` hoặc `onCellsChange` |
-| `clipboard` | `false` | Cần selection; cut/paste cần editing + `onCellsChange` |
-| `history` | `false` | Cần `onCellsChange`; `limit <= 0` tắt |
-| `columnResizing` | `false` | Dùng sizing API |
-| `rowResizing` | `false` | Tự bật row headers |
-| `rowHeaders` | `false` (hoặc do rowResizing) | |
+| Feature          | Default                                | Điều kiện                                              |
+| ---------------- | -------------------------------------- | ------------------------------------------------------ |
+| `selection`      | `"cell"`                               | `false`, `"cell"`, hoặc `"range"`                      |
+| `editing`        | `true` nếu có editable column + writer | Cần `onCellChange` hoặc `onCellsChange`                |
+| `clipboard`      | `false`                                | Cần selection; cut/paste cần editing + `onCellsChange` |
+| `history`        | `false`                                | Cần `onCellsChange`; `limit <= 0` tắt                  |
+| `columnResizing` | `false`                                | Dùng sizing API                                        |
+| `rowResizing`    | `false`                                | Tự bật row headers                                     |
+| `rowHeaders`     | `false` (hoặc do rowResizing)          |                                                        |
 
 Feature resolution:
 
@@ -900,46 +978,46 @@ Feature resolution:
 
 ### 17.1 `DataGrid` instance
 
-| Nhóm | Method |
-| --- | --- |
-| State | `getState`, `subscribe`, `subscribeCell` |
-| Capability | `getCapabilities`, `getCellActivationMode`, `isCellEditable` |
-| View | `getView`, `subscribeView`, `updateView`, `rows`, `columns` |
-| Selection | `selectCell`, `getRange`, `setRange`, `extendRange`, `replaceRange`, `collapseRange`, `clearRange`, `isCellInRange` |
-| Editing | `beginEdit`, `updateDraft`, `commitEdit`, `cancelEdit` |
+| Nhóm             | Method                                                                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| State            | `getState`, `subscribe`, `subscribeCell`                                                                                                                                           |
+| Capability       | `getCapabilities`, `getCellActivationMode`, `isCellEditable`                                                                                                                       |
+| View             | `getView`, `subscribeView`, `updateView`, `rows`, `columns`                                                                                                                        |
+| Selection        | `selectCell`, `getRange`, `setRange`, `extendRange`, `replaceRange`, `collapseRange`, `clearRange`, `isCellInRange`                                                                |
+| Editing          | `beginEdit`, `updateDraft`, `commitEdit`, `cancelEdit`                                                                                                                             |
 | Header selection | `selectRow`, `selectRows`, `selectColumn`, `selectColumns`, `selectAll`, `isRowSelected`, `isColumnSelected`, `isAllSelected`, `subscribeRowSelection`, `subscribeColumnSelection` |
-| Headers | `getHeaderConfig`, `getRowHeaderLabel`, `getColumnHeaderLabel` |
-| Sizing | `getSizingState`, `getColumnWidth`, `getRowHeight`, `getColumnSize`, `getRowSize`, các `*Resize`, `set*`, `reset*`, `subscribe*Size`, `subscribeSizing` |
-| Clipboard | `copySelection`, `cutSelection`, `pasteText`, `clearSelectedCells` |
-| History | `undo`, `redo`, `clearHistory` |
-| Lifecycle | `dispose` |
+| Headers          | `getHeaderConfig`, `getRowHeaderLabel`, `getColumnHeaderLabel`                                                                                                                     |
+| Sizing           | `getSizingState`, `getColumnWidth`, `getRowHeight`, `getColumnSize`, `getRowSize`, các `*Resize`, `set*`, `reset*`, `subscribe*Size`, `subscribeSizing`                            |
+| Clipboard        | `copySelection`, `cutSelection`, `pasteText`, `clearSelectedCells`                                                                                                                 |
+| History          | `undo`, `redo`, `clearHistory`                                                                                                                                                     |
+| Lifecycle        | `dispose`                                                                                                                                                                          |
 
 > Lưu ý: `getCellVersion` tồn tại trên Core store, không nằm trong type public `DataGrid` React;
 > adapter dùng nội bộ cho `useDataGridCell`.
 
 ### 17.2 Hooks
 
-| Hook | Kết quả |
-| --- | --- |
-| `useDataGridState` | state broad |
-| `useDataGridSelection` | selection |
-| `useDataGridEditing` | session |
-| `useDataGridRange` | resolved range |
-| `useDataGridView` | view |
-| `useDataGridCell` | cell state + props |
-| `useDataGridKeyboard` | `onKeyDown` |
-| `useDataGridRangeSelection` | `{selectionProps}` |
-| `useDataGridClipboard` | `{clipboardProps}` |
-| `useDataGridHistory` | history state |
-| `useDataGridSizing` | sizing state |
-| `useDataGridColumnSize` / `RowSize` | size |
-| `useDataGridColumnResize` / `RowResize` | handle props |
-| `useDataGridResizeSession` | session |
-| `useDataGridHeaderConfig` | config |
-| `useDataGridRowHeader` / `ColumnHeader` / `CornerHeader` | header state + props |
-| `useDataGridAnnouncements` | `{regionProps, message, announce}` |
-| `useDataGridFrozenLayout` | style helpers |
-| `useDataGridContextMenu` | `{state, actions, contextMenuProps, close, execute}` |
+| Hook                                                     | Kết quả                                              |
+| -------------------------------------------------------- | ---------------------------------------------------- |
+| `useDataGridState`                                       | state broad                                          |
+| `useDataGridSelection`                                   | selection                                            |
+| `useDataGridEditing`                                     | session                                              |
+| `useDataGridRange`                                       | resolved range                                       |
+| `useDataGridView`                                        | view                                                 |
+| `useDataGridCell`                                        | cell state + props                                   |
+| `useDataGridKeyboard`                                    | `onKeyDown`                                          |
+| `useDataGridRangeSelection`                              | `{selectionProps}`                                   |
+| `useDataGridClipboard`                                   | `{clipboardProps}`                                   |
+| `useDataGridHistory`                                     | history state                                        |
+| `useDataGridSizing`                                      | sizing state                                         |
+| `useDataGridColumnSize` / `RowSize`                      | size                                                 |
+| `useDataGridColumnResize` / `RowResize`                  | handle props                                         |
+| `useDataGridResizeSession`                               | session                                              |
+| `useDataGridHeaderConfig`                                | config                                               |
+| `useDataGridRowHeader` / `ColumnHeader` / `CornerHeader` | header state + props                                 |
+| `useDataGridAnnouncements`                               | `{regionProps, message, announce}`                   |
+| `useDataGridFrozenLayout`                                | style helpers                                        |
+| `useDataGridContextMenu`                                 | `{state, actions, contextMenuProps, close, execute}` |
 
 ### 17.3 Components
 
@@ -953,52 +1031,73 @@ Feature resolution:
 
 ```ts
 // commit
-"committed" | "unchanged" | "validation-failed" | "commit-failed" |
-"invalid-session" | "superseded" | "commit-in-progress" | "not-editable"
+"committed" |
+  "unchanged" |
+  "validation-failed" |
+  "commit-failed" |
+  "invalid-session" |
+  "superseded" |
+  "commit-in-progress" |
+  "not-editable";
 
 // begin
-"started" | "session-active" | "invalid-cell" | "not-editable"
+"started" | "session-active" | "invalid-cell" | "not-editable";
 
 // update draft
-"updated" | "unchanged" | "invalid-session" | "commit-in-progress" | "not-editable"
+"updated" | "unchanged" | "invalid-session" | "commit-in-progress" | "not-editable";
 
 // cancel
-"cancelled" | "invalid-session" | "commit-in-progress"
+"cancelled" | "invalid-session" | "commit-in-progress";
 ```
 
 **Clipboard**
 
 ```ts
 // copy
-"copied" | "no-selection" | "disabled" | "codec-failed"
+"copied" | "no-selection" | "disabled" | "codec-failed";
 
 // cut (public adapter)
-"cut" | "unchanged" | "failed"
+"cut" | "unchanged" | "failed";
 // failed.reason: "no-selection" | "not-configured" | "editing-active" | "disabled" |
 // "not-editable" | "codec-failed" | "commit-failed" | "stale" | "in-progress" |
 // "duplicate" | "invalid-plan" | …
 
 // paste (public adapter)
-"pasted" | "unchanged" | "failed"
+"pasted" | "unchanged" | "failed";
 // failed.reason tương tự + "parse-failed" | "too-large" | "no-data" |
 // "validation-failed" | "invalid-target"
 
 // clear
-"cleared" | "unchanged" | "failed"
+"cleared" | "unchanged" | "failed";
 ```
 
 **History**
 
 ```ts
-"undone" | "redone" | "empty" | "disabled" | "editing-active" | "in-progress" |
-"not-configured" | "conflict" | "invalid-cell" | "commit-failed" | "not-editable"
+"undone" |
+  "redone" |
+  "empty" |
+  "disabled" |
+  "editing-active" |
+  "in-progress" |
+  "not-configured" |
+  "conflict" |
+  "invalid-cell" |
+  "commit-failed" |
+  "not-editable";
 ```
 
 **Keyboard**
 
 ```ts
-"ignored" | "noop" | "navigated" | "range-extended" | "edit-started" |
-"edit-cancelled" | "commit-completed" | "commit-blocked"
+"ignored" |
+  "noop" |
+  "navigated" |
+  "range-extended" |
+  "edit-started" |
+  "edit-cancelled" |
+  "commit-completed" |
+  "commit-blocked";
 ```
 
 ---
@@ -1017,11 +1116,30 @@ function Cell({ row, column }) {
 
 function GridView() {
   const onKeyDown = useDataGridKeyboard(grid);
-  const { gridProps } = useDataGridContainer(grid, { rowCount: rows.length + 1, columnCount: columns.length });
+  const { gridProps } = useDataGridContainer(grid, {
+    rowCount: rows.length + 1,
+    columnCount: columns.length,
+  });
   return (
     <table {...gridProps} onKeyDown={onKeyDown} aria-label="People">
-      <thead><tr>{columns.map((c, i) => <th key={c.id} {...getDataGridColumnHeaderProps({ columnIndex: i + 1 })}>{c.id}</th>)}</tr></thead>
-      <tbody>{rows.map((r, i) => <tr key={r.id} {...getDataGridRowProps({ rowIndex: i + 2 })}>{columns.map((c) => <Cell key={c.id} row={r} column={c} />)}</tr>)}</tbody>
+      <thead>
+        <tr>
+          {columns.map((c, i) => (
+            <th key={c.id} {...getDataGridColumnHeaderProps({ columnIndex: i + 1 })}>
+              {c.id}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={r.id} {...getDataGridRowProps({ rowIndex: i + 2 })}>
+            {columns.map((c) => (
+              <Cell key={c.id} row={r} column={c} />
+            ))}
+          </tr>
+        ))}
+      </tbody>
     </table>
   );
 }
@@ -1060,8 +1178,7 @@ Với Simple API, việc `updateView` do component tự làm sau khi session đ�
 createDataGrid({
   // …
   capabilities: { editable: true },
-  isCellEditable: ({ row, columnId }) =>
-    row.locked !== true && columnId !== "createdAt",
+  isCellEditable: ({ row, columnId }) => row.locked !== true && columnId !== "createdAt",
 });
 ```
 
@@ -1095,17 +1212,23 @@ const items = virtualizer.getVirtualItems();
 const menu = useDataGridContextMenu(grid, {
   actions: [{ id: "inspect", label: "Inspect", onSelect: ({ cell }) => inspect(cell) }],
 });
-<Grid grid={grid} {...menu.contextMenuProps} />;
-{menu.state && <MyMenu state={menu.state} actions={menu.actions} execute={menu.execute} close={menu.close} />}
+<Grid instance={grid} {...menu.contextMenuProps} />;
+{
+  menu.state && (
+    <MyMenu state={menu.state} actions={menu.actions} execute={menu.execute} close={menu.close} />
+  );
+}
 ```
 
 ### 18.7 Announcements
 
 ```tsx
 const { regionProps, message } = useDataGridAnnouncements(grid, {
-  format: (e) => e.type === "clipboard" ? "Clipboard updated" : undefined,
+  format: (e) => (e.type === "clipboard" ? "Clipboard updated" : undefined),
 });
-<div {...regionProps} className="sr-only">{message}</div>;
+<div {...regionProps} className="sr-only">
+  {message}
+</div>;
 ```
 
 ### 18.8 Frozen header + cột đầu
@@ -1120,20 +1243,20 @@ Gắn style tương ứng; app tự đặt background/z-index cho cell để kh�
 
 ## 19. Lỗi thường gặp
 
-| Triệu chứng | Nguyên nhân |
-| --- | --- |
-| Mất selection sau filter/sort | Re-key row bằng index; dùng `getRowId` ổn định |
-| Grid rerender mỗi keystroke | Dùng `useDataGridState` trong cell; chuyển sang `useDataGridCell` |
-| Editor đóng nhưng không lưu | Thiếu `commitEdit`/`onCellChange` hoặc callback không ghi dữ liệu |
-| Escape đóng cả dialog | Editor không `stopPropagation` |
-| Tab nhảy ra ngoài grid | Editor `preventDefault` Tab; phải để Tab đi qua |
-| Paste không làm gì | Thiếu `commitCellChanges`/`onCellsChange` |
-| Hai grid giành focus | Một instance render ở hai nơi; tạo một instance/screen |
-| Cell không cập nhật sau paste/undo | Dùng broad state hoặc thiếu dataVersion; kiểm tra hook/snapshot |
-| `updateView` không có tác dụng | Gọi sau khi render rows mới, hoặc truyền cùng reference |
-| Simple grid không edit được | Cột chưa `editable: true` hoặc thiếu writer |
-| Simple cut/paste không chạy | Thiếu `onCellsChange` hoặc `features.clipboard` |
-| Context menu Paste bị disabled | Thiếu `navigator.clipboard.readText`/permission hoặc target không editable |
+| Triệu chứng                        | Nguyên nhân                                                                |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| Mất selection sau filter/sort      | Re-key row bằng index; dùng `getRowId` ổn định                             |
+| Grid rerender mỗi keystroke        | Dùng `useDataGridState` trong cell; chuyển sang `useDataGridCell`          |
+| Editor đóng nhưng không lưu        | Thiếu `commitEdit`/`onCellChange` hoặc callback không ghi dữ liệu          |
+| Escape đóng cả dialog              | Editor không `stopPropagation`                                             |
+| Tab nhảy ra ngoài grid             | Editor `preventDefault` Tab; phải để Tab đi qua                            |
+| Paste không làm gì                 | Thiếu `commitCellChanges`/`onCellsChange`                                  |
+| Hai grid giành focus               | Một instance render ở hai nơi; tạo một instance/screen                     |
+| Cell không cập nhật sau paste/undo | Dùng broad state hoặc thiếu dataVersion; kiểm tra hook/snapshot            |
+| `updateView` không có tác dụng     | Gọi sau khi render rows mới, hoặc truyền cùng reference                    |
+| Simple grid không edit được        | Cột chưa `editable: true` hoặc thiếu writer                                |
+| Simple cut/paste không chạy        | Thiếu `onCellsChange` hoặc `features.clipboard`                            |
+| Context menu Paste bị disabled     | Thiếu `navigator.clipboard.readText`/permission hoặc target không editable |
 
 ---
 
@@ -1160,5 +1283,5 @@ grep -n 'from "react"' packages/react/dist/index.js                       # ph�
 
 ## 21. Đọc tiếp
 
-- Core internals: [`02-kien-truc-core.md`](./02-kien-truc-core.md)
-- Testing/benchmark/release/FAQ: [`04-van-hanh-va-release.md`](./04-van-hanh-va-release.md)
+- Core internals: [`02-kien-truc-core.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/02-kien-truc-core.md)
+- Testing/benchmark/release/FAQ: [`04-van-hanh-va-release.md`](https://github.com/zealakit/datagrid/blob/main/docs/ai-context/04-van-hanh-va-release.md)

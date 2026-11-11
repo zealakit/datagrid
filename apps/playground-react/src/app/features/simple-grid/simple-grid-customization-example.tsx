@@ -171,7 +171,7 @@ export function SimpleGridCustomizationDemo(): ReactElement {
     <section className="demo" aria-labelledby="simple-customization-heading">
       <div className="demo-heading">
         <div>
-          <p className="eyebrow">Simple API · Rendering customization</p>
+          <p className="eyebrow">Prebuilt Components · Rendering customization</p>
           <h2 id="simple-customization-heading">Cells, headers, rows, and editors</h2>
         </div>
         <p className="hint">

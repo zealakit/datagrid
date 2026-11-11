@@ -47,9 +47,9 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 - Update the package README (`packages/core`, `packages/react`) and the relevant `.agent`
   skills when changing contracts.
 
-Start with [AGENTS.md](https://github.com/zealakit/data-grid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/data-grid/blob/main/.agent/SKILL.md), then read
-[`packages/core/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/core/README.md) and
-[`packages/react/README.md`](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md).
+Start with [AGENTS.md](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md), then read
+[`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) and
+[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md).
 
 ## Changesets
 

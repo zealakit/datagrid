@@ -6,11 +6,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zealakit/data-grid.git"
+    "url": "https://github.com/zealakit/datagrid.git"
   },
-  "homepage": "https://github.com/zealakit/data-grid#readme",
+  "homepage": "https://github.com/zealakit/datagrid#readme",
   "bugs": {
-    "url": "https://github.com/zealakit/data-grid/issues"
+    "url": "https://github.com/zealakit/datagrid/issues"
   },
   "type": "module",
   "packageManager": "pnpm@12.14.0",
@@ -28,6 +28,7 @@
     "format": "biome format --write .",
     "format:check": "biome format .",
     "validate:package": "node --experimental-strip-types scripts/validate-package.ts",
+    "validate:tree-shaking": "node --experimental-strip-types scripts/validate-tree-shaking.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
