@@ -18,6 +18,10 @@ const vuePackage = readJson(join(vueDir, "package.json"));
 const sveltePackage = readJson(join(svelteDir, "package.json"));
 const reactPackage = readJson(join(reactDir, "package.json"));
 
+assert.equal(corePackage.name, "@zealakit/datagrid-core");
+assert.equal(vuePackage.name, "@zealakit/datagrid-vue");
+assert.equal(sveltePackage.name, "@zealakit/datagrid-svelte");
+assert.equal(reactPackage.name, "@zealakit/datagrid-react");
 assert.equal(corePackage.private, true, "Core must remain private");
 assert.equal(vuePackage.private, true, "Vue skeleton must remain private");
 assert.equal(sveltePackage.private, true, "Svelte skeleton must remain private");
@@ -44,11 +48,11 @@ assert.ok(existsSync(runtimePath), "Build dist/index.js first");
 const declaration = readFileSync(declarationPath, "utf8");
 const runtime = readFileSync(runtimePath, "utf8");
 assert.ok(
-  !declaration.includes("@zealakit/data-grid-core") && !declaration.includes("packages/core"),
+  !declaration.includes("@zealakit/datagrid-core") && !declaration.includes("packages/core"),
   "Public declarations must not reference private Core paths",
 );
 assert.ok(
-  !runtime.includes("@zealakit/data-grid-core") && !runtime.includes("packages/core/src"),
+  !runtime.includes("@zealakit/datagrid-core") && !runtime.includes("packages/core/src"),
   "Runtime bundle must not import private Core paths",
 );
 assert.ok(runtime.includes('from "react"'), "Runtime must keep React external");
@@ -81,4 +85,4 @@ for (const forbidden of ["src/", ".test.", "test-utils", "vitest"]) {
 }
 
 console.log("Package validation passed.");
-console.log("Published package: @zealakit/data-grid-react (Core bundled; React peer).");
+console.log("Published package: @zealakit/datagrid-react (Core bundled; React peer).");

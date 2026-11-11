@@ -40,7 +40,7 @@ demonstration, not a final ADR-0006 decision.
    wrapper. Public types live in `packages/react/src/types.ts`.
 2. **No Core imports in public declarations.** Public signatures use adapter types. Build
    declarations with `dts: { bundle: true }` (API Extractor), then verify:
-   `grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts'`.
+   `grep -R "@zealakit/datagrid-core" packages/react/dist --include='*.d.ts'`.
 3. **Core bundled, React external.** Core is a devDependency; React/JSX runtimes are peer
    externals.
 4. **One instance, no provider.** Applications create one grid outside React renders and
@@ -297,7 +297,7 @@ Install Chromium once with `pnpm exec playwright install chromium`.
 - Public declarations are bundled to `dist/index.d.ts`. No internal module `.d.ts` or Core
   path should be published.
 - Verify the JS imports React and contains the bundled Core.
-- Verify a packed tarball in a temporary consumer without `@zealakit/data-grid-core`. A
+- Verify a packed tarball in a temporary consumer without `@zealakit/datagrid-core`. A
   consumer install needs only React and the adapter.
 
 ## Anti-patterns

@@ -97,6 +97,16 @@ export type GridCellRenderState<TRow, TRowId, TColumnId> = {
   readonly cellProps: DataGridCellProps;
 };
 
+/**
+ * Additional attributes merged onto a `GridCell` after its internal cell props.
+ * Essential identity/focus/selection props are ignored by the merge, so custom
+ * attributes cannot replace grid behavior.
+ */
+export type GridCellCustomProps = Omit<
+  DataGridElementProps,
+  "as" | "role" | "tabIndex" | "aria-selected" | "aria-readonly" | "aria-colindex" | "id"
+>;
+
 export type GridCellProps<
   TRow = unknown,
   TRowId = unknown,
@@ -112,6 +122,13 @@ export type GridCellProps<
   readonly colSpan?: number;
   readonly rowSpan?: number;
   readonly headers?: string;
+  /**
+   * Additional attributes composed with the internal cell props. A function
+   * receives the resolved cell state for conditional attributes.
+   */
+  readonly customProps?:
+    | GridCellCustomProps
+    | ((state: GridCellRenderState<TRow, TRowId, TColumnId>) => GridCellCustomProps | undefined);
   readonly children?:
     | ReactNode
     | ((state: GridCellRenderState<TRow, TRowId, TColumnId>) => ReactNode);

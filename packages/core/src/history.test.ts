@@ -171,6 +171,37 @@ describe("operation history", () => {
     });
   });
 
+  it("can record the committed value when the application update is deferred", async () => {
+    const { store } = createHistoryStore({
+      history: { recordCommittedValues: true },
+      commitEdit: () => {
+        // Simulate an immutable React update that applies after the callback.
+      },
+    });
+    store.selectCell(cellA);
+
+    await edit(store, cellA, "Ada Lovelace");
+
+    expect(store.getHistoryState()).toMatchObject({
+      canUndo: true,
+      undoDepth: 1,
+    });
+    expect(store.getHistoryState().canRedo).toBe(false);
+  });
+
+  it("does not record committed values by default when the store was not updated", async () => {
+    const { store } = createHistoryStore({
+      commitEdit: () => {
+        // Simulate an immutable React update that applies after the callback.
+      },
+    });
+    store.selectCell(cellA);
+
+    await edit(store, cellA, "Ada Lovelace");
+
+    expect(store.getHistoryState().canUndo).toBe(false);
+  });
+
   it("does not record cancelled, failed, or no-op edits", async () => {
     const { store } = createHistoryStore({
       validateEdit: () => ({ valid: false, error: "invalid" }),

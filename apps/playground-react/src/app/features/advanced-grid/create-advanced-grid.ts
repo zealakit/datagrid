@@ -1,5 +1,5 @@
-import { createDataGrid } from "@zealakit/data-grid-react";
-import type { DataGrid, DataGridColumn } from "@zealakit/data-grid-react";
+import { createDataGrid } from "@zealakit/datagrid-react";
+import type { DataGrid, DataGridColumn } from "@zealakit/datagrid-react";
 import { applyCellValue, COLUMN_ORDER, COLUMN_DEFINITIONS } from "./model";
 import type { AdvancedColumnId, AdvancedColumnValidator, Employee } from "./model";
 import { BooleanCellEditor, SelectCellEditor } from "./editors/choice-editors";

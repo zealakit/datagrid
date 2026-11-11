@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
-import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/data-grid-core";
+import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/datagrid-core";
 import { getInternal } from "./internal";
 import type {
   DataGrid,

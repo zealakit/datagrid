@@ -204,6 +204,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     ? Math.max(0, Math.floor(configuredHistoryLimit))
     : 100;
   const historyEnabled = requestedHistory && historyLimit > 0;
+  const recordCommittedValues = historyOptions?.recordCommittedValues === true;
   let rows = Object.freeze([...options.rows]);
   let columns = Object.freeze([...options.columns]);
   let rowOrderIndex = createIndexMap([...rowsById.keys()]);
@@ -2209,7 +2210,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     for (const change of changes) {
       const model = getCellModel(change.cell);
-      const appliedValue = model ? model.column.getValue(model.row) : change.value;
+      const currentValue = model ? model.column.getValue(model.row) : change.value;
+      const appliedValue =
+        recordCommittedValues &&
+        valuesEqual(currentValue, change.previousValue) &&
+        !valuesEqual(change.previousValue, change.value)
+          ? change.value
+          : currentValue;
 
       if (valuesEqual(change.previousValue, appliedValue)) {
         continue;

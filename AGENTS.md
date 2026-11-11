@@ -19,7 +19,7 @@ Read these before making changes:
 
 ## Project in one paragraph
 
-`data-grid` is a pnpm workspace for a headless data grid. A private, framework-agnostic core
+Zealakit Data Grid (`zealakit-datagrid`) is a pnpm workspace for a headless data grid. A private, framework-agnostic core
 is bundled into framework adapters. React is the first public adapter; Vue and Svelte are
 private skeletons. The Vite + React playground is a local development tool.
 
@@ -118,7 +118,7 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
   elements. Pending focus is latest-request-wins and checks the current active cell.
 - Public declarations are bundled into one `dist/index.d.ts` via API Extractor. They must
-  contain no `@zealakit/data-grid-core` import/path.
+  contain no `@zealakit/datagrid-core` import/path.
 - Accessibility is headless and composable: use `useDataGridContainer`,
   `getDataGridRowProps`, `getDataGridColumnHeaderProps`, and `useDataGridCell`; do not invent
   labels, counts, row/column positions, disabled states, or `aria-activedescendant`.
@@ -190,7 +190,7 @@ Install Playwright Chromium once before E2E: `pnpm exec playwright install chrom
 1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:playground`.
 2. Run `pnpm e2e` when runtime UI/behavior changed.
 3. Confirm `packages/react/dist/index.d.ts` does not reference
-   `@zealakit/data-grid-core` and that only the bundled declaration is published.
+   `@zealakit/datagrid-core` and that only the bundled declaration is published.
 4. Confirm `packages/react/dist/index.js` imports React and contains the bundled Core.
 5. Verify a packed React tarball can be consumed without installing the private Core or a
    virtualization package.

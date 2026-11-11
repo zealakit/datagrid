@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
-import { cellAddressesEqual } from "@zealakit/data-grid-core";
+import { cellAddressesEqual } from "@zealakit/datagrid-core";
 import { getInternal, type InternalGrid } from "./internal";
 import type {
   DataGrid,

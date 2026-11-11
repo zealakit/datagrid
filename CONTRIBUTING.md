@@ -38,7 +38,7 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 
 - Core is private, framework-agnostic, and DOM-free.
 - The React adapter bundles Core and keeps React external.
-- Public declarations must not reference `@zealakit/data-grid-core`.
+- Public declarations must not reference `@zealakit/datagrid-core`.
 - Stable `{ rowId, columnId }` identity is required; never use array positions for persistent
   state.
 - Do not add a second selection/range/clipboard/history store.

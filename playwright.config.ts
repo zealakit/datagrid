@@ -31,7 +31,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter @zealakit/data-grid-playground-react exec vite --host ${host} --port ${port} --strictPort`,
+    command: `pnpm --filter @zealakit/datagrid-playground-react exec vite --host ${host} --port ${port} --strictPort`,
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

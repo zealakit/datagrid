@@ -8,13 +8,13 @@ import {
   useDataGridContainer,
   useDataGridHistory,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import type {
   DataGrid,
   DataGridCellAddress,
   DataGridColumn,
   DataGridEditorProps,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 
 type BenchRow = { id: number; name: string; role: string };
 
@@ -376,7 +376,7 @@ export function BenchmarkPage(): ReactElement {
 
   return (
     <main style={{ fontFamily: "sans-serif", padding: 16 }}>
-      <h1>Data Grid benchmark</h1>
+      <h1>Zealakit Data Grid benchmark</h1>
       <p data-testid="bench-summary">
         {rowCount} rows · {virtual ? `virtual (${WINDOW_SIZE})` : "non-virtual"} ·{" "}
         {visibleRows.length * columns.length} mounted cells

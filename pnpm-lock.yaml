@@ -250,7 +250,7 @@ importers:
       '@mui/material':
         specifier: ^9.5.0
         version: 9.5.0(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react@19.3.1)(supports-color@8.1.1))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      '@zealakit/data-grid-react':
+      '@zealakit/datagrid-react':
         specifier: workspace:*
         version: link:../../packages/react
       antd:
@@ -326,7 +326,7 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.0)
-      '@zealakit/data-grid-core':
+      '@zealakit/datagrid-core':
         specifier: workspace:*
         version: link:../core
       jsdom:

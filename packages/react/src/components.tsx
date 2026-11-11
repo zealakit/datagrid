@@ -23,7 +23,9 @@ import {
 import { getInternal } from "./internal";
 import type { DataGrid, DataGridCellAddress, DataGridCellProps, DataGridColumn } from "./types";
 import type {
+  DataGridElementProps,
   GridBodyProps,
+  GridCellCustomProps,
   GridCellProps,
   GridCellRenderState,
   GridColumnHeaderProps,
@@ -324,11 +326,55 @@ export function GridColumnHeader<TRow = unknown, TRowId = unknown, TColumnId = u
   );
 }
 
+const GRID_CELL_ESSENTIAL_KEYS = [
+  "as",
+  "role",
+  "tabIndex",
+  "aria-selected",
+  "aria-readonly",
+  "aria-colindex",
+  "id",
+  "data-data-grid-cell",
+  "ref",
+] as const;
+
+function mergeGridCellProps(
+  elementProps: DataGridCellProps & { readonly "aria-colindex"?: number },
+  customProps: GridCellCustomProps | undefined,
+  rest: DataGridElementProps,
+): DataGridElementProps {
+  if (!customProps) {
+    return { ...elementProps, ...rest };
+  }
+
+  const safeCustom: Record<string, unknown> = { ...customProps };
+
+  for (const key of GRID_CELL_ESSENTIAL_KEYS) {
+    delete safeCustom[key];
+  }
+
+  const className = [safeCustom.className, rest.className]
+    .filter((value): value is string => typeof value === "string" && value.length > 0)
+    .join(" ");
+  const style = {
+    ...(typeof safeCustom.style === "object" && safeCustom.style !== null ? safeCustom.style : {}),
+    ...(rest.style ?? {}),
+  };
+
+  return {
+    ...elementProps,
+    ...safeCustom,
+    ...rest,
+    ...(className ? { className } : {}),
+    ...(Object.keys(style).length > 0 ? { style } : {}),
+  } as DataGridElementProps;
+}
+
 /** Data cell. Defaults to a `gridcell` div; use `as="td"` for tables. */
 export function GridCell<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
   props: GridCellProps<TRow, TRowId, TColumnId>,
 ): ReactElement {
-  const { as, columnId, rowId: explicitRowId, columnIndex, children, ...rest } = props;
+  const { as, columnId, rowId: explicitRowId, columnIndex, customProps, children, ...rest } = props;
   const context = useGridContext<TRow, TRowId, TColumnId>();
   const rowContext = useContext(GridRowContext);
   const rowId = explicitRowId ?? (rowContext?.rowId as TRowId | undefined);
@@ -367,10 +413,12 @@ export function GridCell<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
     editable,
     cellProps: elementProps,
   };
+  const resolvedCustomProps =
+    typeof customProps === "function" ? customProps(renderState) : customProps;
 
   return (
     <GridCellContext.Provider value={cell as DataGridCellAddress<unknown, unknown>}>
-      <Component {...elementProps} {...rest}>
+      <Component {...mergeGridCellProps(elementProps, resolvedCustomProps, rest)}>
         {isRenderFunction<GridCellRenderState<TRow, TRowId, TColumnId>>(children)
           ? children(renderState)
           : children}

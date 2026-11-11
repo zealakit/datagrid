@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import { ConfigProvider, theme as antdTheme } from "antd";
 import { createTheme, ThemeProvider } from "@mui/material";
-import type { DataGridClipboardOperationResult } from "@zealakit/data-grid-react";
+import type { DataGridClipboardOperationResult } from "@zealakit/datagrid-react";
 import { AdvancedGridFeatures } from "./advanced-grid-features";
 import { AdvancedGridStatus } from "./advanced-grid-status";
 import { AdvancedGridTable } from "./advanced-grid-table";
@@ -157,7 +157,7 @@ export function AdvancedGridExample(): ReactElement {
           <header className="adg-header">
             <div>
               <p className="example-kicker">Featured example</p>
-              <h2 id="adg-title">Advanced Data Grid</h2>
+              <h2 id="adg-title">Advanced Grid</h2>
               <p className="adg-subtitle">
                 Excel-inspired cells, Ant Design/shadcn/ui/MUI editors, and RHF + Zod validation
               </p>

@@ -1,11 +1,11 @@
-# @zealakit/data-grid-svelte
+# @zealakit/datagrid-svelte
 
-**Planned — not implemented.** Placeholder for a future Svelte adapter built on the same private
-core.
+**Planned — not implemented.** Placeholder for the planned Zealakit Data Grid Svelte adapter built on the
+same private core.
 
 ## Goal
 
-Parity with `@zealakit/data-grid-react`: headless markup, explicit editing, selection, range,
+Parity with `@zealakit/datagrid-react`: headless markup, explicit editing, selection, range,
 clipboard and history, with Svelte idioms instead of React hooks.
 
 | Concern    | Svelte adapter would own                                 |

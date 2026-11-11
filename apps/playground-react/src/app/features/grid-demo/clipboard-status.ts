@@ -1,4 +1,4 @@
-import type { DataGridClipboardOperationResult } from "@zealakit/data-grid-react";
+import type { DataGridClipboardOperationResult } from "@zealakit/datagrid-react";
 
 export function formatClipboardResult<TRowId, TColumnId>(
   result: DataGridClipboardOperationResult<TRowId, TColumnId>,

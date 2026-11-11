@@ -8,8 +8,8 @@ import {
   GridHeaderRow,
   GridRow,
   createDataGrid,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn } from "@zealakit/datagrid-react";
 import { useRef } from "react";
 import { ExcelInputEditor, ExcelSelectEditor } from "./excel-editors";
 import type { Order } from "./excel-types";
@@ -92,7 +92,7 @@ export function ExcelGridDemo() {
         </div>
         <p className="hint">
           The text input and status select below are components in this app, not in
-          <code>@zealakit/data-grid-react</code>. Click a cell, then press Enter/F2 or start typing;
+          <code>@zealakit/datagrid-react</code>. Click a cell, then press Enter/F2 or start typing;
           double-click also starts an edit. Clicking another cell commits the current edit and moves
           focus.
         </p>

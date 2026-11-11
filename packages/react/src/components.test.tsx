@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { StrictMode, useEffect, useRef } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createPortal } from "react-dom";
 import {
@@ -18,6 +18,7 @@ import type { DataGridCellAddress } from "./types";
 import { createTestGrid, TextEditor } from "./test-utils";
 import type { Person } from "./test-utils";
 import type { DataGridEditorProps } from "./types";
+import type { GridCellCustomProps } from "./component-types";
 
 afterEach(cleanup);
 
@@ -510,5 +511,61 @@ describe("headless components API", () => {
 
     expect(graceCell).toBeTruthy();
     expect(document.activeElement).toBe(graceCell);
+  });
+
+  it("composes custom cell props without replacing internal cell behaviour", () => {
+    const { grid } = createTestGrid();
+    const onCustomClick = vi.fn();
+
+    function CustomCellGrid() {
+      return (
+        <Grid grid={grid} as="table" aria-label="Custom cell grid" columnCount={1}>
+          <GridBody as="tbody">
+            <GridRow as="tr" rowId={1} rowIndex={2}>
+              <GridCell<Person, number, string>
+                as="td"
+                columnId="name"
+                columnIndex={1}
+                className="consumer-cell"
+                style={{ color: "red" }}
+                customProps={
+                  (({ value }: { readonly value: unknown }) => ({
+                    className: "custom-cell",
+                    "data-custom": String(value),
+                    "aria-label": "Custom name cell",
+                    "aria-selected": true,
+                    role: "presentation",
+                    tabIndex: 7,
+                    id: "custom-cell-id",
+                    style: { color: "blue", backgroundColor: "yellow" },
+                    onClick: onCustomClick,
+                  })) as unknown as GridCellCustomProps
+                }
+              >
+                {({ value }) => String(value)}
+              </GridCell>
+            </GridRow>
+          </GridBody>
+        </Grid>
+      );
+    }
+
+    render(<CustomCellGrid />);
+
+    const cell = screen.getByRole("gridcell", { name: "Custom name cell" });
+
+    expect(cell.getAttribute("role")).toBe("gridcell");
+    expect(cell.getAttribute("aria-selected")).toBe("false");
+    expect(cell.getAttribute("tabIndex")).not.toBe("7");
+    expect(cell.getAttribute("id")).not.toBe("custom-cell-id");
+    expect(cell.hasAttribute("data-data-grid-cell")).toBe(true);
+    expect(cell.getAttribute("data-custom")).toBe("Ada");
+    expect(cell.className).toContain("consumer-cell");
+    expect(cell.className).toContain("custom-cell");
+    expect(cell.style.color).toBe("red");
+    expect(cell.style.backgroundColor).toBe("yellow");
+
+    fireEvent.click(cell);
+    expect(onCustomClick).toHaveBeenCalledTimes(1);
   });
 });

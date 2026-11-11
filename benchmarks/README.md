@@ -80,7 +80,7 @@ React:
   regressions only.
 - Undo/redo is dispatched through the real keyboard bridge with a synthetic keydown event.
 - The benchmark page is separate from package code; no instrumentation ships in
-  `@zealakit/data-grid-react`.
+  `@zealakit/datagrid-react`.
 
 ## Final Core results
 

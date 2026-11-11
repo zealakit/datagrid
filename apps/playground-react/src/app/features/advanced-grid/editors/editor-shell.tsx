@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { KeyboardEvent, RefObject, ReactElement, ReactNode } from "react";
-import type { DataGridEditorA11y, DataGridEditError } from "@zealakit/data-grid-react";
+import type { DataGridEditorA11y, DataGridEditError } from "@zealakit/datagrid-react";
 
 export type EditorFrameProps = {
   readonly a11y: DataGridEditorA11y;

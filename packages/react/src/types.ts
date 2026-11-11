@@ -1021,6 +1021,12 @@ export type DataGridContextMenuResult<TRow, TRowId, TColumnId> = {
 export type DataGridHistoryOptions = {
   readonly enabled?: boolean;
   readonly limit?: number;
+  /**
+   * Record the committed target value when the application has not yet
+   * reflected the change in the store (for example, an immutable React state
+   * update that applies after the commit callback). Defaults to false.
+   */
+  readonly recordCommittedValues?: boolean;
 };
 
 export type DataGridHistoryState = {

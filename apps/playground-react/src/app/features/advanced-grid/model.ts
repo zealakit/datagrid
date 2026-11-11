@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Playground-only data model for the Advanced Data Grid showcase.
+ * Playground-only data model for the Advanced Grid showcase.
  *
  * Nothing here is published: the grid package owns identity, selection,
  * editing and clipboard; this module owns the demo's employee records, its

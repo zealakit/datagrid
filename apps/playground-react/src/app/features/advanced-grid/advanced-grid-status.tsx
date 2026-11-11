@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from "react";
-import { useDataGridHistory, useDataGridRange, useDataGridState } from "@zealakit/data-grid-react";
+import { useDataGridHistory, useDataGridRange, useDataGridState } from "@zealakit/datagrid-react";
 import type { AdvancedGrid } from "./create-advanced-grid";
 import { COLUMN_DEFINITIONS, COLUMN_ORDER, type AdvancedColumnId, type Employee } from "./model";
 import { describeFilter, describeSort, type ColumnFilter, type SortState } from "./view-model";

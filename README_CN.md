@@ -1,8 +1,8 @@
-# Data Grid
+# Zealakit Data Grid
 
 > [English](https://github.com/zealakit/data-grid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/README_VI.md) · **中文**
 
-一个 **headless** 数据表格：具备电子表格的行为——选择、编辑、键盘、剪贴板、撤销——
+Zealakit Data Grid 是一个 **headless** 数据表格：具备电子表格的行为——选择、编辑、键盘、剪贴板、撤销——
 但不接管你的 markup、CSS 或编辑器 UI。一个与框架无关的引擎，外加每个框架的一层
 轻量适配器。
 
@@ -29,12 +29,12 @@
 
 ## 包
 
-| Package                      | 状态       | 是什么                                |
-| ---------------------------- | ---------- | ------------------------------------- |
-| `@zealakit/data-grid-core`   | 私有       | 与框架无关的引擎，打包进适配器        |
-| `@zealakit/data-grid-react`  | 公开测试版 | React 适配器 —— 在 React 应用里安装它 |
-| `@zealakit/data-grid-vue`    | 计划中     | Vue 适配器                            |
-| `@zealakit/data-grid-svelte` | 计划中     | Svelte 适配器                         |
+| Package                     | 状态       | 是什么                                |
+| --------------------------- | ---------- | ------------------------------------- |
+| `@zealakit/datagrid-core`   | 私有       | 与框架无关的引擎，打包进适配器        |
+| `@zealakit/datagrid-react`  | 公开测试版 | React 适配器 —— 在 React 应用里安装它 |
+| `@zealakit/datagrid-vue`    | 计划中     | Vue 适配器                            |
+| `@zealakit/datagrid-svelte` | 计划中     | Svelte 适配器                         |
 
 一个应用只安装一个包：适配器，它已经打包了引擎。React 是 React 适配器的 peer
 dependency。
@@ -42,7 +42,7 @@ dependency。
 ## 安装与第一个网格
 
 ```bash
-pnpm add @zealakit/data-grid-react
+npm install @zealakit/datagrid-react
 ```
 
 ```tsx
@@ -51,7 +51,7 @@ import {
   useDataGridCell,
   useDataGridContainer,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 
 // One instance per screen, created outside render.
 const grid = createDataGrid({ rows, columns, getRowId: (row) => row.id });
@@ -78,7 +78,7 @@ const { gridProps } = useDataGridContainer(grid, { rowCount, columnCount });
 
 ## 状态
 
-v1.0：React 适配器覆盖编辑、选择、range、dynamic data view、capability/read-only、
+Zealakit Data Grid v1.0：React 适配器覆盖编辑、选择、range、dynamic data view、capability/read-only、
 带列级 codec 的 clipboard、history、sizing、无障碍播报和 frozen layout。已在 React 19 和 18
 以及 TypeScript 5.9 下验证；见
 [发布就绪情况](https://github.com/zealakit/data-grid/blob/main/RELEASE_READINESS.md)。

@@ -5,7 +5,7 @@ import type {
   HistoryApplyResult,
   HistoryCellChange,
   HistoryOperation,
-} from "@zealakit/data-grid-core";
+} from "@zealakit/datagrid-core";
 import type {
   DataGridCellAddress,
   DataGridCellChangeError,

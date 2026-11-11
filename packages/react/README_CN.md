@@ -1,9 +1,9 @@
-# @zealakit/data-grid-react
+# @zealakit/datagrid-react
 
 > [English](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/packages/react/README_VI.md) · **中文**
 
-React 的无头数据网格。你编写表格和编辑器；库负责状态、键盘导航、编辑、选区、剪贴板
-和撤销/重做。
+Zealakit Data Grid 的 React 无头数据网格适配器。你编写表格和编辑器；库负责状态、键盘导航、编辑、
+选区、剪贴板和撤销/重做。
 
 - **版本：** `1.0.0`
 - **Peer 依赖：** React `^18.0.0 || ^19.0.0`
@@ -28,10 +28,10 @@ React 的无头数据网格。你编写表格和编辑器；库负责状态、�
 ## 2. 安装
 
 ```bash
-pnpm add @zealakit/data-grid-react
+npm install @zealakit/datagrid-react
 ```
 
-私有 core（`@zealakit/data-grid-core`）已打包在此包内，因此只安装适配器即可。
+私有 core（`@zealakit/datagrid-core`）已打包在此包内，因此只安装适配器即可。
 React 是 peer dependency（`^18 || ^19`）——你的应用里已经有了。
 
 ## 3. 快速开始（一个可用的网格）
@@ -44,8 +44,8 @@ import {
   useDataGridCell,
   useDataGridContainer,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn } from "@zealakit/datagrid-react";
 
 type Person = { id: number; name: string; role: string };
 
@@ -166,7 +166,7 @@ const grid = createDataGrid<Person, number, string>({
 
 ```tsx
 import { useEffect, useRef } from "react";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 
 export function TextEditor({
   value,

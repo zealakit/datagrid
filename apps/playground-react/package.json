@@ -1,8 +1,8 @@
 {
-  "name": "@zealakit/data-grid-playground-react",
+  "name": "@zealakit/datagrid-playground-react",
   "version": "0.0.0",
   "private": true,
-  "description": "Vite + React playground for the data-grid React adapter.",
+  "description": "Vite + React playground for Zealakit Data Grid.",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -16,7 +16,7 @@
     "@emotion/styled": "^11.14.1",
     "@hookform/resolvers": "^7.0.3",
     "@mui/material": "^9.5.0",
-    "@zealakit/data-grid-react": "workspace:*",
+    "@zealakit/datagrid-react": "workspace:*",
     "antd": "^6.7.0",
     "clsx": "^2.1.1",
     "react": "catalog:",

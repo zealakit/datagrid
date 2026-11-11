@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
-import type { DataGrid } from "@zealakit/data-grid-react";
+import type { DataGrid } from "@zealakit/datagrid-react";
 
 type GridDismissOptions<TRowId> = {
   readonly parseRowId?: (value: string) => TRowId;

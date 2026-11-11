@@ -3,12 +3,12 @@
 name: project-structure
 description: >-
 Canonical structure, naming, package boundaries, TypeScript conventions, and
-verification workflow for the data-grid pnpm monorepo. Use when adding or
+verification workflow for the Zealakit Data Grid pnpm monorepo. Use when adding or
 moving files, creating packages, extending the playground, writing tests, or
 changing build and release configuration.
 ---
 
-# Data Grid project structure
+# Zealakit Data Grid project structure
 
 This skill is the source of truth for how the repository is organized. It adapts the
 project-structure skill to a **library monorepo**, not an application codebase.
@@ -54,9 +54,9 @@ data-grid/
    `.d.ts` files. Use `import type` for type-only imports.
 5. **Respect package boundaries.** The playground and adapters may consume `core`.
    `core` must never import React, Vue, Svelte, or DOM-specific code.
-6. **Do not publish the core.** `@zealakit/data-grid-core` stays `private: true`.
+6. **Do not publish the core.** `@zealakit/datagrid-core` stays `private: true`.
 7. **Do not expose private core types in public declarations.** The React package's
-   `.d.ts` files must not reference `@zealakit/data-grid-core` or `../core`.
+   `.d.ts` files must not reference `@zealakit/datagrid-core` or `../core`.
 8. **React stays external.** The React adapter must not bundle React.
 9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
    for release-candidate validation, external consumer checks, compatibility verification, and
@@ -74,13 +74,13 @@ both live beside the code they cover.
 
 ## Package roles
 
-| Package                                | Role                                               | Publish |
-| -------------------------------------- | -------------------------------------------------- | ------- |
-| `@zealakit/data-grid-core`             | Framework-independent logic, bundled into adapters | No      |
-| `@zealakit/data-grid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealakit/data-grid-vue`              | Future Vue adapter skeleton                        | No      |
-| `@zealakit/data-grid-svelte`           | Future Svelte adapter skeleton                     | No      |
-| `@zealakit/data-grid-playground-react` | React development playground                       | No      |
+| Package                               | Role                                               | Publish |
+| ------------------------------------- | -------------------------------------------------- | ------- |
+| `@zealakit/datagrid-core`             | Framework-independent logic, bundled into adapters | No      |
+| `@zealakit/datagrid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
+| `@zealakit/datagrid-vue`              | Future Vue adapter skeleton                        | No      |
+| `@zealakit/datagrid-svelte`           | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/datagrid-playground-react` | React development playground                       | No      |
 
 ### Core packaging rules
 
@@ -278,7 +278,7 @@ Before finishing a structural or build change, also verify:
 
 ```bash
 cat packages/react/dist/index.d.ts
-grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts'
+grep -R "@zealakit/datagrid-core" packages/react/dist --include='*.d.ts'
 grep -n 'from "react"' packages/react/dist/index.js
 ```
 

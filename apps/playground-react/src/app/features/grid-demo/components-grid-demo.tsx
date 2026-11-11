@@ -9,8 +9,8 @@ import {
   GridHeaderRow,
   GridRow,
   createDataGrid,
-} from "@zealakit/data-grid-react";
-import type { DataGridClipboardOperationResult, DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridClipboardOperationResult, DataGridColumn } from "@zealakit/datagrid-react";
 import { formatClipboardResult } from "./clipboard-status";
 import { SelectEditor } from "./select-editor";
 import { TextEditor } from "./text-editor";

@@ -4,7 +4,7 @@
  * This package is source-only and is never published. Adapters consume it at
  * build time so that its implementation ends up inside their bundled output.
  */
-export const CORE_PACKAGE_NAME = "@zealakit/data-grid-core" as const;
+export const CORE_PACKAGE_NAME = "@zealakit/datagrid-core" as const;
 
 /**
  * Builds a stable identity string for an adapter entry point.

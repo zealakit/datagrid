@@ -9,11 +9,11 @@ import {
   GridHeaderRow,
   GridRow,
   createDataGrid,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn } from "@zealakit/datagrid-react";
 import { ExcelInputEditor, ExcelSelectEditor } from "./excel-editors";
 import type { Order } from "./excel-types";
-import type { DataGridClipboardOperationResult } from "@zealakit/data-grid-react";
+import type { DataGridClipboardOperationResult } from "@zealakit/datagrid-react";
 import { formatClipboardResult } from "./clipboard-status";
 import { validateOrderCellChange, validateOrderEdit } from "./excel-validation";
 import { useOutsideGridBlur } from "./use-outside-grid-blur";

@@ -1,8 +1,8 @@
 {
-  "name": "@zealakit/data-grid-svelte",
+  "name": "@zealakit/datagrid-svelte",
   "version": "0.0.0",
   "private": true,
-  "description": "Svelte adapter skeleton for the headless data grid.",
+  "description": "Svelte adapter skeleton for Zealakit Data Grid.",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.ts",

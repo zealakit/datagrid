@@ -1,6 +1,6 @@
-# @zealakit/data-grid-core
+# @zealakit/datagrid-core
 
-**Private, unpublished.** The framework-agnostic engine that every adapter bundles. There is
+**Private, unpublished.** The framework-agnostic Zealakit Data Grid engine that every adapter bundles. There is
 no DOM, no React, no Vue, no Svelte in here — only state, commands and subscriptions.
 
 If you are _using_ the grid, read the [React guide](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) instead. This page is
@@ -168,6 +168,9 @@ viewport/DOM knowledge.
   operation = one entry; failures, no-ops and cancels are not recorded. Undo/redo reuse
   `commitCellChanges`, move stacks only after success, and refuse to overwrite a value that
   changed outside the grid. They do not revalidate.
+- `history.recordCommittedValues` records the committed target value when the application has not
+  yet reflected it in the store (for example, an immutable React state update). It defaults to
+  `false`; the Simple React API opts in.
 
 ## What core does not do
 

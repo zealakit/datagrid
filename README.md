@@ -1,10 +1,10 @@
-# Data Grid
+# Zealakit Data Grid
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/README_VI.md) · [中文](https://github.com/zealakit/data-grid/blob/main/README_CN.md)
 
-A **headless** data grid: spreadsheet behaviour — selection, editing, keyboard, clipboard,
-undo — without owning your markup, CSS, or editor UI. One framework-agnostic engine, plus a
-thin adapter per framework.
+Zealakit Data Grid is a **headless** data grid: spreadsheet behaviour — selection, editing, keyboard,
+clipboard, undo — without owning your markup, CSS, or editor UI. One framework-agnostic engine,
+plus a thin adapter per framework.
 
 | You own                                                   | The library owns                                      |
 | --------------------------------------------------------- | ----------------------------------------------------- |
@@ -30,12 +30,12 @@ thin adapter per framework.
 
 ## Packages
 
-| Package                      | Status      | What it is                                       |
-| ---------------------------- | ----------- | ------------------------------------------------ |
-| `@zealakit/data-grid-core`   | Private     | Framework-agnostic engine, bundled into adapters |
-| `@zealakit/data-grid-react`  | Public v1.0 | React adapter — install this in a React app      |
-| `@zealakit/data-grid-vue`    | Planned     | Vue adapter                                      |
-| `@zealakit/data-grid-svelte` | Planned     | Svelte adapter                                   |
+| Package                     | Status      | What it is                                       |
+| --------------------------- | ----------- | ------------------------------------------------ |
+| `@zealakit/datagrid-core`   | Private     | Framework-agnostic engine, bundled into adapters |
+| `@zealakit/datagrid-react`  | Public v1.0 | React adapter — install this in a React app      |
+| `@zealakit/datagrid-vue`    | Planned     | Vue adapter                                      |
+| `@zealakit/datagrid-svelte` | Planned     | Svelte adapter                                   |
 
 An app installs one package: the adapter, which bundles the engine. React is a peer dependency
 of the React adapter.
@@ -43,7 +43,7 @@ of the React adapter.
 ## Install and first grid
 
 ```bash
-pnpm add @zealakit/data-grid-react
+npm install @zealakit/datagrid-react
 ```
 
 ```tsx
@@ -52,7 +52,7 @@ import {
   useDataGridCell,
   useDataGridContainer,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 
 // One instance per screen, created outside render.
 const grid = createDataGrid({ rows, columns, getRowId: (row) => row.id });
@@ -69,6 +69,31 @@ The snippet uses the React adapter because it is the first one implemented. Ever
 exposes the same shape: create one instance, give each cell its identity, spread the props the
 adapter returns, and render your own markup.
 
+### Simple API (React)
+
+The React adapter also provides a managed `DataGrid` for common cases. It composes the same
+instance, Components API, editors, selection, clipboard, history, and sizing, with declarative
+feature configuration:
+
+```tsx
+import { DataGrid } from "@zealakit/datagrid-react";
+
+<DataGrid
+  rows={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  features={{ selection: "range", clipboard: true, history: true, columnResizing: true }}
+  onCellChange={saveCell}
+  onCellsChange={saveBatch}
+/>;
+```
+
+The Advanced API remains the full-control path. Cells, headers, rows, row headers, and editors
+can also be customized through column render/prop hooks and grid-level row composition. See the
+[React guide](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md#31-simple-api-managed-datagrid)
+for column types, feature defaults, custom editors, rendering customization, validation, and
+lifecycle details.
+
 ## Documentation
 
 Each package README is the source of truth for that framework — install, tutorial, editor
@@ -81,7 +106,7 @@ contract, and API cheatsheet.
 
 ## Status
 
-v1.0: the React adapter covers editing, configurable single/double-click activation, selection, ranges, dynamic data views, capabilities
+Zealakit Data Grid v1.0: the React adapter covers editing, configurable single/double-click activation, selection, ranges, dynamic data views, capabilities
 and read-only mode, clipboard with typed column codecs, an extensible right-click context menu, operation history, row/column sizing,
 accessibility announcements, and frozen layout helpers. It is verified with React 19 and React
 18 plus TypeScript 5.9. See [release readiness](https://github.com/zealakit/data-grid/blob/main/RELEASE_READINESS.md).

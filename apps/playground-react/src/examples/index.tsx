@@ -3,7 +3,7 @@ import { AdvancedGridExample } from "@/app/features/advanced-grid/advanced-grid-
 import { ExcelExample } from "./excel/excel-example";
 
 const examples = [
-  { id: "advanced", label: "Advanced Data Grid", component: AdvancedGridExample },
+  { id: "advanced", label: "Advanced Grid", component: AdvancedGridExample },
   { id: "excel", label: "Excel", component: ExcelExample },
 ] as const;
 
@@ -25,8 +25,8 @@ export function EcosystemExamples() {
           <h2 id="ecosystem-heading">Examples</h2>
         </div>
         <p className="hint">
-          The featured Advanced Data Grid mixes Ant Design, shadcn/ui, and Material UI editors in
-          one headless grid. The Excel sheet remains as a focused spreadsheet comparison.
+          The featured Advanced Grid mixes Ant Design, shadcn/ui, and Material UI editors in one
+          headless grid. The Excel sheet remains as a focused spreadsheet comparison.
         </p>
       </div>
 

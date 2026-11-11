@@ -4,21 +4,29 @@ import { ComponentsGridDemo } from "./features/grid-demo/components-grid-demo";
 import { ExcelGridDemo } from "./features/grid-demo/excel-grid-demo";
 import { PolishedGridDemo } from "./features/grid-demo/polished-grid-demo";
 import { VirtualizedGridDemo } from "./features/grid-demo/virtualized-grid-demo";
+import { SimpleGridDemo } from "./features/simple-grid/simple-grid-example";
+import { SimpleGridEditorsDemo } from "./features/simple-grid/simple-grid-editors-example";
+import { SimpleGridFeaturesDemo } from "./features/simple-grid/simple-grid-features-example";
+import { SimpleGridCustomizationDemo } from "./features/simple-grid/simple-grid-customization-example";
 
 export function App() {
   return (
     <main className="shell">
       <header className="hero">
         <p className="eyebrow">Headless data grid</p>
-        <h1>Data Grid</h1>
+        <h1>Zealakit Data Grid</h1>
         <p className="lede">
-          A framework-agnostic core with a thin React adapter. The playground renders its own table
-          and supplies its own editor, styles, and data.
+          Zealakit Data Grid pairs a framework-agnostic core with a thin React adapter. The
+          playground renders its own table and supplies its own editor, styles, and data.
         </p>
       </header>
 
       <EcosystemExamples />
 
+      <SimpleGridDemo />
+      <SimpleGridEditorsDemo />
+      <SimpleGridFeaturesDemo />
+      <SimpleGridCustomizationDemo />
       <GridDemo />
       <ComponentsGridDemo />
       <ExcelGridDemo />

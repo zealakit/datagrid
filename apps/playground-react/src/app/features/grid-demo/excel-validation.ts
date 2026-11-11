@@ -2,7 +2,7 @@ import type {
   DataGridCellChange,
   DataGridEditContext,
   DataGridEditValidationResult,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import { isOrderStatus, orderStatuses } from "./excel-types";
 import type { Order } from "./excel-types";
 

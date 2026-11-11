@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("shows the advanced grid and Excel examples", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("tab", { name: "Advanced Data Grid" })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "Advanced Grid" })).toHaveAttribute(
     "aria-selected",
     "true",
   );

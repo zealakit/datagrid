@@ -1,8 +1,8 @@
-# Release readiness — @zealakit/data-grid-react v1.0.0
+# Release readiness — Zealakit Data Grid v1.0.0
 
 - **Prepared:** 2026-11-10
-- **Package:** `@zealakit/data-grid-react@1.0.0`
-- **Private packages:** `@zealakit/data-grid-core`, `@zealakit/data-grid-vue`, `@zealakit/data-grid-svelte`
+- **Package:** `@zealakit/datagrid-react@1.0.0`
+- **Private packages:** `@zealakit/datagrid-core`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`
 - **Status:** **READY WITH KNOWN LIMITATIONS**
 - **Published:** No. This audit does not publish, tag, or deploy.
 
@@ -37,7 +37,7 @@ No Core behavior, public component architecture, or v2 feature was added.
 ## Public API inventory
 
 All public entries are re-exported by `packages/react/src/index.ts` and bundled into
-`dist/index.d.ts`; no public declaration imports `@zealakit/data-grid-core`.
+`dist/index.d.ts`; no public declaration imports `@zealakit/datagrid-core`.
 
 ### Instance and composition
 
@@ -145,7 +145,7 @@ IDs without private access. No Core selection, navigation, or history semantics 
 The final `pnpm pack` artifact was installed outside the workspace, with no private workspace
 link:
 
-- Tarball: `zealakit-data-grid-react-1.0.0.tgz` (~148 kB compressed).
+- Tarball: `zealakit-datagrid-react-1.0.0.tgz` (~148 kB compressed).
 - Contents: `dist/index.js`, `dist/index.d.ts`, `dist/index.js.map`, `README.md`, `LICENSE`,
   `package.json`; no source, tests, benchmarks, playground, or workspace files.
 - `dependencies`: none. React is a peer dependency (`^18.0.0 || ^19.0.0`).
@@ -218,21 +218,21 @@ limitations. Examples use public imports only.
 
 ## Package metadata
 
-| Field                        | Value                                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Name                         | `@zealakit/data-grid-react`                                                                                               |
-| Version                      | `1.0.0`                                                                                                                   |
-| Description                  | Headless React data grid with editing, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers |
-| License                      | MIT                                                                                                                       |
-| Repository / homepage / bugs | GitHub `zealakit/data-grid`                                                                                               |
-| Type                         | ESM (`"type": "module"`)                                                                                                  |
-| Main / module / types        | `dist/index.js`, `dist/index.js`, `dist/index.d.ts`                                                                       |
-| Exports                      | `types`, `import`, `default`                                                                                              |
-| Files                        | `dist` only (LICENSE/README/package.json included by npm)                                                                 |
-| Runtime dependencies         | None                                                                                                                      |
-| React peer                   | `^18.0.0                                                                                                                  |     | ^19.0.0` |
-| Publish access               | public                                                                                                                    |
-| Changelog                    | `packages/react/CHANGELOG.md` (1.0.0)                                                                                     |
+| Field                        | Value                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Name                         | `@zealakit/datagrid-react`                                                                                                                              |
+| Version                      | `1.0.0`                                                                                                                                                 |
+| Description                  | Zealakit Data Grid React adapter: a headless data grid with editing, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers |
+| License                      | MIT                                                                                                                                                     |
+| Repository / homepage / bugs | GitHub `zealakit/data-grid`                                                                                                                             |
+| Type                         | ESM (`"type": "module"`)                                                                                                                                |
+| Main / module / types        | `dist/index.js`, `dist/index.js`, `dist/index.d.ts`                                                                                                     |
+| Exports                      | `types`, `import`, `default`                                                                                                                            |
+| Files                        | `dist` only (LICENSE/README/package.json included by npm)                                                                                               |
+| Runtime dependencies         | None                                                                                                                                                    |
+| React peer                   | `^18.0.0                                                                                                                                                |     | ^19.0.0` |
+| Publish access               | public                                                                                                                                                  |
+| Changelog                    | `packages/react/CHANGELOG.md` (1.0.0)                                                                                                                   |
 
 Source maps are shipped in `dist` for adapter debugging; they embed bundled Core source content
 because Core is bundled. This is intentional, not a runtime dependency.

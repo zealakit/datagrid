@@ -1386,7 +1386,7 @@ kbd {
 }
 
 /* ---------------------------------------------------------------------------
-   Advanced Data Grid showcase
+   Advanced Grid showcase
    Playground-only styling: the published adapter ships no CSS.
 --------------------------------------------------------------------------- */
 
@@ -2596,4 +2596,269 @@ kbd {
   margin: 0.1rem 0 0;
   color: var(--danger);
   font-size: 0.69rem;
+}
+
+.simple-grid-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.simple-grid-actions button {
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.simple-grid-actions button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.data-grid-simple__cell {
+  padding: 0.8rem 0.9rem;
+  outline: none;
+  cursor: cell;
+}
+
+.data-grid-simple__cell[aria-selected="true"] {
+  background: var(--accent-soft);
+}
+
+.data-grid-simple__cell[tabindex="0"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.data-grid-simple__cell[tabindex="0"]:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--accent),
+    0 0 0 2px var(--accent-soft);
+}
+
+.data-grid-simple__cell-content {
+  font-size: 0.92rem;
+}
+
+.data-grid-simple__empty {
+  padding: 2rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.simple-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.simple-status::before {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: currentColor;
+  content: "";
+}
+
+.simple-status.is-on {
+  color: var(--success);
+}
+
+.simple-grid-note {
+  margin-top: 0.9rem;
+}
+
+.data-grid-simple__editor {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 9rem;
+}
+
+.data-grid-simple__editor-input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.4rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+}
+
+.data-grid-simple__editor-input:focus-visible {
+  outline: 2px solid var(--accent-soft);
+  outline-offset: 1px;
+}
+
+.data-grid-simple__editor-error {
+  color: var(--danger);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.data-grid-simple__editor-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.88rem;
+}
+
+.data-grid-simple__editor-checkbox input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--accent);
+}
+
+.data-grid-simple__row-head,
+.data-grid-simple__corner-head {
+  padding: 0.55rem 0.6rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+.data-grid-simple__row-head-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.data-grid-simple__column-resize,
+.data-grid-simple__row-resize {
+  border-radius: 999px;
+  background: transparent;
+}
+
+.data-grid-simple__column-resize:hover,
+.data-grid-simple__column-resize:focus-visible,
+.data-grid-simple__row-resize:hover,
+.data-grid-simple__row-resize:focus-visible {
+  background: var(--accent-soft);
+  outline: none;
+}
+
+.simple-feature-config {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  background: var(--surface-muted);
+}
+
+.simple-feature-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.simple-feature-toggle input {
+  width: 0.95rem;
+  height: 0.95rem;
+  accent-color: var(--accent);
+}
+
+.simple-feature-history {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.simple-feature-history button {
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.simple-feature-history button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.simple-custom-header {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.simple-custom-header small {
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.simple-custom-header-cell[data-column="customer"] {
+  background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface-muted));
+}
+
+.simple-custom-cell--active {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.simple-custom-cell--selected {
+  background: var(--accent-soft);
+}
+
+.simple-custom-row--odd {
+  background: color-mix(in srgb, var(--surface-muted) 55%, transparent);
+}
+
+.shipment-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 650;
+}
+
+.shipment-status--ready {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.shipment-status--hold {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.shipment-status--shipped {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.simple-custom-row-heading {
+  color: var(--text-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+.simple-custom-editor {
+  width: 100%;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--accent);
+  border-radius: 0.3rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
 }

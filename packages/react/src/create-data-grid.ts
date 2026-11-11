@@ -1,10 +1,10 @@
-import { cellAddressesEqual, createGridStore, parseClipboardText } from "@zealakit/data-grid-core";
+import { cellAddressesEqual, createGridStore, parseClipboardText } from "@zealakit/datagrid-core";
 import type {
   CellChange as CoreCellChange,
   EditContext as CoreEditContext,
   GridColumn as CoreGridColumn,
   GridState as CoreGridState,
-} from "@zealakit/data-grid-core";
+} from "@zealakit/datagrid-core";
 import { emitGridAnnouncement } from "./announcement-events";
 import {
   clipboardDimensions,

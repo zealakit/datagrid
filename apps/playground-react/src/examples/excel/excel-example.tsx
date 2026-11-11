@@ -11,8 +11,8 @@ import {
   GridHeaderRow,
   GridRow,
   createDataGrid,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn, DataGridEditorProps } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn, DataGridEditorProps } from "@zealakit/datagrid-react";
 import { ExampleFrame } from "../shared/example-frame";
 import { useGridDismiss } from "../shared/use-grid-dismiss";
 

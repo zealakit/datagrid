@@ -13,12 +13,12 @@ import {
   useDataGridRange,
   useDataGridRangeSelection,
   useDataGridSelection,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import type {
   DataGrid,
   DataGridClipboardOperationResult,
   DataGridColumn,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import { formatClipboardResult } from "./clipboard-status";
 import { SelectEditor } from "./select-editor";
 import { TextEditor } from "./text-editor";

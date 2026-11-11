@@ -2,7 +2,7 @@
 
 name: testing
 description: >-
-Testing requirements for the data-grid monorepo: core unit tests, stable cell
+Testing requirements for the Zealakit Data Grid monorepo: core unit tests, stable cell
 identity under reorder/filter/virtualization, subscription isolation, editing
 races, keyboard behavior, virtualized focus/editing, range selection, clipboard
 serialization/planning, operation history, performance stress/benchmarks, and browser

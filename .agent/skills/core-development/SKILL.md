@@ -315,10 +315,10 @@ From the repository root:
 ```bash
 pnpm typecheck
 pnpm test
-pnpm --filter @zealakit/data-grid-core build
-pnpm --filter @zealakit/data-grid-react build
+pnpm --filter @zealakit/datagrid-core build
+pnpm --filter @zealakit/datagrid-react build
 grep -R "from 'react'\|from \"react\"\|from 'vue'\|from \"vue\"\|from 'svelte'\|from \"svelte\"" packages/core/src || true
-grep -R "@zealakit/data-grid-core" packages/react/dist --include='*.d.ts' || true
+grep -R "@zealakit/datagrid-core" packages/react/dist --include='*.d.ts' || true
 grep -R "document\.\|window\.\|HTMLElement\|KeyboardEvent\|FocusEvent\|CompositionEvent" packages/core/src || true
 ```
 

@@ -17,11 +17,11 @@ async function computedStyle(page: Page, testId: string, property: "top" | "left
 test("is the featured default example with the full dataset", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("tab", { name: "Advanced Data Grid" })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: "Advanced Grid" })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("heading", { name: "Advanced Data Grid" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Advanced Grid" })).toBeVisible();
   await expect(page.getByRole("grid", GRID)).toBeVisible();
   await expect(page.getByTestId("adg-status-total")).toHaveText("100");
   await expect(page.getByTestId("adg-status-visible")).toHaveText("100");
@@ -564,7 +564,7 @@ test("keeps the Excel comparison tab available", async ({ page }) => {
   await page.getByRole("tab", { name: "Excel" }).click();
   await expect(page.getByRole("grid", { name: "Excel-style sheet" })).toBeVisible();
 
-  await page.getByRole("tab", { name: "Advanced Data Grid" }).click();
+  await page.getByRole("tab", { name: "Advanced Grid" }).click();
   await expect(page.getByRole("grid", GRID)).toBeVisible();
 });
 

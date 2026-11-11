@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import type { ReactElement } from "react";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 import type { AdvancedColumnId, Employee } from "../model";
 import { COLUMN_DEFINITIONS } from "../model";
 import { EditorFrame, handleEditorKeyDown, useEditorFocus } from "./editor-shell";

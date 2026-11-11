@@ -3,7 +3,7 @@ import type { KeyboardEvent, ReactElement } from "react";
 import { Input as AntdInput } from "antd";
 import { MenuItem, Select as MuiSelect } from "@mui/material";
 import { Input as ShadcnInput } from "@/components/ui/input";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 import type { AdvancedColumnId, Employee } from "../model";
 import { columnOptions } from "../model";
 

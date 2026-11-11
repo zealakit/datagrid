@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { createPortal } from "react-dom";
-import type { DataGridContextMenuResult } from "@zealakit/data-grid-react";
+import type { DataGridContextMenuResult } from "@zealakit/datagrid-react";
 import type { AdvancedColumnId, Employee } from "./model";
 
 type AdvancedContextMenuProps = {

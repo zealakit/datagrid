@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 import type { Person } from "./types";
 
 const roles = ["Engineer", "Admiral", "Maintainer"] as const;

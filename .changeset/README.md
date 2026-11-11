@@ -6,5 +6,5 @@ This directory holds changesets for releases.
 - Run `pnpm version-packages` to apply pending changesets and update changelogs.
 - Run `pnpm release` to publish the resulting versions.
 
-Only `@zealakit/data-grid-react` is publishable at this stage. The private core and the
+Only `@zealakit/datagrid-react` is publishable at this stage. The private Core and the
 Vue/Svelte skeletons are intentionally excluded from publishing.

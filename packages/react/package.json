@@ -1,7 +1,7 @@
 {
-  "name": "@zealakit/data-grid-react",
+  "name": "@zealakit/datagrid-react",
   "version": "1.0.0",
-  "description": "Headless React data grid with editing, activation modes, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers.",
+  "description": "Zealakit Data Grid React adapter: a headless data grid with editing, activation modes, dynamic views, capabilities, clipboard, history, sizing, and accessibility helpers.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -13,6 +13,7 @@
     "url": "https://github.com/zealakit/data-grid/issues"
   },
   "keywords": [
+    "zealakit-datagrid",
     "react",
     "data-grid",
     "datagrid",
@@ -52,7 +53,7 @@
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@zealakit/data-grid-core": "workspace:*",
+    "@zealakit/datagrid-core": "workspace:*",
     "jsdom": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

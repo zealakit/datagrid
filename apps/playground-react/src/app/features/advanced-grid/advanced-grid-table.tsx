@@ -23,11 +23,11 @@ import {
   useDataGridContextMenu,
   useDataGridHeaderConfig,
   useDataGridRowSize,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import type {
   DataGridClipboardOperationResult,
   GridColumnHeaderProps,
-} from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
 import { AdvancedContextMenu } from "./advanced-context-menu";
 import type { AdvancedGrid } from "./create-advanced-grid";
 import { CellContent } from "./cell-renderers";

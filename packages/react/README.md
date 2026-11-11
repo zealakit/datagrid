@@ -1,8 +1,8 @@
-# @zealakit/data-grid-react
+# @zealakit/datagrid-react
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/data-grid/blob/main/packages/react/README_VI.md) · [中文](https://github.com/zealakit/data-grid/blob/main/packages/react/README_CN.md)
 
-Headless data grid for React. You write the table and the editors; the library handles state,
+The headless React adapter for Zealakit Data Grid. You write the table and the editors; the library handles state,
 keyboard navigation, configurable click activation, editing, selection, clipboard, context menu and undo/redo.
 
 - **Version:** `1.0.0`
@@ -28,10 +28,10 @@ another, while behaving the same.
 ## 2. Install
 
 ```bash
-pnpm add @zealakit/data-grid-react
+npm install @zealakit/datagrid-react
 ```
 
-The private core (`@zealakit/data-grid-core`) is bundled inside this package, so install only the
+The private core (`@zealakit/datagrid-core`) is bundled inside this package, so install only the
 adapter. React is a peer dependency (`^18 || ^19`) — your app already has it.
 
 ## 3. Quick start (a working grid)
@@ -44,8 +44,8 @@ import {
   useDataGridCell,
   useDataGridContainer,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn } from "@zealakit/datagrid-react";
 
 type Person = { id: number; name: string; role: string };
 
@@ -110,6 +110,234 @@ export function PeopleGrid() {
 
 Click a cell, then use the arrow keys. The active cell is the only tab stop in the grid.
 
+## 3.1 Simple API (managed `DataGrid`)
+
+The managed `DataGrid` component composes the same Advanced instance, Components API, editors,
+selection, keyboard, clipboard, history, and sizing. It is the fastest entry point; the hooks and
+composition APIs above remain available.
+
+| Choose the Simple API when…                                                                                  | Choose the Advanced API when…                                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| You want managed row/column setup, default editors, feature flags, and `onGridReady` access to the instance. | You need to own instance creation, render a custom row structure, integrate an app-owned virtual window, add a toolbar/context-menu UI, or control capability policy directly. |
+| The grid can render the controlled `rows` it receives.                                                       | Rows are windowed/unmounted by an application virtualizer or a custom data source.                                                                                             |
+
+```tsx
+import { DataGrid } from "@zealakit/datagrid-react";
+import type { DataGridCellChange, DataGridColumns } from "@zealakit/datagrid-react";
+
+type User = {
+  id: string;
+  name: string;
+  age: number;
+  status: "active" | "inactive";
+  joined: string;
+};
+
+const columns = [
+  { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true },
+  { id: "age", header: "Age", accessorKey: "age", type: "number", editable: true },
+  {
+    id: "status",
+    header: "Status",
+    accessorKey: "status",
+    type: "select",
+    options: ["active", "inactive"] as const,
+    editable: true,
+  },
+  { id: "joined", header: "Joined", accessorKey: "joined", type: "date", editable: true },
+] satisfies DataGridColumns<User>;
+
+export function UsersGrid({ users }: { readonly users: readonly User[] }) {
+  const apply = (change: DataGridCellChange<User, string, string>) => {
+    // Update application data immutably, then render the new rows.
+  };
+
+  return (
+    <DataGrid
+      rows={users}
+      columns={columns}
+      getRowId={(row) => row.id}
+      features={{
+        selection: "range",
+        clipboard: true,
+        history: true,
+        columnResizing: true,
+        rowResizing: false,
+      }}
+      onCellChange={apply}
+      onCellsChange={(changes) => {
+        // Atomic batch write for cut/paste/clear/undo/redo.
+      }}
+      onGridReady={(grid) => {
+        // Same Advanced instance and hooks; no second instance type.
+      }}
+    />
+  );
+}
+```
+
+### Column types and editors
+
+| Type      | Display         | Default editor           | Value contract          |
+| --------- | --------------- | ------------------------ | ----------------------- |
+| `text`    | String          | Text input               | `string`                |
+| `number`  | String          | Numeric input            | `number`                |
+| `select`  | Option label    | Native select            | Actual option value     |
+| `date`    | ISO date        | Date input               | ISO `YYYY-MM-DD` string |
+| `boolean` | Yes/No          | Checkbox                 | `boolean`               |
+| `custom`  | String fallback | Custom `editor` required | Any                     |
+
+Select options may be plain values or `{ value, label, disabled? }` objects; the actual value is
+stored and the label is displayed. `date` uses ISO strings and does not perform timezone
+conversion. Use a custom formatter/editor for `Date` objects. A custom `cell` renderer,
+`formatValue`, `editor`, or `validate` overrides or extends the default behavior. Set `editable: false` (or omit `editable`) for read-only columns in
+an otherwise editable grid; their cells stay inert while other columns edit.
+
+Custom editors receive typed `value`, `initialValue`, and `setValue` through
+`DataGridColumnEditorProps<TRow, TValue>` and still use the existing session lifecycle.
+
+### Rendering customization
+
+Use the column render functions for content and the `*Props` hooks for safe attributes.
+Content replaces only the visible cell/header body; the grid still owns the cell/header element,
+identity, selection, focus, and resize affordances.
+
+```tsx
+const columns = [
+  {
+    id: "status",
+    accessorKey: "status",
+    header: ({ columnIndex }) => <span>Status ({columnIndex})</span>,
+    headerProps: { "data-column": "status", className: "status-header" },
+    cell: ({ value, row }) => <StatusBadge status={value} owner={row.owner} />,
+    cellProps: ({ selected, value }) => ({
+      ...(selected ? { className: "is-selected" } : {}),
+      "data-status": value,
+      "aria-label": `Status: ${value}`,
+    }),
+  },
+] satisfies DataGridColumns<User>;
+
+<DataGrid
+  rows={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  rowProps={({ row, rowIndex }) => ({
+    className: rowIndex % 2 === 0 ? "row-even" : "row-odd",
+    "data-owner": row.owner,
+  })}
+  getRowHeader={({ label, row }) => (
+    <span>
+      {label} · {row.owner}
+    </span>
+  )}
+/>;
+```
+
+| Hook           | Context                                                           | Purpose                               |
+| -------------- | ----------------------------------------------------------------- | ------------------------------------- |
+| `cell`         | row, rowIndex, column, value, active, selected, editing, editable | Custom cell body                      |
+| `cellProps`    | same as `cell`                                                    | Safe cell attributes/classes/styles   |
+| `header`       | column, one-based columnIndex                                     | Custom header body                    |
+| `headerProps`  | column, one-based columnIndex                                     | Safe header attributes/classes/styles |
+| `rowProps`     | row, rowId, zero-based rowIndex                                   | Safe row attributes/classes/styles    |
+| `getRowHeader` | row, rowId, zero-based rowIndex, label, selected                  | Custom visible row-header content     |
+
+#### Composition precedence
+
+1. **Grid-managed behavior wins.** Cell/row/header identity, role, `aria-selected`,
+   `aria-readonly`, indices, roving tab index, focus ref, `data-data-grid-cell`, header
+   selection/resize handlers, and row height stay grid-owned. Attempts to set those through the
+   Simple `*Props` hooks are rejected by TypeScript and ignored by the runtime merge.
+2. **Default Simple markup/classes and required styles** remain. `className` and `style` merge
+   with custom values; required positioning/height wins conflicts.
+3. **Column/grid customization applies last** for safe attributes, `className`, `style`, and
+   `data-*`. `cell`/`header` content replaces the default body but not the element or its
+   interactions. `getRowHeader` replaces the visible label only; the row resize handle remains.
+4. **Custom editor wins over the built-in editor** and keeps the same draft, validation,
+   commit/cancel, focus, and error contract. Editor-specific configuration can be passed by
+   closing over it in the editor component or by creating a configured editor component.
+
+Cell and row event handlers are normal application handlers; because the grid's pointer,
+keyboard, and clipboard listeners live on the grid root, they still run unless the application
+explicitly stops propagation. Header event handlers are intentionally not exposed through
+`headerProps`; put interactive controls in the header content instead.
+
+`cellProps`/`headerProps` can be objects or functions of the documented context. Row/cell
+structural replacement (a render function for the whole row) is not exposed; use the Advanced
+Components API when the row element itself must be replaced.
+
+### Features
+
+| Feature          | Default                                         | Requires                                                   |
+| ---------------- | ----------------------------------------------- | ---------------------------------------------------------- |
+| `selection`      | `"cell"`                                        | —                                                          |
+| `editing`        | enabled when a writer and editable column exist | `onCellChange` or `onCellsChange`                          |
+| `clipboard`      | disabled                                        | selection; cut/paste also need editing and `onCellsChange` |
+| `history`        | disabled                                        | `onCellsChange` for undo/redo writes; limit `0` disables   |
+| `columnResizing` | disabled                                        | existing sizing defaults                                   |
+| `rowResizing`    | disabled                                        | row headers are enabled automatically                      |
+| `rowHeaders`     | `false` (or implied by `rowResizing`)           | —                                                          |
+
+Capability-backed features (`selection`, `editing`, `clipboard`, `history`) are fixed for an
+instance. Changing them after mount recreates the managed instance safely; an active edit is kept
+open until it commits or cancels, and is never cancelled implicitly. The new instance restores
+selection when its IDs still exist. Resizing and row headers are presentation-only and update
+without recreation. History uses the existing operation stack with committed-value recording for
+immutable React updates.
+
+Clipboard copy works with selection alone. Cut/paste and undo/redo also need `onCellsChange`
+because the grid never mutates application rows:
+
+```tsx
+const applyChanges = (changes: readonly DataGridCellChange<User, string, string>[]) =>
+  setRows((current) => changes.reduce((rows, change) => applyOne(rows, change), current));
+
+<DataGrid
+  // ...
+  features={{ selection: "range", clipboard: true, history: true }}
+  onCellChange={(change) => setRows((current) => applyOne(current, change))}
+  onCellsChange={applyChanges}
+/>;
+```
+
+### Lifecycle and interoperability
+
+- One instance per mounted `DataGrid`; ordinary rerenders and row/column updates do not recreate it.
+- `onGridReady` receives the same `DataGrid` instance type used by `createDataGrid`; all existing
+  hooks and commands work on it.
+- Rows remain controlled. `onCellChange` handles a single edit; `onCellsChange` handles atomic
+  batches. Update rows immutably; the managed grid applies `updateView` after the session closes.
+- When an editing session is open, external row/column updates are deferred until it closes, so a
+  commit is not invalidated by an immutable row replacement.
+- Existing Advanced exports, `createDataGrid`, and the composition components are unchanged.
+
+### Large data and virtualization
+
+The managed grid is not a virtualizer: it renders every row passed in `rows`. If you need an
+application-owned window over a larger dataset, use the Advanced `createDataGrid` + `Grid`
+composition described in [Virtualization](#17-virtualization) and pass
+`virtualization.scrollToCell`; the Simple component has no windowing prop and does not duplicate
+that integration. `onGridReady` exposes the instance, but exposing it does not add windowing.
+
+### Simple API limits
+
+- No default toolbar or context-menu UI; use the Advanced context-menu hook and your own markup.
+- The Simple grid renders every row passed in `rows`. It does not expose a virtualizer or a
+  row-windowing prop. For large/app-owned virtualized datasets, use the Advanced
+  `createDataGrid` + `Grid` composition with `virtualization.scrollToCell` (see the virtualized
+  playground example).
+- The table root's `role`, `tabIndex`, `aria-rowcount`, `aria-colcount`,
+  `aria-multiselectable`, and `aria-readonly` are grid-managed. Pass `aria-label`,
+  `aria-describedby`, `className`, `style`, `id`, `data-*`, and composed root event handlers as
+  needed. If you need to replace those table-level semantics, use the Advanced `Grid`
+  component directly.
+- `date` uses ISO strings; `Date` objects require a custom formatter/editor.
+- Computed `getValue` columns expose `unknown` renderer values; accessor columns infer values.
+- Batch features require `onCellsChange`; a single writer alone supports editing but not cut/paste
+  or undo/redo.
+- Capability changes recreate the managed instance and do not migrate history contents.
+
 ## 4. Mental model (read this once)
 
 1. **One instance.** `createDataGrid(...)` returns a `DataGrid` object. Create it once, outside
@@ -166,7 +394,7 @@ An editor is a normal React component that receives a fixed contract:
 
 ```tsx
 import { useEffect, useRef } from "react";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 
 export function TextEditor({
   value,
@@ -915,6 +1143,12 @@ headless components over the same instance:
 subtree, and accepts `keyboardOptions` (for example `{ pageRowCount }`). Other components:
 `GridRowHeader`, `GridSelectableColumnHeader`, `GridCornerHeader`, `GridColumnResizeHandle`,
 `GridRowResizeHandle`.
+
+`GridCell` accepts `customProps` as an object or a function of
+`GridCellRenderState` for state-aware attributes. Custom class names/styles merge with the
+cell's props, while grid-managed identity, role, roving `tabIndex`, selection/readonly ARIA,
+`id`, and the cell marker cannot be overridden. This is the composition hook used by the
+Simple API's `cellProps`.
 
 ## 19. API cheatsheet
 

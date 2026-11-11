@@ -1,4 +1,4 @@
-# @zealakit/data-grid-react
+# @zealakit/datagrid-react
 
 ## 1.0.0
 

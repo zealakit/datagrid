@@ -1,8 +1,8 @@
-# @zealakit/data-grid-react
+# @zealakit/datagrid-react
 
 > [English](https://github.com/zealakit/data-grid/blob/main/packages/react/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/data-grid/blob/main/packages/react/README_CN.md)
 
-Lưới dữ liệu headless cho React. Bạn viết bảng và các editor; thư viện xử lý state,
+Adapter React headless của Zealakit Data Grid. Bạn viết bảng và các editor; thư viện xử lý state,
 điều hướng bàn phím, editing, selection, clipboard và undo/redo.
 
 - **Phiên bản:** `1.0.0`
@@ -28,10 +28,10 @@ thường trong ứng dụng khác, mà vẫn hành xử giống nhau.
 ## 2. Cài đặt
 
 ```bash
-pnpm add @zealakit/data-grid-react
+npm install @zealakit/datagrid-react
 ```
 
-Core riêng tư (`@zealakit/data-grid-core`) đã được bundle bên trong package này, nên chỉ cần cài
+Core riêng tư (`@zealakit/datagrid-core`) đã được bundle bên trong package này, nên chỉ cần cài
 adapter. React là peer dependency (`^18 || ^19`) — ứng dụng của bạn đã có sẵn.
 
 ## 3. Quick start (một lưới hoạt động được)
@@ -44,8 +44,8 @@ import {
   useDataGridCell,
   useDataGridContainer,
   useDataGridKeyboard,
-} from "@zealakit/data-grid-react";
-import type { DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridColumn } from "@zealakit/datagrid-react";
 
 type Person = { id: number; name: string; role: string };
 
@@ -167,7 +167,7 @@ Một editor là component React bình thường nhận một contract cố đ�
 
 ```tsx
 import { useEffect, useRef } from "react";
-import type { DataGridEditorProps } from "@zealakit/data-grid-react";
+import type { DataGridEditorProps } from "@zealakit/datagrid-react";
 
 export function TextEditor({
   value,

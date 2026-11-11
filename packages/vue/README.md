@@ -1,11 +1,10 @@
-# @zealakit/data-grid-vue
+# @zealakit/datagrid-vue
 
-**Planned — not implemented.** This package is a placeholder so the shape of the Vue adapter is
-agreed before code exists.
+**Planned — not implemented.** This package is a placeholder for the planned Zealakit Data Grid Vue adapter.
 
 ## Goal
 
-The same behaviour as `@zealakit/data-grid-react`, in idiomatic Vue: the core engine stays
+The same behaviour as `@zealakit/datagrid-react`, in idiomatic Vue: the core engine stays
 private and is bundled in, while the adapter owns reactivity, DOM events, focus and rendering.
 
 | Concern     | Vue adapter would own                                          |

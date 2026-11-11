@@ -13,8 +13,8 @@ import {
   useDataGridHistory,
   useDataGridRange,
   useDataGridSelection,
-} from "@zealakit/data-grid-react";
-import type { DataGridClipboardOperationResult, DataGridColumn } from "@zealakit/data-grid-react";
+} from "@zealakit/datagrid-react";
+import type { DataGridClipboardOperationResult, DataGridColumn } from "@zealakit/datagrid-react";
 import { formatClipboardResult } from "./clipboard-status";
 import { TextEditor } from "./text-editor";
 import type { Person } from "./types";

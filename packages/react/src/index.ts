@@ -1,6 +1,7 @@
 // Functions and composable prop utilities
 export { getDataGridColumnHeaderProps, getDataGridRowProps, useDataGridContainer } from "./a11y";
 export { createDataGrid } from "./create-data-grid";
+export { DataGrid } from "./simple-data-grid";
 
 // Hooks API
 export {
@@ -55,7 +56,6 @@ export {
 export { DataGridEditor } from "./data-grid-editor";
 
 export type {
-  DataGrid,
   DataGridBeginEditOptions,
   DataGridCancelResult,
   DataGridCellAddress,
@@ -182,8 +182,37 @@ export type {
   DataGridVirtualizationOptions,
 } from "./types";
 export type {
+  DataGridAccessorColumnDef,
+  DataGridCellCustomProps,
+  DataGridCellRenderContext,
+  DataGridClipboardFeatures,
+  DataGridColumnBase,
+  DataGridColumnDef,
+  DataGridColumnEditableContext,
+  DataGridColumnEditorComponent,
+  DataGridColumnEditorProps,
+  DataGridColumnHeaderContext,
+  DataGridColumnType,
+  DataGridColumnValidationContext,
+  DataGridColumnValidationResult,
+  DataGridColumnValidator,
+  DataGridColumns,
+  DataGridFeatures,
+  DataGridHeaderCustomProps,
+  DataGridHistoryFeatures,
+  DataGridProps,
+  DataGridRowContext,
+  DataGridRowCustomProps,
+  DataGridRowHeaderContext,
+  DataGridSelectionMode,
+  DataGridResolvedColumn,
+  DataGridSelectOption,
+  DataGridValueColumnDef,
+} from "./simple-types";
+export type {
   DataGridElementProps,
   GridBodyProps,
+  GridCellCustomProps,
   GridCellProps,
   GridCellRenderState,
   GridColumnHeaderProps,

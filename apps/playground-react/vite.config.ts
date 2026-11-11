@@ -14,11 +14,11 @@ export default defineConfig({
         replacement: fileURLToPath(new URL("./src/", import.meta.url)),
       },
       {
-        find: "@zealakit/data-grid-react",
+        find: "@zealakit/datagrid-react",
         replacement: fileURLToPath(new URL("../../packages/react/src/index.ts", import.meta.url)),
       },
       {
-        find: "@zealakit/data-grid-core",
+        find: "@zealakit/datagrid-core",
         replacement: fileURLToPath(new URL("../../packages/core/src/index.ts", import.meta.url)),
       },
     ],
