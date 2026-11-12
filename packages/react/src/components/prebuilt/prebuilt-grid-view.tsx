@@ -221,6 +221,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                 ...(headerLayout
                   ? {
                       "data-frozen-column": headerLayout.frozen ? "true" : undefined,
+                      "data-frozen-edge": headerLayout.frozenColumnEdge,
                       "data-frozen-region": headerLayout.frozen ? "frozen-column" : undefined,
                       style: mergeStyles(builtHeaderProps.style, headerLayout.style),
                     }

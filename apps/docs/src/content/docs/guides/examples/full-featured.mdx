@@ -1,0 +1,38 @@
+---
+title: Full-featured grid
+description: Prebuilt showcase with search, range, editing, clipboard, history, and frozen layout.
+---
+
+import ExampleDemo from "@components/examples/example-demo.astro";
+import { FullFeaturedGrid } from "@examples/react/uc-full-featured/full-featured-grid";
+import fullFeaturedGridCssSource from "@examples/react/uc-full-featured/full-featured-grid.css?raw";
+import fullFeaturedGridSource from "@examples/react/uc-full-featured/full-featured-grid.tsx?raw";
+import fullGridMenuSource from "@examples/react/uc-full-featured/components/full-grid-menu.tsx?raw";
+import fullGridToolbarSource from "@examples/react/uc-full-featured/components/full-grid-toolbar.tsx?raw";
+import cellRenderersSource from "@examples/react/components/cell-renderers.tsx?raw";
+import selectEditorSource from "@examples/react/uc-full-featured/components/select-editor.tsx?raw";
+import multiSelectEditorSource from "@examples/react/uc-full-featured/components/multi-select-editor.tsx?raw";
+import mockEmployeesSource from "@mock-data/employees.ts?raw";
+
+Prebuilt `DataGrid` with app-owned toolbar, badges, and context menu — no Ant Design / MUI / shadcn.
+
+**Includes:** search, range selection, editing, clipboard, undo/redo, column/row resize, row headers,
+frozen header + Name column, built-in editors + custom skills multi-select.
+
+<ExampleDemo
+  reactFile="uc-full-featured/full-featured-grid.tsx"
+  reactSource={fullFeaturedGridSource}
+  additionalSources={[
+    { file: "uc-full-featured/components/select-editor.tsx", source: selectEditorSource },
+    { file: "uc-full-featured/components/multi-select-editor.tsx", source: multiSelectEditorSource },
+    { file: "components/cell-renderers.tsx", source: cellRenderersSource },
+    { file: "uc-full-featured/components/full-grid-toolbar.tsx", source: fullGridToolbarSource },
+    { file: "uc-full-featured/components/full-grid-menu.tsx", source: fullGridMenuSource },
+    { file: "mock-data/employees.ts", source: mockEmployeesSource, lang: "ts" },
+  ]}
+  cssFile="uc-full-featured/full-featured-grid.css"
+  cssSource={fullFeaturedGridCssSource}
+  hint="Search filters rows. Double-click or Enter/F2 to edit. Drag cell edges to resize. Outside click commits — invalid values keep an error on the cell. Right-click (or Shift+F10) for the menu. Header and Name stay sticky."
+>
+  <FullFeaturedGrid slot="react-preview" client:load />
+</ExampleDemo>

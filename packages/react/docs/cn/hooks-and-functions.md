@@ -256,7 +256,7 @@ Enter commit，Escape cancel；自定义 `onKeyDown` 可用 `preventDefault` opt
 
 `useDataGridAnnouncements` 提供可选 live region；label/message 由应用负责。
 
-`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — 在自定义 markup 中固定表头与关键列
 返回 sticky style helpers 和 metadata：`getCellLayout`、`getHeaderCellLayout`、
 `getRowHeaderLayout`、`getRowLayout`。Layout 包含 region、`top`/`left` offset、z-index 和 style。
 支持多个前导列、resize、reorder、隐藏列以及 header/row-header 交叉区域。应用拥有 scroll

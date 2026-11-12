@@ -150,6 +150,8 @@ export type {
   DataGridFocusReason,
   DataGridFrozenCellLayout,
   DataGridFrozenHeaderCellLayout,
+  DataGridFrozenColumnEdge,
+  DataGridFrozenColumnRef,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
   DataGridFrozenRegion,

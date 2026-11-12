@@ -3,16 +3,16 @@ title: "React"
 description: "React hooks and helper functions for full control."
 ---
 
-This page documents the Hooks & Functions layer of the React adapter. All APIs on this page are
-exported from `@zealakit/datagrid-react`. React is the only implemented adapter today; see the
-[Vue](../vue/) and [Svelte](../svelte/) pages
-for their current status.
+Hooks and functions from `@zealakit/datagrid-react` for full UI control. Vue/Svelte adapters are
+not implemented yet ([Vue](../vue/) · [Svelte](../svelte/)).
+
+Topic guides: [Editing](../../editing/) · [Selection](../../selection/) · [Clipboard](../../clipboard/) ·
+[History](../../history/) · [Accessibility](../../accessibility/).
 
 ## What this layer provides
 
-Hooks expose reactive grid state and subscriptions. Functions create instances, produce reusable
-ARIA props, and support imperative operations. Both can be used independently of Prebuilt
-Components.
+Hooks expose reactive state. Functions create instances, ARIA props, and imperative commands —
+independently of Prebuilt Components.
 
 ```tsx
 import { createDataGrid, useDataGridState } from "@zealakit/datagrid-react";
@@ -264,19 +264,14 @@ with `preventDefault`.
 `useDataGridAnnouncements` provides an optional live region; labels/messages remain
 application-owned.
 
-`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
-returns sticky style helpers plus metadata: `getCellLayout`, `getHeaderCellLayout`,
-`getRowHeaderLayout`, and `getRowLayout`. Layouts include the frozen region, `top`/`left` offsets,
-z-index, and style. Multiple leading columns, resizing, reordering, hidden columns, and header/row
-intersections are handled from the current view and sizing snapshots. The application owns the
-scroll container, backgrounds, borders, shadows, and visual states.
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` gives you sticky
+styles and layout metadata so you can pin headers, leading rows, and key columns in custom markup.
+Pass column ids or indices — including first + last, e.g. `["code", "actions"]`.
 
 ### Virtualization
 
-The library has no built-in virtualizer. Render a window of rows/cells and use
-`virtualization.scrollToCell` plus `focusTimeoutMs` for unmounted focus targets. Cell registration
-uses stable `{ rowId, columnId }` identity, so remounting a cell or editor restores the session and
-focus.
+Bring your own virtualizer. Register cells by stable `{ rowId, columnId }`, call
+`virtualization.scrollToCell` for unmounted targets, and remounted editors restore draft and focus.
 
 ## When to use this layer
 

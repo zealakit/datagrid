@@ -113,11 +113,21 @@ export type DataGridView<TRow, TRowId, TColumnId> = {
   readonly version: number;
 };
 
+/**
+ * Column pin target: a visible column index (`0`, `1`, …) or a column id
+ * (`"code"`, `"actions"`). Numbers are always treated as visible indices.
+ */
+export type DataGridFrozenColumnRef = string | number;
+
 export type DataGridFrozenLayoutOptions = {
   /** Number of leading data rows kept in view while scrolling vertically. */
   readonly frozenRows?: number;
-  /** Number of leading data columns kept in view while scrolling horizontally. */
-  readonly frozenColumns?: number;
+  /**
+   * Columns to keep visible while scrolling horizontally.
+   * Pass visible indices and/or column ids — e.g. `[0, 1]`, `["code", "name"]`,
+   * or both ends with `["code", "actions"]`.
+   */
+  readonly frozenColumns?: readonly DataGridFrozenColumnRef[];
   /**
    * Width reserved for an application-rendered row header/gutter. Defaults to
    * the grid header config; pass 0 when no row header is rendered.
@@ -132,13 +142,17 @@ export type DataGridFrozenLayoutOptions = {
 
 export type DataGridFrozenRegion = "frozen-row" | "frozen-column" | "intersection";
 
+export type DataGridFrozenColumnEdge = "start" | "end";
+
 export type DataGridFrozenCellLayout<TRowId, TColumnId> = {
   readonly cell: DataGridCellAddress<TRowId, TColumnId>;
   readonly region: DataGridFrozenRegion;
   readonly frozenRow: boolean;
   readonly frozenColumn: boolean;
+  readonly frozenColumnEdge?: DataGridFrozenColumnEdge;
   readonly top?: number;
   readonly left?: number;
+  readonly right?: number;
   readonly zIndex: number;
   readonly style: CSSProperties;
 };
@@ -153,7 +167,9 @@ export type DataGridFrozenRowLayout<TRowId> = {
 export type DataGridFrozenHeaderCellLayout<TColumnId> = {
   readonly columnId: TColumnId;
   readonly frozen: boolean;
+  readonly frozenColumnEdge?: DataGridFrozenColumnEdge;
   readonly left?: number;
+  readonly right?: number;
   readonly top: 0;
   readonly zIndex: number;
   readonly style: CSSProperties;
@@ -175,6 +191,7 @@ export type DataGridFrozenRowHeaderLayout<TRowId> = {
 export type DataGridFrozenLayout<TRowId, TColumnId> = {
   readonly frozenRows: number;
   readonly frozenColumns: number;
+  readonly frozenEndColumns: number;
   readonly getRowLayout: (rowId: TRowId) => DataGridFrozenRowLayout<TRowId> | undefined;
   readonly getCellLayout: (
     cell: DataGridCellAddress<TRowId, TColumnId>,

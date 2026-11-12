@@ -13,16 +13,17 @@ import { ToolbarGrid } from "@examples/react/components/toolbar-grid";
 import toolbarGridSource from "@examples/react/components/toolbar-grid.tsx?raw";
 import mockEmployeesSource from "@mock-data/employees.ts?raw";
 
-This page explains the Prebuilt Components layer of Zealakit Data Grid (Zealagrid). All demos on
-this page share the employee dataset in
-[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts);
-the first demo's source panel includes it.
+Ready-to-use `DataGrid` — defaults, editors, and features on the same Core instance as Base and
+Hooks. Demos share
+[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts).
+
+Topic deep-dives: [Editing](../editing/) · [Clipboard](../clipboard/) · [Frozen headers](../frozen-headers/) ·
+[Validation](../validation/).
 
 ## Why start here
 
-`DataGrid` is the ready-to-use layer. It renders a complete grid, installs the standard
-interactions, provides default editors, and exposes the underlying grid instance when you need
-more control.
+`DataGrid` renders a complete grid, installs standard interactions, provides default editors, and
+exposes the underlying instance when you need more control.
 
 It is a composition layer, not a separate engine:
 
@@ -58,7 +59,7 @@ are present. Add `features={{ editing: false }}` or `editable={false}` to keep t
 | `features`                           | Enables selection, editing, clipboard, history, and presentation features.          |
 | `editingBehavior`                    | Opt-in double-click editing and explicit dismiss policies.                          |
 | `contextMenu`                        | Opt-in context-menu composition; the app renders the menu content.                  |
-| `frozenLayout`                       | Opt-in sticky leading rows/columns, headers, and row-header gutter.                 |
+| `frozenLayout`                       | Pin headers, rows, and key columns (by id or index) while scrolling.                |
 | `editable`                           | Convenience alias for `features.editing`. Explicit `features` wins if both are set. |
 | `clipboard`                          | Convenience alias for `features.clipboard`.                                         |
 | `history`                            | Convenience alias for `features.history`.                                           |
@@ -123,19 +124,19 @@ state, keyboard navigation, and focus restoration are preserved.
 
 ## Frozen layout
 
-`frozenLayout` opts into sticky leading rows and columns. The adapter uses the current visible view
-and sizing, so offsets follow resizing, reordering, and hidden columns. It applies sticky positioning
-and stacking to headers, data cells, the row-header gutter, and the corner; backgrounds, borders,
-shadows, and the scroll container stay application-owned.
+Pin headers, leading rows, and key columns while the rest of the grid scrolls — for example keep
+`code` and `actions` visible together.
 
 ```tsx
-<DataGrid frozenLayout={{ frozenColumns: 1 }} ... />
+<DataGrid frozenLayout={{ frozenColumns: ["code", "actions"] }} ... />
 ```
 
-`frozenRows` counts leading data rows; `frozenColumns` counts leading visible data columns.
-`rowHeaderWidth` and `columnHeaderHeight` override the grid header defaults for custom markup.
-Frozen elements expose `data-frozen-column`, `data-frozen-row`, `data-frozen-region`, and
-`data-frozen-gutter` markers for your CSS.
+- `frozenColumns` — column ids and/or visible indices to pin (`[0, 1]`, `["name"]`, `["code", "actions"]`)
+- `frozenRows` — how many leading data rows stay in view
+- `rowHeaderWidth` / `columnHeaderHeight` — size overrides for custom markup
+
+Offsets track resize and reorder. Style pinned cells with `data-frozen-column`, `data-frozen-edge`,
+`data-frozen-row`, `data-frozen-region`, and `data-frozen-gutter`.
 
 ## Column definitions
 
@@ -400,4 +401,3 @@ building toolbars, menus, editors, or integrations around the same instance.
 
 You do not have to migrate data or create a different instance: `DataGrid` exposes the same
 instance through `onGridReady`, and external mode uses the same `createDataGrid` contract.
-

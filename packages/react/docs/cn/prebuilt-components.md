@@ -114,17 +114,16 @@ ContextMenu）、positioning、focus、outside dismissal、capability、built-in
 
 ### Frozen layout
 
-`frozenLayout` 启用前导行/列的 sticky。Adapter 读取当前 visible view 和 sizing，因此 resize、
-reorder、隐藏列后 offset 会自动更新。Adapter 只负责 header、data cell、row-header gutter 和 corner
-的 sticky position/z-index；background、border、shadow 和 scroll container 由应用负责。
+滚动时保持表头和关键列可见——可固定首列、末列，或两端同时固定（例如 `code` + `actions`）。
 
 ```tsx
-<DataGrid frozenLayout={{ frozenColumns: 1 }} ... />
+<DataGrid frozenLayout={{ frozenColumns: ["code", "actions"] }} ... />
 ```
 
-`frozenRows` 是前导数据行数；`frozenColumns` 是前导 visible 列数。自定义 markup 时可用
-`rowHeaderWidth`、`columnHeaderHeight` 覆盖 header 尺寸。Frozen element 会输出
-`data-frozen-column`、`data-frozen-row`、`data-frozen-region`、`data-frozen-gutter` 供应用 CSS 使用。
+- `frozenColumns` — 列 id 和/或可见索引（`[0, 1]`、`["name"]`、`["code", "actions"]`）
+- `frozenRows` — 保持可见的前导数据行数
+- CSS 标记：`data-frozen-column`、`data-frozen-edge`、`data-frozen-row`、`data-frozen-region`、
+  `data-frozen-gutter`
 
 ## 列定义
 

@@ -39,14 +39,32 @@ export default defineConfig({
       ],
       sidebar: [
         {
-          label: "Start",
+          label: "Getting Started",
           items: [
-            { label: "Introduction", slug: "index" },
-            { label: "Getting started", slug: "getting-started" },
+            { label: "Overview", slug: "getting-started" },
+            { label: "Installation", slug: "getting-started/installation" },
+            { label: "First grid", slug: "getting-started/first-grid" },
+            { label: "Core concepts", slug: "getting-started/core-concepts" },
+            { label: "Choosing an API", slug: "getting-started/choosing-an-api" },
           ],
         },
         {
           label: "Guides",
+          items: [
+            { label: "Editing", slug: "guides/editing" },
+            { label: "Selection and range", slug: "guides/selection" },
+            { label: "Clipboard", slug: "guides/clipboard" },
+            { label: "History", slug: "guides/history" },
+            { label: "Keyboard and focus", slug: "guides/keyboard-and-focus" },
+            { label: "Accessibility", slug: "guides/accessibility" },
+            { label: "Resizing", slug: "guides/resizing" },
+            { label: "Frozen headers", slug: "guides/frozen-headers" },
+            { label: "Validation", slug: "guides/validation" },
+            { label: "Virtualization", slug: "guides/virtualization" },
+          ],
+        },
+        {
+          label: "Building UI",
           items: [
             { label: "Prebuilt Components", slug: "guides/prebuilt-components" },
             { label: "Base Components", slug: "guides/base-components" },
@@ -58,14 +76,22 @@ export default defineConfig({
                 { label: "Svelte", slug: "guides/hooks-and-functions/svelte" },
               ],
             },
+          ],
+        },
+        {
+          label: "Examples",
+          items: [
             {
-              label: "Examples",
+              label: "React",
               items: [
-                { label: "React", slug: "guides/examples/react" },
-                { label: "Vue", slug: "guides/examples/vue" },
-                { label: "Svelte", slug: "guides/examples/svelte" },
+                { label: "Overview", slug: "guides/examples/react" },
+                { label: "Full-featured", slug: "guides/examples/full-featured" },
+                { label: "Custom editors", slug: "guides/examples/custom-editors" },
+                { label: "Excel-style", slug: "guides/examples/excel-style" },
               ],
             },
+            { label: "Vue", slug: "guides/examples/vue" },
+            { label: "Svelte", slug: "guides/examples/svelte" },
           ],
         },
         {

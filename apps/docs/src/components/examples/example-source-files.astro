@@ -1,5 +1,6 @@
 ---
 import ExampleCode from "./example-code.astro";
+import { getStackKind, getStackLabel } from "./stack-kind";
 
 type SourceFile = {
   readonly file: string;
@@ -11,19 +12,33 @@ type Props = {
   /** Main example file. */
   readonly source: string;
   readonly file: string;
+  readonly lang?: string;
   /** Components/helpers imported by the main file, shown as collapsible files. */
   readonly additionalSources?: readonly SourceFile[];
 };
 
-const { source, file, additionalSources = [] } = Astro.props;
+const { source, file, lang = "tsx", additionalSources = [] } = Astro.props;
 ---
 
-<ExampleCode code={source} filename={file} lang="tsx" />
-{
-  additionalSources.map((additional) => (
-    <details class="example-demo__extra-source">
-      <summary>{additional.file}</summary>
-      <ExampleCode code={additional.source} lang={additional.lang ?? "tsx"} />
-    </details>
-  ))
-}
+<div class="example-demo__file-stack">
+  <ExampleCode code={source} filename={file} lang={lang} />
+  {
+    additionalSources.map((additional) => {
+      const stack = getStackKind(additional.file, additional.lang);
+      return (
+        <details class="example-demo__extra-source" data-stack={stack}>
+          <summary>
+            <span class="example-demo__stack-badge" data-stack={stack}>{getStackLabel(stack)}</span>
+            <span class="example-demo__extra-source-file">{additional.file}</span>
+          </summary>
+          <ExampleCode
+            code={additional.source}
+            filename={additional.file}
+            lang={additional.lang ?? "tsx"}
+            stack={stack}
+          />
+        </details>
+      );
+    })
+  }
+</div>

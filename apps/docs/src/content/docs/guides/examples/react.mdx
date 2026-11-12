@@ -1,108 +1,14 @@
 ---
-title: "React"
-description: "Full-featured, shadcn + Hook Form + Zod, and Excel-style React Data Grid examples."
+title: Examples
+description: Live React demos for Prebuilt, custom editors, and spreadsheet sheets.
 ---
 
-import ExampleDemo from "@components/examples/example-demo.astro";
-import { FullFeaturedGrid } from "@examples/react/uc-full-featured/full-featured-grid";
-import fullFeaturedGridCssSource from "@examples/react/uc-full-featured/full-featured-grid.css?raw";
-import fullFeaturedGridSource from "@examples/react/uc-full-featured/full-featured-grid.tsx?raw";
-import fullGridMenuSource from "@examples/react/uc-full-featured/components/full-grid-menu.tsx?raw";
-import fullGridToolbarSource from "@examples/react/uc-full-featured/components/full-grid-toolbar.tsx?raw";
-import cellRenderersSource from "@examples/react/components/cell-renderers.tsx?raw";
-import selectEditorSource from "@examples/react/uc-full-featured/components/select-editor.tsx?raw";
-import multiSelectEditorSource from "@examples/react/uc-full-featured/components/multi-select-editor.tsx?raw";
-import { ShadcnHookFormZodGrid } from "@examples/react/uc-shadcn-hookform-zod/shadcn-hookform-zod-grid";
-import shadcnHookFormZodGridSource from "@examples/react/uc-shadcn-hookform-zod/shadcn-hookform-zod-grid.tsx?raw";
-import shadcnCellEditorSource from "@examples/react/uc-shadcn-hookform-zod/components/shadcn-cell-editor.tsx?raw";
-import shadcnInputSource from "@examples/react/uc-shadcn-hookform-zod/components/ui/input.tsx?raw";
-import shadcnSelectSource from "@examples/react/uc-shadcn-hookform-zod/components/ui/select.tsx?raw";
-import { ExcelStyleGrid } from "@examples/react/uc-excel-style/excel-style-grid";
-import excelStyleGridSource from "@examples/react/uc-excel-style/excel-style-grid.tsx?raw";
-import formulaBarSource from "@examples/react/uc-excel-style/components/formula-bar.tsx?raw";
-import mockEmployeesSource from "@mock-data/employees.ts?raw";
+Public-root imports only. Each page embeds the real demo plus its source.
 
-These examples use only public root imports from `@zealakit/datagrid-react`. Every live preview
-is the actual React implementation, and the collapsible source panel shows the same file that is
-running. All three demos share the employee dataset in
-[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts);
-the first demo's source panel includes it. React is the only implemented adapter today; Vue and
-Svelte examples are documented on their own pages.
+| Demo | Shows |
+| --- | --- |
+| [Full-featured grid](./full-featured/) | Prebuilt + search, range, clipboard, history, frozen layout |
+| [Custom editors](./custom-editors/) | Base Components + shadcn / Hook Form / Zod |
+| [Excel-style sheet](./excel-style/) | Blank text sheet, formula bar, sticky headers |
 
-## 1. Full-featured grid
-
-A Prebuilt showcase: search, range selection, editing,
-clipboard, undo/redo, column/row resizing, row headers, and a context menu whose content is
-app-owned — with no Ant Design / MUI / shadcn editors. Built-in text, number, select, date, and
-boolean editors; Skills uses a small custom multi-select. Cell badges are app-owned renderers.
-
-The Prebuilt `frozenLayout` option owns the sticky header, row-number gutter, and Name column; the
-example keeps only the visual backgrounds, separators, and shadows. `data-frozen-*` markers target
-the frozen regions without structural `nth-child` selectors or `!important`.
-Right-click a cell (or press Shift+F10) for Copy, Cut, Paste, Clear contents, Select all, and Edit
-cell. The example renders the menu content; the Prebuilt `contextMenu` option owns positioning,
-keyboard navigation, focus, outside dismissal, capability checks, and execution. Double-click
-editing and the outside/cell-click commit policy also come from `editingBehavior`.
-
-<ExampleDemo
-  reactFile="uc-full-featured/full-featured-grid.tsx"
-  reactSource={fullFeaturedGridSource}
-  additionalSources={[
-    { file: "uc-full-featured/components/select-editor.tsx", source: selectEditorSource },
-    { file: "uc-full-featured/components/multi-select-editor.tsx", source: multiSelectEditorSource },
-    { file: "components/cell-renderers.tsx", source: cellRenderersSource },
-    { file: "uc-full-featured/components/full-grid-toolbar.tsx", source: fullGridToolbarSource },
-    { file: "uc-full-featured/components/full-grid-menu.tsx", source: fullGridMenuSource },
-    { file: "mock-data/employees.ts", source: mockEmployeesSource, lang: "ts" },
-  ]}
-  cssFile="uc-full-featured/full-featured-grid.css"
-  cssSource={fullFeaturedGridCssSource}
-  hint="Search filters rows. Click to select; double-click, Enter/F2, or type to edit. Drag a cell’s right edge to resize a column, or its bottom edge to resize a row. Click outside or Enter commits and outfocuses — invalid values keep an error state on the cell. Escape cancels. Right-click a cell (or press Shift+F10) for the context menu. The header row and Name column stay fixed while scrolling."
-  showFrameworkTabs={false}
->
-  <FullFeaturedGrid slot="react-preview" client:load />
-</ExampleDemo>
-
-## 2. Custom table with shadcn + Hook Form + Zod
-
-A customization demo: Base Components for the table shell, shadcn-style Input/Select built on
-Base UI, Tailwind v4 tokens (no preflight, so Starlight stays intact), and React Hook Form + Zod
-for editor validation. Name and email use Input; Role uses Select. Status is display-only. The
-same pattern works with other UI kits — Ant Design, MUI, and similar libraries — by swapping in
-their inputs, selects, and form/validation helpers while keeping the grid instance and Base
-Components.
-
-<ExampleDemo
-  reactFile="uc-shadcn-hookform-zod/shadcn-hookform-zod-grid.tsx"
-  reactSource={shadcnHookFormZodGridSource}
-  additionalSources={[
-    {
-      file: "uc-shadcn-hookform-zod/components/shadcn-cell-editor.tsx",
-      source: shadcnCellEditorSource,
-    },
-    { file: "uc-shadcn-hookform-zod/components/ui/input.tsx", source: shadcnInputSource },
-    { file: "uc-shadcn-hookform-zod/components/ui/select.tsx", source: shadcnSelectSource },
-  ]}
-  hint="Double-click a name, email, or role cell to edit (or press Enter/F2). Drag a cell’s right edge to resize a column, or its bottom edge to resize a row. Enter commits text fields; choosing a role commits the Select. Click outside or another cell commits and outfocuses — invalid values keep a Zod error state on the cell. Escape cancels."
-  showFrameworkTabs={false}
->
-  <ShadcnHookFormZodGrid slot="react-preview" client:load />
-</ExampleDemo>
-
-## 3. Excel-style custom sheet
-
-A blank spreadsheet-style sheet (not employee data): columns A–H are plain text, the first row is
-seeded, and the rest start empty. The formula bar shows the active A1 address and value; editing is
-text-only for now, with range selection, copy/paste, history, resize, and sticky column/row headers
-via Prebuilt `frozenLayout`.
-
-<ExampleDemo
-  reactFile="uc-excel-style/excel-style-grid.tsx"
-  reactSource={excelStyleGridSource}
-  additionalSources={[{ file: "uc-excel-style/components/formula-bar.tsx", source: formulaBarSource }]}
-  hint="Click a cell to see it in the formula bar. Double-click, Enter/F2, or type to edit text. Ctrl/Cmd+C / X / V for copy, cut, and paste. Drag a cell’s right edge to resize a column, or its bottom edge to resize a row. Scroll keeps the column header and row numbers fixed."
-  showFrameworkTabs={false}
->
-  <ExcelStyleGrid slot="react-preview" client:load />
-</ExampleDemo>
-
+Vue and Svelte adapters are not implemented yet — see their placeholder pages.

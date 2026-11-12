@@ -133,7 +133,7 @@ Enter commit, Escape cancel.
 ## Frozen layout helpers
 
 `useDataGridFrozenLayout(grid, options)` hỗ trợ custom markup; Prebuilt `frozenLayout` dùng lại helper
-này. Options gồm `frozenRows`, `frozenColumns`, `rowHeaderWidth`, `columnHeaderHeight`. Kết quả có
+này. Options gồm `frozenRows`, `frozenColumns` (id/index), `rowHeaderWidth`, `columnHeaderHeight`. Pin được cột đầu, cột cuối, hoặc cả hai.
 `getCellLayout`, `getHeaderCellLayout`, `getRowHeaderLayout`, `getRowLayout` và các style helper cũ.
 Layout trả về `region`, `top`/`left`, `zIndex`, `style`; offset tính theo visible view, column width và
 row height hiện tại nên resize/reorder/ẩn cột được phản ánh. Helper chỉ tính position/metadata; ứng

@@ -160,79 +160,24 @@ item. `onResult` reports action outcomes for app-owned notifications.
 
 ## Frozen layout helpers
 
-`useDataGridFrozenLayout` is the public helper for applications that render custom frozen
-markup; Prebuilt `frozenLayout` composes it.
+Use `useDataGridFrozenLayout` when you render your own table markup. Prebuilt `frozenLayout` uses
+the same helper.
 
 ```ts
+type DataGridFrozenColumnRef = string | number; // visible index or column id
+
 type DataGridFrozenLayoutOptions = {
   readonly frozenRows?: number;
-  readonly frozenColumns?: number;
+  readonly frozenColumns?: readonly DataGridFrozenColumnRef[];
   readonly rowHeaderWidth?: number;
   readonly columnHeaderHeight?: number;
 };
-
-type DataGridFrozenRegion = "frozen-row" | "frozen-column" | "intersection";
-
-type DataGridFrozenCellLayout<TRowId, TColumnId> = {
-  readonly cell: DataGridCellAddress<TRowId, TColumnId>;
-  readonly region: DataGridFrozenRegion;
-  readonly frozenRow: boolean;
-  readonly frozenColumn: boolean;
-  readonly top?: number;
-  readonly left?: number;
-  readonly zIndex: number;
-  readonly style: CSSProperties;
-};
-
-type DataGridFrozenRowLayout<TRowId> = {
-  readonly rowId: TRowId;
-  readonly top: number;
-  readonly zIndex: number;
-  readonly style: CSSProperties;
-};
-
-type DataGridFrozenHeaderCellLayout<TColumnId> = {
-  readonly columnId: TColumnId;
-  readonly frozen: boolean;
-  readonly left?: number;
-  readonly top: 0;
-  readonly zIndex: number;
-  readonly style: CSSProperties;
-};
-
-type DataGridFrozenRowHeaderLayout<TRowId> = {
-  readonly rowId: TRowId;
-  readonly frozenRow: boolean;
-  readonly top?: number;
-  readonly left: 0;
-  readonly zIndex: number;
-  readonly style: CSSProperties;
-};
-
-type DataGridFrozenLayout<TRowId, TColumnId> = {
-  readonly frozenRows: number;
-  readonly frozenColumns: number;
-  readonly getCellLayout: (
-    cell: DataGridCellAddress<TRowId, TColumnId>,
-  ) => DataGridFrozenCellLayout<TRowId, TColumnId> | undefined;
-  readonly getHeaderCellLayout: (columnId: TColumnId) => DataGridFrozenHeaderCellLayout<TColumnId>;
-  readonly getRowHeaderLayout: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
-  readonly getRowLayout: (rowId: TRowId) => DataGridFrozenRowLayout<TRowId> | undefined;
-  // Style-only helpers: getCellStyle, getRowStyle, getHeaderCellStyle,
-  // getColumnHeaderStyle, getRowHeaderStyle, getHeaderRowStyle, getCornerStyle.
-};
 ```
 
-`frozenRows`/`frozenColumns` count leading **visible** rows/columns and are clamped to the view.
-Offsets use current column widths and row heights, so resizing, reordering, and hidden columns are
-reflected after the next view/sizing snapshot. Header and row-header intersections receive
-deterministic z-index values. The helper is memoized on view, sizing version, and relevant header
-dimensions; it does not rerender on selection or editing changes.
-
-The helper owns positioning and metadata only. Applications own the scroll container, backgrounds,
-borders, shadows, hover/selected styling, row-header presence, and virtualization. Prebuilt
-`frozenLayout` applies the same helper and emits `data-frozen-column`, `data-frozen-row`,
-`data-frozen-region`, and `data-frozen-gutter` markers.
+You get sticky styles and layout metadata (`getCellStyle`, `getHeaderCellStyle`, `getCellLayout`,
+…). Pin first columns, last columns, or both — e.g. `frozenColumns: ["code", "actions"]`. Offsets
+follow resize and reorder. Style with `data-frozen-column`, `data-frozen-edge`, `data-frozen-row`,
+`data-frozen-region`, and `data-frozen-gutter`.
 
 ## Keyboard reference
 

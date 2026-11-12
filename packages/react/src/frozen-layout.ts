@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
 import { useDataGridView } from "./hooks/hooks";
 import { useDataGridHeaderConfig } from "./headers";
@@ -7,6 +7,8 @@ import type {
   DataGrid,
   DataGridCellAddress,
   DataGridFrozenCellLayout,
+  DataGridFrozenColumnEdge,
+  DataGridFrozenColumnRef,
   DataGridFrozenHeaderCellLayout,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
@@ -28,11 +30,65 @@ function clampCount(value: number | undefined, length: number): number {
     : 0;
 }
 
+function frozenColumnsKey(refs: readonly DataGridFrozenColumnRef[] | undefined): string {
+  if (!refs || refs.length === 0) {
+    return "";
+  }
+
+  return refs.map((ref) => `${typeof ref}:${String(ref)}`).join("\0");
+}
+
+function resolveFrozenColumnIndex<TColumnId>(
+  ref: DataGridFrozenColumnRef,
+  columns: readonly { readonly id: TColumnId }[],
+): number | undefined {
+  if (typeof ref === "number") {
+    return Number.isInteger(ref) && ref >= 0 && ref < columns.length ? ref : undefined;
+  }
+
+  const index = columns.findIndex((column) => Object.is(column.id, ref));
+  return index >= 0 ? index : undefined;
+}
+
+function resolveFrozenColumnEdges<TColumnId>(
+  refs: readonly DataGridFrozenColumnRef[] | undefined,
+  columns: readonly { readonly id: TColumnId }[],
+): { readonly startCount: number; readonly endCount: number } {
+  if (!refs || refs.length === 0 || columns.length === 0) {
+    return { startCount: 0, endCount: 0 };
+  }
+
+  const selected = new Set<number>();
+
+  for (const ref of refs) {
+    const index = resolveFrozenColumnIndex(ref, columns);
+
+    if (index !== undefined) {
+      selected.add(index);
+    }
+  }
+
+  let startCount = 0;
+
+  while (startCount < columns.length && selected.has(startCount)) {
+    startCount += 1;
+  }
+
+  let endCount = 0;
+
+  while (
+    endCount < columns.length - startCount &&
+    selected.has(columns.length - 1 - endCount)
+  ) {
+    endCount += 1;
+  }
+
+  return { startCount, endCount };
+}
+
 /**
- * Computes composable sticky positioning and layout metadata for frozen leading
- * rows/columns, column headers, and a row-header gutter. The application owns
- * the scroll container, markup, backgrounds, and all visual styling; this hook
- * only reads the current view, sizing, and header configuration.
+ * Sticky layout helpers for pinned headers, rows, and columns (by id or index).
+ * Pair with your own markup and CSS; Prebuilt `frozenLayout` uses the same helper.
  */
 export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
@@ -48,13 +104,21 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
   const rowHeaderWidth = options.rowHeaderWidth ?? defaultRowHeaderWidth;
   const requestedRows = options.frozenRows;
   const requestedColumns = options.frozenColumns;
+  const requestedColumnsKey = frozenColumnsKey(requestedColumns);
+  const requestedColumnsRef = useRef(requestedColumns);
+  requestedColumnsRef.current = requestedColumns;
 
   return useMemo(() => {
     void sizingVersion;
     const frozenRows = clampCount(requestedRows, view.rows.length);
-    const frozenColumns = clampCount(requestedColumns, view.columns.length);
+    const columnCount = view.columns.length;
+    const { startCount: frozenColumns, endCount: frozenEndColumns } = resolveFrozenColumnEdges(
+      requestedColumnsRef.current,
+      view.columns,
+    );
     const rowOffsets = new Map<TRowId, number>();
-    const columnOffsets = new Map<TColumnId, number>();
+    const columnStartOffsets = new Map<TColumnId, number>();
+    const columnEndOffsets = new Map<TColumnId, number>();
     let top = headerHeight;
 
     for (let index = 0; index < frozenRows; index += 1) {
@@ -77,8 +141,21 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
         break;
       }
 
-      columnOffsets.set(columnId, left);
+      columnStartOffsets.set(columnId, left);
       left += grid.getColumnSize(columnId)?.width ?? 0;
+    }
+
+    let right = 0;
+
+    for (let index = 0; index < frozenEndColumns; index += 1) {
+      const columnId = view.columns[columnCount - 1 - index]?.id;
+
+      if (columnId === undefined) {
+        break;
+      }
+
+      columnEndOffsets.set(columnId, right);
+      right += grid.getColumnSize(columnId)?.width ?? 0;
     }
 
     const headerRowStyle: CSSProperties = Object.freeze({
@@ -114,18 +191,42 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
       };
     };
 
+    const getColumnEdge = (
+      columnId: TColumnId,
+    ):
+      | {
+          readonly edge: DataGridFrozenColumnEdge;
+          readonly left?: number;
+          readonly right?: number;
+        }
+      | undefined => {
+      const columnLeft = columnStartOffsets.get(columnId);
+
+      if (columnLeft !== undefined) {
+        return { edge: "start", left: columnLeft };
+      }
+
+      const columnRight = columnEndOffsets.get(columnId);
+
+      if (columnRight !== undefined) {
+        return { edge: "end", right: columnRight };
+      }
+
+      return undefined;
+    };
+
     const getCellLayout = (
       cell: DataGridCellAddress<TRowId, TColumnId>,
     ): DataGridFrozenCellLayout<TRowId, TColumnId> | undefined => {
       const rowTop = rowOffsets.get(cell.rowId);
-      const columnLeft = columnOffsets.get(cell.columnId);
+      const columnEdge = getColumnEdge(cell.columnId);
 
-      if (rowTop === undefined && columnLeft === undefined) {
+      if (rowTop === undefined && columnEdge === undefined) {
         return undefined;
       }
 
       const frozenRow = rowTop !== undefined;
-      const frozenColumn = columnLeft !== undefined;
+      const frozenColumn = columnEdge !== undefined;
       const zIndex = frozenRow
         ? frozenColumn
           ? FROZEN_INTERSECTION_Z_INDEX
@@ -134,7 +235,8 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
       const style: CSSProperties = {
         position: "sticky",
         ...(frozenRow ? { top: rowTop } : {}),
-        ...(frozenColumn ? { left: columnLeft } : {}),
+        ...(columnEdge?.left !== undefined ? { left: columnEdge.left } : {}),
+        ...(columnEdge?.right !== undefined ? { right: columnEdge.right } : {}),
         zIndex,
       };
 
@@ -143,8 +245,10 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
         region: frozenRow ? (frozenColumn ? "intersection" : "frozen-row") : "frozen-column",
         frozenRow,
         frozenColumn,
+        ...(columnEdge ? { frozenColumnEdge: columnEdge.edge } : {}),
         ...(frozenRow ? { top: rowTop } : {}),
-        ...(frozenColumn ? { left: columnLeft } : {}),
+        ...(columnEdge?.left !== undefined ? { left: columnEdge.left } : {}),
+        ...(columnEdge?.right !== undefined ? { right: columnEdge.right } : {}),
         zIndex,
         style,
       };
@@ -153,20 +257,23 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
     const getHeaderCellLayout = (
       columnId: TColumnId,
     ): DataGridFrozenHeaderCellLayout<TColumnId> => {
-      const columnLeft = columnOffsets.get(columnId);
-      const frozen = columnLeft !== undefined;
+      const columnEdge = getColumnEdge(columnId);
+      const frozen = columnEdge !== undefined;
       const zIndex = frozen ? FROZEN_HEADER_CELL_Z_INDEX : HEADER_ROW_Z_INDEX;
       const style: CSSProperties = {
         position: "sticky",
         top: 0,
-        ...(frozen ? { left: columnLeft } : {}),
+        ...(columnEdge?.left !== undefined ? { left: columnEdge.left } : {}),
+        ...(columnEdge?.right !== undefined ? { right: columnEdge.right } : {}),
         zIndex,
       };
 
       return {
         columnId,
         frozen,
-        ...(frozen ? { left: columnLeft } : {}),
+        ...(columnEdge ? { frozenColumnEdge: columnEdge.edge } : {}),
+        ...(columnEdge?.left !== undefined ? { left: columnEdge.left } : {}),
+        ...(columnEdge?.right !== undefined ? { right: columnEdge.right } : {}),
         top: 0,
         zIndex,
         style,
@@ -197,6 +304,7 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
     return {
       frozenRows,
       frozenColumns,
+      frozenEndColumns,
       getRowLayout,
       getCellLayout,
       getHeaderCellLayout,
@@ -225,5 +333,5 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
         return cornerStyle;
       },
     };
-  }, [grid, headerHeight, requestedColumns, requestedRows, rowHeaderWidth, sizingVersion, view]);
+  }, [grid, headerHeight, requestedColumnsKey, requestedRows, rowHeaderWidth, sizingVersion, view]);
 }

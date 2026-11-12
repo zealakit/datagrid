@@ -1,0 +1,32 @@
+---
+title: Custom editors
+description: Base Components with shadcn-style Input/Select, Hook Form, and Zod.
+---
+
+import ExampleDemo from "@components/examples/example-demo.astro";
+import { ShadcnHookFormZodGrid } from "@examples/react/uc-shadcn-hookform-zod/shadcn-hookform-zod-grid";
+import shadcnHookFormZodGridSource from "@examples/react/uc-shadcn-hookform-zod/shadcn-hookform-zod-grid.tsx?raw";
+import shadcnCellEditorSource from "@examples/react/uc-shadcn-hookform-zod/components/shadcn-cell-editor.tsx?raw";
+import shadcnInputSource from "@examples/react/uc-shadcn-hookform-zod/components/ui/input.tsx?raw";
+import shadcnSelectSource from "@examples/react/uc-shadcn-hookform-zod/components/ui/select.tsx?raw";
+
+Base Components for the table shell; editors swap in shadcn-style Base UI Input/Select with React
+Hook Form + Zod. Same pattern works with Ant Design, MUI, or any kit — keep the grid instance.
+
+**Try:** edit name / email / role. Outside click outfocuses but keeps a Zod error state on the cell.
+
+<ExampleDemo
+  reactFile="uc-shadcn-hookform-zod/shadcn-hookform-zod-grid.tsx"
+  reactSource={shadcnHookFormZodGridSource}
+  additionalSources={[
+    {
+      file: "uc-shadcn-hookform-zod/components/shadcn-cell-editor.tsx",
+      source: shadcnCellEditorSource,
+    },
+    { file: "uc-shadcn-hookform-zod/components/ui/input.tsx", source: shadcnInputSource },
+    { file: "uc-shadcn-hookform-zod/components/ui/select.tsx", source: shadcnSelectSource },
+  ]}
+  hint="Double-click or Enter/F2 to edit. Enter commits text; picking a role commits Select. Outside/cell click commits and outfocuses — invalid values keep the error. Escape cancels. Drag cell edges to resize."
+>
+  <ShadcnHookFormZodGrid slot="react-preview" client:load />
+</ExampleDemo>

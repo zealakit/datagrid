@@ -365,7 +365,7 @@ export function FullFeaturedGrid() {
           getRowId={(row) => row.id}
           defaultActiveCell="first"
           features={features}
-          frozenLayout={{ frozenColumns: 1 }}
+          frozenLayout={{ frozenColumns: ["name"] }}
           editingBehavior={editingBehavior}
           contextMenu={contextMenuConfig}
           onCellChange={applyCellChange}

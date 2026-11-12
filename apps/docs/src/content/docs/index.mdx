@@ -6,7 +6,7 @@ hero:
   tagline: Selection, editing, clipboard, and undo/redo — with your data, markup, and styles.
   actions:
     - text: Get started
-      link: ./getting-started/
+      link: ./getting-started/installation/
       icon: right-arrow
     - text: View on GitHub
       link: https://github.com/zealakit/datagrid
@@ -14,26 +14,32 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-## Three API levels
+## Start here
 
-One package entry, one grid instance, three ways to build UI.
+<CardGrid>
+  <LinkCard title="Installation" href="./getting-started/installation/" description="Add the package and check React peers." />
+  <LinkCard title="First grid" href="./getting-started/first-grid/" description="Render an editable Prebuilt DataGrid in a few lines." />
+  <LinkCard title="Core concepts" href="./getting-started/core-concepts/" description="Stable IDs, drafts, and explicit commits." />
+  <LinkCard title="Choosing an API" href="./getting-started/choosing-an-api/" description="Prebuilt, Base Components, or Hooks." />
+</CardGrid>
 
-<CardGrid stagger>
-  <Card title="Prebuilt Components" icon="rocket">
-    Ready-to-use [`DataGrid`](./guides/prebuilt-components/) with defaults, editors, and features.
-    Start here for a working spreadsheet-like grid quickly.
+## Guides
+
+Topic pages stay short — one concern each.
+
+<CardGrid>
+  <Card title="Editing" icon="pencil">
+    [Begin, validate, commit](./guides/editing/) — no blur commits.
   </Card>
-  <Card title="Base Components" icon="puzzle">
-    Compose [`Grid`, rows, cells, headers, and editors](./guides/base-components/) when you need a
-    custom layout without reinventing interaction logic.
+  <Card title="Selection" icon="seti:react">
+    [Active cell and ranges](./guides/selection/) keyed by stable IDs.
   </Card>
-  <Card title="Hooks & Functions" icon="seti:react">
-    Use [headless hooks](./guides/hooks-and-functions/react/) for selection, editing, keyboard,
-    clipboard, history, and accessibility when you own every DOM node.
+  <Card title="Clipboard" icon="document">
+    [TSV copy / cut / paste](./guides/clipboard/) with app-owned writes.
   </Card>
   <Card title="Examples" icon="laptop">
-    Explore [live React demos](./guides/examples/react/) while you follow the guides.
+    [Live demos](./guides/examples/react/) — full-featured, custom editors, Excel sheet.
   </Card>
 </CardGrid>

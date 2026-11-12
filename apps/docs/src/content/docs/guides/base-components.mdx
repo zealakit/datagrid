@@ -10,16 +10,16 @@ import { SelectionGrid } from "@examples/react/components/selection-grid";
 import selectionGridSource from "@examples/react/components/selection-grid.tsx?raw";
 import mockEmployeesSource from "@mock-data/employees.ts?raw";
 
-This page explains the Base Components layer of Zealakit Data Grid (Zealagrid). Both demos share
-the employee dataset in
-[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts);
-the first demo's source panel includes it.
+Headless primitives for your markup — same instance as Prebuilt and Hooks. Demos share
+[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts).
+
+See also: [Keyboard and focus](../keyboard-and-focus/) · [Accessibility](../accessibility/) ·
+[Custom editors example](../examples/custom-editors/).
 
 ## What Base Components provide
 
-Base Components are small, headless React primitives that connect a grid instance to your DOM.
-They provide structure, ARIA, focus, keyboard, pointer, clipboard, and resize integration without
-imposing a table layout or visual design.
+Small React primitives that connect a grid instance to your DOM: structure, ARIA, focus, keyboard,
+pointer, clipboard, and resize — without imposing layout or visual design.
 
 - The application owns markup, CSS, and surrounding UI.
 - Components can be combined with [Hooks & Functions](../hooks-and-functions/react/).
@@ -118,4 +118,3 @@ Prebuilt `DataGrid` is itself composed from these components. Move to Base Compo
 need to replace the table root, row structure, header layout, cell content, or editor placement.
 The instance contract stays the same; you can also mix Prebuilt and Base UI by sharing the instance
 from `onGridReady`.
-

@@ -336,6 +336,7 @@ export function PrebuiltRow<TRow, TRowId>({
             {...(frozenCell
               ? {
                   "data-frozen-column": String(frozenCell.frozenColumn),
+                  "data-frozen-edge": frozenCell.frozenColumnEdge,
                   "data-frozen-region": frozenCell.region,
                 }
               : {})}

@@ -134,7 +134,7 @@ Enter commit，Escape cancel。
 ## Frozen layout helpers
 
 `useDataGridFrozenLayout(grid, options)` 供自定义 markup 使用；Prebuilt `frozenLayout` 复用同一
-helper。Options 包含 `frozenRows`、`frozenColumns`、`rowHeaderWidth`、`columnHeaderHeight`。Result
+helper。Options 包含 `frozenRows`、`frozenColumns`（id/索引）、`rowHeaderWidth`、`columnHeaderHeight`。可固定首列、末列或两端。Result
 提供 `getCellLayout`、`getHeaderCellLayout`、`getRowHeaderLayout`、`getRowLayout` 以及原有 style
 helpers。Layout 返回 `region`、`top`/`left`、`zIndex`、`style`；offset 基于当前 visible view、
 column width 和 row height，因此 resize、reorder、隐藏列会自动反映。Helper 只负责 position 和

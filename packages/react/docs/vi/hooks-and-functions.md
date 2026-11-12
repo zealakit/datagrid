@@ -258,7 +258,7 @@ Không tự commit on blur/unmount.
 
 `useDataGridAnnouncements` cung cấp live region tuỳ chọn; label/message do ứng dụng sở hữu.
 
-`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — pin header và cột quan trọng trong markup tuỳ chỉnh
 trả về sticky style helper và metadata: `getCellLayout`, `getHeaderCellLayout`,
 `getRowHeaderLayout`, `getRowLayout`. Layout gồm region, offset `top`/`left`, z-index và style. Hỗ trợ
 nhiều cột leading, resize, reorder, cột bị ẩn và giao header/row-header. Ứng dụng sở hữu scroll

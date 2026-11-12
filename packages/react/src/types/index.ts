@@ -86,6 +86,8 @@ export type {
   DataGridCellEditabilityResolver,
   DataGridFrozenCellLayout,
   DataGridFrozenHeaderCellLayout,
+  DataGridFrozenColumnEdge,
+  DataGridFrozenColumnRef,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
   DataGridFrozenRegion,

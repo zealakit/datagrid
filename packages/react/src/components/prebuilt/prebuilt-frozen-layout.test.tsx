@@ -65,7 +65,7 @@ describe("Prebuilt frozen layout integration", () => {
         columns={columns}
         getRowId={(row) => row.id}
         features={{ rowHeaders: true, columnResizing: true }}
-        frozenLayout={{ frozenRows: 1, frozenColumns: 2 }}
+        frozenLayout={{ frozenRows: 1, frozenColumns: [0, 1] }}
         onGridReady={(grid) => {
           gridRef.current = grid;
         }}
@@ -142,7 +142,7 @@ describe("Prebuilt frozen layout integration", () => {
         columns={columns}
         getRowId={(row) => row.id}
         features={{ rowHeaders: true, columnResizing: true }}
-        frozenLayout={{ frozenRows: 1, frozenColumns: 2 }}
+        frozenLayout={{ frozenRows: 1, frozenColumns: [0, 1] }}
         onGridReady={(grid) => {
           gridRef.current = grid;
         }}
@@ -185,7 +185,7 @@ describe("Prebuilt frozen layout integration", () => {
         features={{ rowHeaders: true }}
         frozenLayout={{
           frozenRows: 1,
-          frozenColumns: 1,
+          frozenColumns: [0],
           columnHeaderHeight: 44,
         }}
         aria-label="Custom offsets"
@@ -197,5 +197,24 @@ describe("Prebuilt frozen layout integration", () => {
       top: "44px",
       left: "48px",
     });
+  });
+
+  it("pins trailing columns with sticky right and edge markers", () => {
+    const { container } = render(
+      <DataGrid
+        rows={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        frozenLayout={{ frozenColumns: ["name", "city"] }}
+        aria-label="Start and end frozen"
+      />,
+    );
+
+    expect(header(container, "name").dataset["frozenEdge"]).toBe("start");
+    expect(header(container, "city").dataset["frozenEdge"]).toBe("end");
+    expect(header(container, "city").style.right).toBe("0px");
+    expect(cell(container, 1, "city").style.right).toBe("0px");
+    expect(cell(container, 1, "city").dataset["frozenEdge"]).toBe("end");
+    expect(header(container, "role").dataset["frozenColumn"]).toBeUndefined();
   });
 });

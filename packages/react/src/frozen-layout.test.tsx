@@ -43,7 +43,7 @@ describe("frozen layout helpers", () => {
   it("computes sticky row, column, header, and intersection styles", () => {
     const grid = createGrid();
     const { result } = renderHook(() =>
-      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: [0, 1] }),
     );
 
     expect(result.current.frozenRows).toBe(2);
@@ -92,7 +92,7 @@ describe("frozen layout helpers", () => {
   it("reacts to sizing changes and dynamic view reorder", () => {
     const grid = createGrid();
     const { result } = renderHook(() =>
-      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: ["name", "role"] }),
     );
 
     act(() => {
@@ -115,7 +115,7 @@ describe("frozen layout helpers", () => {
   it("exposes frozen-region metadata for cells, headers, and row headers", () => {
     const grid = createGrid();
     const { result } = renderHook(() =>
-      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: [0, 1] }),
     );
 
     expect(result.current.getCellLayout({ rowId: 1, columnId: "name" })).toMatchObject({
@@ -161,7 +161,7 @@ describe("frozen layout helpers", () => {
   it("is stable across rerenders when the view and sizes do not change", () => {
     const grid = createGrid();
     const { result, rerender } = renderHook(() =>
-      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: [0, 1] }),
     );
     const first = result.current;
 
@@ -172,7 +172,7 @@ describe("frozen layout helpers", () => {
 
   it("recalculates frozen columns after reorder and hidden columns", () => {
     const grid = createGrid();
-    const { result } = renderHook(() => useDataGridFrozenLayout(grid, { frozenColumns: 2 }));
+    const { result } = renderHook(() => useDataGridFrozenLayout(grid, { frozenColumns: [0, 1] }));
 
     act(() => {
       grid.updateView({
@@ -180,6 +180,8 @@ describe("frozen layout helpers", () => {
       });
     });
 
+    // Index pins follow the visible order: role then name become the leading pair.
+    expect(result.current.frozenColumns).toBe(2);
     expect(result.current.getHeaderCellLayout("role")).toMatchObject({ left: 50 });
     expect(result.current.getHeaderCellLayout("name")).toMatchObject({ left: 130 });
 
@@ -189,14 +191,13 @@ describe("frozen layout helpers", () => {
 
     expect(result.current.frozenColumns).toBe(1);
     expect(result.current.getHeaderCellLayout("role")).toMatchObject({ left: 50 });
-    expect(result.current.getHeaderCellLayout("name")).toMatchObject({ frozen: false });
   });
 
-  it("clamps frozen counts and does not mutate grid state", () => {
+  it("ignores unknown refs and does not mutate grid state", () => {
     const grid = createGrid();
     const before = grid.getState();
     const { result } = renderHook(() =>
-      useDataGridFrozenLayout(grid, { frozenRows: 99, frozenColumns: 99 }),
+      useDataGridFrozenLayout(grid, { frozenRows: 99, frozenColumns: [0, 1, 2, 99, "missing"] }),
     );
 
     expect(result.current.frozenRows).toBe(rows.length);
@@ -204,14 +205,107 @@ describe("frozen layout helpers", () => {
     expect(grid.getState()).toBe(before);
   });
 
-  it("returns no styles when the counts are zero", () => {
+  it("returns no styles when no columns are requested", () => {
     const grid = createGrid();
     const { result } = renderHook(() => useDataGridFrozenLayout(grid));
 
     expect(result.current.frozenRows).toBe(0);
     expect(result.current.frozenColumns).toBe(0);
+    expect(result.current.frozenEndColumns).toBe(0);
     expect(result.current.getRowStyle(1)).toBeUndefined();
     expect(result.current.getCellStyle({ rowId: 1, columnId: "name" })).toBeUndefined();
     expect(result.current.getColumnHeaderStyle("name")).toBeUndefined();
+  });
+
+  it("freezes leading and trailing columns by id without overlap", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() =>
+      useDataGridFrozenLayout(grid, { frozenColumns: ["name", "city"] }),
+    );
+
+    expect(result.current.frozenColumns).toBe(1);
+    expect(result.current.frozenEndColumns).toBe(1);
+    expect(result.current.getCellStyle({ rowId: 1, columnId: "name" })).toEqual({
+      position: "sticky",
+      left: 50,
+      zIndex: 3,
+    });
+    expect(result.current.getCellStyle({ rowId: 1, columnId: "city" })).toEqual({
+      position: "sticky",
+      right: 0,
+      zIndex: 3,
+    });
+    expect(result.current.getCellStyle({ rowId: 1, columnId: "role" })).toBeUndefined();
+    expect(result.current.getCellLayout({ rowId: 2, columnId: "city" })).toMatchObject({
+      region: "frozen-column",
+      frozenColumn: true,
+      frozenColumnEdge: "end",
+      right: 0,
+    });
+    expect(result.current.getHeaderCellLayout("city")).toMatchObject({
+      frozen: true,
+      frozenColumnEdge: "end",
+      right: 0,
+      top: 0,
+      zIndex: 7,
+    });
+  });
+
+  it("accepts mixed index and id refs for start pins", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() =>
+      useDataGridFrozenLayout(grid, { frozenColumns: [0, "role"] }),
+    );
+
+    expect(result.current.frozenColumns).toBe(2);
+    expect(result.current.getHeaderCellLayout("name")).toMatchObject({
+      frozenColumnEdge: "start",
+      left: 50,
+    });
+    expect(result.current.getHeaderCellLayout("role")).toMatchObject({
+      frozenColumnEdge: "start",
+      left: 170,
+    });
+  });
+
+  it("ignores middle selections that are not contiguous from an edge", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() => useDataGridFrozenLayout(grid, { frozenColumns: [1] }));
+
+    expect(result.current.frozenColumns).toBe(0);
+    expect(result.current.frozenEndColumns).toBe(0);
+    expect(result.current.getColumnHeaderStyle("role")).toBeUndefined();
+  });
+
+  it("recalculates trailing sticky offsets after resize and reorder", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() =>
+      useDataGridFrozenLayout(grid, { frozenColumns: ["name", "city"] }),
+    );
+
+    act(() => {
+      grid.setColumnWidth("city", 140);
+    });
+
+    expect(result.current.getHeaderCellLayout("city")).toMatchObject({ right: 0 });
+
+    act(() => {
+      // name + city become a contiguous trailing pair after role.
+      grid.updateView({
+        columns: [columns[1]!, columns[0]!, columns[2]!],
+      });
+    });
+
+    expect(result.current.frozenColumns).toBe(0);
+    expect(result.current.frozenEndColumns).toBe(2);
+    expect(result.current.getHeaderCellLayout("city")).toMatchObject({
+      frozenColumnEdge: "end",
+      right: 0,
+    });
+    expect(result.current.getHeaderCellLayout("name")).toMatchObject({
+      frozenColumnEdge: "end",
+      right: 140,
+    });
+    expect(result.current.getHeaderCellLayout("role")).toMatchObject({ frozen: false });
   });
 });

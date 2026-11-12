@@ -269,7 +269,7 @@ with `preventDefault`. These utilities do not add blur/unmount commits.
 `useDataGridAnnouncements` provides an optional live region; labels/messages remain
 application-owned.
 
-`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — pin headers and key columns in custom markup
 returns sticky style helpers plus deterministic metadata. It supports multiple leading columns,
 frozen rows, row-header gutters, and header/row intersections. Offsets recalculate on sizing and
 view changes, so resizing, reordering, and hidden columns are reflected automatically.

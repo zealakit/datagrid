@@ -1,0 +1,76 @@
+---
+title: Editing
+description: Begin, validate, and commit cell edits without blur-driven commits.
+---
+
+import ExampleDemo from "@components/examples/example-demo.astro";
+import { BasicDataGrid } from "@examples/react/components/basic-data-grid";
+import basicDataGridSource from "@examples/react/components/basic-data-grid.tsx?raw";
+import mockEmployeesSource from "@mock-data/employees.ts?raw";
+
+## Live demo
+
+<ExampleDemo
+  compact
+  reactFile="components/basic-data-grid.tsx"
+  reactSource={basicDataGridSource}
+  additionalSources={[
+    { file: "mock-data/employees.ts", source: mockEmployeesSource, lang: "ts" },
+  ]}
+  hint="Select an editable cell, then type or press Enter/F2. Enter commits; Escape cancels."
+>
+  <BasicDataGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+## Lifecycle
+
+1. `beginEdit` (or Enter / F2 / type-to-edit / double-click)
+2. Draft updates via `setValue`
+3. `validateEdit` (optional, sync or async)
+4. `commitEdit` / `onCellChange` on success — or `cancel`
+
+Selection changes **throw** while a session is active. Commit or cancel first.
+
+## Writers
+
+| API | When |
+| --- | --- |
+| `onCellChange` / `commitEdit` | Single-cell commit |
+| `onCellsChange` / `commitCellChanges` | Cut, paste, clear, undo/redo batches |
+
+The grid never mutates your rows. Writers receive the new value and you update state immutably.
+
+## Validation
+
+```ts
+validateEdit: (context) =>
+  String(context.value ?? "").trim()
+    ? { valid: true }
+    : { valid: false, error: "Required" },
+```
+
+- Runs before commit.
+- Async results are guarded by session ID + draft revision.
+- Failed validation keeps the session and draft.
+
+## Dismiss policy (Prebuilt / interaction hook)
+
+```tsx
+editingBehavior={{
+  startOnDoubleClick: true,
+  dismiss: { outsideClick: "commit", cellClick: "commit" },
+}}
+```
+
+Policies: `"none"` | `"commit"` | `"cancel"`. Never commits on scroll or unmount.
+
+## Custom editors
+
+Editors receive `value`, `setValue`, `commit`, `cancel`, `registerFocusTarget`, and `a11y`.
+
+- Call `registerFocusTarget` for the primary input (and portals).
+- Own Enter/Escape with `preventDefault` / `stopPropagation` when needed.
+- Tab stays a grid navigation key.
+
+See [API Reference → Editor contract](../../reference/api-reference/#editor-contract) and the
+[custom editors example](../examples/custom-editors/).

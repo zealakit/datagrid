@@ -115,18 +115,17 @@ execute. Ứng dụng render nội dung menu bằng `render` và spread `getItem
 
 ### Frozen layout
 
-`frozenLayout` bật sticky cho các hàng/cột leading. Adapter đọc view visible và sizing hiện tại nên
-offset cập nhật khi resize, reorder hoặc ẩn cột. Adapter chỉ áp sticky position/z-index cho header,
-data cell, row-header gutter và corner; background, border, shadow, scroll container vẫn do ứng dụng
-sở hữu.
+Giữ header và cột quan trọng trong tầm nhìn khi scroll — pin cột đầu, cột cuối, hoặc cả hai (ví dụ
+`code` + `actions`).
 
 ```tsx
-<DataGrid frozenLayout={{ frozenColumns: 1 }} ... />
+<DataGrid frozenLayout={{ frozenColumns: ["code", "actions"] }} ... />
 ```
 
-`frozenRows` là số hàng dữ liệu đầu; `frozenColumns` là số cột visible đầu. `rowHeaderWidth` và
-`columnHeaderHeight` override kích thước header khi markup tuỳ chỉnh. Element frozen có marker
-`data-frozen-column`, `data-frozen-row`, `data-frozen-region`, `data-frozen-gutter` cho CSS ứng dụng.
+- `frozenColumns` — id cột và/hoặc index visible (`[0, 1]`, `["name"]`, `["code", "actions"]`)
+- `frozenRows` — số hàng dữ liệu đầu giữ cố định
+- Marker CSS: `data-frozen-column`, `data-frozen-edge`, `data-frozen-row`, `data-frozen-region`,
+  `data-frozen-gutter`
 
 ## Định nghĩa cột
 

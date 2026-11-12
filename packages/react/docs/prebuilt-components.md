@@ -158,30 +158,25 @@ configuration works with an external instance.
 
 ### Frozen layout
 
-`frozenLayout` opts into sticky leading rows and columns. The adapter reads the current visible
-view and sizing, so offsets follow column resizing, reordering, and hidden columns. It applies
-sticky positioning and stacking to header cells, data cells, the row-header gutter, and the corner;
-it does not add backgrounds, borders, shadows, or a scroll container.
+Keep headers and key columns in view while the grid scrolls — pin the first columns, the last
+columns, or both (for example `code` + `actions`).
 
 ```tsx
 <DataGrid
   rows={rows}
   columns={columns}
   getRowId={(row) => row.id}
-  frozenLayout={{ frozenColumns: 1 }}
+  frozenLayout={{ frozenColumns: ["code", "actions"] }}
   ...
 />
 ```
 
-`frozenRows` counts leading data rows; `frozenColumns` counts leading visible data columns. The
-row-header gutter is accounted for when present. `rowHeaderWidth` and `columnHeaderHeight` override
-the grid header defaults for custom markup. Custom hooks report layout metadata through
-`getCellLayout`, `getHeaderCellLayout`, and `getRowHeaderLayout`, including region, offset, and
-z-index.
+- `frozenColumns` — column ids and/or visible indices (`[0, 1]`, `["name"]`, `["code", "actions"]`)
+- `frozenRows` — leading data rows to keep visible
+- `rowHeaderWidth` / `columnHeaderHeight` — size overrides for custom markup
 
-Prebuilt frozen elements expose `data-frozen-column`, `data-frozen-row`, `data-frozen-region`, and
-`data-frozen-gutter` markers for application CSS. Keep backgrounds, separators, hover/selected
-states, shadows, and responsive decisions in the application.
+Offsets follow resize and reorder. Style pinned cells with `data-frozen-column`, `data-frozen-edge`,
+`data-frozen-row`, `data-frozen-region`, and `data-frozen-gutter`.
 
 ## Column definitions
 

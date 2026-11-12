@@ -1,18 +1,26 @@
 ---
 import { Code } from "@astrojs/starlight/components";
+import { getStackKind, getStackLabel } from "./stack-kind";
 
 type Props = {
   readonly code: string;
   readonly lang?: string;
   readonly filename?: string;
+  /** Soft-colored stack badge; inferred from filename/lang when omitted. */
+  readonly stack?: "react" | "vue" | "svelte" | "css" | "ts" | "file";
 };
 
-const { code, lang = "tsx", filename } = Astro.props;
+const { code, lang = "tsx", filename, stack } = Astro.props;
+const stackKind = stack ?? (filename ? getStackKind(filename, lang) : undefined);
+const stackLabel = stackKind ? getStackLabel(stackKind) : undefined;
 ---
 
-<div class="example-code">
+<div class="example-code" data-stack={stackKind}>
   {filename ? (
     <div class="example-code__bar">
+      {stackLabel ? (
+        <span class="example-demo__stack-badge" data-stack={stackKind}>{stackLabel}</span>
+      ) : null}
       <span class="example-code__file">{filename}</span>
     </div>
   ) : null}

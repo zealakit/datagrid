@@ -1,28 +1,31 @@
 ---
 import { TabItem, Tabs } from "@astrojs/starlight/components";
-import ExampleCode from "./example-code.astro";
 import ExampleSourceFiles from "./example-source-files.astro";
 import ExampleUnavailable from "./example-unavailable.astro";
+
+type SourceFile = {
+  readonly file: string;
+  readonly source: string;
+  readonly lang?: string;
+};
 
 type Props = {
   /** Source for the working React implementation, imported with `?raw`. */
   readonly reactSource: string;
   /** Display name for the React source file. */
   readonly reactFile: string;
-  /** Optional CSS companion source, imported with `?raw`. */
+  /** Optional CSS companion source, imported with `?raw`. Shown in the file stack. */
   readonly cssSource?: string;
   /** Display name for the CSS source file. */
   readonly cssFile?: string;
   /** Imported components/helpers shown as collapsible source files. */
-  readonly additionalSources?: readonly {
-    readonly file: string;
-    readonly source: string;
-    readonly lang?: string;
-  }[];
+  readonly additionalSources?: readonly SourceFile[];
   /** Optional short instruction shown under the live preview. */
   readonly hint?: string;
-  /** Show React/Vue/Svelte source tabs. Disable on framework-specific pages. */
+  /** Show React / Vue / Svelte source tabs. CSS always stays in the file stack. */
   readonly showFrameworkTabs?: boolean;
+  /** Smaller preview + tighter spacing for Getting Started / Guides. */
+  readonly compact?: boolean;
 };
 
 const {
@@ -30,22 +33,21 @@ const {
   reactFile,
   cssSource,
   cssFile = "styles.css",
-  additionalSources,
+  additionalSources = [],
   hint,
   showFrameworkTabs = true,
+  compact = false,
 } = Astro.props;
 
 const hasCssSource = typeof cssSource === "string" && cssSource.length > 0;
-const sourceMeta = showFrameworkTabs
-  ? hasCssSource
-    ? "React / Vue / Svelte / CSS"
-    : "React / Vue / Svelte"
-  : hasCssSource
-    ? "React / CSS"
-    : "React";
+const stackedSources: SourceFile[] = [
+  ...additionalSources,
+  ...(hasCssSource ? [{ file: cssFile, source: cssSource, lang: "css" }] : []),
+];
+const sourceMeta = showFrameworkTabs ? "React / Vue / Svelte" : "React";
 ---
 
-<div class="example-demo not-content">
+<div class:list={["example-demo", "not-content", compact && "example-demo--compact"]}>
   <section class="example-demo__preview" aria-label="Live preview">
     <p class="example-demo__label">Live preview</p>
     <div class="example-demo__preview-body">
@@ -61,44 +63,28 @@ const sourceMeta = showFrameworkTabs
     </summary>
     <div class="example-demo__source-body">
       {showFrameworkTabs ? (
-        <Tabs syncKey="framework">
-          <TabItem label="React">
-            <ExampleSourceFiles
-          source={reactSource}
-          file={reactFile}
-          additionalSources={additionalSources}
-        />
-          </TabItem>
-          <TabItem label="Vue">
-            <ExampleUnavailable framework="Vue" />
-          </TabItem>
-          <TabItem label="Svelte">
-            <ExampleUnavailable framework="Svelte" />
-          </TabItem>
-          {hasCssSource ? (
-            <TabItem label="CSS">
-              <ExampleCode code={cssSource} filename={cssFile} lang="css" />
+        <div class="example-demo__framework-tabs">
+          <Tabs syncKey="framework">
+            <TabItem label="React">
+              <ExampleSourceFiles
+                source={reactSource}
+                file={reactFile}
+                additionalSources={stackedSources}
+              />
             </TabItem>
-          ) : null}
-        </Tabs>
-      ) : hasCssSource ? (
-        <Tabs>
-          <TabItem label="React">
-            <ExampleSourceFiles
-          source={reactSource}
-          file={reactFile}
-          additionalSources={additionalSources}
-        />
-          </TabItem>
-          <TabItem label="CSS">
-            <ExampleCode code={cssSource} filename={cssFile} lang="css" />
-          </TabItem>
-        </Tabs>
+            <TabItem label="Vue">
+              <ExampleUnavailable framework="Vue" />
+            </TabItem>
+            <TabItem label="Svelte">
+              <ExampleUnavailable framework="Svelte" />
+            </TabItem>
+          </Tabs>
+        </div>
       ) : (
         <ExampleSourceFiles
           source={reactSource}
           file={reactFile}
-          additionalSources={additionalSources}
+          additionalSources={stackedSources}
         />
       )}
     </div>
