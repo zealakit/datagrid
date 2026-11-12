@@ -1,0 +1,188 @@
+import type {
+  DataGridBeginEditOptions,
+  DataGridCancelResult,
+  DataGridCellAddress,
+  DataGridCellValue,
+  DataGridColumn,
+  DataGridCommitResult,
+  DataGridEditingSessionId,
+  DataGridStartEditingResult,
+  DataGridUpdateDraftResult,
+} from "./editing";
+import type {
+  DataGridClearRangeResult,
+  DataGridCollapseRangeResult,
+  DataGridExtendRangeResult,
+  DataGridRange,
+  DataGridRangeChangeResult,
+  DataGridResolvedRange,
+} from "./range";
+import type { DataGridHeaderConfig } from "./headers";
+import type {
+  DataGridClearCellsResult,
+  DataGridCopySelectionResult,
+  DataGridCutSelectionResult,
+  DataGridPasteTextResult,
+} from "./clipboard-commands";
+import type { DataGridHistoryResult } from "./history";
+import type {
+  DataGridColumnResizeStartResult,
+  DataGridColumnSize,
+  DataGridResetDimensionResult,
+  DataGridResizeCancelResult,
+  DataGridResizeCommitResult,
+  DataGridResizeSessionId,
+  DataGridResizeUpdateResult,
+  DataGridRowResizeStartResult,
+  DataGridRowSize,
+  DataGridSetColumnWidthResult,
+  DataGridSetRowHeightResult,
+  DataGridSizingState,
+} from "./sizing";
+import type {
+  CellActivationMode,
+  DataGridResolvedCapabilities,
+  DataGridUpdateViewResult,
+  DataGridView,
+  DataGridViewUpdate,
+} from "./options";
+import type { DataGridState } from "./state";
+
+/**
+ * The React-facing grid instance. It owns one private Core store and exposes
+ * only the actions needed by adapters/applications.
+ */
+export type DataGrid<TRow, TRowId, TColumnId> = {
+  readonly rows: readonly TRow[];
+  readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
+  getState(): DataGridState<TRowId, TColumnId>;
+  getCapabilities(): DataGridResolvedCapabilities;
+  getCellActivationMode(): CellActivationMode;
+  isCellEditable(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+  subscribe(listener: () => void): () => void;
+  subscribeCell(cell: DataGridCellAddress<TRowId, TColumnId>, listener: () => void): () => void;
+  /**
+   * Replaces rows and/or columns atomically without recreating the instance.
+   * Cells are versioned only when their effective values change; headers are
+   * notified when labels/order change.
+   */
+  updateView(update: DataGridViewUpdate<TRow, TRowId, TColumnId>): DataGridUpdateViewResult;
+  getView(): DataGridView<TRow, TRowId, TColumnId>;
+  /**
+   * Notifies only when the view snapshot changes (rows/columns/version), not for
+   * selection, editing, or draft updates.
+   */
+  subscribeView(listener: () => void): () => void;
+  selectCell(cell: DataGridCellAddress<TRowId, TColumnId> | null): void;
+  beginEdit(
+    cell: DataGridCellAddress<TRowId, TColumnId>,
+    options?: DataGridBeginEditOptions,
+  ): DataGridStartEditingResult<TRowId, TColumnId>;
+  updateDraft(
+    sessionId: DataGridEditingSessionId,
+    value: DataGridCellValue,
+  ): DataGridUpdateDraftResult<TRowId, TColumnId>;
+  commitEdit(sessionId: DataGridEditingSessionId): Promise<DataGridCommitResult<TRowId, TColumnId>>;
+  cancelEdit(sessionId: DataGridEditingSessionId): DataGridCancelResult<TRowId, TColumnId>;
+  getRange(): DataGridResolvedRange<TRowId, TColumnId> | null;
+  setRange(
+    anchor: DataGridCellAddress<TRowId, TColumnId>,
+    focus: DataGridCellAddress<TRowId, TColumnId>,
+  ): DataGridRangeChangeResult<TRowId, TColumnId>;
+  extendRange(
+    focus: DataGridCellAddress<TRowId, TColumnId>,
+  ): DataGridExtendRangeResult<TRowId, TColumnId>;
+  replaceRange(
+    range: DataGridRange<TRowId, TColumnId>,
+  ): DataGridRangeChangeResult<TRowId, TColumnId>;
+  collapseRange(): DataGridCollapseRangeResult<TRowId, TColumnId>;
+  clearRange(): DataGridClearRangeResult;
+  isCellInRange(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+  /**
+   * Clears both undo and redo stacks. Use after an external data refresh when
+   * older operations are no longer safe to apply.
+   */
+  clearHistory(): void;
+  /**
+   * Applies the most recent history operation through the application batch
+   * callback. Results are explicit; conflicts and blocked operations are never
+   * reported as success.
+   */
+  undo(): Promise<DataGridHistoryResult<TRowId, TColumnId>>;
+  redo(): Promise<DataGridHistoryResult<TRowId, TColumnId>>;
+  /**
+   * Serializes the current selection (range, or selected/active cell) as TSV.
+   * The adapter never touches the system clipboard; write `text` yourself.
+   */
+  copySelection(): DataGridCopySelectionResult<TRowId, TColumnId>;
+  /**
+   * Copies the current selection as TSV and clears the source through the
+   * application batch callback. The text is returned even when clearing fails so
+   * a caller can keep the system clipboard payload.
+   */
+  cutSelection(): Promise<DataGridCutSelectionResult<TRowId, TColumnId>>;
+  /**
+   * Parses TSV text, plans the paste at `target` (default: active/selected
+   * cell), validates through `validateCellChange`, and applies it as one batch.
+   */
+  pasteText(
+    text: string,
+    target?: DataGridCellAddress<TRowId, TColumnId>,
+  ): Promise<DataGridPasteTextResult<TRowId, TColumnId>>;
+  /**
+   * Clears the selected cells to `null` through `commitCellChanges`. Clearing is
+   * one history operation and is not validated.
+   */
+  clearSelectedCells(): Promise<DataGridClearCellsResult<TRowId, TColumnId>>;
+  getHeaderConfig(): DataGridHeaderConfig;
+  getRowHeaderLabel(rowId: TRowId): string | null;
+  getColumnHeaderLabel(columnId: TColumnId): string | null;
+  selectRow(rowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectRows(anchorRowId: TRowId, focusRowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectColumn(columnId: TColumnId): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectColumns(
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+  ): DataGridRangeChangeResult<TRowId, TColumnId>;
+  selectAll(): DataGridRangeChangeResult<TRowId, TColumnId>;
+  isRowSelected(rowId: TRowId): boolean;
+  isColumnSelected(columnId: TColumnId): boolean;
+  isAllSelected(): boolean;
+  subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
+  subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
+  getSizingState(): DataGridSizingState<TRowId, TColumnId>;
+  getColumnWidth(columnId: TColumnId): number | null;
+  getRowHeight(rowId: TRowId): number | null;
+  getColumnSize(columnId: TColumnId): DataGridColumnSize | null;
+  getRowSize(rowId: TRowId): DataGridRowSize | null;
+  startColumnResize(columnId: TColumnId): DataGridColumnResizeStartResult<TRowId, TColumnId>;
+  updateColumnResize(
+    sessionId: DataGridResizeSessionId,
+    width: number,
+  ): DataGridResizeUpdateResult<TRowId, TColumnId>;
+  commitColumnResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCommitResult<TRowId, TColumnId>;
+  cancelColumnResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCancelResult<TRowId, TColumnId>;
+  startRowResize(rowId: TRowId): DataGridRowResizeStartResult<TRowId, TColumnId>;
+  updateRowResize(
+    sessionId: DataGridResizeSessionId,
+    height: number,
+  ): DataGridResizeUpdateResult<TRowId, TColumnId>;
+  commitRowResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCommitResult<TRowId, TColumnId>;
+  cancelRowResize(
+    sessionId: DataGridResizeSessionId,
+  ): DataGridResizeCancelResult<TRowId, TColumnId>;
+  setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
+  setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
+  resetColumnWidth(columnId: TColumnId): DataGridResetDimensionResult<TColumnId>;
+  resetRowHeight(rowId: TRowId): DataGridResetDimensionResult<TRowId>;
+  subscribeSizing(listener: () => void): () => void;
+  subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
+  subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
+  dispose(): void;
+};

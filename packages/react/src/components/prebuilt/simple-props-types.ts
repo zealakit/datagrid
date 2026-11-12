@@ -1,0 +1,167 @@
+import type { HTMLAttributes, ReactNode } from "react";
+import type { DataGrid, DataGridCellAddress, DataGridCellChange } from "../../types";
+import type {
+  DataGridColumns,
+  DataGridRowContext,
+  DataGridRowCustomProps,
+  DataGridRowHeaderContext,
+} from "./simple-column-types";
+
+export type DataGridSelectionMode = false | "cell" | "range";
+
+export type DataGridClipboardFeatures = {
+  readonly copy?: boolean;
+  readonly cut?: boolean;
+  readonly paste?: boolean;
+};
+
+export type DataGridHistoryFeatures = {
+  readonly limit?: number;
+};
+
+/**
+ * Simple feature configuration. Capability-backed features (selection,
+ * editing, clipboard, history) are fixed when the grid instance is created.
+ * Changing them after mount recreates the managed instance only after an active
+ * edit commits or cancels; the pending edit is never cancelled implicitly.
+ * Resizing and row headers are presentation-level and update without
+ * recreation.
+ */
+export type DataGridFeatures = {
+  /** Defaults to "cell". `"range"` opts into pointer/Shift+Arrow ranges. */
+  readonly selection?: DataGridSelectionMode;
+  /** Defaults to enabled when a writer and editable columns exist. */
+  readonly editing?: boolean;
+  /** Defaults to disabled. Cut/paste additionally require a batch writer. */
+  readonly clipboard?: boolean | DataGridClipboardFeatures;
+  /** Defaults to disabled. Requires `onCellsChange` for undo/redo writes. */
+  readonly history?: boolean | DataGridHistoryFeatures;
+  /** Defaults to disabled. Uses the existing sizing/resize-handle APIs. */
+  readonly columnResizing?: boolean;
+  /** Defaults to disabled. Row resizing implies row headers. */
+  readonly rowResizing?: boolean;
+  /** Defaults to false unless `rowResizing` is enabled. */
+  readonly rowHeaders?: boolean;
+};
+
+export type DataGridProps<TRow, TRowId> = Omit<
+  HTMLAttributes<HTMLTableElement>,
+  | "children"
+  | "role"
+  | "tabIndex"
+  | "aria-rowcount"
+  | "aria-colcount"
+  | "aria-multiselectable"
+  | "aria-readonly"
+> & {
+  /** Not allowed in managed mode; use the external-instance variant instead. */
+  readonly grid?: never;
+  /** Not allowed in managed mode; use the external-instance variant instead. */
+  readonly instance?: never;
+  readonly rows: readonly TRow[];
+  readonly columns: DataGridColumns<TRow>;
+  readonly getRowId: (row: TRow, index: number) => TRowId;
+  /** Declarative capability and presentation feature configuration. */
+  readonly features?: DataGridFeatures;
+  /**
+   * Convenience alias for `features.editing`. An explicit `features.editing`
+   * value wins when both are provided.
+   */
+  readonly editable?: boolean;
+  /**
+   * Convenience alias for `features.clipboard`. An explicit `features.clipboard`
+   * value wins when both are provided.
+   */
+  readonly clipboard?: boolean | DataGridClipboardFeatures;
+  /**
+   * Convenience alias for `features.history`. An explicit `features.history`
+   * value wins when both are provided.
+   */
+  readonly history?: boolean | DataGridHistoryFeatures;
+  /** Safe attributes for each data row. Internal role/index/height wins. */
+  readonly rowProps?: (context: DataGridRowContext<TRow, TRowId>) => DataGridRowCustomProps;
+  /**
+   * Custom visible content for a row header. The row-header element, label
+   * relationship, selection, and resize handle remain grid-managed.
+   */
+  readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
+  /**
+   * Writes one committed edit to application data. Editing is enabled when this
+   * callback (or `onCellsChange`) and at least one editable column are present
+   * when the managed instance is created; writer changes recreate it.
+   */
+  readonly onCellChange?: (
+    change: DataGridCellChange<TRow, TRowId, string>,
+  ) => void | Promise<void>;
+  /** Atomic batch writer used by cut/paste/clear/undo/redo. */
+  readonly onCellsChange?: (
+    changes: readonly DataGridCellChange<TRow, TRowId, string>[],
+  ) => void | Promise<void>;
+  /**
+   * Exposes the underlying adapter-owned instance. It is the same type and
+   * behavior used by the Advanced API; no separate Simple instance exists.
+   */
+  readonly onGridReady?: (grid: DataGrid<TRow, TRowId, string>) => void;
+  /**
+   * Initial active/selected cell. `"first"` selects the first rendered cell.
+   * Selection is applied once; later selection is Core-owned and uncontrolled.
+   */
+  readonly defaultActiveCell?: DataGridCellAddress<TRowId, string> | "first" | null;
+  readonly emptyState?: ReactNode;
+};
+
+/**
+ * Presentation-only configuration for the external-instance Prebuilt grid.
+ * Capability-backed behavior (selection, editing, clipboard, history) is fixed
+ * when the supplied instance is created.
+ */
+export type DataGridExternalFeatures = Pick<
+  DataGridFeatures,
+  "columnResizing" | "rowResizing" | "rowHeaders"
+>;
+
+type DataGridExternalInstanceProps<TRow, TRowId> =
+  | {
+      /** The application-owned instance rendered by this component. */
+      readonly instance: DataGrid<TRow, TRowId, string>;
+      /** @deprecated Use `instance`. */
+      readonly grid?: never;
+    }
+  | {
+      /** @deprecated Use `instance`. */
+      readonly grid: DataGrid<TRow, TRowId, string>;
+      readonly instance?: never;
+    };
+
+/**
+ * External-instance Prebuilt props. The supplied instance owns rows, columns,
+ * capabilities, editing, history, and disposal; Prebuilt Components only render
+ * its current view and presentation features.
+ */
+export type DataGridExternalProps<TRow, TRowId> = Omit<
+  HTMLAttributes<HTMLTableElement>,
+  | "children"
+  | "role"
+  | "tabIndex"
+  | "aria-rowcount"
+  | "aria-colcount"
+  | "aria-multiselectable"
+  | "aria-readonly"
+> &
+  DataGridExternalInstanceProps<TRow, TRowId> & {
+    readonly rows?: never;
+    readonly columns?: never;
+    readonly getRowId?: never;
+    /** Only presentation features are read in external mode. */
+    readonly features?: DataGridExternalFeatures;
+    /** Safe attributes for each data row. Internal role/index/height wins. */
+    readonly rowProps?: (context: DataGridRowContext<TRow, TRowId>) => DataGridRowCustomProps;
+    /** Custom visible content for a row header; the element stays grid-managed. */
+    readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
+    /** Called once with the external instance after it is mounted. */
+    readonly onGridReady?: (grid: DataGrid<TRow, TRowId, string>) => void;
+    readonly emptyState?: ReactNode;
+    readonly onCellChange?: never;
+    readonly onCellsChange?: never;
+    readonly defaultActiveCell?: never;
+  };

@@ -2,7 +2,7 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · **中文**
 
-Zealakit Data Grid 的 React adapter。它提供电子表格式交互行为 —— 单元格选择、区域选择、编辑、
+Zealakit Data Grid（Zealagrid）的 React adapter。它提供电子表格式交互行为 —— 单元格选择、区域选择、编辑、
 键盘导航、剪贴板和撤销/重做 —— 数据、标记、编辑器和视觉样式仍由应用负责。
 
 与框架无关的 engine 已打包在此 package 中。React 是 peer dependency；只需安装
@@ -62,7 +62,6 @@ Hooks & Functions。
 - [仓库概览](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [贡献指南](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 
 ## 数据所有权说明
 

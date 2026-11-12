@@ -1,0 +1,76 @@
+import type {
+  CellChange as CoreCellChange,
+  EditContext as CoreEditContext,
+  GridColumn as CoreGridColumn,
+  GridState as CoreGridState,
+} from "@zealakit/datagrid-core";
+import type {
+  DataGridCellChange,
+  DataGridColumn,
+  DataGridEditContext,
+  DataGridState,
+} from "../types";
+
+export function toPublicState<TRow, TRowId, TColumnId>(
+  state: CoreGridState<TRow, TRowId, TColumnId>,
+): DataGridState<TRowId, TColumnId> {
+  return Object.freeze({
+    activeCell: state.activeCell,
+    selectedCell: state.selectedCell,
+    range: state.range,
+    editing: state.editing,
+    version: state.version,
+  });
+}
+
+export function createColumnMappers<TRow, TRowId, TColumnId>(
+  columnsById: Map<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>,
+  coreColumnsById: Map<TColumnId, CoreGridColumn<TRow, TColumnId>>,
+) {
+  function toCoreColumns(
+    source: readonly DataGridColumn<TRow, TRowId, TColumnId>[],
+  ): readonly CoreGridColumn<TRow, TColumnId>[] {
+    return source.map((column) => {
+      const existingDefinition = columnsById.get(column.id);
+      const existingCoreColumn = coreColumnsById.get(column.id);
+
+      if (existingDefinition === column && existingCoreColumn) {
+        return existingCoreColumn;
+      }
+
+      return Object.freeze({
+        id: column.id,
+        getValue: column.getValue,
+        ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
+        ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),
+        ...(column.clipboardCodec !== undefined ? { clipboardCodec: column.clipboardCodec } : {}),
+      });
+    });
+  }
+
+  function toCellChange(
+    change: CoreCellChange<TRow, TRowId, TColumnId>,
+  ): DataGridCellChange<TRow, TRowId, TColumnId> {
+    const column = columnsById.get(change.column.id);
+
+    if (!column) {
+      throw new Error(`Column definition is missing for '${String(change.column.id)}'.`);
+    }
+
+    return Object.freeze({ ...change, column });
+  }
+
+  function toEditContext(
+    context: CoreEditContext<TRow, TRowId, TColumnId>,
+  ): DataGridEditContext<TRow, TRowId, TColumnId> {
+    const column = columnsById.get(context.column.id);
+
+    if (!column) {
+      throw new Error(`Column definition is missing for '${String(context.column.id)}'.`);
+    }
+
+    return Object.freeze({ ...context, column });
+  }
+
+  return { toCoreColumns, toCellChange, toEditContext };
+}

@@ -18,8 +18,9 @@ in `packages/core/README.md` (engine) and `packages/react/README.md` (adapter) b
   published.
 - Keep React external in the React adapter build. Public declarations are bundled into one
   `dist/index.d.ts` and must not contain private core imports/paths.
-- The playground lives in `apps/playground-react`; use `@/*` for `src/*` imports and add
+- The playground lives in `examples/playground-react`; use `@/*` for `src/*` imports and add
   feature/router/layout folders only when real screens require them.
+- The documentation website lives in `apps/docs` (Astro Starlight).
 - Phase 13 is v1.0.0-beta.1 release validation. Do not add product features, fill handles,
   HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history, Vue/Svelte
   adapters, a built-in virtualizer, a disabled/read-only permission system, a floating editor

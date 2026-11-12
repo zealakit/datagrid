@@ -19,7 +19,7 @@ The imported instructions are authoritative. Read these before changing the repo
 Phase 13 is v1.0.0-beta.1 release-candidate validation. The package is versioned 1.0.0-beta.1 with a
 generated changelog, built/validated from a packed tarball, and tested under React 19 and
 React 18 plus TypeScript 7 and 5.9. Nothing is published. Public APIs, docs, examples,
-package metadata, and validation commands are release-critical. See `RELEASE_READINESS.md`.
+package metadata, and validation commands are release-critical.
 
 Fill handles, HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history,
 Vue/Svelte adapters, a built-in virtualizer, a disabled/read-only capability system, a

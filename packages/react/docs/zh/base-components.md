@@ -4,6 +4,8 @@
 
 [介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md) · **Base Components** · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md) · [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)
 
+本页介绍 Zealakit Data Grid（Zealagrid）的 Base Components 层级。
+
 ## Base Components 提供什么
 
 Base Components 是连接 grid instance 与 DOM 的小型 headless React primitive。它们提供结构、

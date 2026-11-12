@@ -1,5 +1,6 @@
 packages:
   - apps/*
+  - examples/*
   - packages/*
 
 catalog:
@@ -19,3 +20,8 @@ catalog:
   typescript: ^7.0.2
   vite: ^8.3.6
   vitest: ^5.1.0
+
+minimumReleaseAgeExclude:
+  - "@astrojs/react-renderer@0.1.2"
+  - "@astrojs/react@7.1.8"
+  - "@astrojs/runtime@0.1.1"

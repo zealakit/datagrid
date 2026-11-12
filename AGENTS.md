@@ -54,7 +54,8 @@ implemented. Do not begin them without an explicit request.
 | `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
 | `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
 | `packages/vue`, `packages/svelte` | Private skeletons; no implementations yet                                 |
-| `apps/playground-react`           | Private Vite app; `@/*` maps to `src/*`                                   |
+| `apps/docs`                       | Astro Starlight documentation website                                     |
+| `examples/playground-react`       | Private Vite playground; `@/*` maps to `src/*`                            |
 
 Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
 it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.

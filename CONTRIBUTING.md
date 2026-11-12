@@ -16,8 +16,10 @@ pnpm exec playwright install chromium
 ## Commands
 
 ```bash
-pnpm dev                 # Vite playground
-pnpm typecheck           # packages, playground, scripts, tooling
+pnpm dev                 # Vite playground (examples/playground-react)
+pnpm dev:docs            # Astro Starlight docs site (apps/docs)
+pnpm sync:docs           # Sync package markdown guides into the docs site
+pnpm typecheck           # packages, playground, docs, scripts, tooling
 pnpm test                # Core + React Vitest suites
 pnpm e2e                 # Playwright Chromium E2E
 pnpm lint                # Biome lint
@@ -25,6 +27,7 @@ pnpm format              # Biome format (writes double quotes)
 pnpm format:check        # Biome format check
 pnpm build               # package builds
 pnpm build:playground    # production playground build
+pnpm build:docs          # production docs site build
 pnpm validate:package    # package metadata/declarations/tarball checks
 pnpm bench:core          # Node/Vitest benchmarks
 pnpm bench:react         # Playwright browser benchmark

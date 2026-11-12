@@ -1,0 +1,138 @@
+import { createDataGrid } from "../../create-data-grid";
+import {
+  humanizeColumnId,
+  isSimpleColumnEditable,
+  validateSimpleCellChange,
+  validateSimpleEdit,
+} from "./simple-columns";
+import type { SimpleColumnModel } from "./simple-columns";
+import type { ResolvedSimpleFeatures } from "./simple-features";
+import type { DataGridColumns, DataGridResolvedColumn } from "./simple-types";
+import type {
+  DataGrid as DataGridInstance,
+  DataGridCellChange,
+  DataGridColumn,
+  DataGridEditContext,
+} from "../../types";
+
+export type SimpleCellChangeWriter<TRow, TRowId> = (
+  change: DataGridCellChange<TRow, TRowId, string>,
+) => void | Promise<void>;
+
+export type SimpleCellsChangeWriter<TRow, TRowId> = (
+  changes: readonly DataGridCellChange<TRow, TRowId, string>[],
+) => void | Promise<void>;
+
+export type PendingSimpleView<TRow, TRowId> = {
+  readonly rows: readonly TRow[];
+  readonly columns: DataGridColumns<TRow>;
+  readonly model: SimpleColumnModel<TRow, TRowId>;
+};
+
+export type LatestSimpleView<TRow, TRowId> = PendingSimpleView<TRow, TRowId> & {
+  readonly features: ResolvedSimpleFeatures;
+};
+
+export function toCellChange<TRow, TRowId>(
+  context: DataGridEditContext<TRow, TRowId, string>,
+): DataGridCellChange<TRow, TRowId, string> {
+  return {
+    cell: context.cell,
+    row: context.row,
+    column: context.column,
+    previousValue: context.previousValue,
+    value: context.value,
+  };
+}
+
+export function createSimpleGrid<TRow, TRowId>(
+  rows: readonly TRow[],
+  model: SimpleColumnModel<TRow, TRowId>,
+  modelRef: { current: SimpleColumnModel<TRow, TRowId> },
+  features: ResolvedSimpleFeatures,
+  getRowId: (row: TRow, index: number) => TRowId,
+  cellWriterRef: { current: SimpleCellChangeWriter<TRow, TRowId> | undefined },
+  cellsWriterRef: { current: SimpleCellsChangeWriter<TRow, TRowId> | undefined },
+): DataGridInstance<TRow, TRowId, string> {
+  const editingEnabled = features.editing;
+  const batchWriterAvailable = cellsWriterRef.current !== undefined;
+
+  return createDataGrid<TRow, TRowId, string>({
+    rows,
+    columns: model.coreColumns,
+    getRowId,
+    ...(editingEnabled
+      ? {
+          validateEdit: (context: DataGridEditContext<TRow, TRowId, string>) =>
+            validateSimpleEdit(modelRef.current, context),
+          isCellEditable: ({
+            row,
+            columnId,
+          }: {
+            readonly row: TRow;
+            readonly rowId: TRowId;
+            readonly columnId: string;
+          }) =>
+            (cellWriterRef.current !== undefined || cellsWriterRef.current !== undefined) &&
+            isSimpleColumnEditable(modelRef.current, columnId, row),
+          commitEdit: (context: DataGridEditContext<TRow, TRowId, string>) => {
+            const change = toCellChange(context);
+            const single = cellWriterRef.current;
+
+            if (single) {
+              return single(change);
+            }
+
+            const batch = cellsWriterRef.current;
+
+            if (batch) {
+              return batch([change]);
+            }
+
+            throw new Error("Prebuilt DataGrid editing requires onCellChange or onCellsChange.");
+          },
+        }
+      : {}),
+    ...(batchWriterAvailable
+      ? {
+          validateCellChange: (change: DataGridCellChange<TRow, TRowId, string>) =>
+            validateSimpleCellChange(modelRef.current, change),
+          commitCellChanges: (changes: readonly DataGridCellChange<TRow, TRowId, string>[]) => {
+            const batch = cellsWriterRef.current;
+
+            if (!batch) {
+              throw new Error("Prebuilt DataGrid batch writes require onCellsChange.");
+            }
+
+            return batch(changes);
+          },
+        }
+      : {}),
+    history: features.history ?? { enabled: false },
+    sizing: {
+      defaultColumnWidth: 160,
+      defaultRowHeight: 36,
+      minimumColumnWidth: 80,
+      maximumColumnWidth: 600,
+      minimumRowHeight: 28,
+      maximumRowHeight: 160,
+      columnWidths: model.columnWidths,
+    },
+    capabilities: {
+      editable: editingEnabled,
+      selectable: features.selection !== false,
+      rangeSelectable: features.selection === "range",
+      clipboard: features.clipboard,
+    },
+  });
+}
+
+export function toExternalColumn<TRow, TRowId>(
+  column: DataGridColumn<TRow, TRowId, string>,
+): DataGridResolvedColumn<TRow, unknown, string> {
+  return {
+    id: column.id,
+    header: humanizeColumnId(column.id),
+    getValue: (row: TRow) => column.getValue(row),
+  };
+}

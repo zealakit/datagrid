@@ -1,0 +1,436 @@
+/* Companion styles for full-featured-grid.tsx.
+ *
+ * Shared demo building blocks (.demo-grid cell metrics/editors, .demo-toolbar,
+ * .demo-button, .demo-stack, .demo-status) live in apps/docs/src/styles/custom.css.
+ */
+
+/* Toolbar / search -------------------------------------------------------- */
+
+.demo-toolbar-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.demo-toolbar-stack > .demo-toolbar {
+  /* Align buttons with the search input under its label. */
+  align-items: flex-end;
+}
+
+.demo-search {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 12rem;
+}
+
+.demo-search__label {
+  color: var(--sl-color-gray-3);
+  font-size: 0.62rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-search__input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 1.9rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.4rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  font: inherit;
+  font-size: 0.78rem;
+}
+
+.demo-search__input:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 1px;
+}
+
+/* Grid shell -------------------------------------------------------------- */
+
+.full-grid-scroll {
+  max-height: 24rem;
+  overflow: auto;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.45rem;
+}
+
+.full-grid {
+  width: max-content;
+  min-width: 100%;
+  table-layout: fixed;
+}
+
+.full-grid td,
+.full-grid th {
+  white-space: nowrap;
+}
+
+.full-grid td:has(.demo-editor),
+.full-grid td:has(.data-grid-simple__editor) {
+  white-space: normal;
+  vertical-align: middle;
+  overflow: hidden;
+}
+
+/*
+ * Sticky header row, row-header gutter, and the Name column. The frozen data
+ * column keeps an opaque background and clips its in-cell editor; the editor
+ * is absolutely positioned inside the cell, so it cannot paint over neighbors.
+ */
+.full-grid {
+  --full-grid-row-head-width: 48px;
+}
+
+/* Layer order: corner (5) > frozen header (4) > header row (3) >
+   row-header gutter (2) > frozen data cells (1) > scrolling cells (0). */
+.full-grid thead th {
+  /* Prebuilt headers set inline `position: relative` for resize handles. */
+  position: sticky !important;
+  top: 0;
+  z-index: 3;
+  background: var(--sl-color-bg-sidebar);
+  box-shadow: inset 0 -1px 0 var(--sl-color-hairline);
+}
+
+.full-grid thead th:nth-child(2) {
+  left: var(--full-grid-row-head-width);
+  z-index: 4;
+  box-shadow:
+    inset 0 -1px 0 var(--sl-color-hairline),
+    inset -1px 0 0 var(--sl-color-hairline),
+    6px 0 8px -6px color-mix(in srgb, #000 30%, transparent);
+}
+
+.full-grid .data-grid-simple__row-head {
+  position: sticky !important;
+  left: 0;
+  z-index: 2;
+  background: var(--sl-color-bg-sidebar);
+  box-shadow: inset -1px 0 0 var(--sl-color-hairline);
+}
+
+.full-grid .data-grid-simple__corner-head {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 5;
+  background: var(--sl-color-bg-sidebar);
+  box-shadow:
+    inset 0 -1px 0 var(--sl-color-hairline),
+    inset -1px 0 0 var(--sl-color-hairline);
+}
+
+.full-grid tbody td:nth-child(2) {
+  /* Prebuilt data cells set inline `position: relative` when column resizing is on. */
+  position: sticky !important;
+  left: var(--full-grid-row-head-width);
+  z-index: 1;
+  background: var(--sl-color-bg);
+  box-shadow:
+    inset -1px 0 0 var(--sl-color-hairline),
+    6px 0 8px -6px color-mix(in srgb, #000 30%, transparent);
+}
+
+/* Keep hover/selected/focus backgrounds opaque on the frozen column. */
+.full-grid tbody tr:hover > td:nth-child(2) {
+  background: color-mix(in srgb, var(--sl-color-accent-low) 38%, var(--sl-color-bg));
+}
+
+.full-grid tbody td:nth-child(2)[aria-selected="true"],
+.full-grid thead th:nth-child(2)[aria-selected="true"],
+.full-grid tbody tr:hover > td:nth-child(2)[aria-selected="true"] {
+  background: var(--sl-color-accent-low);
+}
+
+.full-grid tbody td:nth-child(2)[tabindex="0"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 55%, transparent),
+    inset -1px 0 0 var(--sl-color-hairline),
+    6px 0 8px -6px color-mix(in srgb, #000 30%, transparent);
+}
+
+/* App-owned right-click menu. See GridContextMenu in full-featured-grid.tsx. */
+.full-grid-menu {
+  position: fixed;
+  z-index: 120;
+  min-width: 13.5rem;
+  max-width: min(18rem, calc(100vw - 1rem));
+  max-height: calc(100vh - 1rem);
+  overflow: auto;
+  padding: 0.3rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg);
+  box-shadow: 0 12px 28px color-mix(in srgb, #000 30%, transparent);
+}
+
+.full-grid-menu__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.55rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: var(--sl-color-text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.full-grid-menu__item:hover,
+.full-grid-menu__item:focus,
+.full-grid-menu__item:focus-visible {
+  outline: none;
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 55%, transparent);
+}
+
+.full-grid-menu__item:disabled {
+  color: var(--sl-color-gray-3);
+  cursor: default;
+}
+
+.full-grid-menu__shortcut {
+  color: var(--sl-color-gray-3);
+  font-size: 0.66rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.full-grid-menu__separator {
+  height: 1px;
+  margin: 0.25rem 0.35rem;
+  border: 0;
+  background: var(--sl-color-hairline);
+}
+
+.full-grid-menu-status {
+  position: fixed;
+  z-index: 130;
+  right: 1rem;
+  bottom: 1rem;
+  max-width: min(20rem, calc(100vw - 2rem));
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.45rem;
+  background: var(--sl-color-bg);
+  color: var(--sl-color-text);
+  box-shadow: 0 12px 28px color-mix(in srgb, #000 25%, transparent);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+/* Cell value renderers ---------------------------------------------------- */
+
+.demo-grid .demo-badge,
+.demo-grid .demo-badge-row,
+.demo-grid .demo-bool,
+.demo-grid .demo-num,
+.demo-grid .demo-muted {
+  vertical-align: middle;
+}
+
+.demo-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.demo-bool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.demo-bool__dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.demo-bool--on {
+  color: var(--sl-color-green-high);
+}
+
+.demo-bool--off {
+  color: var(--sl-color-gray-3);
+}
+
+.demo-badge--role {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  text-transform: none;
+}
+
+.demo-badge--skill {
+  background: color-mix(in srgb, var(--sl-color-accent-low) 70%, transparent);
+  color: var(--sl-color-accent-high);
+  text-transform: none;
+}
+
+.demo-badge--more {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-gray-2);
+  text-transform: none;
+}
+
+.demo-badge--neutral {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-gray-2);
+  text-transform: none;
+}
+
+.demo-badge--info {
+  background: color-mix(in srgb, var(--sl-color-blue-low, #1d4f91) 55%, transparent);
+  color: var(--sl-color-blue-high, #9ec5ff);
+  text-transform: none;
+}
+
+.demo-badge--warning {
+  background: var(--sl-color-orange-low);
+  color: var(--sl-color-orange-high);
+  text-transform: none;
+}
+
+.demo-badge--active,
+.demo-badge--inactive {
+  text-transform: none;
+}
+
+/* Skills multi-select (portal popover) ------------------------------------ */
+
+.demo-multiselect {
+  min-width: 0;
+  gap: 0.3rem;
+}
+
+.demo-multiselect__trigger {
+  display: block;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-multiselect-popover {
+  position: fixed;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 16rem;
+  padding: 0.55rem;
+  border: 1px solid var(--sl-color-accent);
+  border-radius: 0.5rem;
+  background: var(--sl-color-bg);
+  box-shadow: 0 12px 28px color-mix(in srgb, #000 35%, transparent);
+}
+
+.demo-multiselect-popover__title {
+  margin: 0;
+  color: var(--sl-color-gray-3);
+  font-size: 0.66rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.demo-multiselect-popover__options {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-height: 0;
+  overflow: auto;
+}
+
+.demo-multiselect-popover__option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.2rem 0.15rem;
+  color: var(--sl-color-text);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.demo-multiselect-popover__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.demo-multiselect-popover__count {
+  margin-right: auto;
+  color: var(--sl-color-gray-3);
+  font-size: 0.7rem;
+}
+
+.demo-button--primary {
+  border-color: var(--sl-color-accent);
+  background: var(--sl-color-accent);
+  color: #ffffff;
+}
+
+/* Active column boolean editor -------------------------------------------- */
+
+.demo-grid .data-grid-simple__editor-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0 0.45rem;
+  overflow: hidden;
+  color: var(--sl-color-text);
+  font: inherit;
+  font-size: inherit;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.demo-grid .data-grid-simple__editor-checkbox input {
+  flex: 0 0 auto;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin: 0;
+  accent-color: var(--sl-color-accent);
+}
+
+.demo-grid .data-grid-simple__editor-checkbox span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Resize handles ---------------------------------------------------------- */
+
+.demo-grid .data-grid-simple__column-resize,
+.demo-grid .data-grid-simple__row-resize {
+  border-radius: 999px;
+  background: transparent;
+}
+
+.demo-grid .data-grid-simple__column-resize:hover,
+.demo-grid .data-grid-simple__column-resize:focus-visible,
+.demo-grid .data-grid-simple__row-resize:hover,
+.demo-grid .data-grid-simple__row-resize:focus-visible {
+  outline: none;
+  background: var(--sl-color-accent-low);
+}

@@ -4,6 +4,8 @@
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · **Hooks & Functions** · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
+Trang này giải thích lớp Hooks & Functions của Zealakit Data Grid (Zealagrid).
+
 ## Lớp này cung cấp gì
 
 Hooks expose state và subscription reactive của grid. Functions tạo instance, tạo ARIA props dùng

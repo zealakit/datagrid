@@ -4,7 +4,8 @@
 
 [介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md) · **示例** · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)
 
-每个示例都只从 package root 导入。从 Prebuilt 开始，只在需要更多控制时向下层移动。
+每个示例都只从 Zealakit Data Grid（Zealagrid）的 package root 导入。从 Prebuilt 开始，只在需要更多控制时
+向下层移动。
 
 ## 1. 基础 DataGrid
 
@@ -308,8 +309,8 @@ function Toolbar({ grid }: { grid: DataGrid<Person, number, string> }) {
 
 仓库 playground 中有更完整、可运行的版本：
 
-- [基础 Prebuilt 网格](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-example.tsx)
-- [Prebuilt 自定义](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-customization-example.tsx)
-- [Prebuilt 编辑器](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-editors-example.tsx)
-- [Base Components 布局](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/grid-demo/components-grid-demo.tsx)
-- [Advanced grid 示例](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/advanced-grid/advanced-grid-example.tsx)
+- [基础 Prebuilt 网格](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-example.tsx)
+- [Prebuilt 自定义](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-customization-example.tsx)
+- [Prebuilt 编辑器](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-editors-example.tsx)
+- [Base Components 布局](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/grid-demo/components-grid-demo.tsx)
+- [Advanced grid 示例](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/advanced-grid/advanced-grid-example.tsx)

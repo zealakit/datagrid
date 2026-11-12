@@ -39,13 +39,9 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
 
   const registerFocusTarget = useCallback(
     (element: HTMLElement | null) => {
-      if (!element) {
-        return;
-      }
-
       focusTargetRef.current = element;
 
-      if (!sessionId) {
+      if (!element || !sessionId) {
         return;
       }
 
@@ -61,14 +57,22 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
   useIsomorphicLayoutEffect(
     () => () => {
       const target = focusTargetRef.current;
+      const editing = internal.store.getState().editing;
 
-      if (target?.isConnected && document.activeElement === target) {
+      // Skip fallback while the same edit session is still active (Strict Mode
+      // remounts or virtualized unmount). Remounted editors reclaim focus via
+      // registerFocusTarget; stealing to the container drops caret into nowhere.
+      if (
+        target?.isConnected &&
+        document.activeElement === target &&
+        (editing === null || editing.id !== sessionId)
+      ) {
         queueMicrotask(() => {
           internal.focus.focusFallback();
         });
       }
     },
-    [internal],
+    [internal, sessionId],
   );
 
   const setValue = useCallback(

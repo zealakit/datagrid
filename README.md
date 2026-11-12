@@ -1,4 +1,4 @@
-# Zealakit Data Grid
+# Zealakit Data Grid (Zealagrid)
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
@@ -84,7 +84,14 @@ for column types, custom cells, editors, features, and lifecycle details.
 
 ## Documentation
 
-React package documentation:
+The docs website lives in [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs) (Astro Starlight):
+
+```bash
+pnpm sync:docs
+pnpm dev:docs
+```
+
+React package markdown sources (also synced into the site):
 
 - [Introduction and installation](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md)
 - [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md)
@@ -98,7 +105,6 @@ Other resources:
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [Contributing](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
 - [Benchmarks](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 - Translations: [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
 
 ## Scope and limitations
@@ -114,7 +120,7 @@ Current release scope:
 - Manual screen-reader and hydration matrices are not complete for this release.
 
 See the [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md) for public APIs and
-[Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md) for current known limitations.
+the scope and limitations above.
 
 ## License
 

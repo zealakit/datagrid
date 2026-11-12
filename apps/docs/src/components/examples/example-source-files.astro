@@ -1,0 +1,29 @@
+---
+import ExampleCode from "./example-code.astro";
+
+type SourceFile = {
+  readonly file: string;
+  readonly source: string;
+  readonly lang?: string;
+};
+
+type Props = {
+  /** Main example file. */
+  readonly source: string;
+  readonly file: string;
+  /** Components/helpers imported by the main file, shown as collapsible files. */
+  readonly additionalSources?: readonly SourceFile[];
+};
+
+const { source, file, additionalSources = [] } = Astro.props;
+---
+
+<ExampleCode code={source} filename={file} lang="tsx" />
+{
+  additionalSources.map((additional) => (
+    <details class="example-demo__extra-source">
+      <summary>{additional.file}</summary>
+      <ExampleCode code={additional.source} lang={additional.lang ?? "tsx"} />
+    </details>
+  ))
+}

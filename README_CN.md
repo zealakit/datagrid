@@ -1,4 +1,4 @@
-# Zealakit Data Grid
+# Zealakit Data Grid（Zealagrid）
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md) · **中文**
 
@@ -82,7 +82,14 @@ export function PeopleGrid() {
 
 ## 文档
 
-React 文档：
+文档网站位于 [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs)（Astro Starlight）：
+
+```bash
+pnpm sync:docs
+pnpm dev:docs
+```
+
+React 文档源文件（也会同步到站点）：
 
 - [介绍与安装](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
 - [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md)
@@ -96,7 +103,6 @@ React 文档：
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [贡献指南](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
 - [Benchmarks](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 - 其他语言：[English](https://github.com/zealakit/datagrid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md)
 
 ## 范围与限制
@@ -111,8 +117,7 @@ React 文档：
 - Frozen layout 和 announcements 是可选 hooks，不是强制行为。
 - 尚未完成 screen reader 和 hydration 的人工测试矩阵。
 
-公开 API 见 [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)，当前限制见
-[Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)。
+公开 API 见 [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)，当前限制见上文章节。
 
 ## 许可证
 

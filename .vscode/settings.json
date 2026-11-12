@@ -31,6 +31,9 @@
     "colindex",
     "contenteditable",
     "describedby",
-    "datagrid"
+    "datagrid",
+    "zealagrid",
+    "rslib",
+    "valuenow"
   ]
 }

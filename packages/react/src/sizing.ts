@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import type { KeyboardEventHandler, MouseEventHandler, PointerEventHandler } from "react";
+import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { autoFitColumn, autoFitRow } from "./auto-fit";
 import { getInternal } from "./internal";
+import { useResizeInteraction, type DataGridResizeHandleProps } from "./resize-interaction";
 import type {
   DataGrid,
-  DataGridColumnResizeStartResult,
   DataGridColumnSize,
   DataGridResizeSession,
+  DataGridResizeSessionId,
   DataGridRowSize,
   DataGridSizingState,
 } from "./types";
+
+export type { DataGridResizeHandleProps } from "./resize-interaction";
 
 export type DataGridColumnSizeResult = DataGridColumnSize & {
   readonly resizing: boolean;
@@ -17,24 +19,6 @@ export type DataGridColumnSizeResult = DataGridColumnSize & {
 
 export type DataGridRowSizeResult = DataGridRowSize & {
   readonly resizing: boolean;
-};
-
-export type DataGridResizeHandleProps = {
-  readonly role: "separator";
-  /**
-   * Resize handles are pointer-focusable and keyboard-operable when focused, but
-   * are not page tab stops. Header keyboard resizing provides tab-free access.
-   */
-  readonly tabIndex: -1;
-  readonly "aria-orientation": "vertical" | "horizontal";
-  readonly "aria-valuenow": number;
-  readonly "aria-valuemin": number;
-  readonly "aria-valuemax": number;
-  readonly "data-data-grid-resize-handle": "column" | "row";
-  readonly "data-resizing"?: "true";
-  readonly onPointerDown: PointerEventHandler<HTMLElement>;
-  readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
-  readonly onDoubleClick: MouseEventHandler<HTMLElement>;
 };
 
 export type DataGridColumnResizeResult = DataGridColumnSizeResult & {
@@ -168,256 +152,6 @@ export function useDataGridRowSize<TRow, TRowId, TColumnId>(
   return useRowSizeSnapshot(grid, rowId);
 }
 
-type ResizeAxis = "column" | "row";
-
-type ResizeInteractionOptions<TRowId, TColumnId> = {
-  readonly axis: ResizeAxis;
-  readonly id: TRowId | TColumnId;
-  readonly size: number;
-  readonly minSize: number;
-  readonly maxSize: number;
-  readonly resizing: boolean;
-  readonly start: () =>
-    | DataGridColumnResizeStartResult<TRowId, TColumnId>
-    | ReturnType<DataGrid<unknown, TRowId, TColumnId>["startRowResize"]>;
-  readonly update: (sessionId: import("./types").DataGridResizeSessionId, size: number) => void;
-  readonly commit: (sessionId: import("./types").DataGridResizeSessionId) => void;
-  readonly cancel: (sessionId: import("./types").DataGridResizeSessionId) => void;
-  readonly setSize: (size: number) => void;
-  readonly autoFit: (handle: HTMLElement) => void;
-};
-
-function useResizeInteraction<TRowId, TColumnId>(
-  options: ResizeInteractionOptions<TRowId, TColumnId>,
-): DataGridResizeHandleProps {
-  const cleanupRef = useRef<(() => void) | null>(null);
-  const activeSessionRef = useRef<import("./types").DataGridResizeSessionId | null>(null);
-  const {
-    axis,
-    size,
-    minSize,
-    maxSize,
-    resizing,
-    start,
-    update,
-    commit,
-    cancel,
-    setSize,
-    autoFit,
-  } = options;
-
-  const finish = useCallback((): void => {
-    cleanupRef.current?.();
-    cleanupRef.current = null;
-  }, []);
-
-  useEffect(
-    () => () => {
-      finish();
-      const activeSession = activeSessionRef.current;
-      activeSessionRef.current = null;
-
-      if (activeSession) {
-        try {
-          cancel(activeSession);
-        } catch {
-          // The grid may already be disposed while the handle unmounts.
-        }
-      }
-    },
-    [cancel, finish],
-  );
-
-  const onPointerDown = useCallback<PointerEventHandler<HTMLElement>>(
-    (event) => {
-      if (event.button !== 0 || event.isPrimary === false) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const pointerId = event.pointerId;
-      const target = event.currentTarget;
-      const startCoordinate = axis === "column" ? event.clientX : event.clientY;
-      const previousUserSelect = document.body.style.userSelect;
-      const previousCursor = document.body.style.cursor;
-      let sessionId: import("./types").DataGridResizeSessionId | null = null;
-      let sessionStartSize = 0;
-
-      document.body.style.userSelect = "none";
-      document.body.style.cursor = axis === "column" ? "col-resize" : "row-resize";
-
-      try {
-        target.setPointerCapture(pointerId);
-      } catch {
-        // Pointer capture is unavailable in some environments; window listeners
-        // still keep the drag alive.
-      }
-
-      const cleanup = (): void => {
-        window.removeEventListener("pointermove", handleMove);
-        window.removeEventListener("pointerup", handleUp);
-        window.removeEventListener("pointercancel", handleCancel);
-        document.body.style.userSelect = previousUserSelect;
-        document.body.style.cursor = previousCursor;
-
-        try {
-          if (target.hasPointerCapture(pointerId)) {
-            target.releasePointerCapture(pointerId);
-          }
-        } catch {
-          // Ignore environments without pointer capture.
-        }
-      };
-
-      const startSession = (): boolean => {
-        if (sessionId) {
-          return true;
-        }
-
-        const result = start();
-
-        if (result.status !== "started") {
-          return false;
-        }
-
-        sessionId = result.session.id;
-        sessionStartSize = result.session.startSize;
-        activeSessionRef.current = sessionId;
-
-        return true;
-      };
-
-      const handleMove = (nativeEvent: PointerEvent): void => {
-        if (nativeEvent.pointerId !== pointerId) {
-          return;
-        }
-
-        if (nativeEvent.buttons === 0) {
-          cleanup();
-          cleanupRef.current = null;
-          activeSessionRef.current = null;
-
-          if (sessionId) {
-            commit(sessionId);
-          }
-
-          return;
-        }
-
-        if (!startSession()) {
-          cleanup();
-          cleanupRef.current = null;
-          return;
-        }
-
-        const coordinate = axis === "column" ? nativeEvent.clientX : nativeEvent.clientY;
-
-        update(
-          sessionId as import("./types").DataGridResizeSessionId,
-          sessionStartSize + coordinate - startCoordinate,
-        );
-      };
-
-      const handleUp = (nativeEvent: PointerEvent): void => {
-        if (nativeEvent.pointerId !== pointerId) {
-          return;
-        }
-
-        cleanup();
-        cleanupRef.current = null;
-        activeSessionRef.current = null;
-
-        if (sessionId) {
-          commit(sessionId);
-        }
-      };
-
-      const handleCancel = (nativeEvent: PointerEvent): void => {
-        if (nativeEvent.pointerId !== pointerId) {
-          return;
-        }
-
-        cleanup();
-        cleanupRef.current = null;
-        activeSessionRef.current = null;
-
-        if (sessionId) {
-          cancel(sessionId);
-        }
-      };
-
-      window.addEventListener("pointermove", handleMove, { passive: true });
-      window.addEventListener("pointerup", handleUp);
-      window.addEventListener("pointercancel", handleCancel);
-      cleanupRef.current = cleanup;
-    },
-    [axis, cancel, commit, start, update],
-  );
-
-  const onDoubleClick = useCallback<MouseEventHandler<HTMLElement>>(
-    (event) => {
-      if (event.button !== 0) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      if (!resizing) {
-        autoFit(event.currentTarget);
-      }
-    },
-    [autoFit, resizing],
-  );
-
-  const onKeyDown = useCallback<KeyboardEventHandler<HTMLElement>>(
-    (event) => {
-      const step = event.shiftKey ? 24 : 8;
-      let delta = 0;
-
-      if (axis === "column") {
-        if (event.key === "ArrowLeft") {
-          delta = -step;
-        } else if (event.key === "ArrowRight") {
-          delta = step;
-        }
-      } else if (event.key === "ArrowUp") {
-        delta = -step;
-      } else if (event.key === "ArrowDown") {
-        delta = step;
-      }
-
-      if (delta === 0) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-      setSize(size + delta);
-    },
-    [axis, setSize, size],
-  );
-
-  return useMemo(
-    () => ({
-      role: "separator",
-      tabIndex: -1,
-      "aria-orientation": axis === "column" ? "vertical" : "horizontal",
-      "aria-valuenow": size,
-      "aria-valuemin": minSize,
-      "aria-valuemax": maxSize,
-      "data-data-grid-resize-handle": axis,
-      ...(resizing ? { "data-resizing": "true" as const } : {}),
-      onPointerDown,
-      onKeyDown,
-      onDoubleClick,
-    }),
-    [axis, maxSize, minSize, onDoubleClick, onKeyDown, onPointerDown, resizing, size],
-  );
-}
-
 export function useDataGridColumnResize<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   columnId: TColumnId,
@@ -425,19 +159,19 @@ export function useDataGridColumnResize<TRow, TRowId, TColumnId>(
   const size = useColumnSizeSnapshot(grid, columnId);
   const start = useCallback(() => grid.startColumnResize(columnId), [grid, columnId]);
   const update = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId, width: number) => {
+    (sessionId: DataGridResizeSessionId, width: number) => {
       grid.updateColumnResize(sessionId, width);
     },
     [grid],
   );
   const commit = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId) => {
+    (sessionId: DataGridResizeSessionId) => {
       grid.commitColumnResize(sessionId);
     },
     [grid],
   );
   const cancel = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId) => {
+    (sessionId: DataGridResizeSessionId) => {
       grid.cancelColumnResize(sessionId);
     },
     [grid],
@@ -479,19 +213,19 @@ export function useDataGridRowResize<TRow, TRowId, TColumnId>(
   const size = useRowSizeSnapshot(grid, rowId);
   const start = useCallback(() => grid.startRowResize(rowId), [grid, rowId]);
   const update = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId, height: number) => {
+    (sessionId: DataGridResizeSessionId, height: number) => {
       grid.updateRowResize(sessionId, height);
     },
     [grid],
   );
   const commit = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId) => {
+    (sessionId: DataGridResizeSessionId) => {
       grid.commitRowResize(sessionId);
     },
     [grid],
   );
   const cancel = useCallback(
-    (sessionId: import("./types").DataGridResizeSessionId) => {
+    (sessionId: DataGridResizeSessionId) => {
       grid.cancelRowResize(sessionId);
     },
     [grid],

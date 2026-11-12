@@ -1,0 +1,40 @@
+---
+title: Zealakit Data Grid
+description: Headless-first data grid for spreadsheet-like React experiences.
+template: splash
+hero:
+  tagline: Selection, editing, clipboard, and undo/redo — with your data, markup, and styles.
+  actions:
+    - text: Get started
+      link: ./getting-started/
+      icon: right-arrow
+    - text: View on GitHub
+      link: https://github.com/zealakit/datagrid
+      icon: external
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+## Three API levels
+
+One package entry, one grid instance, three ways to build UI.
+
+<CardGrid stagger>
+  <Card title="Prebuilt Components" icon="rocket">
+    Ready-to-use [`DataGrid`](./guides/prebuilt-components/) with defaults, editors, and features.
+    Start here for a working spreadsheet-like grid quickly.
+  </Card>
+  <Card title="Base Components" icon="puzzle">
+    Compose [`Grid`, rows, cells, headers, and editors](./guides/base-components/) when you need a
+    custom layout without reinventing interaction logic.
+  </Card>
+  <Card title="Hooks & Functions" icon="seti:react">
+    Use [headless hooks](./guides/hooks-and-functions/react/) for selection, editing, keyboard,
+    clipboard, history, and accessibility when you own every DOM node.
+  </Card>
+  <Card title="Examples" icon="laptop">
+    Explore [live React demos](./guides/examples/react/) and the local
+    `examples/playground-react` playground while you follow the guides.
+  </Card>
+</CardGrid>

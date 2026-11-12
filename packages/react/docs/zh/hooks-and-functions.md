@@ -4,6 +4,8 @@
 
 [介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/base-components.md) · **Hooks & Functions** · [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)
 
+本页介绍 Zealakit Data Grid（Zealagrid）的 Hooks & Functions 层级。
+
 ## 这一层提供什么
 
 Hooks 暴露响应式网格状态和 subscription；Functions 创建 instance、生成可复用 ARIA props，并支持

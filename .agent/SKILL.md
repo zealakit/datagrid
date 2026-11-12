@@ -25,7 +25,8 @@ project-structure skill to a **library monorepo**, not an application codebase.
 
 ```text
 data-grid/
-├── apps/playground-react/             # Vite + React development playground
+├── apps/docs/                   # Astro Starlight documentation website
+├── examples/playground-react/   # Vite + React development playground
 ├── packages/core/               # Private, framework-agnostic core (source-only)
 ├── packages/react/              # Public React adapter, ESM, built with Rslib
 ├── packages/vue/                # Vue adapter skeleton (private)
@@ -80,6 +81,7 @@ both live beside the code they cover.
 | `@zealakit/datagrid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
 | `@zealakit/datagrid-vue`              | Future Vue adapter skeleton                        | No      |
 | `@zealakit/datagrid-svelte`           | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/datagrid-docs`             | Astro Starlight documentation website              | No      |
 | `@zealakit/datagrid-playground-react` | React development playground                       | No      |
 
 ### Core packaging rules
@@ -218,7 +220,7 @@ floating editor layer are not implemented.
 The playground is a single-screen Vite app with one real feature:
 
 ```text
-apps/playground-react/src/
+examples/playground-react/src/
 ├── app/
 │   ├── index.tsx                 # Thin app shell
 │   └── features/grid-demo/       # Basic + virtualized demos, custom editor
@@ -236,7 +238,7 @@ import "@/styles/global.css";
 When the playground grows, introduce these folders only when they are needed:
 
 ```text
-apps/playground-react/src/
+examples/playground-react/src/
 ├── app/
 │   ├── index.tsx                 # Thin shell
 │   ├── router/                   # Route composition, lazy screen imports

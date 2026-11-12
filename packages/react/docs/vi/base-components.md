@@ -4,6 +4,8 @@
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · **Base Components** · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
+Trang này giải thích lớp Base Components của Zealakit Data Grid (Zealagrid).
+
 ## Base Components cung cấp gì
 
 Base Components là các primitive React headless nhỏ, kết nối một grid instance với DOM của bạn.

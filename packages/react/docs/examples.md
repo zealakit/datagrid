@@ -4,8 +4,8 @@
 
 [Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · **Examples** · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
 
-Each example uses only public root imports. Start with the Prebuilt example and move down only as
-you need more control.
+Each example uses only public root imports from Zealakit Data Grid (Zealagrid). Start with the
+Prebuilt example and move down only as you need more control.
 
 ## 1. Basic DataGrid
 
@@ -309,8 +309,8 @@ function Toolbar({ grid }: { grid: DataGrid<Person, number, string> }) {
 
 The repository playground contains larger, runnable versions:
 
-- [Basic Prebuilt grid](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-example.tsx)
-- [Prebuilt customization](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-customization-example.tsx)
-- [Prebuilt editors](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/simple-grid/simple-grid-editors-example.tsx)
-- [Base Components layout](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/grid-demo/components-grid-demo.tsx)
-- [Advanced grid example](https://github.com/zealakit/datagrid/blob/main/apps/playground-react/src/app/features/advanced-grid/advanced-grid-example.tsx)
+- [Basic Prebuilt grid](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-example.tsx)
+- [Prebuilt customization](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-customization-example.tsx)
+- [Prebuilt editors](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-editors-example.tsx)
+- [Base Components layout](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/grid-demo/components-grid-demo.tsx)
+- [Advanced grid example](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/advanced-grid/advanced-grid-example.tsx)

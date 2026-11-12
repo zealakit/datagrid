@@ -4,6 +4,8 @@
 
 [Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · **Hooks & Functions** · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
 
+This page explains the Hooks & Functions layer of Zealakit Data Grid (Zealagrid).
+
 ## What this layer provides
 
 Hooks expose reactive grid state and subscriptions. Functions create instances, produce reusable

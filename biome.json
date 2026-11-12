@@ -54,6 +54,17 @@
           }
         }
       }
+    },
+    {
+      "includes": ["apps/docs/src/components/examples/**/*.astro"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off"
+          }
+        }
+      }
     }
   ],
   "assist": {

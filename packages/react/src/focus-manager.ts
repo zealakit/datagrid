@@ -94,9 +94,23 @@ export function createFocusManager<TRowId, TColumnId>(
     return result;
   }
 
-  function focusElement(element: HTMLElement): boolean {
+  function focusElement(element: HTMLElement, reason?: DataGridFocusReason): boolean {
     if (!element.isConnected) {
       return false;
+    }
+
+    const activeElement = document.activeElement;
+
+    // Keep focus on an already-focused descendant (typically the active cell
+    // editor) for navigation/scroll requests. Restore after commit/cancel must
+    // reclaim the cell even while the editor input is still mounted.
+    if (
+      reason !== "restore" &&
+      activeElement instanceof Node &&
+      activeElement !== element &&
+      element.contains(activeElement)
+    ) {
+      return true;
     }
 
     element.focus();
@@ -247,7 +261,7 @@ export function createFocusManager<TRowId, TColumnId>(
       const mounted = findElement(cell);
 
       if (mounted) {
-        return Promise.resolve(focusElement(mounted));
+        return Promise.resolve(focusElement(mounted, reason));
       }
 
       return new Promise<boolean>((resolve) => {

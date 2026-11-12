@@ -4,7 +4,8 @@
 
 [介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md) · [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/examples.md) · **API Reference**
 
-本页所有 symbol 都从 `@zealakit/datagrid-react` 导出。Package root 是唯一公开 entry point。
+本页是 Zealakit Data Grid（Zealagrid）React adapter 的 API reference。所有 symbol 都从
+`@zealakit/datagrid-react` 导出。Package root 是唯一公开 entry point。
 
 ## `createDataGrid` 选项
 

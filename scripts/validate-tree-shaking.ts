@@ -14,7 +14,7 @@ import { gzipSync } from "node:zlib";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
-const playgroundDir = join(root, "apps/playground-react");
+const playgroundDir = join(root, "examples/playground-react");
 const distPath = join(reactDir, "dist/index.js");
 const distDeclaration = join(reactDir, "dist/index.d.ts");
 const viteBin = join(playgroundDir, "node_modules/vite/bin/vite.js");
@@ -363,7 +363,7 @@ if (!existsSync(distPath) || !existsSync(distDeclaration)) {
   throw new Error("Build the React package first: pnpm build");
 }
 if (!existsSync(viteBin)) {
-  throw new Error("Vite is required from apps/playground-react node_modules");
+  throw new Error("Vite is required from examples/playground-react node_modules");
 }
 
 if (!skipBuild) {

@@ -4,6 +4,8 @@
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · **Prebuilt Components** · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
+Trang này giải thích lớp Prebuilt Components của Zealakit Data Grid (Zealagrid).
+
 ## Vì sao bắt đầu tại đây
 
 `DataGrid` là lớp dựng sẵn. Nó render một grid hoàn chỉnh, cài các tương tác chuẩn, cung cấp editor

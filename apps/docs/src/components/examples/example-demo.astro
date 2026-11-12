@@ -1,0 +1,106 @@
+---
+import { TabItem, Tabs } from "@astrojs/starlight/components";
+import ExampleCode from "./example-code.astro";
+import ExampleSourceFiles from "./example-source-files.astro";
+import ExampleUnavailable from "./example-unavailable.astro";
+
+type Props = {
+  /** Source for the working React implementation, imported with `?raw`. */
+  readonly reactSource: string;
+  /** Display name for the React source file. */
+  readonly reactFile: string;
+  /** Optional CSS companion source, imported with `?raw`. */
+  readonly cssSource?: string;
+  /** Display name for the CSS source file. */
+  readonly cssFile?: string;
+  /** Imported components/helpers shown as collapsible source files. */
+  readonly additionalSources?: readonly {
+    readonly file: string;
+    readonly source: string;
+    readonly lang?: string;
+  }[];
+  /** Optional short instruction shown under the live preview. */
+  readonly hint?: string;
+  /** Show React/Vue/Svelte source tabs. Disable on framework-specific pages. */
+  readonly showFrameworkTabs?: boolean;
+};
+
+const {
+  reactSource,
+  reactFile,
+  cssSource,
+  cssFile = "styles.css",
+  additionalSources,
+  hint,
+  showFrameworkTabs = true,
+} = Astro.props;
+
+const hasCssSource = typeof cssSource === "string" && cssSource.length > 0;
+const sourceMeta = showFrameworkTabs
+  ? hasCssSource
+    ? "React / Vue / Svelte / CSS"
+    : "React / Vue / Svelte"
+  : hasCssSource
+    ? "React / CSS"
+    : "React";
+---
+
+<div class="example-demo not-content">
+  <section class="example-demo__preview" aria-label="Live preview">
+    <p class="example-demo__label">Live preview</p>
+    <div class="example-demo__preview-body">
+      <slot name="react-preview" />
+    </div>
+    {hint ? <p class="example-demo__hint">{hint}</p> : null}
+  </section>
+
+  <details class="example-demo__source">
+    <summary class="example-demo__source-summary">
+      <span class="example-demo__source-title">Source code</span>
+      <span class="example-demo__source-meta">{sourceMeta}</span>
+    </summary>
+    <div class="example-demo__source-body">
+      {showFrameworkTabs ? (
+        <Tabs syncKey="framework">
+          <TabItem label="React">
+            <ExampleSourceFiles
+          source={reactSource}
+          file={reactFile}
+          additionalSources={additionalSources}
+        />
+          </TabItem>
+          <TabItem label="Vue">
+            <ExampleUnavailable framework="Vue" />
+          </TabItem>
+          <TabItem label="Svelte">
+            <ExampleUnavailable framework="Svelte" />
+          </TabItem>
+          {hasCssSource ? (
+            <TabItem label="CSS">
+              <ExampleCode code={cssSource} filename={cssFile} lang="css" />
+            </TabItem>
+          ) : null}
+        </Tabs>
+      ) : hasCssSource ? (
+        <Tabs>
+          <TabItem label="React">
+            <ExampleSourceFiles
+          source={reactSource}
+          file={reactFile}
+          additionalSources={additionalSources}
+        />
+          </TabItem>
+          <TabItem label="CSS">
+            <ExampleCode code={cssSource} filename={cssFile} lang="css" />
+          </TabItem>
+        </Tabs>
+      ) : (
+        <ExampleSourceFiles
+          source={reactSource}
+          file={reactFile}
+          additionalSources={additionalSources}
+        />
+      )}
+    </div>
+  </details>
+</div>

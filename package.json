@@ -2,7 +2,7 @@
   "name": "@zealakit/datagrid",
   "version": "0.0.0",
   "private": true,
-  "description": "Zealakit Data Grid is a headless data grid for building customizable, spreadsheet-like data experiences.",
+  "description": "Zealakit Data Grid (Zealagrid) is a headless data grid for building customizable, spreadsheet-like data experiences.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -20,9 +20,12 @@
   "scripts": {
     "dev": "pnpm --filter @zealakit/datagrid-playground-react dev",
     "dev:react": "pnpm --filter @zealakit/datagrid-playground-react dev",
+    "dev:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs dev",
+    "sync:docs": "pnpm --filter @zealakit/datagrid-docs sync:content",
     "build": "pnpm -r --filter \"./packages/**\" build",
     "build:playground": "pnpm --filter @zealakit/datagrid-playground-react build",
     "build:playground:react": "pnpm --filter @zealakit/datagrid-playground-react build",
+    "build:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs build",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "lint": "biome lint .",
     "format": "biome format --write .",

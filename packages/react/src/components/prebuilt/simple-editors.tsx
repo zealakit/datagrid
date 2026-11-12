@@ -13,6 +13,7 @@ import type {
   DataGridSelectOption,
 } from "./simple-types";
 import type { DataGridEditError, DataGridEditorA11y, DataGridEditorProps } from "../../types";
+import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect";
 
 type SimpleEditorProps<TRow, TRowId> = DataGridEditorProps<TRow, TRowId, string> & {
   readonly label: string;
@@ -22,7 +23,7 @@ function useSimpleEditorFocus(
   ref: RefObject<HTMLElement | null>,
   registerFocusTarget: (element: HTMLElement | null) => void,
 ): void {
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     registerFocusTarget(ref.current);
 
     return () => {

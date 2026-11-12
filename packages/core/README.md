@@ -1,6 +1,6 @@
 # @zealakit/datagrid-core
 
-**Private, unpublished.** The framework-agnostic Zealakit Data Grid engine that every adapter bundles. There is
+**Private, unpublished.** The framework-agnostic Zealakit Data Grid (Zealagrid) engine that every adapter bundles. There is
 no DOM, no React, no Vue, no Svelte in here — only state, commands and subscriptions.
 
 If you are _using_ the grid, read the [React guide](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) instead. This page is

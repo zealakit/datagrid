@@ -54,7 +54,7 @@ React:
 - Two columns per row.
 - Virtual mode renders a 60-row app-owned window (120 cells).
 - Non-virtual mode renders all rows; 1,000 rows means 2,000 cells.
-- The benchmark page is `apps/playground-react/benchmark.html`, served by Vite separately from the
+- The benchmark page is `examples/playground-react/benchmark.html`, served by Vite separately from the
   normal playground route.
 - The page is not wrapped in StrictMode.
 

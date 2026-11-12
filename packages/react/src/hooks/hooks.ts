@@ -143,9 +143,15 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
   useIsomorphicLayoutEffect(
     () => () => {
       const element = cellElementRef.current;
+      const editing = internal.store.getState().editing;
+      const editingThisCell =
+        editing !== null && editing.cell.rowId === rowId && editing.cell.columnId === columnId;
 
+      // Virtualized/Strict remounts keep the Core edit session. Falling back to
+      // the container here drops focus before the remounted editor can reclaim it.
       if (
         element &&
+        !editingThisCell &&
         (document.activeElement === element || element.contains(document.activeElement))
       ) {
         queueMicrotask(() => {
@@ -153,7 +159,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
         });
       }
     },
-    [internal],
+    [internal, rowId, columnId],
   );
 
   const cellProps = useMemo<DataGridCellProps>(

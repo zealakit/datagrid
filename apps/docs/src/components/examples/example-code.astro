@@ -1,0 +1,22 @@
+---
+import { Code } from "@astrojs/starlight/components";
+
+type Props = {
+  readonly code: string;
+  readonly lang?: string;
+  readonly filename?: string;
+};
+
+const { code, lang = "tsx", filename } = Astro.props;
+---
+
+<div class="example-code">
+  {filename ? (
+    <div class="example-code__bar">
+      <span class="example-code__file">{filename}</span>
+    </div>
+  ) : null}
+  <div class="example-code__scroll">
+    <Code code={code} lang={lang} />
+  </div>
+</div>

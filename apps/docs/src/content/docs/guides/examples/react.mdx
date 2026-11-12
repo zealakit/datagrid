@@ -1,0 +1,103 @@
+---
+title: "React"
+description: "Full-featured, React Hook Form + Zod, and Excel-style React Data Grid examples."
+---
+
+import ExampleDemo from "../../../../components/examples/example-demo.astro";
+import { FullFeaturedGrid } from "../../../../examples/react/uc-full-featured/full-featured-grid";
+import fullFeaturedGridCssSource from "../../../../examples/react/uc-full-featured/full-featured-grid.css?raw";
+import fullFeaturedGridSource from "../../../../examples/react/uc-full-featured/full-featured-grid.tsx?raw";
+import gridContextMenuSource from "../../../../examples/react/uc-full-featured/components/grid-context-menu.tsx?raw";
+import fullGridToolbarSource from "../../../../examples/react/uc-full-featured/components/full-grid-toolbar.tsx?raw";
+import cellRenderersSource from "../../../../examples/react/components/cell-renderers.tsx?raw";
+import selectEditorSource from "../../../../examples/react/uc-full-featured/components/select-editor.tsx?raw";
+import multiSelectEditorSource from "../../../../examples/react/uc-full-featured/components/multi-select-editor.tsx?raw";
+import editorKeyboardSource from "../../../../examples/react/components/editor-keyboard.ts?raw";
+import { HookFormZodGrid } from "../../../../examples/react/uc-hook-form-zod/hookform-zod-grid";
+import hookFormZodGridSource from "../../../../examples/react/uc-hook-form-zod/hookform-zod-grid.tsx?raw";
+import hookFormCellEditorSource from "../../../../examples/react/uc-hook-form-zod/components/hook-form-cell-editor.tsx?raw";
+import { ExcelStyleGrid } from "../../../../examples/react/uc-excel-style/excel-style-grid";
+import excelStyleGridSource from "../../../../examples/react/uc-excel-style/excel-style-grid.tsx?raw";
+import formulaBarSource from "../../../../examples/react/uc-excel-style/components/formula-bar.tsx?raw";
+import mockEmployeesSource from "../../../../mock-data/employees.ts?raw";
+
+These examples use only public root imports from `@zealakit/datagrid-react`. Every live preview
+is the actual React implementation, and the collapsible source panel shows the same file that is
+running. All three demos share the employee dataset in
+[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts);
+the first demo's source panel includes it. React is the only implemented adapter today; Vue and
+Svelte examples are documented on their own pages.
+
+## 1. Full-featured grid
+
+A simplified version of the playground Prebuilt showcase: search, range selection, editing,
+clipboard, undo/redo, column/row resizing, row headers, and an app-owned right-click menu — with no
+Ant Design / MUI / shadcn editors. Built-in text, number, select, date, and boolean editors; Skills
+uses a small custom multi-select. Cell badges are app-owned renderers.
+
+The header row, row-number gutter, and Name column stay fixed while the rest of the sheet scrolls.
+Right-click a cell (or press Shift+F10) for Copy, Cut, Paste, Clear contents, Select all, and Edit
+cell; the menu is rendered by the example and uses `useDataGridContextMenu` for state, capability
+checks, and execution.
+
+<ExampleDemo
+  reactFile="uc-full-featured/full-featured-grid.tsx"
+  reactSource={fullFeaturedGridSource}
+  additionalSources={[
+    { file: "components/editor-keyboard.ts", source: editorKeyboardSource, lang: "ts" },
+    { file: "uc-full-featured/components/select-editor.tsx", source: selectEditorSource },
+    { file: "uc-full-featured/components/multi-select-editor.tsx", source: multiSelectEditorSource },
+    { file: "components/cell-renderers.tsx", source: cellRenderersSource },
+    { file: "uc-full-featured/components/full-grid-toolbar.tsx", source: fullGridToolbarSource },
+    { file: "uc-full-featured/components/grid-context-menu.tsx", source: gridContextMenuSource },
+    { file: "mock-data/employees.ts", source: mockEmployeesSource, lang: "ts" },
+  ]}
+  cssFile="uc-full-featured/full-featured-grid.css"
+  cssSource={fullFeaturedGridCssSource}
+  hint="Search filters rows. Click to select; double-click, Enter/F2, or type to edit. Click outside or Enter to commit; Escape cancels. Right-click a cell (or press Shift+F10) for the context menu. The header row and Name column stay fixed while scrolling."
+  showFrameworkTabs={false}
+>
+  <FullFeaturedGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+## 2. Custom table with React Hook Form + Zod
+
+A custom table assembled with Base Components. The table markup, cells, badges, and editors are
+application-owned. Name/email editors are React Hook Form `<input>` fields; Role uses a
+`<select>`. Validation uses a Zod resolver.
+
+<ExampleDemo
+  reactFile="uc-hook-form-zod/hookform-zod-grid.tsx"
+  reactSource={hookFormZodGridSource}
+  additionalSources={[
+    { file: "uc-hook-form-zod/components/hook-form-cell-editor.tsx", source: hookFormCellEditorSource },
+  ]}
+  hint="Click a name, email, or role cell, then Enter/F2 to edit. Enter commits; Escape cancels. Invalid values show a Zod error."
+  showFrameworkTabs={false}
+>
+  <HookFormZodGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+## 3. Excel-style custom sheet
+
+A custom spreadsheet presentation over the same grid instance. The formula bar shows the active
+cell address and value; the sheet supports range selection, editing, clipboard, history, row
+headers, and resizing.
+
+<ExampleDemo
+  reactFile="uc-excel-style/excel-style-grid.tsx"
+  reactSource={excelStyleGridSource}
+  additionalSources={[{ file: "uc-excel-style/components/formula-bar.tsx", source: formulaBarSource }]}
+  hint="Click a cell to see it in the formula bar. Press Enter to edit, Enter to commit, Escape to cancel. Drag edges to resize."
+  showFrameworkTabs={false}
+>
+  <ExcelStyleGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+## Playground examples
+
+The repository playground contains larger, runnable versions:
+
+- [Prebuilt grid](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/prebuilt-grid/prebuilt-grid-example.tsx)
+- [Custom grid](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/custom-grid/custom-grid-example.tsx)
+- [Excel-style grid](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/grid-demo/excel-grid-demo.tsx)

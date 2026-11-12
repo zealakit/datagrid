@@ -2,7 +2,7 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
 
-React adapter cho Zealakit Data Grid. Package cung cấp hành vi tương tác kiểu bảng tính — chọn ô,
+React adapter cho Zealakit Data Grid (Zealagrid). Package cung cấp hành vi tương tác kiểu bảng tính — chọn ô,
 vùng chọn, chỉnh sửa, điều hướng bàn phím, clipboard và undo/redo — trong khi dữ liệu, markup,
 editor và style vẫn thuộc về ứng dụng.
 
@@ -63,7 +63,6 @@ Liên quan:
 - [Tổng quan repository](https://github.com/zealakit/datagrid/blob/main/README_VI.md)
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [Đóng góp](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 
 ## Lưu ý về quyền sở hữu dữ liệu
 

@@ -1,6 +1,6 @@
 # @zealakit/datagrid-vue
 
-**Planned — not implemented.** This package is a placeholder for the planned Zealakit Data Grid Vue adapter.
+**Planned — not implemented.** This package is a placeholder for the planned Zealakit Data Grid (Zealagrid) Vue adapter.
 
 ## Goal
 

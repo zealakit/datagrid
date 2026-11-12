@@ -1,6 +1,6 @@
 # @zealakit/datagrid-svelte
 
-**Planned — not implemented.** Placeholder for the planned Zealakit Data Grid Svelte adapter built on the
+**Planned — not implemented.** Placeholder for the planned Zealakit Data Grid (Zealagrid) Svelte adapter built on the
 same private core.
 
 ## Goal

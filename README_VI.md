@@ -1,4 +1,4 @@
-# Zealakit Data Grid
+# Zealakit Data Grid (Zealagrid)
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
@@ -84,7 +84,14 @@ Chế độ chỉnh sửa được bật tự động khi có ít nhất một c
 
 ## Tài liệu
 
-Tài liệu React:
+Website docs nằm ở [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs) (Astro Starlight):
+
+```bash
+pnpm sync:docs
+pnpm dev:docs
+```
+
+Tài liệu React (markdown nguồn, được sync vào site):
 
 - [Giới thiệu và cài đặt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md)
 - [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md)
@@ -98,7 +105,6 @@ Tài nguyên khác:
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [Đóng góp](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
 - [Benchmarks](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 - Bản dịch: [English](https://github.com/zealakit/datagrid/blob/main/README.md) · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
 ## Phạm vi và giới hạn
@@ -113,8 +119,8 @@ Phạm vi hiện tại:
 - Frozen layout và announcements là hook tuỳ chọn, không bắt buộc.
 - Chưa hoàn tất kiểm thử thủ công với screen reader và hydration.
 
-Xem [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md) để biết API công khai và
-[Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md) để biết các giới hạn hiện tại.
+Xem [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md) để biết API công khai và phần
+phạm vi, giới hạn ở trên.
 
 ## Giấy phép
 

@@ -2,7 +2,7 @@
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
 
-The React adapter for Zealakit Data Grid. It provides spreadsheet-like interaction behavior —
+The React adapter for Zealakit Data Grid (Zealagrid). It provides spreadsheet-like interaction behavior —
 selection, ranges, editing, keyboard navigation, clipboard, and undo/redo — while leaving data,
 markup, editors, and visual styling to the application.
 
@@ -63,7 +63,6 @@ Related:
 - [Repository overview](https://github.com/zealakit/datagrid/blob/main/README.md)
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [Contributing](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
-- [Release readiness](https://github.com/zealakit/datagrid/blob/main/RELEASE_READINESS.md)
 
 ## A note on data ownership
 

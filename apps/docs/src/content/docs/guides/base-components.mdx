@@ -1,0 +1,121 @@
+---
+title: "Base Components"
+description: "Composable headless primitives over one shared grid instance."
+---
+
+import ExampleDemo from "../../../components/examples/example-demo.astro";
+import { BaseLayoutGrid } from "../../../examples/react/components/base-layout-grid";
+import baseLayoutGridSource from "../../../examples/react/components/base-layout-grid.tsx?raw";
+import { SelectionGrid } from "../../../examples/react/components/selection-grid";
+import selectionGridSource from "../../../examples/react/components/selection-grid.tsx?raw";
+import mockEmployeesSource from "../../../mock-data/employees.ts?raw";
+
+This page explains the Base Components layer of Zealakit Data Grid (Zealagrid). Both demos share
+the employee dataset in
+[`mock-data/employees.ts`](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/mock-data/employees.ts);
+the first demo's source panel includes it.
+
+## What Base Components provide
+
+Base Components are small, headless React primitives that connect a grid instance to your DOM.
+They provide structure, ARIA, focus, keyboard, pointer, clipboard, and resize integration without
+imposing a table layout or visual design.
+
+- The application owns markup, CSS, and surrounding UI.
+- Components can be combined with [Hooks & Functions](../hooks-and-functions/react/).
+- They use the same `DataGrid` instance and Core engine as Prebuilt Components.
+- They do not create a second state store or interaction implementation.
+
+## Component reference
+
+| Component                    | Description                                                                                                | Common usage              |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `Grid`                       | Root container; installs keyboard, pointer range, and clipboard integration and provides the grid context. | Root of a grid.           |
+| `GridHeader`                 | Header row group.                                                                                          | Column headers.           |
+| `GridHeaderRow`              | Header row with row ARIA props.                                                                            | Header layout.            |
+| `GridBody`                   | Body row group.                                                                                            | Data rows.                |
+| `GridRow`                    | Data row with row lookup, size state, and render state.                                                    | Row composition.          |
+| `GridCell`                   | Cell with identity, selection, editing, focus, and ARIA state.                                             | Cell rendering.           |
+| `GridColumnHeader`           | Column header with column lookup and size state.                                                           | Header cells.             |
+| `GridSelectableColumnHeader` | Column header with column-selection interaction.                                                           | Spreadsheet headers.      |
+| `GridRowHeader`              | Row header with row selection and optional resize affordance.                                              | Row gutter.               |
+| `GridCornerHeader`           | Corner/select-all header.                                                                                  | Row-header gutter header. |
+| `GridColumnResizeHandle`     | Headless column resize handle.                                                                             | Custom column resizing.   |
+| `GridRowResizeHandle`        | Headless row resize handle.                                                                                | Custom row resizing.      |
+| `GridEditor`                 | Mounts the active editor for the nearest cell, or an explicit cell.                                        | Editor slot.              |
+| `DataGridEditor`             | Standalone active-editor slot for a specific cell.                                                         | Custom editor overlays.   |
+
+All Base Components are public and exported from the package root. Internal contexts and helpers
+are not public API.
+
+## Composition example
+
+<ExampleDemo
+  reactFile="components/base-layout-grid.tsx"
+  reactSource={baseLayoutGridSource}
+  additionalSources={[
+    { file: "mock-data/employees.ts", source: mockEmployeesSource, lang: "ts" },
+  ]}
+  hint="Arrow keys, Tab, and pointer selection come from the shared grid instance."
+>
+  <BaseLayoutGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+`Grid` registers the container and installs the interaction bridges. Descendants read the same
+instance from the internal component context; no provider or global singleton is required.
+
+## Custom UI
+
+- Use `as` to choose table elements (`table`, `tr`, `td`, `th`, etc.) or `div` elements with the
+  appropriate ARIA structure.
+- Use render-function children on `GridRow`, `GridColumnHeader`, `GridCell`, and `GridRowHeader`
+  to render custom content from the current state.
+- Use `customProps` on `GridCell` for state-aware attributes. Managed identity, role, tab stop,
+  selection/readonly ARIA, `id`, and the cell marker cannot be overridden.
+- Use `className` and `style` for presentation. The grid does not ship required CSS or a design
+  system.
+- Components forward refs on React 18 and React 19. `Grid` and `GridCell` compose user refs with
+  their internal container/cell refs.
+
+```tsx
+<GridCell columnId="status">
+  {({ value, active, editing }) =>
+    editing ? <GridEditor /> : <StatusBadge value={value} active={active} />
+  }
+</GridCell>;
+```
+
+### Prop precedence
+
+1. Managed behavior wins: identity, roles, tab stops, selection/readonly ARIA, indices, cell
+   markers, resize ARIA, and managed handlers.
+2. User event handlers run first; managed handlers run afterwards unless `preventDefault()` is
+   called.
+3. `className` and `style` merge; user style declarations win on conflicting properties.
+4. User refs compose with internal refs.
+5. Other safe DOM attributes (`aria-label`, `aria-describedby`, `data-*`, etc.) are forwarded.
+6. Component-only props such as `as`, `rowId`, `columnId`, `columnIndex`, and `customProps` are
+   not forwarded to the DOM.
+
+## Combining with hooks
+
+Use hooks in the same tree or anywhere else that needs the instance:
+
+<ExampleDemo
+  reactFile="components/selection-grid.tsx"
+  reactSource={selectionGridSource}
+  hint="Shift+click or Shift+Arrow extends a range. The panel is a hook subscription."
+>
+  <SelectionGrid slot="react-preview" client:load />
+</ExampleDemo>
+
+See [Hooks & Functions](../hooks-and-functions/react/) for the full reference and the
+[examples](../examples/react/) for complete compositions.
+
+## Moving from Prebuilt
+
+Prebuilt `DataGrid` is itself composed from these components. Move to Base Components when you
+need to replace the table root, row structure, header layout, cell content, or editor placement.
+The instance contract stays the same; you can also mix Prebuilt and Base UI by sharing the instance
+from `onGridReady`.
+

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("shows the advanced grid and Excel examples", async ({ page }) => {
+test("shows the Prebuilt DataGrid and Excel examples", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("tab", { name: "Advanced Grid" })).toHaveAttribute(
+  await expect(page.getByRole("tab", { name: /Prebuilt DataGrid/ })).toHaveAttribute(
     "aria-selected",
     "true",
   );
-  await expect(page.getByRole("grid", { name: "Advanced employee grid" })).toBeVisible();
+  await expect(page.getByRole("grid", { name: "Prebuilt employee grid" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Excel" }).click();
   await expect(page.getByRole("tab", { name: "Excel" })).toHaveAttribute("aria-selected", "true");

@@ -13,7 +13,7 @@ Use when changing packages/react, the playground's grid demos, or React-facing d
 # React adapter
 
 This skill applies to `packages/react` and the React-facing parts of
-`apps/playground-react`. Core remains framework- and DOM-free; all React/DOM integration lives
+`examples/playground-react`. Core remains framework- and DOM-free; all React/DOM integration lives
 here.
 
 ## Read first

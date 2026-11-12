@@ -1,42 +1,14 @@
-import { cellAddressesEqual, createGridStore, parseClipboardText } from "@zealakit/datagrid-core";
-import type {
-  CellChange as CoreCellChange,
-  EditContext as CoreEditContext,
-  GridColumn as CoreGridColumn,
-  GridState as CoreGridState,
-} from "@zealakit/datagrid-core";
+import { cellAddressesEqual, createGridStore } from "@zealakit/datagrid-core";
+import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core";
 import { emitGridAnnouncement } from "./announcement-events";
-import {
-  clipboardDimensions,
-  failedPaste,
-  pasteValidationErrors,
-  toClearCellsResult,
-  toCopySelectionResult,
-  toHistoryResult,
-} from "./commands";
+import { toHistoryResult } from "./commands";
+import { createClipboardMethods } from "./create-data-grid/clipboard-methods";
+import { createHeaderSelectionMethods } from "./create-data-grid/header-selection-methods";
+import { createColumnMappers, toPublicState } from "./create-data-grid/mappers";
+import { createSizingMethods } from "./create-data-grid/sizing-methods";
 import { createFocusManager } from "./focus-manager";
 import { registerInternal, unregisterInternal } from "./internal";
-import type {
-  DataGrid,
-  DataGridCellChange,
-  DataGridColumn,
-  DataGridEditContext,
-  DataGridOptions,
-  DataGridState,
-  DataGridView,
-} from "./types";
-
-function toPublicState<TRow, TRowId, TColumnId>(
-  state: CoreGridState<TRow, TRowId, TColumnId>,
-): DataGridState<TRowId, TColumnId> {
-  return Object.freeze({
-    activeCell: state.activeCell,
-    selectedCell: state.selectedCell,
-    range: state.range,
-    editing: state.editing,
-    version: state.version,
-  });
-}
+import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "./types";
 
 export function createDataGrid<TRow, TRowId, TColumnId>(
   options: DataGridOptions<TRow, TRowId, TColumnId>,
@@ -51,6 +23,10 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     columnsById.set(column.id, column);
   });
   const coreColumnsById = new Map<TColumnId, CoreGridColumn<TRow, TColumnId>>();
+  const { toCoreColumns, toCellChange, toEditContext } = createColumnMappers(
+    columnsById,
+    coreColumnsById,
+  );
   const cellActivationMode =
     options.cellActivationMode === "double-click" ? "double-click" : "single-click";
   const disposeListeners = new Set<() => void>();
@@ -67,27 +43,6 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   });
   const viewListeners = new Set<() => void>();
 
-  function toCoreColumns(
-    source: readonly DataGridColumn<TRow, TRowId, TColumnId>[],
-  ): readonly CoreGridColumn<TRow, TColumnId>[] {
-    return source.map((column) => {
-      const existingDefinition = columnsById.get(column.id);
-      const existingCoreColumn = coreColumnsById.get(column.id);
-
-      if (existingDefinition === column && existingCoreColumn) {
-        return existingCoreColumn;
-      }
-
-      return Object.freeze({
-        id: column.id,
-        getValue: column.getValue,
-        ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
-        ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),
-        ...(column.clipboardCodec !== undefined ? { clipboardCodec: column.clipboardCodec } : {}),
-      });
-    });
-  }
-
   currentCoreColumns.forEach((column) => {
     coreColumnsById.set(column.id, column);
   });
@@ -96,30 +51,6 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   const commitEdit = options.commitEdit;
   const validateCellChange = options.validateCellChange;
   const commitCellChanges = options.commitCellChanges;
-
-  function toCellChange(
-    change: CoreCellChange<TRow, TRowId, TColumnId>,
-  ): DataGridCellChange<TRow, TRowId, TColumnId> {
-    const column = columnsById.get(change.column.id);
-
-    if (!column) {
-      throw new Error(`Column definition is missing for '${String(change.column.id)}'.`);
-    }
-
-    return Object.freeze({ ...change, column });
-  }
-
-  function toEditContext(
-    context: CoreEditContext<TRow, TRowId, TColumnId>,
-  ): DataGridEditContext<TRow, TRowId, TColumnId> {
-    const column = columnsById.get(context.column.id);
-
-    if (!column) {
-      throw new Error(`Column definition is missing for '${String(context.column.id)}'.`);
-    }
-
-    return Object.freeze({ ...context, column });
-  }
 
   const store = createGridStore<TRow, TRowId, TColumnId>({
     rows: currentRows,
@@ -174,7 +105,12 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   let cachedCoreState = store.getState();
   let cachedPublicState = toPublicState(cachedCoreState);
 
-  const grid: DataGrid<TRow, TRowId, TColumnId> = {
+  let grid!: DataGrid<TRow, TRowId, TColumnId>;
+  const clipboardMethods = createClipboardMethods(store, () => grid);
+  const headerSelectionMethods = createHeaderSelectionMethods(store);
+  const sizingMethods = createSizingMethods(store);
+
+  grid = {
     get rows() {
       return currentView.rows;
     },
@@ -315,11 +251,11 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     getRange() {
       return store.getRange();
     },
-    setRange(anchor, focus) {
-      return store.setRange(anchor, focus);
+    setRange(anchor, focusCell) {
+      return store.setRange(anchor, focusCell);
     },
-    extendRange(focus) {
-      return store.extendRange(focus);
+    extendRange(focusCell) {
+      return store.extendRange(focusCell);
     },
     replaceRange(range) {
       return store.replaceRange(range);
@@ -354,395 +290,9 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
         return toHistoryResult(result);
       });
     },
-    copySelection() {
-      const result = store.copySelection();
-
-      if (result.status === "copied") {
-        const dimensions = clipboardDimensions(result.data);
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "copy",
-          status: "success",
-          ...dimensions,
-        });
-      } else {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "copy",
-          status: "failure",
-          reason:
-            result.status === "codec-failed"
-              ? "codec-failed"
-              : result.status === "disabled"
-                ? "disabled"
-                : "no-selection",
-        });
-      }
-
-      return toCopySelectionResult(result);
-    },
-    async cutSelection() {
-      const planned = store.createCutPlan();
-
-      if (planned.status !== "ready") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "cut",
-          status: "failure",
-          reason: planned.status === "not-editable" ? "not-editable" : planned.status,
-        });
-
-        if (planned.status === "not-editable") {
-          return { status: "failed", reason: "not-editable", cells: planned.cells };
-        }
-
-        if (planned.status === "codec-failed") {
-          return {
-            status: "failed",
-            reason: "codec-failed",
-            cells: [planned.cell],
-            error: planned.error,
-          };
-        }
-
-        return { status: "failed", reason: planned.status };
-      }
-
-      const dimensions = clipboardDimensions(planned.plan.data);
-      const result = await store.applyCut(planned.plan);
-
-      if (result.status === "cut") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "cut",
-          status: "success",
-          ...dimensions,
-          changes: result.changes.length,
-        });
-
-        return {
-          status: "cut",
-          text: planned.plan.text,
-          ...dimensions,
-          changes: result.changes.length,
-        };
-      }
-
-      if (result.status === "unchanged") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "cut",
-          status: "success",
-          ...dimensions,
-          changes: 0,
-        });
-
-        return {
-          status: "unchanged",
-          text: planned.plan.text,
-          ...dimensions,
-          changes: 0,
-        };
-      }
-
-      if (result.status === "commit-failed") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "cut",
-          status: "failure",
-          reason: "commit-failed",
-        });
-
-        return {
-          status: "failed",
-          reason: "commit-failed",
-          text: planned.plan.text,
-          ...dimensions,
-          error: result.error,
-        };
-      }
-
-      if (result.status === "not-editable") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "cut",
-          status: "failure",
-          reason: "not-editable",
-        });
-
-        return {
-          status: "failed",
-          reason: "not-editable",
-          text: planned.plan.text,
-          ...dimensions,
-          cells: result.cells,
-        };
-      }
-
-      emitGridAnnouncement(grid, {
-        type: "clipboard",
-        operation: "cut",
-        status: "failure",
-        reason: result.status,
-      });
-
-      return {
-        status: "failed",
-        reason: result.status,
-        text: planned.plan.text,
-        ...dimensions,
-      };
-    },
-    async pasteText(text, target) {
-      const parsed = parseClipboardText(text);
-
-      if (parsed.status === "invalid") {
-        return failedPaste("parse-failed");
-      }
-
-      if (parsed.status === "too-large") {
-        return failedPaste("too-large");
-      }
-
-      if (parsed.data.rows.length === 0) {
-        return failedPaste("no-data");
-      }
-
-      const planned = target ? store.planPaste(parsed.data, target) : store.planPaste(parsed.data);
-
-      if (planned.status !== "ready") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "failure",
-          reason:
-            planned.status === "not-editable"
-              ? "not-editable"
-              : planned.status === "codec-failed"
-                ? "codec-failed"
-                : planned.status,
-        });
-
-        if (planned.status === "not-editable") {
-          return failedPaste("not-editable", undefined, planned.cells);
-        }
-
-        if (planned.status === "codec-failed") {
-          return failedPaste("codec-failed", planned.error, [planned.cell]);
-        }
-
-        return failedPaste(planned.status);
-      }
-
-      const dimensions = clipboardDimensions(planned.plan.data);
-      const result = await store.applyPaste(planned.plan);
-
-      if (result.status === "pasted") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "success",
-          ...dimensions,
-          changes: result.changes.length,
-        });
-
-        return {
-          status: "pasted",
-          ...dimensions,
-          changes: result.changes.length,
-        };
-      }
-
-      if (result.status === "unchanged") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "success",
-          ...dimensions,
-          changes: 0,
-        });
-
-        return { status: "unchanged", ...dimensions, changes: 0 };
-      }
-
-      if (result.status === "validation-failed") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "failure",
-          reason: "validation-failed",
-        });
-
-        return {
-          status: "failed",
-          reason: "validation-failed",
-          errors: pasteValidationErrors(result.errors),
-        };
-      }
-
-      if (result.status === "commit-failed") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "failure",
-          reason: "commit-failed",
-        });
-
-        return { status: "failed", reason: "commit-failed", error: result.error };
-      }
-
-      if (result.status === "not-editable") {
-        emitGridAnnouncement(grid, {
-          type: "clipboard",
-          operation: "paste",
-          status: "failure",
-          reason: "not-editable",
-        });
-
-        return failedPaste("not-editable", undefined, result.cells);
-      }
-
-      emitGridAnnouncement(grid, {
-        type: "clipboard",
-        operation: "paste",
-        status: "failure",
-        reason: result.status,
-      });
-
-      return failedPaste(result.status);
-    },
-    async clearSelectedCells() {
-      const result = await store.clearSelectedCells();
-
-      if (result.status === "cleared") {
-        emitGridAnnouncement(grid, {
-          type: "clear",
-          status: "success",
-          cells: result.changes.length,
-        });
-      } else if (result.status === "unchanged") {
-        emitGridAnnouncement(grid, { type: "clear", status: "unchanged" });
-      } else if (result.status === "commit-failed") {
-        emitGridAnnouncement(grid, {
-          type: "clear",
-          status: "failure",
-          reason: "commit-failed",
-        });
-      } else if (result.status === "not-editable") {
-        emitGridAnnouncement(grid, {
-          type: "clear",
-          status: "failure",
-          reason: "not-editable",
-        });
-      } else {
-        emitGridAnnouncement(grid, {
-          type: "clear",
-          status: "failure",
-          reason: result.status,
-        });
-      }
-
-      return toClearCellsResult(result);
-    },
-    getHeaderConfig() {
-      return store.getHeaderConfig();
-    },
-    getRowHeaderLabel(rowId) {
-      return store.getRowHeaderLabel(rowId);
-    },
-    getColumnHeaderLabel(columnId) {
-      return store.getColumnHeaderLabel(columnId);
-    },
-    selectRow(rowId) {
-      return store.selectRow(rowId);
-    },
-    selectRows(anchorRowId, focusRowId) {
-      return store.selectRows(anchorRowId, focusRowId);
-    },
-    selectColumn(columnId) {
-      return store.selectColumn(columnId);
-    },
-    selectColumns(anchorColumnId, focusColumnId) {
-      return store.selectColumns(anchorColumnId, focusColumnId);
-    },
-    selectAll() {
-      return store.selectAll();
-    },
-    isRowSelected(rowId) {
-      return store.isRowSelected(rowId);
-    },
-    isColumnSelected(columnId) {
-      return store.isColumnSelected(columnId);
-    },
-    isAllSelected() {
-      return store.isAllSelected();
-    },
-    subscribeRowSelection(rowId, listener) {
-      return store.subscribeRowSelection(rowId, listener);
-    },
-    subscribeColumnSelection(columnId, listener) {
-      return store.subscribeColumnSelection(columnId, listener);
-    },
-    getSizingState() {
-      return store.getSizingState();
-    },
-    getColumnWidth(columnId) {
-      return store.getColumnWidth(columnId);
-    },
-    getRowHeight(rowId) {
-      return store.getRowHeight(rowId);
-    },
-    getColumnSize(columnId) {
-      return store.getColumnSize(columnId);
-    },
-    getRowSize(rowId) {
-      return store.getRowSize(rowId);
-    },
-    startColumnResize(columnId) {
-      return store.startColumnResize(columnId);
-    },
-    updateColumnResize(sessionId, width) {
-      return store.updateColumnResize(sessionId, width);
-    },
-    commitColumnResize(sessionId) {
-      return store.commitColumnResize(sessionId);
-    },
-    cancelColumnResize(sessionId) {
-      return store.cancelColumnResize(sessionId);
-    },
-    startRowResize(rowId) {
-      return store.startRowResize(rowId);
-    },
-    updateRowResize(sessionId, height) {
-      return store.updateRowResize(sessionId, height);
-    },
-    commitRowResize(sessionId) {
-      return store.commitRowResize(sessionId);
-    },
-    cancelRowResize(sessionId) {
-      return store.cancelRowResize(sessionId);
-    },
-    setColumnWidth(columnId, width) {
-      return store.setColumnWidth(columnId, width);
-    },
-    setRowHeight(rowId, height) {
-      return store.setRowHeight(rowId, height);
-    },
-    resetColumnWidth(columnId) {
-      return store.resetColumnWidth(columnId);
-    },
-    resetRowHeight(rowId) {
-      return store.resetRowHeight(rowId);
-    },
-    subscribeSizing(listener) {
-      return store.subscribeSizing(listener);
-    },
-    subscribeColumnSize(columnId, listener) {
-      return store.subscribeColumnSize(columnId, listener);
-    },
-    subscribeRowSize(rowId, listener) {
-      return store.subscribeRowSize(rowId, listener);
-    },
+    ...clipboardMethods,
+    ...headerSelectionMethods,
+    ...sizingMethods,
     dispose() {
       focus.clear();
       viewListeners.clear();
