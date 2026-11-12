@@ -212,6 +212,22 @@ describe("headless context menu", () => {
     expect(screen.getByTestId("menu-state").textContent).toBe("closed");
   });
 
+  it("opens from Shift+F10 and the ContextMenu key", () => {
+    const { grid } = createTestGrid();
+    render(<MenuHarness grid={grid} />);
+    act(() => grid.selectCell(cellA));
+    const target = screen.getByTestId("menu-cell-1-name");
+    target.focus();
+
+    fireEvent.keyDown(target, { key: "F10", shiftKey: true });
+    expect(screen.getByTestId("menu-state").textContent).toBe("1/name");
+    fireEvent.click(screen.getByTestId("close-menu"));
+    expect(screen.getByTestId("menu-state").textContent).toBe("closed");
+
+    fireEvent.keyDown(target, { key: "ContextMenu" });
+    expect(screen.getByTestId("menu-state").textContent).toBe("1/name");
+  });
+
   it("supports shouldOpen opt-out and exposes target removal", () => {
     const { grid } = createTestGrid();
     const shouldOpen = vi.fn(() => false);

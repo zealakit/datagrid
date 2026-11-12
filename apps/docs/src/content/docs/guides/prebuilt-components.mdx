@@ -3,15 +3,15 @@ title: "Prebuilt Components"
 description: "Ready-to-use DataGrid with defaults, editors, and features."
 ---
 
-import ExampleDemo from "../../../components/examples/example-demo.astro";
-import { BasicDataGrid } from "../../../examples/react/components/basic-data-grid";
-import basicDataGridSource from "../../../examples/react/components/basic-data-grid.tsx?raw";
-import { CustomCellGrid } from "../../../examples/react/components/custom-cell-grid";
-import customCellGridSource from "../../../examples/react/components/custom-cell-grid.tsx?raw";
-import textFieldEditorSource from "../../../examples/react/components/text-field-editor.tsx?raw";
-import { ToolbarGrid } from "../../../examples/react/components/toolbar-grid";
-import toolbarGridSource from "../../../examples/react/components/toolbar-grid.tsx?raw";
-import mockEmployeesSource from "../../../mock-data/employees.ts?raw";
+import ExampleDemo from "@components/examples/example-demo.astro";
+import { BasicDataGrid } from "@examples/react/components/basic-data-grid";
+import basicDataGridSource from "@examples/react/components/basic-data-grid.tsx?raw";
+import { CustomCellGrid } from "@examples/react/components/custom-cell-grid";
+import customCellGridSource from "@examples/react/components/custom-cell-grid.tsx?raw";
+import textFieldEditorSource from "@examples/react/components/text-field-editor.tsx?raw";
+import { ToolbarGrid } from "@examples/react/components/toolbar-grid";
+import toolbarGridSource from "@examples/react/components/toolbar-grid.tsx?raw";
+import mockEmployeesSource from "@mock-data/employees.ts?raw";
 
 This page explains the Prebuilt Components layer of Zealakit Data Grid (Zealagrid). All demos on
 this page share the employee dataset in
@@ -56,6 +56,9 @@ are present. Add `features={{ editing: false }}` or `editable={false}` to keep t
 | `columns`                            | Column definitions (see below).                                                     |
 | `getRowId`                           | Returns a stable, unique row ID. Required in managed mode.                          |
 | `features`                           | Enables selection, editing, clipboard, history, and presentation features.          |
+| `editingBehavior`                    | Opt-in double-click editing and explicit dismiss policies.                          |
+| `contextMenu`                        | Opt-in context-menu composition; the app renders the menu content.                  |
+| `frozenLayout`                       | Opt-in sticky leading rows/columns, headers, and row-header gutter.                 |
 | `editable`                           | Convenience alias for `features.editing`. Explicit `features` wins if both are set. |
 | `clipboard`                          | Convenience alias for `features.clipboard`.                                         |
 | `history`                            | Convenience alias for `features.history`.                                           |
@@ -71,6 +74,68 @@ are present. Add `features={{ editing: false }}` or `editable={false}` to keep t
 
 Rows and columns are controlled. Replace them immutably; the grid applies `updateView` after an
 active editing session closes.
+
+## Editing behavior
+
+`editingBehavior` is opt-in. It starts editing on double-click and can dismiss the active session
+when the pointer leaves the editor or lands on another cell. It never commits on scroll or unmount,
+and a failed validation keeps the draft and selection.
+
+```tsx
+<DataGrid
+  editingBehavior={{
+    startOnDoubleClick: true,
+    dismiss: { outsideClick: "commit", cellClick: "commit" },
+  }}
+/>
+```
+
+Policies are `"none"` (default), `"commit"`, or `"cancel"`. `cellClick: "commit"` moves selection
+only after a successful commit. Roots marked with `data-datagrid-editor` are exempt from dismissal;
+custom portals can use `dismiss.isExempt(target)`. Page-level form controls (for example a toolbar
+search input) are not exempt.
+
+## Context menu
+
+`contextMenu` reuses `useDataGridContextMenu`. The adapter owns opening (mouse, Shift+F10, ContextMenu),
+positioning, focus, outside dismissal, capabilities, built-in actions, and execution. The app renders
+the content through `render` and spreads `getItemProps(action)` on each item.
+
+```tsx
+<DataGrid
+  contextMenu={{
+    label: "Cell actions",
+    render: ({ items, getItemProps }) => (
+      <div className="my-menu">
+        {items.map((action) => (
+          <button key={action.id} type="button" {...getItemProps(action)}>
+            {action.label}
+          </button>
+        ))}
+      </div>
+    ),
+  }}
+/>
+```
+
+`render` is required because visuals stay application-owned. Built-in and custom actions, disabled
+state, keyboard navigation, and focus restoration are preserved.
+
+## Frozen layout
+
+`frozenLayout` opts into sticky leading rows and columns. The adapter uses the current visible view
+and sizing, so offsets follow resizing, reordering, and hidden columns. It applies sticky positioning
+and stacking to headers, data cells, the row-header gutter, and the corner; backgrounds, borders,
+shadows, and the scroll container stay application-owned.
+
+```tsx
+<DataGrid frozenLayout={{ frozenColumns: 1 }} ... />
+```
+
+`frozenRows` counts leading data rows; `frozenColumns` counts leading visible data columns.
+`rowHeaderWidth` and `columnHeaderHeight` override the grid header defaults for custom markup.
+Frozen elements expose `data-frozen-column`, `data-frozen-row`, `data-frozen-region`, and
+`data-frozen-gutter` markers for your CSS.
 
 ## Column definitions
 
@@ -217,7 +282,9 @@ const columns = [
 ```
 
 Editors commit and cancel explicitly. The library does not commit on blur, unmount, or scroll.
-Keep Tab available for grid navigation; stop propagation only for keys the editor owns.
+Keep Tab available for grid navigation; stop propagation only for keys the editor owns. Mark the
+editor root (and any portal) with `data-datagrid-editor`, or use the editor utilities, so
+`editingBehavior` dismissal can distinguish editor-owned interaction.
 
 ### Validation and formatters
 
@@ -319,7 +386,8 @@ External mode rules:
 - `features` accepts only presentation features (`columnResizing`, `rowResizing`, `rowHeaders`).
 - `onCellChange`, `onCellsChange`, `getRowId`, `rows`, `columns`, `defaultActiveCell`, and the
   managed feature aliases are not valid in external mode.
-- `grid` remains a deprecated alias for `instance`.
+- `editingBehavior`, `contextMenu`, and `frozenLayout` compose Prebuilt interaction around the
+  external instance without replacing its store or capabilities.
 - External mode renders the instance's core columns with humanized headers and instance editors.
   For custom external cells or headers, use [Base Components](../base-components/).
 

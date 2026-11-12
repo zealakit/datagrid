@@ -42,7 +42,7 @@ function SimpleEditorFrame({
   readonly children: ReactNode;
 }): ReactElement {
   return (
-    <div className="data-grid-simple__editor">
+    <div className="data-grid-simple__editor" data-datagrid-editor="">
       {children}
       {error && a11y.errorProps ? (
         <span {...a11y.errorProps} className="data-grid-simple__editor-error">

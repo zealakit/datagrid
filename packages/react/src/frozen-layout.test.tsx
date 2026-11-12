@@ -5,17 +5,18 @@ import { createDataGrid } from "./create-data-grid";
 import { useDataGridFrozenLayout } from "./frozen-layout";
 import type { DataGrid, DataGridColumn } from "./types";
 
-type Person = { id: number; name: string; role: string };
+type Person = { id: number; name: string; role: string; city: string };
 
 const rows: readonly Person[] = [
-  { id: 1, name: "Ada", role: "Engineer" },
-  { id: 2, name: "Grace", role: "Admiral" },
-  { id: 3, name: "Linus", role: "Maintainer" },
+  { id: 1, name: "Ada", role: "Engineer", city: "London" },
+  { id: 2, name: "Grace", role: "Admiral", city: "New York" },
+  { id: 3, name: "Linus", role: "Maintainer", city: "Helsinki" },
 ];
 
 const columns: readonly DataGridColumn<Person, number, string>[] = [
   { id: "name", getValue: (row) => row.name },
   { id: "role", getValue: (row) => row.role },
+  { id: "city", getValue: (row) => row.city },
 ];
 
 function createGrid(): DataGrid<Person, number, string> {
@@ -109,6 +110,86 @@ describe("frozen layout helpers", () => {
     expect(result.current.getRowStyle(3)).toMatchObject({ top: 40 });
     expect(result.current.getRowStyle(2)).toMatchObject({ top: 70 });
     expect(result.current.getRowStyle(1)).toBeUndefined();
+  });
+
+  it("exposes frozen-region metadata for cells, headers, and row headers", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() =>
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+    );
+
+    expect(result.current.getCellLayout({ rowId: 1, columnId: "name" })).toMatchObject({
+      region: "intersection",
+      frozenRow: true,
+      frozenColumn: true,
+      top: 40,
+      left: 50,
+      zIndex: 4,
+    });
+    expect(result.current.getCellLayout({ rowId: 3, columnId: "role" })).toMatchObject({
+      region: "frozen-column",
+      frozenRow: false,
+      frozenColumn: true,
+      left: 170,
+      zIndex: 3,
+    });
+    expect(result.current.getCellLayout({ rowId: 3, columnId: "city" })).toBeUndefined();
+    expect(result.current.getHeaderCellLayout("name")).toMatchObject({
+      frozen: true,
+      left: 50,
+      top: 0,
+      zIndex: 7,
+    });
+    expect(result.current.getHeaderCellLayout("city")).toMatchObject({
+      frozen: false,
+      top: 0,
+      zIndex: 6,
+    });
+    expect(result.current.getRowHeaderLayout(1)).toMatchObject({
+      frozenRow: true,
+      top: 40,
+      left: 0,
+      zIndex: 4,
+    });
+    expect(result.current.getRowHeaderLayout(3)).toMatchObject({
+      frozenRow: false,
+      left: 0,
+      zIndex: 5,
+    });
+  });
+
+  it("is stable across rerenders when the view and sizes do not change", () => {
+    const grid = createGrid();
+    const { result, rerender } = renderHook(() =>
+      useDataGridFrozenLayout(grid, { frozenRows: 2, frozenColumns: 2 }),
+    );
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(first);
+  });
+
+  it("recalculates frozen columns after reorder and hidden columns", () => {
+    const grid = createGrid();
+    const { result } = renderHook(() => useDataGridFrozenLayout(grid, { frozenColumns: 2 }));
+
+    act(() => {
+      grid.updateView({
+        columns: [columns[1]!, columns[0]!, columns[2]!],
+      });
+    });
+
+    expect(result.current.getHeaderCellLayout("role")).toMatchObject({ left: 50 });
+    expect(result.current.getHeaderCellLayout("name")).toMatchObject({ left: 130 });
+
+    act(() => {
+      grid.updateView({ columns: [columns[1]!] });
+    });
+
+    expect(result.current.frozenColumns).toBe(1);
+    expect(result.current.getHeaderCellLayout("role")).toMatchObject({ left: 50 });
+    expect(result.current.getHeaderCellLayout("name")).toMatchObject({ frozen: false });
   });
 
   it("clamps frozen counts and does not mutate grid state", () => {

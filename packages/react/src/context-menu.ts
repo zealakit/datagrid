@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
 import { mergeActions } from "./context-menu-actions";
-import { getInternal, type InternalGrid } from "./internal";
+import { getInternal } from "./internal";
 import type {
   DataGrid,
   DataGridContextMenuAction,
@@ -32,14 +32,7 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   options: DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {},
 ): DataGridContextMenuResult<TRow, TRowId, TColumnId> {
-  const internalRef = useRef<InternalGrid<TRow, TRowId, TColumnId> | null>(null);
-
-  if (!internalRef.current) {
-    internalRef.current = getInternal(grid);
-  }
-
-  const internal = internalRef.current;
-  const disposedRef = useRef(false);
+  const internal = getInternal(grid);
   const [state, setState] = useState<DataGridContextMenuState<TRowId, TColumnId> | null>(null);
   const stateRef = useRef<DataGridContextMenuState<TRowId, TColumnId> | null>(null);
   const optionsRef = useRef(options);
@@ -54,13 +47,14 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   actionsRef.current = actions;
   optionsRef.current = options;
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
       mountedRef.current = false;
       stateRef.current = null;
-    },
-    [],
-  );
+    };
+  }, []);
 
   const close = useCallback(
     (closeOptions?: DataGridContextMenuCloseOptions) => {
@@ -220,7 +214,6 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   useEffect(
     () =>
       internal.subscribeDispose(() => {
-        disposedRef.current = true;
         const current = stateRef.current;
 
         stateRef.current = null;
@@ -254,9 +247,36 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
     [close, grid],
   );
 
+  const onKeyDown = useCallback((event: ReactKeyboardEvent<HTMLElement>) => {
+    if (
+      optionsRef.current.enabled === false ||
+      event.defaultPrevented ||
+      (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10"))
+    ) {
+      return;
+    }
+
+    const active = document.activeElement;
+
+    if (!(active instanceof HTMLElement) || !active.matches("[data-data-grid-cell]")) {
+      return;
+    }
+
+    event.preventDefault();
+    active.dispatchEvent(
+      new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        clientX: 0,
+        clientY: 0,
+        button: 2,
+      }),
+    );
+  }, []);
+
   const contextMenuProps = useMemo<DataGridContextMenuProps>(
-    () => ({ onContextMenu }),
-    [onContextMenu],
+    () => ({ onContextMenu, onKeyDown }),
+    [onContextMenu, onKeyDown],
   );
 
   return useMemo(

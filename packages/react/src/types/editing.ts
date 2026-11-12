@@ -264,11 +264,6 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
    * This is the preferred column editor property.
    */
   readonly component?: DataGridEditorComponent<TRow, TRowId, TColumnId>;
-  /**
-   * @deprecated Use `component`. Kept as a compatibility alias so existing
-   * column definitions continue to work.
-   */
-  readonly editor?: DataGridEditorComponent<TRow, TRowId, TColumnId>;
   /** Minimum width in pixels for this column. */
   readonly minWidth?: number;
   /** Maximum width in pixels for this column. */

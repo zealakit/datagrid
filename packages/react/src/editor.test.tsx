@@ -342,60 +342,6 @@ describe("React editor integration", () => {
     await screen.findByTestId("role-editor");
   });
 
-  it("supports the deprecated editor alias for existing column definitions", async () => {
-    const rows: Person[] = [{ id: 1, name: "Ada", role: "Engineer" }];
-    const columns: readonly DataGridColumn<Person, number, string>[] = [
-      { id: "name", getValue: (row) => row.name, editor: TextEditor },
-    ];
-    const grid = createDataGrid<Person, number, string>({
-      rows,
-      columns,
-      getRowId: (row) => row.id,
-    });
-
-    render(<GridHarness grid={grid} />);
-    fireEvent.click(screen.getByTestId("cell-1-name"));
-    act(() => {
-      grid.beginEdit(cellA);
-    });
-
-    expect(await screen.findByTestId("editor-input")).toBeTruthy();
-  });
-
-  it("prefers component over the legacy editor alias", async () => {
-    function PrimaryEditor(): ReactElement {
-      return <span data-testid="primary-editor">Primary</span>;
-    }
-
-    function LegacyEditor(): ReactElement {
-      return <span data-testid="legacy-editor">Legacy</span>;
-    }
-
-    const rows: Person[] = [{ id: 1, name: "Ada", role: "Engineer" }];
-    const columns: readonly DataGridColumn<Person, number, string>[] = [
-      {
-        id: "name",
-        getValue: (row) => row.name,
-        component: PrimaryEditor,
-        editor: LegacyEditor,
-      },
-    ];
-    const grid = createDataGrid<Person, number, string>({
-      rows,
-      columns,
-      getRowId: (row) => row.id,
-    });
-
-    render(<GridHarness grid={grid} />);
-    fireEvent.click(screen.getByTestId("cell-1-name"));
-    act(() => {
-      grid.beginEdit(cellA);
-    });
-
-    expect(await screen.findByTestId("primary-editor")).toBeTruthy();
-    expect(screen.queryByTestId("legacy-editor")).toBeNull();
-  });
-
   it("mounts at most one editor when starting a new cell session", async () => {
     const { grid } = createTestGrid();
 

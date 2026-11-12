@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
+import { useDataGridEditorFocusTarget, useDataGridEditorKeyboard } from "@zealakit/datagrid-react";
 import type { DataGridColumnEditorProps } from "@zealakit/datagrid-react";
-import { handleEditorKeyDown } from "../../components/editor-keyboard";
 
 const POPOVER_MAX_HEIGHT = 260;
 const POPOVER_GAP = 4;
@@ -56,12 +56,13 @@ export function MultiSelectEditor<TRow, TValue extends string>({
   const [open, setOpen] = useState(true);
   const [position, setPosition] = useState<PopoverPosition>({ left: 0, top: 0, width: 220 });
   const selected = options.filter((option) => Array.isArray(value) && value.includes(option));
-
-  useLayoutEffect(() => {
-    registerFocusTarget(triggerRef.current);
-
-    return () => registerFocusTarget(null);
-  }, [registerFocusTarget]);
+  useDataGridEditorFocusTarget(triggerRef, registerFocusTarget);
+  const handleEditorKeyDown = useDataGridEditorKeyboard({
+    commit: () => {
+      void commit();
+    },
+    cancel,
+  });
 
   useEffect(() => {
     if (!open) {
@@ -120,14 +121,7 @@ export function MultiSelectEditor<TRow, TValue extends string>({
       return;
     }
 
-    handleEditorKeyDown(event, {
-      commit: () => {
-        void commit();
-      },
-      cancel: () => {
-        cancel();
-      },
-    });
+    handleEditorKeyDown(event);
   };
 
   const popoverStyle = {
@@ -137,7 +131,7 @@ export function MultiSelectEditor<TRow, TValue extends string>({
   } satisfies CSSProperties;
 
   return (
-    <div className="demo-editor demo-multiselect">
+    <div className="demo-editor demo-multiselect" data-datagrid-editor="">
       <button
         {...a11y.editorProps}
         ref={triggerRef}
@@ -146,16 +140,26 @@ export function MultiSelectEditor<TRow, TValue extends string>({
         aria-label={`Edit ${label}`}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => setOpen((current) => !current)}
+        onClick={(event) => {
+          // A double-click that started editing can deliver its second click to
+          // this newly mounted trigger; do not open the popover for that click.
+          if (event.detail > 1) {
+            return;
+          }
+
+          setOpen((current) => !current);
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {
             event.preventDefault();
+            event.stopPropagation();
             cancel();
           } else if ((event.key === "Enter" || event.key === "ArrowDown") && !open) {
             event.preventDefault();
-            setOpen(true);
-          } else if (event.key !== "Tab") {
             event.stopPropagation();
+            setOpen(true);
+          } else {
+            handleEditorKeyDown(event);
           }
         }}
       >
@@ -170,6 +174,7 @@ export function MultiSelectEditor<TRow, TValue extends string>({
         ? createPortal(
             <div
               className="demo-multiselect-popover"
+              data-datagrid-editor=""
               data-demo-multiselect-popover=""
               role="dialog"
               aria-label={`Select ${label}`}

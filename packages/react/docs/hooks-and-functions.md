@@ -1,6 +1,6 @@
 # Hooks & Functions
 
-**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md)
+**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md)
 
 [Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · **Hooks & Functions** · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
 
@@ -48,13 +48,14 @@ cells.
 
 ### Interaction
 
-| Hook                        | Returns                                                      | Typical use                         |
-| --------------------------- | ------------------------------------------------------------ | ----------------------------------- |
-| `useDataGridKeyboard`       | `onKeyDown` handler                                          | Connect keyboard navigation/editing |
-| `useDataGridRangeSelection` | `selectionProps` (`onPointerDown`/`onDoubleClick`)           | Pointer selection and drag ranges   |
-| `useDataGridClipboard`      | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Browser clipboard integration       |
-| `useDataGridHistory`        | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Undo/redo buttons                   |
-| `useDataGridContextMenu`    | Menu state, actions, execute, close, native props            | Application-owned context menu      |
+| Hook                         | Returns                                                      | Typical use                         |
+| ---------------------------- | ------------------------------------------------------------ | ----------------------------------- |
+| `useDataGridKeyboard`        | `onKeyDown` handler                                          | Connect keyboard navigation/editing |
+| `useDataGridRangeSelection`  | `selectionProps` (`onPointerDown`/`onDoubleClick`)           | Pointer selection and drag ranges   |
+| `useDataGridClipboard`       | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Browser clipboard integration       |
+| `useDataGridHistory`         | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Undo/redo buttons                   |
+| `useDataGridContextMenu`     | Menu state, actions, execute, close, native props            | Application-owned context menu      |
+| `useDataGridEditInteraction` | `{ onDoubleClick }` plus configured dismiss policy           | Custom grid edit composition        |
 
 ### Sizing and resizing
 
@@ -67,6 +68,13 @@ cells.
 | `useDataGridColumnResize`  | Column handle props and commands | Custom column handles     |
 | `useDataGridRowResize`     | Row handle props and commands    | Custom row handles        |
 
+### Editor utilities
+
+| Hook                           | Returns                           | Typical use                                  |
+| ------------------------------ | --------------------------------- | -------------------------------------------- |
+| `useDataGridEditorFocusTarget` | Nothing (registers `ref.current`) | Mounted editor and portal focus registration |
+| `useDataGridEditorKeyboard`    | `onKeyDown` handler               | IME-safe Enter/Escape while keeping Tab      |
+
 ### Headers, accessibility, and layout
 
 | Hook                       | Returns                                     | Typical use                 |
@@ -77,7 +85,7 @@ cells.
 | `useDataGridRowHeader`     | Row header props, label, selection          | Row headers                 |
 | `useDataGridCornerHeader`  | Corner header props                         | Select-all corner           |
 | `useDataGridAnnouncements` | Live-region props and message               | Screen-reader announcements |
-| `useDataGridFrozenLayout`  | Sticky style helpers                        | Frozen rows/columns         |
+| `useDataGridFrozenLayout`  | Sticky styles + region/offset/z-index       | Frozen rows/columns         |
 
 There is deliberately no `aria-activedescendant` model. Base Components and hooks use real DOM
 focus with a roving `tabIndex`.
@@ -237,15 +245,46 @@ is not implemented.
 ### Context menu
 
 `useDataGridContextMenu` returns state, built-in/custom actions, execution, close, and native
-context-menu props. Menu DOM, CSS, positioning, icons, keyboard roving, Escape handling, and
-outside-click behavior remain application-owned. Built-in clipboard actions require
-`navigator.clipboard`; permission failures are returned as failed results.
+context-menu props (`onContextMenu` and `onKeyDown`). The keyboard prop opens the menu for the
+focused cell with Shift+F10 or the ContextMenu key. Menu DOM, CSS, positioning, icons, keyboard
+roving, Escape handling, and outside-click behavior remain application-owned when using the hook
+directly; the Prebuilt `contextMenu` option composes those mechanics for you. Built-in clipboard
+actions require `navigator.clipboard`; permission failures are returned as failed results.
+
+### Editing interaction
+
+`useDataGridEditInteraction(grid, behavior)` returns `{ onDoubleClick }` and installs the configured
+dismiss listener. Attach the handler to the grid root. Policies never commit on scroll or unmount,
+and `cellClick: "commit"` does not move selection when validation rejects the commit.
+
+### Editor utilities
+
+`useDataGridEditorFocusTarget(ref, registerFocusTarget)` registers the mounted element and clears it
+on unmount. `useDataGridEditorKeyboard({ commit, cancel, onKeyDown? })` returns an IME-safe handler:
+Tab stays with grid navigation, Enter commits, Escape cancels, and a custom `onKeyDown` can opt out
+with `preventDefault`. These utilities do not add blur/unmount commits.
 
 ### Announcements and frozen layout
 
 `useDataGridAnnouncements` provides an optional live region; labels/messages remain
-application-owned. `useDataGridFrozenLayout` provides sticky style helpers; the application owns
-the scroll container, background styling, and virtualization.
+application-owned.
+
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+returns sticky style helpers plus deterministic metadata. It supports multiple leading columns,
+frozen rows, row-header gutters, and header/row intersections. Offsets recalculate on sizing and
+view changes, so resizing, reordering, and hidden columns are reflected automatically.
+
+| Result                                                                         | Use                                                                                        |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `getCellLayout(cell)`                                                          | `region` (`frozen-row`, `frozen-column`, `intersection`), `top`, `left`, `zIndex`, `style` |
+| `getHeaderCellLayout(columnId)`                                                | Header sticky style, frozen-column offset, and z-index                                     |
+| `getRowHeaderLayout(rowId)`                                                    | Row-header gutter style, frozen-row top, and z-index                                       |
+| `getRowLayout(rowId)`                                                          | Frozen row style and offset                                                                |
+| `getCellStyle` / `getHeaderCellStyle` / `getRowHeaderStyle` / `getCornerStyle` | Style-only compatibility helpers                                                           |
+
+The hook never renders markup and adds no colors, backgrounds, or shadows. The application owns the
+scroll container, DOM structure, visual styling, and whether a row header exists. Prebuilt
+`frozenLayout` composes the same helper and adds `data-frozen-*` markers for application CSS.
 
 ### Virtualization
 

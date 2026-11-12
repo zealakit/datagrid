@@ -18,8 +18,10 @@ export function ExternalDataGrid<TRow, TRowId>(
 ): ReactElement {
   const {
     instance,
-    grid: gridProp,
     features,
+    editingBehavior,
+    contextMenu,
+    frozenLayout,
     rowProps,
     getRowHeader,
     onGridReady,
@@ -29,15 +31,11 @@ export function ExternalDataGrid<TRow, TRowId>(
     ...rest
   } = props;
 
-  if (instance !== undefined && gridProp !== undefined) {
-    throw new Error("DataGrid accepts either `instance` or deprecated `grid`, not both.");
+  if (!instance) {
+    throw new Error("DataGrid external mode requires an `instance` prop.");
   }
 
-  const grid = instance ?? gridProp;
-
-  if (!grid) {
-    throw new Error("DataGrid external mode requires an `instance` (or deprecated `grid`) prop.");
-  }
+  const grid = instance;
 
   const view = useDataGridView(grid);
   const columns = useMemo(() => view.columns.map(toExternalColumn), [view.columns]);
@@ -71,6 +69,9 @@ export function ExternalDataGrid<TRow, TRowId>(
       rowHeaders={rowHeaders}
       columnResizing={columnResizing}
       rowResizing={rowResizing}
+      {...(editingBehavior !== undefined ? { editingBehavior } : {})}
+      {...(contextMenu !== undefined ? { contextMenu } : {})}
+      {...(frozenLayout !== undefined ? { frozenLayout } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(emptyState !== undefined ? { emptyState } : {})}

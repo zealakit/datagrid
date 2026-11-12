@@ -21,7 +21,7 @@ Read these before making changes:
 
 Zealakit Data Grid (`zealakit-datagrid`) is a pnpm workspace for a headless data grid. A private, framework-agnostic core
 is bundled into framework adapters. React is the first public adapter; Vue and Svelte are
-private skeletons. The Vite + React playground is a local development tool.
+private skeletons. Live demos ship in `apps/docs`.
 
 **Current phase: Phase 13 — v1.0.0-beta.1 release-candidate validation.** Identity, immutable store
 snapshots, selection, editing, clipboard, history, performance work, and the React adapter
@@ -45,8 +45,6 @@ implemented. Do not begin them without an explicit request.
 - Keep React external in the React build.
 - Public React declarations must not reference the private core.
 - Use logical cell identity, never array indices, for persistent state.
-- Do not add empty feature/router/layout layers to the playground in advance.
-
 ## Package boundaries
 
 | Package                           | Rule                                                                      |
@@ -54,8 +52,7 @@ implemented. Do not begin them without an explicit request.
 | `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
 | `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
 | `packages/vue`, `packages/svelte` | Private skeletons; no implementations yet                                 |
-| `apps/docs`                       | Astro Starlight documentation website                                     |
-| `examples/playground-react`       | Private Vite playground; `@/*` maps to `src/*`                            |
+| `apps/docs`                       | Astro Starlight documentation website and live demos                      |
 
 Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
 it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.
@@ -173,7 +170,7 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 ## Open decisions
 
 - Editor layer placement remains open (see the decision table in `packages/core/README.md`).
-  `DataGridEditor` is layer-neutral; the playground's per-cell slot is a demonstration.
+  `DataGridEditor` is layer-neutral; docs demos show one placement option.
 - A first-release TanStack Table adapter remains deferred.
 
 ## Commands
@@ -187,27 +184,26 @@ pnpm format:check
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm build:playground
-pnpm e2e
+pnpm build:docs
 pnpm validate:package
 pnpm validate:tree-shaking
 pnpm bench
 pnpm clean
 ```
 
-Install Playwright Chromium once before E2E: `pnpm exec playwright install chromium`.
+Install Playwright Chromium once before browser benchmarks: `pnpm exec playwright install chromium`.
 
 ## Before finishing
 
-1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm build:playground`.
-2. Run `pnpm e2e` when runtime UI/behavior changed.
+1. Run `pnpm typecheck`, `pnpm test`, and `pnpm build`.
+2. Run `pnpm build:docs` when docs demos or guides change.
 3. Confirm `packages/react/dist/index.d.ts` does not reference
    `@zealakit/datagrid-core` and that only the bundled declaration is published.
 4. Confirm `packages/react/dist/index.js` imports React and contains the bundled Core.
 5. Verify a packed React tarball can be consumed without installing the private Core or a
    virtualization package.
 6. Verify accessibility relationships, focus fallback, range membership/notifications,
-   pointer cleanup, and clipboard validation/events; run the a11y/range/clipboard E2E checks.
+   pointer cleanup, and clipboard validation/events.
 7. Verify range state survives virtualized mount cycles and does not rerender unrelated
    cells.
 8. Verify clipboard TSV round-trips, cut captures before clearing, failed batches preserve

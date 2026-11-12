@@ -4,7 +4,7 @@ name: project-structure
 description: >-
 Canonical structure, naming, package boundaries, TypeScript conventions, and
 verification workflow for the Zealakit Data Grid pnpm monorepo. Use when adding or
-moving files, creating packages, extending the playground, writing tests, or
+moving files, creating packages, extending docs demos, writing tests, or
 changing build and release configuration.
 ---
 
@@ -18,20 +18,19 @@ project-structure skill to a **library monorepo**, not an application codebase.
 - Deciding where a new file, package, component, hook, or test belongs.
 - Naming folders and files.
 - Adding a framework adapter or changing package boundaries.
-- Extending the playground with routes or features.
+- Extending docs demos under `apps/docs/src/examples`.
 - Changing Rslib, TypeScript, Vitest, Playwright, or Changesets configuration.
 
 ## Repository map
 
 ```text
 data-grid/
-├── apps/docs/                   # Astro Starlight documentation website
-├── examples/playground-react/   # Vite + React development playground
+├── apps/docs/                   # Astro Starlight docs + live demos
 ├── packages/core/               # Private, framework-agnostic core (source-only)
 ├── packages/react/              # Public React adapter, ESM, built with Rslib
 ├── packages/vue/                # Vue adapter skeleton (private)
 ├── packages/svelte/             # Svelte adapter skeleton (private)
-├── e2e/                         # Playwright browser tests
+├── benchmarks/                  # Core + React browser benchmarks
 ├── .agent/                      # Canonical agent instructions and skills
 │   └── skills/                  # Focused core-development, React, and testing skills
 ├── .cursor -> .agent            # Cursor-facing symlink
@@ -53,7 +52,7 @@ data-grid/
    `.ts` and run with `node --experimental-strip-types`.
 4. **Use `type` aliases, not `interface`,** except for declaration merging in ambient
    `.d.ts` files. Use `import type` for type-only imports.
-5. **Respect package boundaries.** The playground and adapters may consume `core`.
+5. **Respect package boundaries.** Docs demos and adapters may consume `core`.
    `core` must never import React, Vue, Svelte, or DOM-specific code.
 6. **Do not publish the core.** `@zealakit/datagrid-core` stays `private: true`.
 7. **Do not expose private core types in public declarations.** The React package's
@@ -81,8 +80,7 @@ both live beside the code they cover.
 | `@zealakit/datagrid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
 | `@zealakit/datagrid-vue`              | Future Vue adapter skeleton                        | No      |
 | `@zealakit/datagrid-svelte`           | Future Svelte adapter skeleton                     | No      |
-| `@zealakit/datagrid-docs`             | Astro Starlight documentation website              | No      |
-| `@zealakit/datagrid-playground-react` | React development playground                       | No      |
+| `@zealakit/datagrid-docs`             | Astro Starlight documentation website + demos      | No      |
 
 ### Core packaging rules
 
@@ -167,10 +165,9 @@ Key modules:
 - Implementation modules import direct sibling modules, never the root barrel.
 
 React remains a peer dependency and stays external; core is bundled; declarations are
-bundled into one clean file. The playground demonstrates the adapter with application-owned
-markup, data, styling, a custom editor, accessibility relationships, range selection,
-clipboard copy/cut/paste with app-owned batch writes, undo/redo status/shortcuts, performance
-benchmark modes, and a 500-row app-owned virtual window.
+bundled into one clean file. Docs demos under `apps/docs/src/examples` demonstrate the adapter
+with application-owned markup, data, styling, custom editors, accessibility relationships,
+range selection, clipboard, history, and spreadsheet-style sheets.
 
 ## Implemented core surface
 
@@ -215,65 +212,25 @@ floating editor layer are not implemented.
 - [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
   keyboard, focus, and IME test requirements.
 
-## Playground structure
+## Docs demos
 
-The playground is a single-screen Vite app with one real feature:
-
-```text
-examples/playground-react/src/
-├── app/
-│   ├── index.tsx                 # Thin app shell
-│   └── features/grid-demo/       # Basic + virtualized demos, custom editor
-├── main.tsx                      # Bootstrap: root mount + global CSS
-└── styles/global.css             # Global styles and tokens
-```
-
-Use the `@/*` → `src/*` alias for playground-internal imports:
-
-```ts
-import { App } from "@/app";
-import "@/styles/global.css";
-```
-
-When the playground grows, introduce these folders only when they are needed:
+Live demos live under the documentation app:
 
 ```text
-examples/playground-react/src/
-├── app/
-│   ├── index.tsx                 # Thin shell
-│   ├── router/                   # Route composition, lazy screen imports
-│   └── features/<feature>/       # One folder per business feature
-├── layouts/<name>-layout/        # App chrome around many routes
-├── components/                   # Reusable shared UI
-├── lib/                          # Non-UI kernel: apis, constants, utils
-├── hooks/                        # Cross-feature hooks only
-├── configs/                      # Bootstrap configuration
-├── assets/locales/<lang>/        # Locale namespaces
-└── styles/                       # Global styles and tokens
+apps/docs/src/examples/react/
+├── components/                   # Shared demo helpers (resize guide, cell renderers)
+├── uc-full-featured/             # Prebuilt showcase
+├── uc-shadcn-hookform-zod/       # Base Components + custom editors
+└── uc-excel-style/               # Spreadsheet-style sheet
 ```
 
-Do not add `src/pages/`, `src/api/`, or a top-level `src/utils/`. The playground is not
-an SPA yet; do not create empty feature, router, or layout layers in advance. Promote code
-out of `grid-demo` only when a second consumer exists.
-
-### Placement decision tree
-
-1. Tied to one screen/URL? → `app/features/<feature>/<intent>.tsx`
-2. UI used by one feature only? → `features/<feature>/components/`
-3. App chrome around many routes? → `layouts/<name>-layout/`
-4. Truly shared composite? → `components/`
-5. API function, route constant, schema, or pure helper? → `lib/`
-6. Cross-feature hook? → `hooks/`
-7. Global style or token? → `styles/`
-
-Feature code must never deep-import another feature's internals. Promote shared code to
-`components/`, `lib/`, or `hooks/` instead.
+Prefer kebab-case folders per demo. Do not revive a separate playground package.
 
 ## TypeScript conventions
 
 - Strict mode is enabled through `tsconfig.base.json`; do not weaken it per package.
 - Prefer `type` aliases and `import type`.
-- Keep feature-only types near the feature; shared API models belong in `lib/apis/models/`.
+- Keep feature-only types near the feature; shared API models belong near their consumers.
 - Do not use `any`; use `unknown` and narrow.
 - Package configs extend `configs` from the shared base; do not duplicate compiler flags.
 
@@ -282,11 +239,10 @@ Feature code must never deep-import another feature's internals. Promote shared 
 Run from the repository root:
 
 ```bash
-pnpm typecheck       # all packages, playground, scripts, and tooling
+pnpm typecheck       # all packages, docs, scripts, and tooling
 pnpm test            # Vitest unit tests
 pnpm build           # Rslib packages
-pnpm build:playground
-pnpm e2e             # Playwright; install Chromium once first
+pnpm build:docs      # Astro docs site
 pnpm clean
 ```
 

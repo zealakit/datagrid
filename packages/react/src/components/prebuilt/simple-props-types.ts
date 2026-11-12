@@ -1,5 +1,12 @@
 import type { HTMLAttributes, ReactNode } from "react";
-import type { DataGrid, DataGridCellAddress, DataGridCellChange } from "../../types";
+import type {
+  DataGrid,
+  DataGridCellAddress,
+  DataGridCellChange,
+  DataGridContextMenuConfig,
+  DataGridEditingBehavior,
+  DataGridFrozenLayoutOptions,
+} from "../../types";
 import type {
   DataGridColumns,
   DataGridRowContext,
@@ -53,9 +60,8 @@ export type DataGridProps<TRow, TRowId> = Omit<
   | "aria-colcount"
   | "aria-multiselectable"
   | "aria-readonly"
+  | "contextMenu"
 > & {
-  /** Not allowed in managed mode; use the external-instance variant instead. */
-  readonly grid?: never;
   /** Not allowed in managed mode; use the external-instance variant instead. */
   readonly instance?: never;
   readonly rows: readonly TRow[];
@@ -63,6 +69,12 @@ export type DataGridProps<TRow, TRowId> = Omit<
   readonly getRowId: (row: TRow, index: number) => TRowId;
   /** Declarative capability and presentation feature configuration. */
   readonly features?: DataGridFeatures;
+  /** Opt-in double-click editing and explicit dismiss policies. */
+  readonly editingBehavior?: DataGridEditingBehavior;
+  /** Opt-in context menu; the application owns the rendered menu content. */
+  readonly contextMenu?: DataGridContextMenuConfig<TRow, TRowId, string>;
+  /** Opt-in sticky leading rows/columns, headers, and row-header gutter. */
+  readonly frozenLayout?: DataGridFrozenLayoutOptions;
   /**
    * Convenience alias for `features.editing`. An explicit `features.editing`
    * value wins when both are provided.
@@ -120,18 +132,10 @@ export type DataGridExternalFeatures = Pick<
   "columnResizing" | "rowResizing" | "rowHeaders"
 >;
 
-type DataGridExternalInstanceProps<TRow, TRowId> =
-  | {
-      /** The application-owned instance rendered by this component. */
-      readonly instance: DataGrid<TRow, TRowId, string>;
-      /** @deprecated Use `instance`. */
-      readonly grid?: never;
-    }
-  | {
-      /** @deprecated Use `instance`. */
-      readonly grid: DataGrid<TRow, TRowId, string>;
-      readonly instance?: never;
-    };
+type DataGridExternalInstanceProps<TRow, TRowId> = {
+  /** The application-owned instance rendered by this component. */
+  readonly instance: DataGrid<TRow, TRowId, string>;
+};
 
 /**
  * External-instance Prebuilt props. The supplied instance owns rows, columns,
@@ -147,6 +151,7 @@ export type DataGridExternalProps<TRow, TRowId> = Omit<
   | "aria-colcount"
   | "aria-multiselectable"
   | "aria-readonly"
+  | "contextMenu"
 > &
   DataGridExternalInstanceProps<TRow, TRowId> & {
     readonly rows?: never;
@@ -154,6 +159,12 @@ export type DataGridExternalProps<TRow, TRowId> = Omit<
     readonly getRowId?: never;
     /** Only presentation features are read in external mode. */
     readonly features?: DataGridExternalFeatures;
+    /** Opt-in double-click editing and explicit dismiss policies. */
+    readonly editingBehavior?: DataGridEditingBehavior;
+    /** Opt-in context menu; the application owns the rendered menu content. */
+    readonly contextMenu?: DataGridContextMenuConfig<TRow, TRowId, string>;
+    /** Opt-in sticky leading rows/columns, headers, and row-header gutter. */
+    readonly frozenLayout?: DataGridFrozenLayoutOptions;
     /** Safe attributes for each data row. Internal role/index/height wins. */
     readonly rowProps?: (context: DataGridRowContext<TRow, TRowId>) => DataGridRowCustomProps;
     /** Custom visible content for a row header; the element stays grid-managed. */

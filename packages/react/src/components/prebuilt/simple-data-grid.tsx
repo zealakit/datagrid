@@ -19,7 +19,7 @@ export type DataGrid<TRow, TRowId, TColumnId = string> = DataGridInstance<TRow, 
 export function DataGrid<TRow, TRowId>(
   props: DataGridProps<TRow, TRowId> | DataGridExternalProps<TRow, TRowId>,
 ): ReactElement {
-  if (props.instance !== undefined || props.grid !== undefined) {
+  if (props.instance !== undefined) {
     const candidate = props as Record<string, unknown>;
 
     for (const managedProp of [

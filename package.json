@@ -18,13 +18,10 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @zealakit/datagrid-playground-react dev",
-    "dev:react": "pnpm --filter @zealakit/datagrid-playground-react dev",
+    "dev": "pnpm dev:docs",
     "dev:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs dev",
     "sync:docs": "pnpm --filter @zealakit/datagrid-docs sync:content",
     "build": "pnpm -r --filter \"./packages/**\" build",
-    "build:playground": "pnpm --filter @zealakit/datagrid-playground-react build",
-    "build:playground:react": "pnpm --filter @zealakit/datagrid-playground-react build",
     "build:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs build",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "lint": "biome lint .",
@@ -34,8 +31,6 @@
     "validate:tree-shaking": "node --experimental-strip-types scripts/validate-tree-shaking.ts",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test",
-    "e2e:ui": "playwright test --ui",
     "bench": "pnpm bench:core && pnpm bench:react",
     "bench:core": "vitest run --config benchmarks/vitest.config.ts",
     "bench:react": "playwright test --config playwright.bench.config.ts",
@@ -50,7 +45,13 @@
     "@changesets/cli": "catalog:",
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:",
+    "vite": "catalog:",
     "vitest": "catalog:"
   }
 }

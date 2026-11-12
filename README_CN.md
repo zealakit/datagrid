@@ -64,7 +64,7 @@ export function PeopleGrid() {
 
 当至少有一个 `editable` 列并提供 `onCellChange` 等 writer 时，编辑会自动启用。列类型、自定义
 单元格、编辑器、feature 和 lifecycle 详见
-[Prebuilt Components 指南](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md)。
+[Prebuilt Components 指南](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)。
 
 ## 核心概念
 
@@ -92,11 +92,11 @@ pnpm dev:docs
 React 文档源文件（也会同步到站点）：
 
 - [介绍与安装](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
-- [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md)
-- [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/base-components.md)
-- [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md)
-- [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/examples.md)
-- [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)
+- [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)
+- [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/base-components.md)
+- [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md)
+- [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/examples.md)
+- [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
 
 其他资源：
 
@@ -117,7 +117,7 @@ React 文档源文件（也会同步到站点）：
 - Frozen layout 和 announcements 是可选 hooks，不是强制行为。
 - 尚未完成 screen reader 和 hydration 的人工测试矩阵。
 
-公开 API 见 [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)，当前限制见上文章节。
+公开 API 见 [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)，当前限制见上文章节。
 
 ## 许可证
 

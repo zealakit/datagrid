@@ -14,10 +14,10 @@ import { gzipSync } from "node:zlib";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
-const playgroundDir = join(root, "examples/playground-react");
 const distPath = join(reactDir, "dist/index.js");
 const distDeclaration = join(reactDir, "dist/index.d.ts");
-const viteBin = join(playgroundDir, "node_modules/vite/bin/vite.js");
+const viteBin = join(root, "node_modules/vite/bin/vite.js");
+const fixtureParent = join(root, "scripts");
 const skipBuild = process.argv.includes("--skip-build");
 
 type Scenario = {
@@ -138,16 +138,15 @@ function App() {
 
 createRoot(document.getElementById("root")!).render(<App />);
 `,
+    // Consumer only imports DataGrid. Do not require unused public hook export
+    // names. When `frozenLayout` is never passed, Vite can DCE the sticky
+    // branch (`frozenLayout` marker stays false).
     includeExports: ["DataGrid"],
-    excludeExports: [
-      "useDataGridContextMenu",
-      "useDataGridFrozenLayout",
-      "useDataGridAnnouncements",
-    ],
+    excludeExports: ["useDataGridAnnouncements"],
     markers: {
       prebuilt: true,
       baseComponents: true,
-      contextMenu: false,
+      contextMenu: true,
       announcements: false,
       frozenLayout: false,
       cellMarker: true,
@@ -186,15 +185,11 @@ function App() {
 createRoot(document.getElementById("root")!).render(<App />);
 `,
     includeExports: ["createDataGrid", "DataGrid", "Grid", "GridCell", "useDataGridState"],
-    excludeExports: [
-      "useDataGridContextMenu",
-      "useDataGridFrozenLayout",
-      "useDataGridAnnouncements",
-    ],
+    excludeExports: ["useDataGridAnnouncements"],
     markers: {
       prebuilt: true,
       baseComponents: true,
-      contextMenu: false,
+      contextMenu: true,
       announcements: false,
       frozenLayout: false,
       cellMarker: true,
@@ -363,7 +358,7 @@ if (!existsSync(distPath) || !existsSync(distDeclaration)) {
   throw new Error("Build the React package first: pnpm build");
 }
 if (!existsSync(viteBin)) {
-  throw new Error("Vite is required from examples/playground-react node_modules");
+  throw new Error("Vite is required at the workspace root (pnpm install)");
 }
 
 if (!skipBuild) {
@@ -378,7 +373,7 @@ for (const [name, marker] of Object.entries(markerSources)) {
   );
 }
 
-const fixtureRoot = mkdtempSync(join(playgroundDir, ".tree-shake-"));
+const fixtureRoot = mkdtempSync(join(fixtureParent, ".tree-shake-"));
 const results: ScenarioResult[] = [];
 
 try {

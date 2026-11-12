@@ -300,7 +300,7 @@ describe("React dynamic data view", () => {
       const { rows } = useDataGridView(grid);
 
       return (
-        <Grid grid={grid} as="table" aria-label="Dynamic components grid">
+        <Grid instance={grid} as="table" aria-label="Dynamic components grid">
           <GridBody as="tbody">
             {rows.map((row) => (
               <GridRow key={row.id} as="tr" rowId={row.id}>

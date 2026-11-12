@@ -1,6 +1,6 @@
 # API Reference
 
-[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/api-reference.md)
+[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · **API Reference**
 
@@ -17,22 +17,22 @@ const grid = createDataGrid({
 });
 ```
 
-| Option               | Mô tả                                                                                       |
-| -------------------- | ------------------------------------------------------------------------------------------- |
-| `rows`               | Dữ liệu hàng do ứng dụng sở hữu.                                                            |
-| `columns`            | Định nghĩa cột của adapter với `id` và `getValue` (kèm editor, sizing và clipboard option). |
-| `getRowId`           | Identity hàng ổn định, duy nhất.                                                            |
-| `validateEdit`       | Validate một edit; sync hoặc async.                                                         |
-| `commitEdit`         | Ghi một giá trị đã commit vào dữ liệu ứng dụng; sync hoặc async.                            |
-| `validateCellChange` | Validate từng cell cho thao tác paste.                                                      |
-| `commitCellChanges`  | Batch writer atomic cho cut, paste, clear, undo, redo.                                      |
-| `history`            | `{ enabled?: boolean; limit?: number }`.                                                    |
-| `sizing`             | Size, constraint, resize callback và auto-fit measurement hook tuỳ chọn.                    |
-| `headers`            | Hiển thị header, width và label.                                                            |
-| `capabilities`       | `{ editable?, selectable?, rangeSelectable?, clipboard? }`.                                 |
-| `cellActivationMode` | `"single-click"` (mặc định) hoặc `"double-click"`.                                          |
-| `isCellEditable`     | Resolver editability theo cell.                                                             |
-| `virtualization`     | `{ scrollToCell?, focusTimeoutMs? }` cho virtual window do ứng dụng quản lý.                |
+| Option               | Mô tả                                                                                          |
+| -------------------- | ---------------------------------------------------------------------------------------------- |
+| `rows`               | Dữ liệu hàng do ứng dụng sở hữu.                                                               |
+| `columns`            | Định nghĩa cột của adapter với `id` và `getValue` (kèm component, sizing và clipboard option). |
+| `getRowId`           | Identity hàng ổn định, duy nhất.                                                               |
+| `validateEdit`       | Validate một edit; sync hoặc async.                                                            |
+| `commitEdit`         | Ghi một giá trị đã commit vào dữ liệu ứng dụng; sync hoặc async.                               |
+| `validateCellChange` | Validate từng cell cho thao tác paste.                                                         |
+| `commitCellChanges`  | Batch writer atomic cho cut, paste, clear, undo, redo.                                         |
+| `history`            | `{ enabled?: boolean; limit?: number }`.                                                       |
+| `sizing`             | Size, constraint, resize callback và auto-fit measurement hook tuỳ chọn.                       |
+| `headers`            | Hiển thị header, width và label.                                                               |
+| `capabilities`       | `{ editable?, selectable?, rangeSelectable?, clipboard? }`.                                    |
+| `cellActivationMode` | `"single-click"` (mặc định) hoặc `"double-click"`.                                             |
+| `isCellEditable`     | Resolver editability theo cell.                                                                |
+| `virtualization`     | `{ scrollToCell?, focusTimeoutMs? }` cho virtual window do ứng dụng quản lý.                   |
 
 ## Instance methods
 
@@ -114,6 +114,32 @@ Editor phải gọi `commit` hoặc `cancel` tường minh. Không commit khi bl
 cho grid navigation; chỉ stop propagation với phím editor xử lý. `a11y.editorProps` cung cấp quan hệ
 invalid/busy/describedby; label và error text do ứng dụng sở hữu.
 
+`useDataGridEditorFocusTarget(ref, registerFocusTarget)` đăng ký editor/portal element.
+`useDataGridEditorKeyboard({ commit, cancel, onKeyDown? })` trả về handler IME-safe: Tab cho grid,
+Enter commit, Escape cancel.
+
+## Tùy chọn tương tác Prebuilt
+
+`DataGrid` nhận hai object opt-in:
+
+- `editingBehavior`: `startOnDoubleClick` và `dismiss.outsideClick` / `dismiss.cellClick` với
+  `"none" | "commit" | "cancel"`. `cellClick: "commit"` chỉ đổi selection sau commit thành công.
+  Element có `data-datagrid-editor` được miễn dismiss; `isExempt` mở rộng cho portal. Form control
+  cấp trang (ví dụ ô search toolbar) không được miễn. Không commit khi scroll/unmount.
+- `contextMenu`: label, actions, shouldOpen, callback và `render` bắt buộc. Adapter quản lý mở bằng
+  chuột/bàn phím (Shift+F10 / ContextMenu), positioning, focus, outside dismissal, capability,
+  built-in action và execute; ứng dụng render nội dung menu và spread `getItemProps(action)`.
+
+## Frozen layout helpers
+
+`useDataGridFrozenLayout(grid, options)` hỗ trợ custom markup; Prebuilt `frozenLayout` dùng lại helper
+này. Options gồm `frozenRows`, `frozenColumns`, `rowHeaderWidth`, `columnHeaderHeight`. Kết quả có
+`getCellLayout`, `getHeaderCellLayout`, `getRowHeaderLayout`, `getRowLayout` và các style helper cũ.
+Layout trả về `region`, `top`/`left`, `zIndex`, `style`; offset tính theo visible view, column width và
+row height hiện tại nên resize/reorder/ẩn cột được phản ánh. Helper chỉ tính position/metadata; ứng
+dụng sở hữu scroll container, background, border, shadow và visual state. Prebuilt thêm marker
+`data-frozen-column`, `data-frozen-row`, `data-frozen-region`, `data-frozen-gutter`.
+
 ## Bàn phím
 
 | Phím                                       | Hành động                                    |
@@ -132,32 +158,33 @@ invalid/busy/describedby; label và error text do ứng dụng sở hữu.
 | `Shift+PageUp` / `PageDown`                | Mở rộng range một page.                      |
 | `Ctrl/Cmd+Shift+Home` / `End`              | Mở rộng range tới biên grid.                 |
 | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl+Y` | Undo/redo khi bật history.                   |
+| `Shift+F10` / `ContextMenu`                | Mở context menu Prebuilt đã cấu hình.        |
 
 Trên header đang focus: arrow di chuyển giữa header, `Enter`/`Space` chọn, `Shift+Arrow` resize. `Tab`
 giữ trong grid theo thiết kế.
 
 ## Public types
 
-Package export 43 runtime value và 176 type từ root. `dist/index.d.ts` là danh sách chuẩn. Các nhóm
+Package export 46 runtime value và 190 type từ root. `dist/index.d.ts` là danh sách chuẩn. Các nhóm
 chính:
 
-| Khu vực            | Type tiêu biểu                                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Instance và option | `DataGridOptions`, `DataGrid`, `DataGridState`, `DataGridView`, `DataGridCapabilities`                                                       |
-| Cột và cell        | `DataGridColumn`, `DataGridCellAddress`, `DataGridCellState`, `DataGridCellProps`, `DataGridCellValue`                                       |
-| Editing            | `DataGridEditContext`, `DataGridEditChange`, `DataGridEditingSession`, `DataGridCommitResult`, `DataGridCancelResult`, `DataGridEditorProps` |
-| Selection/range    | `DataGridSelectionState`, `DataGridRange`, `DataGridResolvedRange`, `DataGridRangeSelectionResult`                                           |
-| Clipboard/history  | `DataGridClipboardCodec`, `DataGridClipboardOperationResult`, `DataGridHistoryState`, `DataGridHistoryResult`                                |
-| Sizing             | `DataGridSizingState`, `DataGridColumnSize`, `DataGridRowSize`, `DataGridResizeSession`                                                      |
-| Header/a11y        | `DataGridHeaderConfig`, `DataGridHeaderProps`, `DataGridRowProps`, `DataGridColumnHeaderProps`                                               |
-| Prebuilt           | `DataGridProps`, `DataGridExternalProps`, `DataGridColumns`, `DataGridFeatures`, `DataGridColumnType`                                        |
-| Base Components    | `GridProps`, `GridCellProps`, `GridCellRenderState`, `GridEditorProps`                                                                       |
+| Khu vực            | Type tiêu biểu                                                                                                                                                |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instance và option | `DataGridOptions`, `DataGrid`, `DataGridState`, `DataGridView`, `DataGridCapabilities`                                                                        |
+| Cột và cell        | `DataGridColumn`, `DataGridCellAddress`, `DataGridCellState`, `DataGridCellProps`, `DataGridCellValue`                                                        |
+| Editing            | `DataGridEditContext`, `DataGridEditChange`, `DataGridEditingSession`, `DataGridCommitResult`, `DataGridCancelResult`, `DataGridEditorProps`                  |
+| Selection/range    | `DataGridSelectionState`, `DataGridRange`, `DataGridResolvedRange`, `DataGridRangeSelectionResult`                                                            |
+| Clipboard/history  | `DataGridClipboardCodec`, `DataGridClipboardOperationResult`, `DataGridHistoryState`, `DataGridHistoryResult`                                                 |
+| Sizing             | `DataGridSizingState`, `DataGridColumnSize`, `DataGridRowSize`, `DataGridResizeSession`                                                                       |
+| Header/a11y        | `DataGridHeaderConfig`, `DataGridHeaderProps`, `DataGridRowProps`, `DataGridColumnHeaderProps`                                                                |
+| Prebuilt           | `DataGridProps`, `DataGridExternalProps`, `DataGridColumns`, `DataGridFeatures`, `DataGridColumnType`, `DataGridEditingBehavior`, `DataGridContextMenuConfig` |
+| Base Components    | `GridProps`, `GridCellProps`, `GridCellRenderState`, `GridEditorProps`                                                                                        |
 
 `DataGrid` vừa là Prebuilt component value vừa là instance type của adapter.
 
 ## Tree shaking
 
-Package dùng ESM, `sideEffects: false`, React external và Core bundled. Import package không tạo grid
+Package dùng ESM, `sideEffects: false`, React và React DOM external, Core bundled. Import package không tạo grid
 instance, global listener, timer hay DOM resource. Các lớp không dùng có thể bị loại bỏ trong bundler
 production hỗ trợ; hãy kiểm tra với bundler và production build của bạn.
 
@@ -186,7 +213,6 @@ production hỗ trợ; hãy kiểm tra với bundler và production build của 
   chỉ cung cấp state và primitive tương tác.
 - External Prebuilt `DataGrid` render core column của instance với header humanize và editor của
   instance; custom external cell/header cần Base Components hoặc managed `DataGrid`.
-- `grid` vẫn là alias deprecated cho `instance` trên Base `Grid` và external `DataGrid`.
 - Chưa hoàn tất kiểm thử thủ công screen reader và hydration.
 - Vue và Svelte adapter chưa được implement.
 - Tree shaking được xác minh với Vite/Rolldown production consumer; bundler khác có thể khác.

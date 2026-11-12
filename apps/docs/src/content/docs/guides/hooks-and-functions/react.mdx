@@ -57,6 +57,9 @@ cells.
 | `useDataGridClipboard`      | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Browser clipboard integration       |
 | `useDataGridHistory`        | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Undo/redo buttons                   |
 | `useDataGridContextMenu`    | Menu state, actions, execute, close, native props            | Application-owned context menu      |
+| `useDataGridEditInteraction`| `{ onDoubleClick }` + configured dismiss policy              | Custom edit composition             |
+| `useDataGridEditorFocusTarget` | Registers the mounted editor element                     | Editor/portal focus                 |
+| `useDataGridEditorKeyboard` | IME-safe `onKeyDown` handler                                 | Shared editor keyboard              |
 
 ### Sizing and resizing
 
@@ -79,7 +82,7 @@ cells.
 | `useDataGridRowHeader`     | Row header props, label, selection          | Row headers                 |
 | `useDataGridCornerHeader`  | Corner header props                         | Select-all corner           |
 | `useDataGridAnnouncements` | Live-region props and message               | Screen-reader announcements |
-| `useDataGridFrozenLayout`  | Sticky style helpers                        | Frozen rows/columns         |
+| `useDataGridFrozenLayout`  | Sticky styles + region/offset/z-index       | Frozen rows/columns         |
 
 There is deliberately no `aria-activedescendant` model. Base Components and hooks use real DOM
 focus with a roving `tabIndex`.
@@ -239,15 +242,34 @@ is not implemented.
 ### Context menu
 
 `useDataGridContextMenu` returns state, built-in/custom actions, execution, close, and native
-context-menu props. Menu DOM, CSS, positioning, icons, keyboard roving, Escape handling, and
-outside-click behavior remain application-owned. Built-in clipboard actions require
-`navigator.clipboard`; permission failures are returned as failed results.
+context-menu props (`onContextMenu` and `onKeyDown`). The keyboard prop opens the menu for the focused
+cell with Shift+F10 or the ContextMenu key. Direct-hook users keep ownership of menu DOM, CSS,
+positioning, icons, keyboard roving, Escape handling, and outside click. The Prebuilt `contextMenu`
+option composes these mechanics. Built-in clipboard actions require `navigator.clipboard`; permission
+failures are returned as failed results.
+
+### Editing interaction and editor utilities
+
+`useDataGridEditInteraction(grid, behavior)` returns `{ onDoubleClick }` and installs the configured
+dismiss listener; attach the handler to the grid root. It never commits on scroll/unmount, and
+`cellClick: "commit"` does not switch selection when validation rejects.
+
+`useDataGridEditorFocusTarget(ref, registerFocusTarget)` registers the mounted element and clears it
+on unmount. `useDataGridEditorKeyboard({ commit, cancel, onKeyDown? })` returns an IME-safe handler:
+Tab stays with grid navigation, Enter commits, Escape cancels, and a custom `onKeyDown` can opt out
+with `preventDefault`.
 
 ### Announcements and frozen layout
 
 `useDataGridAnnouncements` provides an optional live region; labels/messages remain
-application-owned. `useDataGridFrozenLayout` provides sticky style helpers; the application owns
-the scroll container, background styling, and virtualization.
+application-owned.
+
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+returns sticky style helpers plus metadata: `getCellLayout`, `getHeaderCellLayout`,
+`getRowHeaderLayout`, and `getRowLayout`. Layouts include the frozen region, `top`/`left` offsets,
+z-index, and style. Multiple leading columns, resizing, reordering, hidden columns, and header/row
+intersections are handled from the current view and sizing snapshots. The application owns the
+scroll container, backgrounds, borders, shadows, and visual states.
 
 ### Virtualization
 

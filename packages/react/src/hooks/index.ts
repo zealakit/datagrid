@@ -17,6 +17,11 @@ export {
 } from "../headers";
 export { useDataGridAnnouncements } from "../announcements";
 export { useDataGridClipboard } from "../clipboard";
+export { useDataGridEditInteraction } from "../editing-interaction";
+export {
+  useDataGridEditorFocusTarget,
+  useDataGridEditorKeyboard,
+} from "../editor-controls";
 export { useDataGridContextMenu } from "../context-menu";
 export { useDataGridFrozenLayout } from "../frozen-layout";
 export { useDataGridHistory } from "../history";

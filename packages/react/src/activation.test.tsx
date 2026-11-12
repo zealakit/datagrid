@@ -247,7 +247,7 @@ describe("cell activation mode", () => {
     const { grid } = createTestGrid({ cellActivationMode: "double-click" });
 
     render(
-      <Grid grid={grid} as="div" aria-label="Component activation">
+      <Grid instance={grid} as="div" aria-label="Component activation">
         <GridBody as="div">
           <GridRow as="div" rowId={1}>
             <GridCell as="div" columnId="name" data-testid="component-cell-name">

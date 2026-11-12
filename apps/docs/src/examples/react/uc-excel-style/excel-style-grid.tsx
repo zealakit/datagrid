@@ -1,135 +1,126 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DataGrid } from "@zealakit/datagrid-react";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,
   DataGridColumns,
+  DataGridEditingBehavior,
 } from "@zealakit/datagrid-react";
-import { BooleanCell, NumberCell, StatusBadge } from "../components/cell-renderers";
+import { ColumnResizeGuide } from "../components/column-resize-guide";
 import { FormulaBar } from "./components/formula-bar";
-import {
-  applyEmployeeChange,
-  applyEmployeeChanges,
-  DEPARTMENTS,
-  EMPLOYEES,
-  ROLES,
-  STATUSES,
-} from "../../../mock-data/employees";
-import type { Employee } from "../../../mock-data/employees";
 
-const columns = [
-  {
-    id: "name",
-    header: "A · Name",
-    accessorKey: "name",
-    type: "text",
-    editable: true,
-    width: 190,
-  },
-  {
-    id: "department",
-    header: "B · Department",
-    accessorKey: "department",
-    type: "select",
-    options: DEPARTMENTS,
-    editable: true,
-    width: 170,
-  },
-  {
-    id: "role",
-    header: "C · Role",
-    accessorKey: "role",
-    type: "select",
-    options: ROLES,
-    editable: true,
-    width: 170,
-  },
-  {
-    id: "age",
-    header: "D · Age",
-    accessorKey: "age",
-    type: "number",
-    editable: true,
-    width: 84,
-    cellProps: { className: "excel-number" },
-    cell: ({ value }) => <NumberCell value={value} />,
-  },
-  {
-    id: "salary",
-    header: "E · Salary",
-    accessorKey: "salary",
-    type: "number",
-    editable: true,
-    width: 130,
-    cellProps: { className: "excel-number" },
-    formatValue: (value) => (value == null ? "—" : `$${Number(value).toLocaleString("en-US")}`),
-  },
-  {
-    id: "status",
-    header: "F · Status",
-    accessorKey: "status",
-    type: "select",
-    options: STATUSES,
-    editable: true,
-    width: 140,
-    cell: ({ value }) => (value ? <StatusBadge status={String(value)} /> : <span>—</span>),
-  },
-  {
-    id: "active",
-    header: "G · Active",
-    accessorKey: "active",
-    type: "boolean",
-    editable: true,
-    width: 120,
-    cell: ({ value }) => <BooleanCell value={value === true} />,
-  },
-  {
-    id: "joinDate",
-    header: "H · Join date",
-    accessorKey: "joinDate",
-    type: "date",
-    editable: true,
-    width: 140,
-    cellProps: { className: "excel-number" },
-  },
-] satisfies DataGridColumns<Employee>;
+const COLUMN_IDS = ["A", "B", "C", "D", "E", "F", "G", "H"] as const;
+type ColumnId = (typeof COLUMN_IDS)[number];
 
+/** Spreadsheet row: every cell is plain text for now (playground Excel-style). */
+type SheetRow = { readonly id: number } & Record<ColumnId, string>;
+
+const ROW_COUNT = 24;
+
+const editingBehavior = {
+  startOnDoubleClick: true,
+  dismiss: {
+    outsideClick: "commit",
+    cellClick: "commit",
+  },
+} as const satisfies DataGridEditingBehavior;
+
+function createSheetRows(): SheetRow[] {
+  return Array.from({ length: ROW_COUNT }, (_, index) => {
+    const id = index + 1;
+    const empty = Object.fromEntries(COLUMN_IDS.map((columnId) => [columnId, ""])) as Record<
+      ColumnId,
+      string
+    >;
+    // Seed only the first row; the rest stay blank like an empty worksheet.
+    if (index === 0) {
+      return { id, ...empty, A: "Sample", B: "Sheet" };
+    }
+    return { id, ...empty };
+  });
+}
+
+const columns = COLUMN_IDS.map((columnId) => ({
+  id: columnId,
+  header: columnId,
+  accessorKey: columnId,
+  type: "text" as const,
+  editable: true,
+  width: columnId === "A" ? 160 : 120,
+  minWidth: 72,
+  cell: ({ value }: { readonly value: string }) => (
+    <span className="data-grid-simple__cell-content">{value}</span>
+  ),
+})) satisfies DataGridColumns<SheetRow>;
+
+function applySheetChange(
+  rows: readonly SheetRow[],
+  change: DataGridCellChange<SheetRow, number, string>,
+): SheetRow[] {
+  const columnId = change.cell.columnId as ColumnId;
+  if (!COLUMN_IDS.includes(columnId)) {
+    return [...rows];
+  }
+  const nextValue = change.value == null ? "" : String(change.value);
+  return rows.map((row) =>
+    row.id === change.cell.rowId ? { ...row, [columnId]: nextValue } : row,
+  );
+}
+
+function applySheetChanges(
+  rows: readonly SheetRow[],
+  changes: readonly DataGridCellChange<SheetRow, number, string>[],
+): SheetRow[] {
+  let next = [...rows];
+  for (const change of changes) {
+    next = applySheetChange(next, change);
+  }
+  return next;
+}
+
+/**
+ * Docs Excel-style sheet: blank worksheet with a seeded first row, text-only
+ * editing, range selection, clipboard, history, resize, and sticky headers.
+ */
 export function ExcelStyleGrid() {
-  const [rows, setRows] = useState<readonly Employee[]>(EMPLOYEES);
-  const [grid, setGrid] = useState<DataGridInstance<Employee, number, string> | null>(null);
-
-  const applyCellChange = (change: DataGridCellChange<Employee, number, string>) => {
-    setRows((current) => applyEmployeeChange(current, change));
-  };
-
-  const applyCellChanges = (changes: readonly DataGridCellChange<Employee, number, string>[]) => {
-    setRows((current) => applyEmployeeChanges(current, changes));
-  };
+  const [rows, setRows] = useState<readonly SheetRow[]>(() => createSheetRows());
+  const [grid, setGrid] = useState<DataGridInstance<SheetRow, number, string> | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   return (
     <div className="demo-stack">
       <div className="excel-sheet">
         {grid ? <FormulaBar grid={grid} /> : <div className="excel-formula-bar" />}
-        <DataGrid
-          className="demo-grid excel-table"
-          rows={rows}
-          columns={columns}
-          getRowId={(row) => row.id}
-          defaultActiveCell="first"
-          features={{
-            selection: "range",
-            editing: true,
-            clipboard: true,
-            history: { limit: 20 },
-            columnResizing: true,
-            rowHeaders: true,
-            rowResizing: true,
-          }}
-          onCellChange={applyCellChange}
-          onCellsChange={applyCellChanges}
-          onGridReady={setGrid}
-          aria-label="Employees spreadsheet"
-        />
+        <div className="excel-sheet__body uc-resize-scroll" ref={scrollRef}>
+          <DataGrid
+            className="demo-grid excel-table"
+            rows={rows}
+            columns={columns}
+            getRowId={(row) => row.id}
+            defaultActiveCell="first"
+            features={{
+              selection: "range",
+              editing: true,
+              clipboard: true,
+              history: { limit: 50 },
+              columnResizing: true,
+              rowHeaders: true,
+              rowResizing: true,
+            }}
+            editingBehavior={editingBehavior}
+            /* Sticky column header + row-number gutter while scrolling. */
+            frozenLayout={{}}
+            onCellChange={(change) => {
+              setRows((current) => applySheetChange(current, change));
+            }}
+            onCellsChange={(changes) => {
+              setRows((current) => applySheetChanges(current, changes));
+            }}
+            onGridReady={setGrid}
+            aria-label="Spreadsheet"
+          />
+          <ColumnResizeGuide grid={grid} containerRef={scrollRef} />
+        </div>
       </div>
     </div>
   );

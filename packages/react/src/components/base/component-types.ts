@@ -21,18 +21,10 @@ export type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children">
   readonly as?: ElementType;
 };
 
-type GridInstanceProps<TRow, TRowId, TColumnId> =
-  | {
-      /** The grid instance rendered by this root component. */
-      readonly instance: DataGrid<TRow, TRowId, TColumnId>;
-      /** @deprecated Use `instance`. */
-      readonly grid?: never;
-    }
-  | {
-      /** @deprecated Use `instance`. */
-      readonly grid: DataGrid<TRow, TRowId, TColumnId>;
-      readonly instance?: never;
-    };
+type GridInstanceProps<TRow, TRowId, TColumnId> = {
+  /** The grid instance rendered by this root component. */
+  readonly instance: DataGrid<TRow, TRowId, TColumnId>;
+};
 
 export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps &
   GridInstanceProps<TRow, TRowId, TColumnId> & {

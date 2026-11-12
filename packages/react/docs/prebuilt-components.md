@@ -1,6 +1,6 @@
 # Prebuilt Components
 
-**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md)
+**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)
 
 [Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · **Prebuilt Components** · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
 
@@ -71,6 +71,9 @@ are present. Add `features={{ editing: false }}` or `editable={false}` to keep t
 | `columns`                            | Column definitions (see below).                                                     |
 | `getRowId`                           | Returns a stable, unique row ID. Required in managed mode.                          |
 | `features`                           | Enables selection, editing, clipboard, history, and presentation features.          |
+| `editingBehavior`                    | Opt-in double-click editing and outside/cell-click dismiss policies.                |
+| `contextMenu`                        | Opt-in Prebuilt context-menu composition; the app renders the menu content.         |
+| `frozenLayout`                       | Opt-in sticky leading rows/columns, headers, and row-header gutter.                 |
 | `editable`                           | Convenience alias for `features.editing`. Explicit `features` wins if both are set. |
 | `clipboard`                          | Convenience alias for `features.clipboard`.                                         |
 | `history`                            | Convenience alias for `features.history`.                                           |
@@ -86,6 +89,99 @@ are present. Add `features={{ editing: false }}` or `editable={false}` to keep t
 
 Rows and columns are controlled. Replace them immutably; the grid applies `updateView` after an
 active editing session closes.
+
+### Editing behavior
+
+`editingBehavior` is opt-in. It can start editing on double-click and dismiss an active session
+when the pointer leaves the editor or lands on another cell. It never commits on scroll or
+unmount, and a rejected commit keeps both the draft and the selection.
+
+```tsx
+<DataGrid
+  rows={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  editingBehavior={{
+    startOnDoubleClick: true,
+    dismiss: {
+      outsideClick: "commit",
+      cellClick: "commit",
+    },
+  }}
+/>;
+```
+
+Dismiss policies are `"none"` (default), `"commit"`, or `"cancel"`. `cellClick: "commit"` moves
+selection to the clicked cell only after the commit succeeds. Editor roots marked with
+`data-datagrid-editor` are exempt from dismissal; custom portals can be exempted through
+`dismiss.isExempt(target)`. Page-level form controls (for example a toolbar search input) are not
+exempt.
+
+Custom editors should add `data-datagrid-editor` to their root and to any portal that belongs to the
+editor, or provide `isExempt`. The editor keyboard/focus utilities below remove the remaining
+boilerplate.
+
+### Context menu
+
+`contextMenu` is opt-in and builds on the existing `useDataGridContextMenu` controller. The adapter
+owns pointer and keyboard opening (Shift+F10 / ContextMenu), positioning, outside dismissal, focus,
+capability checks, built-in actions, and execution. The application owns the rendered menu content.
+
+```tsx
+const contextMenu = {
+  label: "Cell actions",
+  actions: [
+    {
+      id: "edit-cell",
+      label: "Edit cell",
+      onSelect: ({ grid, state }) => grid.beginEdit(state.cell),
+    },
+  ],
+  render: ({ items, getItemProps }) => (
+    <div className="my-menu">
+      {items.map((action) => (
+        <button key={action.id} type="button" {...getItemProps(action)}>
+          {action.label}
+        </button>
+      ))}
+    </div>
+  ),
+} satisfies DataGridContextMenuConfig<Person, number, string>;
+
+<DataGrid contextMenu={contextMenu} ... />;
+```
+
+`render` is required because menu visuals stay application-owned. Use `getItemProps` on every item
+so roles, disabled state, and execution stay wired. Built-in Copy/Cut/Paste/Clear/Select all actions
+and custom actions are preserved; `onResult` is the application notification hook. The same
+configuration works with an external instance.
+
+### Frozen layout
+
+`frozenLayout` opts into sticky leading rows and columns. The adapter reads the current visible
+view and sizing, so offsets follow column resizing, reordering, and hidden columns. It applies
+sticky positioning and stacking to header cells, data cells, the row-header gutter, and the corner;
+it does not add backgrounds, borders, shadows, or a scroll container.
+
+```tsx
+<DataGrid
+  rows={rows}
+  columns={columns}
+  getRowId={(row) => row.id}
+  frozenLayout={{ frozenColumns: 1 }}
+  ...
+/>
+```
+
+`frozenRows` counts leading data rows; `frozenColumns` counts leading visible data columns. The
+row-header gutter is accounted for when present. `rowHeaderWidth` and `columnHeaderHeight` override
+the grid header defaults for custom markup. Custom hooks report layout metadata through
+`getCellLayout`, `getHeaderCellLayout`, and `getRowHeaderLayout`, including region, offset, and
+z-index.
+
+Prebuilt frozen elements expose `data-frozen-column`, `data-frozen-row`, `data-frozen-region`, and
+`data-frozen-gutter` markers for application CSS. Keep backgrounds, separators, hover/selected
+states, shadows, and responsive decisions in the application.
 
 ## Column definitions
 
@@ -219,7 +315,9 @@ const columns = [
 ```
 
 Editors commit and cancel explicitly. The library does not commit on blur, unmount, or scroll.
-Keep Tab available for grid navigation; stop propagation only for keys the editor owns.
+Keep Tab available for grid navigation; stop propagation only for keys the editor owns. Mark the
+editor root with `data-datagrid-editor` (and any portal) when using `editingBehavior` dismissal, or
+use the `useDataGridEditorFocusTarget` and `useDataGridEditorKeyboard` utilities.
 
 ### Validation and formatters
 
@@ -273,8 +371,8 @@ string error, `{ valid, error }`, or a promise.
 | `editing`        | enabled when an editable column and writer exist | `onCellChange` or `onCellsChange`                                  |
 | `clipboard`      | disabled                                         | selection; cut/paste additionally need editing and `onCellsChange` |
 | `history`        | disabled                                         | `onCellsChange`; `limit: 0` disables                               |
-| `columnResizing` | disabled                                         | existing sizing support                                            |
-| `rowResizing`    | disabled                                         | implies row headers                                                |
+| `columnResizing` | disabled                                         | drag a header’s right edge or any cell’s right edge                |
+| `rowResizing`    | disabled                                         | implies row headers; drag a cell or row-head bottom edge           |
 | `rowHeaders`     | `false` unless row resizing                      | —                                                                  |
 
 ```tsx
@@ -322,7 +420,8 @@ External mode rules:
 - `features` accepts only presentation features (`columnResizing`, `rowResizing`, `rowHeaders`).
 - `onCellChange`, `onCellsChange`, `getRowId`, `rows`, `columns`, `defaultActiveCell`, and the
   managed feature aliases are not valid in external mode.
-- `grid` remains a deprecated alias for `instance`.
+- `editingBehavior`, `contextMenu`, and `frozenLayout` compose Prebuilt interaction around the
+  external instance without replacing its store or capabilities.
 - External mode renders the instance's core columns with humanized headers and instance editors.
   For custom external cells or headers, use [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md).
 

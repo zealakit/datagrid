@@ -213,26 +213,6 @@ describe("Prebuilt DataGrid with an external instance", () => {
     );
   });
 
-  it("rejects supplying both instance and the deprecated grid alias", () => {
-    const grid = createExternalGrid();
-    const mixedProps = {
-      instance: grid,
-      grid,
-    } as unknown as DataGridExternalProps<Person, number>;
-
-    expect(() => render(<DataGrid {...mixedProps} aria-label="Both" />)).toThrow(
-      "DataGrid accepts either `instance` or deprecated `grid`",
-    );
-  });
-
-  it("keeps the deprecated grid alias working", () => {
-    const grid = createExternalGrid();
-
-    render(<DataGrid grid={grid} aria-label="External alias" />);
-
-    expect(screen.getByRole("grid", { name: "External alias" })).toBeTruthy();
-  });
-
   it("keeps one external instance across Strict Mode and ordinary rerenders", () => {
     const grid = createExternalGrid();
     const onGridReady = vi.fn();

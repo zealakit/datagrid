@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { DataGrid } from "@zealakit/datagrid-react";
 import type { DataGridCellChange, DataGridColumns } from "@zealakit/datagrid-react";
-import { applyEmployeeChange, EMPLOYEES, ROLES } from "../../../mock-data/employees";
-import type { Employee } from "../../../mock-data/employees";
+import { applyEmployeeChange, EMPLOYEES, ROLES } from "@mock-data/employees";
+import type { Employee } from "@mock-data/employees";
 
 const columns = [
   { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true, width: 180 },

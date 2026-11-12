@@ -29,8 +29,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `pnpm --filter @zealakit/datagrid-playground-react exec vite --host ${host} --port ${port} --strictPort`,
-    url: `http://${host}:${port}/benchmark.html`,
+    command: `pnpm exec vite --config benchmarks/react-harness/vite.config.ts --host ${host} --port ${port} --strictPort`,
+    url: `http://${host}:${port}/`,
     reuseExistingServer: false,
     timeout: 120_000,
   },

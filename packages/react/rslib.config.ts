@@ -30,6 +30,6 @@ export default defineConfig({
     sourceMap: true,
     // React is a peer dependency and must never be bundled. The private core is
     // a devDependency, so Rslib's auto-externalization bundles it by default.
-    externals: ["react", "react/jsx-runtime", "react/jsx-dev-runtime"],
+    externals: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
   },
 });

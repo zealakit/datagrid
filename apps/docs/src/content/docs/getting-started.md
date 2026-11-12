@@ -67,7 +67,7 @@ Editing turns on automatically when at least one column is editable and a writer
 - [Prebuilt Components](../guides/prebuilt-components/) — columns, editors, features, lifecycle
 - [Base Components](../guides/base-components/) — compose your own table chrome
 - [Hooks & Functions](../guides/hooks-and-functions/react/) — headless integration
-- [Examples](../guides/examples/react/) — playground demos
+- [Examples](../guides/examples/react/) — live demos
 - [API Reference](../reference/api-reference/) — public surface
 
 ## Key concepts

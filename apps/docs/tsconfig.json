@@ -2,6 +2,9 @@
   "extends": "astro/tsconfigs/strict",
   "compilerOptions": {
     "paths": {
+      "@components/*": ["./src/components/*"],
+      "@examples/*": ["./src/examples/*"],
+      "@mock-data/*": ["./src/mock-data/*"],
       "@zealakit/datagrid-core": ["../../packages/core/src/index.ts"],
       "@zealakit/datagrid-react": ["../../packages/react/src/index.ts"]
     }

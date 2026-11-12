@@ -1,12 +1,14 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
   GridCell,
+  GridColumnResizeHandle,
   GridEditor,
   GridRow,
   GridRowHeader,
   GridRowResizeHandle,
 } from "../base/components";
 import { useDataGridColumnSize, useDataGridRowSize } from "../../sizing";
+import { mergeStyles } from "../base/props";
 import { humanizeColumnId } from "./simple-columns";
 import type { GridCellCustomProps, GridColumnHeaderProps } from "../base/component-types";
 import type {
@@ -17,7 +19,11 @@ import type {
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
 } from "./simple-types";
-import type { DataGrid as DataGridInstance } from "../../types";
+import type {
+  DataGrid as DataGridInstance,
+  DataGridFrozenCellLayout,
+  DataGridFrozenRowHeaderLayout,
+} from "../../types";
 
 export const ROW_HEADER_WIDTH = 48;
 export const GRID_MANAGED_TABLE_PROPERTIES = [
@@ -176,6 +182,8 @@ export function PrebuiltRow<TRow, TRowId>({
   rowResizing,
   rowProps,
   getRowHeader,
+  getCellLayout,
+  getRowHeaderLayout,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -192,8 +200,14 @@ export function PrebuiltRow<TRow, TRowId>({
     readonly rowIndex: number;
   }) => DataGridRowCustomProps;
   readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
+  readonly getCellLayout?: (cell: {
+    readonly rowId: TRowId;
+    readonly columnId: string;
+  }) => DataGridFrozenCellLayout<TRowId, string> | undefined;
+  readonly getRowHeaderLayout?: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
 }): ReactElement {
   const { height } = useDataGridRowSize(grid, rowId);
+  const rowHeaderLayout = getRowHeaderLayout?.(rowId);
   const rowKeyValue = String(rowId);
   const columnOffset = showRowHeaders ? 2 : 1;
   const customRowProps: Record<string, unknown> = {
@@ -233,8 +247,13 @@ export function PrebuiltRow<TRow, TRowId>({
           as="th"
           scope="row"
           className="data-grid-simple__row-head"
-          style={{ position: "relative", width: ROW_HEADER_WIDTH }}
+          style={mergeStyles(
+            { position: "relative", width: ROW_HEADER_WIDTH },
+            rowHeaderLayout?.style,
+          )}
           data-row-id={rowKeyValue}
+          data-frozen-gutter="true"
+          {...(rowHeaderLayout ? { "data-frozen-row": String(rowHeaderLayout.frozenRow) } : {})}
         >
           {({ row: headerRow, rowId: headerRowId, label, selected }) => {
             const rowLabel = label ?? String(dataIndex + 1);
@@ -298,6 +317,12 @@ export function PrebuiltRow<TRow, TRowId>({
             }
           : undefined;
 
+        const frozenCell = getCellLayout?.({ rowId, columnId: column.id });
+        const cellStyle = mergeStyles(
+          columnResizing || rowResizing ? { position: "relative" } : undefined,
+          frozenCell?.style,
+        );
+
         return (
           <GridCell<TRow, TRowId, string>
             key={column.id}
@@ -307,16 +332,20 @@ export function PrebuiltRow<TRow, TRowId>({
             className="data-grid-simple__cell"
             data-row-id={rowKeyValue}
             data-column-id={column.id}
-            style={columnResizing ? { position: "relative" } : undefined}
+            style={cellStyle}
+            {...(frozenCell
+              ? {
+                  "data-frozen-column": String(frozenCell.frozenColumn),
+                  "data-frozen-region": frozenCell.region,
+                }
+              : {})}
             {...(customCellProps ? { customProps: customCellProps } : {})}
           >
             {({ row, value, active, selected, editing, editable }) => {
-              if (editing) {
-                return <GridEditor />;
-              }
-
-              if (column.cell) {
-                const context: DataGridCellRenderContext<TRow, unknown> = {
+              const content = editing ? (
+                <GridEditor />
+              ) : column.cell ? (
+                column.cell({
                   row,
                   rowIndex: dataIndex,
                   column,
@@ -326,12 +355,8 @@ export function PrebuiltRow<TRow, TRowId>({
                   selected,
                   editing,
                   editable,
-                };
-
-                return column.cell(context);
-              }
-
-              return (
+                })
+              ) : (
                 <span className="data-grid-simple__cell-content">
                   {column.formatValue
                     ? column.formatValue(value, row)
@@ -339,6 +364,27 @@ export function PrebuiltRow<TRow, TRowId>({
                       ? ""
                       : String(value)}
                 </span>
+              );
+
+              return (
+                <>
+                  {content}
+                  {columnResizing ? (
+                    <GridColumnResizeHandle
+                      columnId={column.id}
+                      className="data-grid-simple__column-resize data-grid-simple__column-resize--cell"
+                      aria-hidden="true"
+                      style={columnResizeHandleStyle}
+                    />
+                  ) : null}
+                  {rowResizing ? (
+                    <GridRowResizeHandle
+                      className="data-grid-simple__row-resize data-grid-simple__row-resize--cell"
+                      aria-hidden="true"
+                      style={rowResizeHandleStyle}
+                    />
+                  ) : null}
+                </>
               );
             }}
           </GridCell>

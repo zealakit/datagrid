@@ -4,7 +4,7 @@
 
 - Node.js `>=22.12.0`
 - pnpm `12.14.0` (declared in `package.json`)
-- Chromium installed through Playwright for browser tests
+- Chromium installed through Playwright for browser benchmarks
 
 ## Setup
 
@@ -16,21 +16,19 @@ pnpm exec playwright install chromium
 ## Commands
 
 ```bash
-pnpm dev                 # Vite playground (examples/playground-react)
-pnpm dev:docs            # Astro Starlight docs site (apps/docs)
+pnpm dev                 # Astro Starlight docs site (apps/docs)
+pnpm dev:docs            # same as pnpm dev
 pnpm sync:docs           # Sync package markdown guides into the docs site
-pnpm typecheck           # packages, playground, docs, scripts, tooling
+pnpm typecheck           # packages, docs, scripts, tooling
 pnpm test                # Core + React Vitest suites
-pnpm e2e                 # Playwright Chromium E2E
 pnpm lint                # Biome lint
 pnpm format              # Biome format (writes double quotes)
 pnpm format:check        # Biome format check
 pnpm build               # package builds
-pnpm build:playground    # production playground build
 pnpm build:docs          # production docs site build
 pnpm validate:package    # package metadata/declarations/tarball checks
 pnpm bench:core          # Node/Vitest benchmarks
-pnpm bench:react         # Playwright browser benchmark
+pnpm bench:react         # Playwright browser benchmark (benchmarks/react-harness)
 ```
 
 Biome is the source of truth for formatting. JavaScript/TypeScript/JSX use double quotes,
@@ -49,6 +47,7 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 - Add tests for behavior, not implementation details.
 - Update the package README (`packages/core`, `packages/react`) and the relevant `.agent`
   skills when changing contracts.
+- Live demos live in `apps/docs/src/examples`; do not revive a separate playground package.
 
 Start with [AGENTS.md](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md), then read
 [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) and

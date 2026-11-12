@@ -1,6 +1,6 @@
 # Thành phần dựng sẵn (Prebuilt Components)
 
-[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/prebuilt-components.md)
+[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · **Prebuilt Components** · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md) · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
@@ -69,6 +69,9 @@ Editing được bật tự động khi có cột `editable` và writer như `on
 | `columns`                            | Định nghĩa cột (xem bên dưới).                                           |
 | `getRowId`                           | Trả về ID hàng ổn định, duy nhất. Bắt buộc ở managed mode.               |
 | `features`                           | Bật selection, editing, clipboard, history và feature trình bày.         |
+| `editingBehavior`                    | Tuỳ chọn double-click edit và policy dismiss ngoài cell.                 |
+| `contextMenu`                        | Composition context menu Prebuilt; ứng dụng render nội dung menu.        |
+| `frozenLayout`                       | Opt-in sticky hàng/cột đầu, header và gutter số hàng.                    |
 | `editable`                           | Alias tiện dụng cho `features.editing`. Nếu có cả hai, `features` thắng. |
 | `clipboard`                          | Alias cho `features.clipboard`.                                          |
 | `history`                            | Alias cho `features.history`.                                            |
@@ -84,6 +87,46 @@ Editing được bật tự động khi có cột `editable` và writer như `on
 
 Rows và columns là controlled. Thay chúng immutably; grid gọi `updateView` sau khi editing session
 đóng.
+
+### Editing behavior
+
+`editingBehavior` là opt-in: bật edit bằng double-click và dismiss session khi click ra ngoài editor
+hoặc sang cell khác. Không commit khi scroll/unmount; commit thất bại giữ nguyên draft và selection.
+
+```tsx
+<DataGrid
+  editingBehavior={{
+    startOnDoubleClick: true,
+    dismiss: { outsideClick: "commit", cellClick: "commit" },
+  }}
+/>;
+```
+
+Policy là `"none"` (mặc định), `"commit"` hoặc `"cancel"`. `cellClick: "commit"` chỉ chuyển selection
+sau khi commit thành công. Editor root có `data-datagrid-editor` được miễn dismiss; custom portal có
+thể dùng `dismiss.isExempt(target)`. Form control cấp trang (ví dụ ô search toolbar) không được miễn.
+
+### Context menu
+
+`contextMenu` là opt-in, tái sử dụng `useDataGridContextMenu`. Adapter quản lý mở bằng chuột/bàn phím
+(Shift+F10 / ContextMenu), positioning, focus, outside dismissal, capability, built-in action và
+execute. Ứng dụng render nội dung menu bằng `render` và spread `getItemProps(action)` cho từng item.
+`onResult` dùng cho notification của ứng dụng. Cấu hình này cũng dùng được với external instance.
+
+### Frozen layout
+
+`frozenLayout` bật sticky cho các hàng/cột leading. Adapter đọc view visible và sizing hiện tại nên
+offset cập nhật khi resize, reorder hoặc ẩn cột. Adapter chỉ áp sticky position/z-index cho header,
+data cell, row-header gutter và corner; background, border, shadow, scroll container vẫn do ứng dụng
+sở hữu.
+
+```tsx
+<DataGrid frozenLayout={{ frozenColumns: 1 }} ... />
+```
+
+`frozenRows` là số hàng dữ liệu đầu; `frozenColumns` là số cột visible đầu. `rowHeaderWidth` và
+`columnHeaderHeight` override kích thước header khi markup tuỳ chỉnh. Element frozen có marker
+`data-frozen-column`, `data-frozen-row`, `data-frozen-region`, `data-frozen-gutter` cho CSS ứng dụng.
 
 ## Định nghĩa cột
 
@@ -269,8 +312,8 @@ const columns = [
 | `editing`        | bật khi có cột editable và writer | `onCellChange` hoặc `onCellsChange`                 |
 | `clipboard`      | tắt                               | selection; cut/paste cần editing và `onCellsChange` |
 | `history`        | tắt                               | `onCellsChange`; `limit: 0` tắt                     |
-| `columnResizing` | tắt                               | sizing hiện có                                      |
-| `rowResizing`    | tắt                               | tự bật row headers                                  |
+| `columnResizing` | tắt                               | kéo cạnh phải header hoặc bất kỳ cell nào            |
+| `rowResizing`    | tắt                               | tự bật row headers; kéo cạnh dưới cell hoặc row head |
 | `rowHeaders`     | `false` trừ khi row resizing      | —                                                   |
 
 ```tsx
@@ -317,7 +360,6 @@ Quy tắc external mode:
 - `features` chỉ nhận feature trình bày (`columnResizing`, `rowResizing`, `rowHeaders`).
 - `onCellChange`, `onCellsChange`, `getRowId`, `rows`, `columns`, `defaultActiveCell` và alias
   feature managed không hợp lệ trong external mode.
-- `grid` vẫn là alias deprecated cho `instance`.
 - External mode render core column của instance với header humanize và editor của instance. Cần custom
   cell/header bên ngoài thì dùng [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md).
 

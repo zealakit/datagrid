@@ -32,7 +32,7 @@ const cellB: DataGridCellAddress<number, string> = { rowId: 1, columnId: "role" 
 function ComponentGrid({ grid }: { readonly grid: ReturnType<typeof createTestGrid>["grid"] }) {
   return (
     <Grid
-      grid={grid}
+      instance={grid}
       as="table"
       aria-label="Component people"
       rowCount={grid.rows.length + 1}
@@ -178,7 +178,7 @@ describe("headless components API", () => {
     const { grid } = createTestGrid();
 
     render(
-      <Grid grid={grid} aria-label="Default component grid">
+      <Grid instance={grid} aria-label="Default component grid">
         <GridHeader>
           <GridHeaderRow rowIndex={1}>
             <GridColumnHeader<Person, number, string> columnId="name" columnIndex={1}>
@@ -227,7 +227,7 @@ describe("headless components API", () => {
     }
 
     render(
-      <Grid grid={grid} aria-label="Probe grid">
+      <Grid instance={grid} aria-label="Probe grid">
         <ProbeRow rowId={1} />
       </Grid>,
     );
@@ -376,7 +376,7 @@ describe("headless components API", () => {
     }
 
     render(
-      <Grid grid={grid} aria-label="Granular grid">
+      <Grid instance={grid} aria-label="Granular grid">
         <GridBody>
           <GridRow rowId={1}>
             <CountedCell rowId={1} columnId="name" />
@@ -468,7 +468,7 @@ describe("headless components API", () => {
 
     function VirtualHarness({ showSecondRow }: { readonly showSecondRow: boolean }) {
       return (
-        <Grid grid={grid} aria-label="Virtual component grid">
+        <Grid instance={grid} aria-label="Virtual component grid">
           <GridBody>
             <GridRow rowId={1}>
               <GridCell<Person, number, string> as="div" columnId="name">
@@ -523,7 +523,7 @@ describe("headless components API", () => {
 
     function CustomCellGrid() {
       return (
-        <Grid grid={grid} as="table" aria-label="Custom cell grid" columnCount={1}>
+        <Grid instance={grid} as="table" aria-label="Custom cell grid" columnCount={1}>
           <GridBody as="tbody">
             <GridRow as="tr" rowId={1} rowIndex={2}>
               <GridCell<Person, number, string>

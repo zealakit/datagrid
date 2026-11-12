@@ -13,6 +13,16 @@
   --sl-color-accent-high: #cfe3ff;
 }
 
+/*
+ * Starlight’s TOC scroll-spy watches a thin band near the top of the viewport.
+ * When the last section is short (e.g. API Reference → Limitations), the page
+ * cannot scroll that heading into the band, so the previous item stays active.
+ * Bottom padding gives the last heading room to become current.
+ */
+.sl-markdown-content {
+  padding-bottom: min(45vh, 24rem);
+}
+
 /* ---------------------------------------------------------------------------
    Interactive documentation examples
    --------------------------------------------------------------------------- */
@@ -245,26 +255,35 @@
 }
 
 .demo-grid tbody tr.data-grid-simple__row {
-  /* Override Prebuilt inline defaultRowHeight (36px). */
-  height: var(--demo-cell-height) !important;
-  max-height: var(--demo-cell-height) !important;
+  /*
+   * Fallback only. Prebuilt sets an inline height from sizing state — do not
+   * use !important here or rowResizing cannot update the row.
+   */
+  height: var(--demo-cell-height);
 }
 
 .demo-grid tbody td {
   position: relative;
   box-sizing: border-box;
-  height: var(--demo-cell-height) !important;
-  min-height: var(--demo-cell-height) !important;
-  max-height: var(--demo-cell-height) !important;
+  height: inherit;
   padding: 0 var(--demo-cell-padding-inline);
   line-height: 1.25;
   vertical-align: middle;
-  overflow: hidden;
+  /* Visible so the bottom cell-border row-resize handle stays hittable. */
+  overflow: visible;
+}
+
+.demo-grid tbody th.data-grid-simple__row-head {
+  position: relative;
+  box-sizing: border-box;
+  height: inherit;
+  overflow: visible;
+  vertical-align: middle;
 }
 
 .demo-grid tbody td:has(.demo-editor),
 .demo-grid tbody td:has(.data-grid-simple__editor) {
-  /* Keep row height locked; popovers portal outside the cell. */
+  /* Keep row height fixed; clip editor/error content inside the cell. */
   overflow: hidden;
   padding: 0;
   line-height: normal;
@@ -277,6 +296,17 @@
   font-weight: 650;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+}
+
+.demo-grid thead th:focus,
+.demo-grid thead th:focus-visible,
+.demo-grid [role="columnheader"]:focus,
+.demo-grid [role="columnheader"]:focus-visible,
+.demo-grid .data-grid-simple__row-head:focus,
+.demo-grid .data-grid-simple__row-head:focus-visible,
+.demo-grid .data-grid-simple__corner-head:focus,
+.demo-grid .data-grid-simple__corner-head:focus-visible {
+  outline: none;
 }
 
 .demo-grid tbody tr:last-child td {
@@ -393,18 +423,165 @@
   outline: none;
 }
 
+.demo-grid tbody td:has(.data-grid-simple__editor-error),
+.demo-grid tbody td:has(.demo-editor__error),
+.demo-grid tbody tr:hover > td:has(.data-grid-simple__editor-error),
+.demo-grid tbody tr:hover > td:has(.demo-editor__error),
+.demo-grid td[aria-selected="true"]:has(.data-grid-simple__editor-error),
+.demo-grid td[aria-selected="true"]:has(.demo-editor__error) {
+  background: color-mix(in srgb, var(--sl-color-red-high) 14%, var(--sl-color-bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sl-color-red-high) 70%, transparent);
+}
+
+.demo-grid .data-grid-simple__editor:has(.data-grid-simple__editor-error),
+.demo-grid .demo-editor:has(.demo-editor__error) {
+  justify-content: flex-start;
+  gap: 0.1rem;
+  overflow: hidden;
+  padding: 0.1rem 0.15rem;
+}
+
+.demo-grid .data-grid-simple__editor:has(.data-grid-simple__editor-error) .data-grid-simple__editor-input,
+.demo-grid .demo-editor:has(.demo-editor__error) .demo-editor__input {
+  /* Keep the control at its normal editor size; clip the error if the row is short. */
+  flex: 0 0 auto;
+  width: 100%;
+  height: 1.75rem;
+  max-height: none;
+}
+
 .demo-grid .data-grid-simple__editor-error,
 .demo-editor__error {
-  position: absolute;
-  z-index: 2;
-  top: calc(100% - 0.05rem);
-  left: 0.55rem;
-  right: 0.55rem;
+  flex: 1 1 auto;
+  min-height: 0;
   margin: 0;
+  overflow: hidden;
   color: var(--sl-color-red-high);
-  font-size: 0.7rem;
-  line-height: 1.2;
+  font-size: 0.68rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   pointer-events: none;
+}
+
+/* Persisted validation after outfocus (full-featured / customization demos) --- */
+
+.demo-grid .demo-cell-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  max-height: 100%;
+  gap: 0.1rem;
+  overflow: hidden;
+  padding-block: 0.1rem;
+}
+
+.demo-grid .demo-cell-body__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.demo-grid .demo-cell-body .demo-editor__error {
+  flex: 0 1 auto;
+}
+
+/* Column resize: header hit-target + full-height drag guide ------------------- */
+
+.uc-resize-scroll {
+  position: relative;
+}
+
+.uc-column-resize-guide,
+.uc-row-resize-guide {
+  position: absolute;
+  z-index: 40;
+  background: color-mix(in srgb, var(--sl-color-accent) 90%, transparent);
+  pointer-events: none;
+}
+
+.uc-column-resize-guide {
+  top: 0;
+  width: 1px;
+  margin-left: -0.5px;
+}
+
+.uc-row-resize-guide {
+  left: 0;
+  height: 1px;
+  margin-top: -0.5px;
+}
+
+.demo-grid .data-grid-simple__column-resize,
+.demo-grid .data-grid-simple__row-resize,
+.uc-column-resize-handle,
+.uc-row-resize-handle {
+  z-index: 5;
+  background: transparent;
+}
+
+.demo-grid .data-grid-simple__column-resize::after,
+.uc-column-resize-handle::after {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  bottom: 0;
+  width: 1px;
+  background: transparent;
+  content: "";
+  pointer-events: none;
+}
+
+.demo-grid .data-grid-simple__row-resize::after,
+.uc-row-resize-handle::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 1px;
+  background: transparent;
+  content: "";
+  pointer-events: none;
+}
+
+.demo-grid .data-grid-simple__column-resize:hover,
+.demo-grid .data-grid-simple__column-resize:focus-visible,
+.demo-grid .data-grid-simple__column-resize[data-resizing="true"],
+.demo-grid .data-grid-simple__row-resize:hover,
+.demo-grid .data-grid-simple__row-resize:focus-visible,
+.demo-grid .data-grid-simple__row-resize[data-resizing="true"],
+.uc-column-resize-handle:hover,
+.uc-column-resize-handle:focus-visible,
+.uc-column-resize-handle[data-resizing="true"],
+.uc-row-resize-handle:hover,
+.uc-row-resize-handle:focus-visible,
+.uc-row-resize-handle[data-resizing="true"] {
+  outline: none;
+  background: transparent;
+}
+
+.demo-grid .data-grid-simple__column-resize:hover::after,
+.demo-grid .data-grid-simple__column-resize:focus-visible::after,
+.demo-grid .data-grid-simple__row-resize:hover::after,
+.demo-grid .data-grid-simple__row-resize:focus-visible::after,
+.uc-column-resize-handle:hover::after,
+.uc-column-resize-handle:focus-visible::after,
+.uc-row-resize-handle:hover::after,
+.uc-row-resize-handle:focus-visible::after {
+  background: color-mix(in srgb, var(--sl-color-accent) 80%, transparent);
+}
+
+.demo-grid .data-grid-simple__column-resize[data-resizing="true"]::after,
+.demo-grid .data-grid-simple__row-resize[data-resizing="true"]::after,
+.uc-column-resize-handle[data-resizing="true"]::after,
+.uc-row-resize-handle[data-resizing="true"]::after {
+  /* Full-span guide is painted by `.uc-*-resize-guide`. */
+  background: transparent;
 }
 
 .demo-badge-row {
@@ -616,203 +793,19 @@
   }
 }
 
-/* React Hook Form + Zod custom table ---------------------------------------------- */
-
-.rhf-card {
-  overflow: hidden;
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 0.6rem;
-  background: var(--sl-color-bg);
-}
-
-.rhf-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 0.75rem;
-  padding: 0.8rem 0.9rem;
-  border-bottom: 1px solid var(--sl-color-hairline);
-}
-
-.rhf-card__title {
-  margin: 0;
-  color: var(--sl-color-text);
-  font-size: 0.9rem;
-  font-weight: 650;
-}
-
-.rhf-card__description {
-  margin: 0.15rem 0 0;
-  color: var(--sl-color-gray-3);
-  font-size: 0.72rem;
-}
-
-.rhf-table-wrap {
-  overflow: auto;
-}
-
-.rhf-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  color: var(--sl-color-text);
-  font-size: 0.82rem;
-}
-
-.rhf-th {
-  padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid var(--sl-color-hairline);
-  background: var(--sl-color-bg-sidebar);
-  color: var(--sl-color-gray-3);
-  font-size: 0.68rem;
-  font-weight: 600;
-  text-align: left;
-}
-
-.rhf-td {
-  padding: 0.6rem 0.75rem;
-  border-bottom: 1px solid var(--sl-color-hairline);
-  vertical-align: middle;
-}
-
-.rhf-row:last-child .rhf-td {
-  border-bottom: 0;
-}
-
-.rhf-row:hover > .rhf-td {
-  background: color-mix(in srgb, var(--sl-color-accent-low) 30%, transparent);
-}
-
-.rhf-td[aria-selected="true"] {
-  background: var(--sl-color-accent-low);
-}
-
-.rhf-td[tabindex="0"] {
-  box-shadow: inset 0 0 0 2px var(--sl-color-accent);
-}
-
-.rhf-td:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: -2px;
-}
-
-.rhf-user {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.rhf-avatar {
-  display: inline-grid;
-  width: 1.6rem;
-  height: 1.6rem;
-  flex: none;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--sl-color-accent-low);
-  color: var(--sl-color-accent-high);
-  font-size: 0.62rem;
-  font-weight: 700;
-}
-
-.rhf-name {
-  font-weight: 600;
-}
-
-.rhf-email {
-  color: var(--sl-color-gray-3);
-  font-size: 0.78rem;
-}
-
-.rhf-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.1rem 0.5rem;
-  border: 1px solid var(--sl-color-hairline);
-  border-radius: 999px;
-  background: var(--sl-color-bg);
-  color: var(--sl-color-text);
-  font-size: 0.68rem;
-  font-weight: 600;
-}
-
-.rhf-badge--owner {
-  border-color: transparent;
-  background: var(--sl-color-accent-low);
-  color: var(--sl-color-accent-high);
-}
-
-.rhf-badge--editor {
-  border-color: transparent;
-  background: var(--sl-color-blue-low);
-  color: var(--sl-color-blue-high);
-}
-
-.rhf-badge--viewer {
-  border-color: transparent;
-  background: var(--sl-color-gray-6);
-  color: var(--sl-color-gray-2);
-}
-
-.rhf-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.76rem;
-}
-
-.rhf-status__dot {
-  width: 0.4rem;
-  height: 0.4rem;
-  border-radius: 999px;
-  background: var(--sl-color-green-high);
-}
-
-.rhf-editor {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  min-width: 10rem;
-}
-
-.rhf-input,
-.rhf-select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 1.95rem;
-  padding: 0 0.55rem;
-  border: 1px solid var(--sl-color-accent);
-  border-radius: 0.4rem;
-  background: var(--sl-color-bg);
-  color: var(--sl-color-text);
-  font: inherit;
-  font-size: 0.8rem;
-}
-
-.rhf-input:focus-visible,
-.rhf-select:focus-visible {
-  outline: 2px solid var(--sl-color-accent);
-  outline-offset: 1px;
-}
-
-.rhf-input[aria-invalid="true"] {
-  border-color: var(--sl-color-red);
-}
-
-.rhf-error {
-  color: var(--sl-color-red-high);
-  font-size: 0.68rem;
-  line-height: 1.35;
-}
-
 /* Excel-style example ---------------------------------------------------- */
 
 .excel-sheet {
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 0.4rem;
   background: var(--sl-color-bg);
+}
+
+.excel-sheet__body {
+  position: relative;
+  max-height: 22rem;
+  overflow: auto;
 }
 
 .excel-formula-bar {
@@ -866,6 +859,11 @@
   border-bottom: 1px solid var(--sl-color-hairline);
 }
 
+.excel-table thead th:focus,
+.excel-table thead th:focus-visible {
+  outline: none;
+}
+
 .excel-table thead th {
   background: #217346;
   color: #ffffff;
@@ -874,6 +872,7 @@
   letter-spacing: 0;
   text-align: center;
   text-transform: none;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, #000 18%, transparent);
 }
 
 .excel-table tbody tr:last-child td {
@@ -898,18 +897,42 @@
   font-variant-numeric: tabular-nums;
 }
 
-.excel-table .data-grid-simple__row-head,
-.excel-table .data-grid-simple__corner-head {
+/*
+ * Frozen-region visuals for Prebuilt `frozenLayout`: sticky column header and
+ * row-number gutter. Positioning/offsets come from the helper; this owns paint.
+ */
+.excel-table .data-grid-simple__row-head {
   background: color-mix(in srgb, #217346 14%, var(--sl-color-bg));
   color: var(--sl-color-text);
   font-size: 0.68rem;
   text-align: center;
+  box-shadow: inset -1px 0 0 var(--sl-color-hairline);
+}
+
+.excel-table .data-grid-simple__corner-head {
+  background: #217346;
+  color: #ffffff;
+  font-size: 0.68rem;
+  text-align: center;
+  box-shadow:
+    inset 0 -1px 0 color-mix(in srgb, #000 18%, transparent),
+    inset -1px 0 0 color-mix(in srgb, #000 18%, transparent);
 }
 
 .excel-table .data-grid-simple__editor-input {
-  border: 2px solid #217346;
+  /* Cell already shows the Excel selection border; keep the input border invisible. */
+  border: 2px solid transparent;
   border-radius: 0;
   background: var(--sl-color-bg);
+  box-shadow: none;
+  outline: none;
+}
+
+.excel-table .data-grid-simple__editor-input:focus,
+.excel-table .data-grid-simple__editor-input:focus-visible {
+  border-color: transparent;
+  outline: none;
+  box-shadow: none;
 }
 
 .excel-table .data-grid-simple__editor-error {

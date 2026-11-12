@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type {
-  KeyboardEvent as ReactKeyboardEvent,
-  MouseEvent as ReactMouseEvent,
-  ReactElement,
-} from "react";
+import type { ReactElement, ReactNode } from "react";
 import { DataGrid } from "@zealakit/datagrid-react";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,
+  DataGridCellRenderContext,
   DataGridColumnEditorProps,
   DataGridColumns,
+  DataGridContextMenuAction,
+  DataGridContextMenuConfig,
+  DataGridEditingBehavior,
   DataGridFeatures,
 } from "@zealakit/datagrid-react";
 import {
@@ -19,11 +19,13 @@ import {
   SkillsCell,
   StatusBadge,
 } from "../components/cell-renderers";
+import { ColumnResizeGuide } from "../components/column-resize-guide";
+import { FullGridMenu } from "./components/full-grid-menu";
 import { GridToolbar } from "./components/full-grid-toolbar";
-import { GridContextMenu } from "./components/grid-context-menu";
-import type { ContextMenuHandler } from "./components/grid-context-menu";
 import { MultiSelectEditor } from "./components/multi-select-editor";
+import { PersistedErrorCell } from "./components/persisted-error-cell";
 import { SelectEditor } from "./components/select-editor";
+import { setCellError } from "./lib/cell-errors";
 import {
   applyEmployeeChange,
   applyEmployeeChanges,
@@ -34,18 +36,17 @@ import {
   ROLES,
   SKILLS,
   STATUSES,
-} from "../../../mock-data/employees";
-import type { Department, Employee, Role, Skill, Status } from "../../../mock-data/employees";
+} from "@mock-data/employees";
+import type { Department, Employee, Role, Skill, Status } from "@mock-data/employees";
 
 /**
  * Docs-only Prebuilt showcase modeled on the playground Prebuilt grid, without
  * Ant Design / MUI / shadcn editors. Built-in text/number/select/date/boolean
  * editors plus one app-owned multi-select for Skills.
  *
- * The package does not commit on blur. This demo opts into an explicit dismiss
- * policy: click outside the edited cell to commit (Escape still cancels). The
- * header row and the Name column stay sticky, and a right-click opens an
- * app-owned menu built on `useDataGridContextMenu`.
+ * The Prebuilt layer now opts into double-click editing and explicit dismiss
+ * policies; the header row and Name column stay sticky. The application still
+ * owns data writes, custom editors, menu visuals, toolbar, and notifications.
  */
 
 const features = {
@@ -58,54 +59,13 @@ const features = {
   rowResizing: true,
 } as const satisfies DataGridFeatures;
 
-const editGridRef: {
-  current: DataGridInstance<Employee, number, string> | null;
-} = { current: null };
-
-function beginEditOnDoubleClick(
-  rowId: number,
-  columnId: string,
-  event: ReactMouseEvent<HTMLElement>,
-): void {
-  const instance = editGridRef.current;
-
-  if (!instance || instance.getState().editing !== null) {
-    return;
-  }
-
-  event.preventDefault();
-  event.stopPropagation();
-
-  const cell = { rowId, columnId };
-
-  try {
-    instance.selectCell(cell);
-  } catch {
-    return;
-  }
-
-  instance.beginEdit(cell);
-}
-
-function editCellProps(columnId: string) {
-  return ({
-    row,
-    editing,
-    editable,
-  }: {
-    readonly row: Employee;
-    readonly editing: boolean;
-    readonly editable: boolean;
-  }) => ({
-    onDoubleClick: (event: ReactMouseEvent<HTMLElement>) => {
-      if (editing || !editable) {
-        return;
-      }
-
-      beginEditOnDoubleClick(row.id, columnId, event);
-    },
-  });
-}
+const editingBehavior = {
+  startOnDoubleClick: true,
+  dismiss: {
+    outsideClick: "commit",
+    cellClick: "commit",
+  },
+} as const satisfies DataGridEditingBehavior;
 
 function RoleSelectEditor(props: DataGridColumnEditorProps<Employee, Role | "">): ReactElement {
   return <SelectEditor {...props} options={ROLES} label="role" />;
@@ -127,6 +87,26 @@ function SkillsMultiSelectEditor(
   return <MultiSelectEditor {...props} options={SKILLS} label="skills" />;
 }
 
+/**
+ * Always allow Core commit (so outside/cell dismiss can outfocus) while keeping
+ * the red error state on the cell via the app-owned error map.
+ */
+function persistColumnError(row: Employee, columnId: string, result: true | string): true {
+  setCellError(row.id, columnId, result === true ? null : result);
+  return true;
+}
+
+function withPersistedError<TValue>(
+  columnId: string,
+  render: (context: DataGridCellRenderContext<Employee, TValue>) => ReactNode,
+): (context: DataGridCellRenderContext<Employee, TValue>) => ReactElement {
+  return (context) => (
+    <PersistedErrorCell rowId={context.row.id} columnId={columnId}>
+      {render(context)}
+    </PersistedErrorCell>
+  );
+}
+
 const columns = [
   {
     id: "name",
@@ -136,8 +116,11 @@ const columns = [
     editable: true,
     width: 190,
     minWidth: 140,
-    cellProps: editCellProps("name"),
-    validate: ({ value }) => (String(value ?? "").trim() ? true : "Name is required"),
+    validate: ({ row, value }) =>
+      persistColumnError(row, "name", String(value ?? "").trim() ? true : "Name is required"),
+    cell: withPersistedError("name", ({ value }) =>
+      value ? <span>{String(value)}</span> : <EmptyCell />,
+    ),
   },
   {
     id: "age",
@@ -147,15 +130,18 @@ const columns = [
     editable: true,
     width: 96,
     minWidth: 80,
-    cellProps: editCellProps("age"),
-    validate: ({ value }) => {
+    validate: ({ row, value }) => {
       if (value == null) {
-        return true;
+        return persistColumnError(row, "age", true);
       }
       const age = Number(value);
-      return Number.isFinite(age) && age >= 16 && age <= 80 ? true : "Age must be 16–80";
+      return persistColumnError(
+        row,
+        "age",
+        Number.isFinite(age) && age >= 16 && age <= 80 ? true : "Age must be 16–80",
+      );
     },
-    cell: ({ value }) => <NumberCell value={value} />,
+    cell: withPersistedError("age", ({ value }) => <NumberCell value={value} />),
   },
   {
     id: "email",
@@ -165,9 +151,17 @@ const columns = [
     editable: true,
     width: 260,
     minWidth: 180,
-    cellProps: editCellProps("email"),
-    validate: ({ value }) =>
-      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? "").trim()) ? true : "Enter a valid email",
+    validate: ({ row, value }) =>
+      persistColumnError(
+        row,
+        "email",
+        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? "").trim())
+          ? true
+          : "Enter a valid email",
+      ),
+    cell: withPersistedError("email", ({ value }) =>
+      value ? <span>{String(value)}</span> : <EmptyCell />,
+    ),
   },
   {
     id: "role",
@@ -179,9 +173,9 @@ const columns = [
     width: 180,
     minWidth: 140,
     editor: RoleSelectEditor,
-    cellProps: editCellProps("role"),
-    cell: ({ value }) =>
+    cell: withPersistedError("role", ({ value }) =>
       value ? <span className="demo-badge demo-badge--role">{String(value)}</span> : <EmptyCell />,
+    ),
   },
   {
     id: "skills",
@@ -192,8 +186,12 @@ const columns = [
     width: 260,
     minWidth: 180,
     editor: SkillsMultiSelectEditor,
-    cellProps: editCellProps("skills"),
-    validate: ({ value }) => (readSkills(value).length > 0 ? true : "Pick at least one skill"),
+    validate: ({ row, value }) =>
+      persistColumnError(
+        row,
+        "skills",
+        readSkills(value).length > 0 ? true : "Pick at least one skill",
+      ),
     clipboardCodec: {
       serialize: (value) => readSkills(value).join(", "),
       parse: (text) =>
@@ -202,7 +200,7 @@ const columns = [
           .map((entry) => entry.trim())
           .filter((entry): entry is Skill => (SKILLS as readonly string[]).includes(entry)),
     },
-    cell: ({ value }) => <SkillsCell skills={readSkills(value)} />,
+    cell: withPersistedError("skills", ({ value }) => <SkillsCell skills={readSkills(value)} />),
   },
   {
     id: "department",
@@ -214,13 +212,13 @@ const columns = [
     width: 190,
     minWidth: 150,
     editor: DepartmentSelectEditor,
-    cellProps: editCellProps("department"),
-    cell: ({ value }) =>
+    cell: withPersistedError("department", ({ value }) =>
       value ? (
         <span className="demo-badge demo-badge--neutral">{String(value)}</span>
       ) : (
         <EmptyCell />
       ),
+    ),
   },
   {
     id: "status",
@@ -232,8 +230,9 @@ const columns = [
     width: 140,
     minWidth: 110,
     editor: StatusSelectEditor,
-    cellProps: editCellProps("status"),
-    cell: ({ value }) => (value ? <StatusBadge status={String(value)} /> : <EmptyCell />),
+    cell: withPersistedError("status", ({ value }) =>
+      value ? <StatusBadge status={String(value)} /> : <EmptyCell />,
+    ),
   },
   {
     id: "joinDate",
@@ -243,9 +242,9 @@ const columns = [
     editable: true,
     width: 150,
     minWidth: 120,
-    cellProps: editCellProps("joinDate"),
-    cell: ({ value }) =>
+    cell: withPersistedError("joinDate", ({ value }) =>
       value ? <span className="demo-num">{String(value)}</span> : <EmptyCell />,
+    ),
   },
   {
     id: "salary",
@@ -255,8 +254,16 @@ const columns = [
     editable: true,
     width: 130,
     minWidth: 100,
-    cellProps: editCellProps("salary"),
     formatValue: (value) => (value == null ? "—" : `$${Number(value).toLocaleString("en-US")}`),
+    cell: withPersistedError("salary", ({ value, column, row }) => (
+      <span className="data-grid-simple__cell-content">
+        {column.formatValue
+          ? column.formatValue(value, row)
+          : value == null
+            ? ""
+            : String(value)}
+      </span>
+    )),
   },
   {
     id: "active",
@@ -266,111 +273,63 @@ const columns = [
     editable: true,
     width: 120,
     minWidth: 100,
-    cellProps: editCellProps("active"),
-    cell: ({ value }) => <BooleanCell value={value === true} />,
+    cell: withPersistedError("active", ({ value }) => <BooleanCell value={value === true} />),
   },
 ] satisfies DataGridColumns<Employee>;
-
-function useEditDismiss(grid: DataGridInstance<Employee, number, string> | null): void {
-  useEffect(() => {
-    if (!grid) {
-      return;
-    }
-
-    const handlePointerDown = (event: PointerEvent): void => {
-      if (!(event.target instanceof Element)) {
-        return;
-      }
-
-      const editing = grid.getState().editing;
-
-      if (!editing) {
-        return;
-      }
-
-      // Keep the in-cell editor and portaled multi-select dropdown interactive.
-      if (
-        event.target.closest(
-          "[data-demo-multiselect-popover], .demo-multiselect, .demo-editor, .data-grid-simple__editor",
-        )
-      ) {
-        return;
-      }
-
-      const targetCell = event.target.closest<HTMLElement>("[data-data-grid-cell]");
-
-      if (!targetCell) {
-        void grid.commitEdit(editing.id);
-        return;
-      }
-
-      const rowId = Number(targetCell.dataset.rowId);
-      const columnId = targetCell.dataset.columnId;
-
-      if (!Number.isFinite(rowId) || !columnId) {
-        return;
-      }
-
-      if (rowId === editing.cell.rowId && columnId === editing.cell.columnId) {
-        return;
-      }
-
-      event.preventDefault();
-
-      void grid.commitEdit(editing.id).then((result) => {
-        if (result.status === "committed" || result.status === "unchanged") {
-          grid.selectCell({ rowId, columnId });
-          window.setTimeout(() => targetCell.focus(), 0);
-        }
-      });
-    };
-
-    document.addEventListener("pointerdown", handlePointerDown, true);
-
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-    };
-  }, [grid]);
-}
 
 export function FullFeaturedGrid() {
   const [rows, setRows] = useState<readonly Employee[]>(EMPLOYEES);
   const [query, setQuery] = useState("");
   const [grid, setGrid] = useState<DataGridInstance<Employee, number, string> | null>(null);
-
-  const contextMenuHandlerRef = useRef<ContextMenuHandler | null>(null);
-  const handleContextMenu = useCallback((event: ReactMouseEvent<HTMLElement>) => {
-    contextMenuHandlerRef.current?.(event);
-  }, []);
-  const handleGridKeyDown = useCallback((event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "ContextMenu" && !(event.shiftKey && event.key === "F10")) {
-      return;
-    }
-
-    const active = document.activeElement;
-
-    if (!(active instanceof HTMLElement) || !active.matches("[data-data-grid-cell]")) {
-      return;
-    }
-
-    event.preventDefault();
-    active.dispatchEvent(
-      new MouseEvent("contextmenu", {
-        bubbles: true,
-        cancelable: true,
-        clientX: 0,
-        clientY: 0,
-        button: 2,
-      }),
-    );
-  }, []);
+  const [menuStatus, setMenuStatus] = useState<string | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const handleGridReady = useCallback((instance: DataGridInstance<Employee, number, string>) => {
-    editGridRef.current = instance;
     setGrid(instance);
   }, []);
 
-  useEditDismiss(grid);
+  useEffect(() => {
+    if (!menuStatus) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => setMenuStatus(null), 2600);
+
+    return () => window.clearTimeout(timer);
+  }, [menuStatus]);
+
+  const contextMenuActions = useMemo<
+    readonly DataGridContextMenuAction<Employee, number, string>[]
+  >(
+    () => [
+      {
+        id: "edit-cell",
+        label: "Edit cell",
+        group: "edit",
+        order: 90,
+        shortcut: "F2",
+        onSelect: ({ grid: instance, state }) => {
+          instance.beginEdit(state.cell);
+        },
+      },
+    ],
+    [],
+  );
+  const contextMenuConfig = useMemo<DataGridContextMenuConfig<Employee, number, string>>(
+    () => ({
+      label: "Cell actions",
+      actions: contextMenuActions,
+      render: (props) => <FullGridMenu {...props} />,
+      onResult: (result) => {
+        if (result.status === "success") {
+          setMenuStatus("Menu action completed.");
+        } else if (result.status === "failed") {
+          setMenuStatus("Menu action failed.");
+        }
+      },
+    }),
+    [contextMenuActions],
+  );
 
   const visibleRows = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -398,11 +357,7 @@ export function FullFeaturedGrid() {
       ) : (
         <p className="demo-status">Preparing grid tools…</p>
       )}
-      <div
-        className="full-grid-scroll"
-        onContextMenu={handleContextMenu}
-        onKeyDown={handleGridKeyDown}
-      >
+      <div className="full-grid-scroll uc-resize-scroll" ref={scrollRef}>
         <DataGrid
           className="demo-grid full-grid"
           rows={visibleRows}
@@ -410,14 +365,22 @@ export function FullFeaturedGrid() {
           getRowId={(row) => row.id}
           defaultActiveCell="first"
           features={features}
+          frozenLayout={{ frozenColumns: 1 }}
+          editingBehavior={editingBehavior}
+          contextMenu={contextMenuConfig}
           onCellChange={applyCellChange}
           onCellsChange={applyCellChanges}
           onGridReady={handleGridReady}
           aria-label="Employees"
           emptyState={<div className="demo-status">No employees match “{query.trim()}”.</div>}
         />
+        <ColumnResizeGuide grid={grid} containerRef={scrollRef} />
       </div>
-      {grid ? <GridContextMenu grid={grid} handlerRef={contextMenuHandlerRef} /> : null}
+      {menuStatus ? (
+        <p className="full-grid-menu-status" role="status">
+          {menuStatus}
+        </p>
+      ) : null}
     </div>
   );
 }

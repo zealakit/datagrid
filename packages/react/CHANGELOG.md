@@ -6,7 +6,7 @@
 
 - Refactor the React public API into three layers exported from the single package root:
   Hooks & Functions, Base Components, and Prebuilt Components. `Grid` and external
-  `DataGrid` accept `instance` while preserving the deprecated `grid` alias. Managed
+  `DataGrid` accept `instance`. Managed
   `DataGrid` supports `editable`, `clipboard`, and `history` convenience aliases alongside
   `features`. Base Components forward refs on React 18 and React 19, protect managed
   ARIA/identity props, and compose user classes, styles, and event handlers consistently.
@@ -64,8 +64,7 @@
   The ESM build uses the external automatic `react/jsx-runtime`, verified from a packed
   consumer.
   - First-class headless Components API with consumer-owned markup, render props, and editor slots.
-  - Columns accept `component` as the preferred React editor property; `editor` remains a
-    deprecated compatibility alias.
+  - Columns accept `component` as the React editor property.
   - Editor components expose `initialValue` and discriminated commit/cancel results while Core
     remains the sole owner of draft, validation, and commit lifecycle.
   - Stable `{ rowId, columnId }` identity, single-cell and range selection, Shift+Arrow

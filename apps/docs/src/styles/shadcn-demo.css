@@ -1,0 +1,77 @@
+/*
+ * Tailwind v4 + shadcn token layer for the customization example only.
+ * Preflight is omitted so Starlight’s own base styles stay intact.
+ */
+
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "../examples/react/uc-shadcn-hookform-zod";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--shadcn-background);
+  --color-foreground: var(--shadcn-foreground);
+  --color-card: var(--shadcn-card);
+  --color-card-foreground: var(--shadcn-card-foreground);
+  --color-popover: var(--shadcn-popover);
+  --color-popover-foreground: var(--shadcn-popover-foreground);
+  --color-primary: var(--shadcn-primary);
+  --color-primary-foreground: var(--shadcn-primary-foreground);
+  --color-secondary: var(--shadcn-secondary);
+  --color-secondary-foreground: var(--shadcn-secondary-foreground);
+  --color-muted: var(--shadcn-muted);
+  --color-muted-foreground: var(--shadcn-muted-foreground);
+  --color-accent: var(--shadcn-accent);
+  --color-accent-foreground: var(--shadcn-accent-foreground);
+  --color-destructive: var(--shadcn-destructive);
+  --color-border: var(--shadcn-border);
+  --color-input: var(--shadcn-input);
+  --color-ring: var(--shadcn-ring);
+  --radius-lg: 0.55rem;
+  --radius-md: 0.45rem;
+  --radius-sm: 0.35rem;
+}
+
+:root {
+  --shadcn-background: oklch(1 0 0);
+  --shadcn-foreground: oklch(0.18 0.02 255);
+  --shadcn-card: oklch(1 0 0);
+  --shadcn-card-foreground: oklch(0.18 0.02 255);
+  --shadcn-popover: oklch(1 0 0);
+  --shadcn-popover-foreground: oklch(0.18 0.02 255);
+  --shadcn-primary: oklch(0.47 0.14 255);
+  --shadcn-primary-foreground: oklch(0.98 0.01 255);
+  --shadcn-secondary: oklch(0.96 0.01 255);
+  --shadcn-secondary-foreground: oklch(0.28 0.03 255);
+  --shadcn-muted: oklch(0.96 0.01 255);
+  --shadcn-muted-foreground: oklch(0.5 0.02 255);
+  --shadcn-accent: oklch(0.94 0.03 255);
+  --shadcn-accent-foreground: oklch(0.28 0.04 255);
+  --shadcn-destructive: oklch(0.58 0.2 25);
+  --shadcn-border: oklch(0.9 0.01 255);
+  --shadcn-input: oklch(0.9 0.01 255);
+  --shadcn-ring: oklch(0.55 0.14 255);
+}
+
+:root[data-theme="dark"] {
+  --shadcn-background: oklch(0.2 0.02 255);
+  --shadcn-foreground: oklch(0.96 0.01 255);
+  --shadcn-card: oklch(0.23 0.02 255);
+  --shadcn-card-foreground: oklch(0.96 0.01 255);
+  --shadcn-popover: oklch(0.23 0.02 255);
+  --shadcn-popover-foreground: oklch(0.96 0.01 255);
+  --shadcn-primary: oklch(0.72 0.12 255);
+  --shadcn-primary-foreground: oklch(0.2 0.03 255);
+  --shadcn-secondary: oklch(0.3 0.02 255);
+  --shadcn-secondary-foreground: oklch(0.95 0.01 255);
+  --shadcn-muted: oklch(0.3 0.02 255);
+  --shadcn-muted-foreground: oklch(0.72 0.02 255);
+  --shadcn-accent: oklch(0.32 0.04 255);
+  --shadcn-accent-foreground: oklch(0.95 0.01 255);
+  --shadcn-destructive: oklch(0.68 0.18 25);
+  --shadcn-border: oklch(1 0 0 / 14%);
+  --shadcn-input: oklch(1 0 0 / 16%);
+  --shadcn-ring: oklch(0.68 0.12 255);
+}

@@ -129,7 +129,7 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
     TRowId,
     TColumnId
   >;
-  const Editor = column.component ?? column.editor;
+  const Editor = column.component;
 
   if (!Editor) {
     return null;

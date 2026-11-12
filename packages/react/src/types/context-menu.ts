@@ -1,4 +1,4 @@
-import type { MouseEvent as ReactMouseEvent, MouseEventHandler } from "react";
+import type { KeyboardEventHandler, MouseEvent as ReactMouseEvent, MouseEventHandler } from "react";
 import type { DataGridCellAddress } from "./editing";
 import type { DataGrid } from "./data-grid";
 
@@ -64,6 +64,8 @@ export type DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {
 
 export type DataGridContextMenuProps = {
   readonly onContextMenu: MouseEventHandler<HTMLElement>;
+  /** Opens the menu for the focused cell with Shift+F10 or the ContextMenu key. */
+  readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
 };
 
 export type DataGridContextMenuResult<TRow, TRowId, TColumnId> = {

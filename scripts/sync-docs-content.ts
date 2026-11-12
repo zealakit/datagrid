@@ -63,17 +63,23 @@ function stripPackageNav(markdown: string): string {
 }
 
 function rewritePlaygroundLinks(markdown: string): string {
-  return markdown.replaceAll(
-    "https://github.com/zealakit/datagrid/blob/main/apps/playground-react/",
-    "https://github.com/zealakit/datagrid/blob/main/examples/playground-react/",
-  );
+  return markdown
+    .replaceAll(
+      "https://github.com/zealakit/datagrid/blob/main/apps/playground-react/",
+      "https://github.com/zealakit/datagrid/blob/main/apps/docs/src/examples/react/",
+    )
+    .replaceAll(
+      "https://github.com/zealakit/datagrid/blob/main/examples/playground-react/",
+      "https://github.com/zealakit/datagrid/blob/main/apps/docs/src/examples/react/",
+    );
 }
 
 for (const page of pages) {
   const sourcePath = join(reactDocs, page.source);
   const targetPath = join(outDocs, page.target);
-  const body = rewritePlaygroundLinks(stripPackageNav(readFileSync(sourcePath, "utf8")));
+  const body = rewritePlaygroundLinks(stripPackageNav(readFileSync(sourcePath, "utf8"))).trimEnd();
   const content = `---
+
 title: ${JSON.stringify(page.title)}
 description: ${JSON.stringify(page.description)}
 ---

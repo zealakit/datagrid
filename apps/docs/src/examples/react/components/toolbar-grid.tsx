@@ -5,13 +5,8 @@ import type {
   DataGridCellChange,
   DataGridColumns,
 } from "@zealakit/datagrid-react";
-import {
-  applyEmployeeChange,
-  DEPARTMENTS,
-  EMPLOYEES,
-  STATUSES,
-} from "../../../mock-data/employees";
-import type { Employee } from "../../../mock-data/employees";
+import { applyEmployeeChange, DEPARTMENTS, EMPLOYEES, STATUSES } from "@mock-data/employees";
+import type { Employee } from "@mock-data/employees";
 
 const columns = [
   { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true, width: 190 },

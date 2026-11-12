@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef } from "react";
+import { useRef } from "react";
 import type { ReactElement } from "react";
+import { useDataGridEditorFocusTarget, useDataGridEditorKeyboard } from "@zealakit/datagrid-react";
 import type { DataGridColumnEditorProps } from "@zealakit/datagrid-react";
-import { handleEditorKeyDown } from "../../components/editor-keyboard";
 
 type SelectEditorProps<TRow, TValue extends string> = DataGridColumnEditorProps<
   TRow,
@@ -24,15 +24,16 @@ export function SelectEditor<TRow, TValue extends string>({
   error,
 }: SelectEditorProps<TRow, TValue>): ReactElement {
   const selectRef = useRef<HTMLSelectElement>(null);
-
-  useLayoutEffect(() => {
-    registerFocusTarget(selectRef.current);
-
-    return () => registerFocusTarget(null);
-  }, [registerFocusTarget]);
+  useDataGridEditorFocusTarget(selectRef, registerFocusTarget);
+  const onKeyDown = useDataGridEditorKeyboard({
+    commit: () => {
+      void commit();
+    },
+    cancel,
+  });
 
   return (
-    <div className="demo-editor">
+    <div className="demo-editor" data-datagrid-editor="">
       <select
         {...a11y.editorProps}
         ref={selectRef}
@@ -43,16 +44,7 @@ export function SelectEditor<TRow, TValue extends string>({
           setValue(event.target.value as TValue);
           void commit();
         }}
-        onKeyDown={(event) =>
-          handleEditorKeyDown(event, {
-            commit: () => {
-              void commit();
-            },
-            cancel: () => {
-              cancel();
-            },
-          })
-        }
+        onKeyDown={onKeyDown}
       >
         <option value="" disabled>
           Select…

@@ -37,7 +37,7 @@ export function FormulaBar<TRow, TRowId, TColumnId>({
   const column = columnIndex >= 0 ? view.columns[columnIndex] : undefined;
   const value = row && column ? column.getValue(row) : "";
   const address =
-    rowIndex >= 0 && columnIndex >= 0 ? `${columnLetter(columnIndex)}${rowIndex + 2}` : "—";
+    rowIndex >= 0 && columnIndex >= 0 ? `${columnLetter(columnIndex)}${rowIndex + 1}` : "—";
 
   return (
     <div className="excel-formula-bar">

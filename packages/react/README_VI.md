@@ -6,7 +6,7 @@ React adapter cho Zealakit Data Grid (Zealagrid). Package cung cấp hành vi t�
 vùng chọn, chỉnh sửa, điều hướng bàn phím, clipboard và undo/redo — trong khi dữ liệu, markup,
 editor và style vẫn thuộc về ứng dụng.
 
-Engine độc lập framework được bundle trong package này. React là peer dependency; bạn chỉ cần cài
+Engine độc lập framework được bundle trong package này. React và React DOM là peer dependency; bạn chỉ cần cài
 `@zealakit/datagrid-react`.
 
 ## Cài đặt
@@ -17,9 +17,9 @@ npm install @zealakit/datagrid-react
 
 Yêu cầu:
 
-- React `^18.0.0 || ^19.0.0`
+- React và React DOM `^18.0.0 || ^19.0.0`
 - Bundler hoặc Node runtime hỗ trợ ESM
-- Không có runtime dependency ngoài React
+- Không có runtime dependency ngoài React và React DOM (dùng cho portal context menu Prebuilt)
 - Core đã được bundle; không cài `@zealakit/datagrid-core`
 
 ## Ba cấp API

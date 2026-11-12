@@ -7,8 +7,8 @@ import type {
 } from "@zealakit/datagrid-react";
 import { EmptyCell, StatusBadge } from "./cell-renderers";
 import { TextFieldEditor } from "./text-field-editor";
-import { applyEmployeeChange, EMPLOYEES, STATUSES } from "../../../mock-data/employees";
-import type { Employee } from "../../../mock-data/employees";
+import { applyEmployeeChange, EMPLOYEES, STATUSES } from "@mock-data/employees";
+import type { Employee } from "@mock-data/employees";
 
 function NameEditor(props: DataGridColumnEditorProps<Employee, string>) {
   return <TextFieldEditor {...props} label="name" />;

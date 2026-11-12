@@ -94,7 +94,7 @@ test("React rendering benchmark", async ({ page }) => {
   test.setTimeout(180_000);
 
   for (const scenario of scenarios) {
-    await page.goto(`/benchmark.html?rows=${scenario.rows}&virtual=${scenario.virtual ? 1 : 0}`);
+    await page.goto(`/?rows=${scenario.rows}&virtual=${scenario.virtual ? 1 : 0}`);
     await page.waitForFunction(() => Boolean((window as BenchWindow).__bench));
 
     const initial = await page.evaluate(() => {

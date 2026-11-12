@@ -2,7 +2,12 @@ import { fileURLToPath, URL } from "node:url";
 import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import starlight from "@astrojs/starlight";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+
+const componentsDir = fileURLToPath(new URL("./src/components/", import.meta.url));
+const examplesDir = fileURLToPath(new URL("./src/examples/", import.meta.url));
+const mockDataDir = fileURLToPath(new URL("./src/mock-data/", import.meta.url));
 
 export default defineConfig({
   site: "https://zealakit.github.io/datagrid",
@@ -29,6 +34,8 @@ export default defineConfig({
       customCss: [
         "./src/styles/custom.css",
         "./src/examples/react/uc-full-featured/full-featured-grid.css",
+        // Tailwind v4 (no preflight) + shadcn tokens for the customization demo only.
+        "./src/styles/shadcn-demo.css",
       ],
       sidebar: [
         {
@@ -70,11 +77,24 @@ export default defineConfig({
     mdx(),
   ],
   vite: {
+    plugins: [tailwindcss()],
     resolve: {
-      // Resolve the workspace adapter from source, matching the playground.
+      // Resolve the workspace adapter from source during docs development.
       // This keeps docs builds independent of a prior package build and avoids
       // relying on unpublished package paths.
       alias: [
+        {
+          find: /^@components\//,
+          replacement: componentsDir,
+        },
+        {
+          find: /^@examples\//,
+          replacement: examplesDir,
+        },
+        {
+          find: /^@mock-data\//,
+          replacement: mockDataDir,
+        },
         {
           find: /^@zealakit\/datagrid-react$/,
           replacement: fileURLToPath(new URL("../../packages/react/src/index.ts", import.meta.url)),

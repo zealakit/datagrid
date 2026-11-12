@@ -6,10 +6,9 @@
   },
   "include": [
     "vitest.config.ts",
-    "playwright.config.ts",
     "playwright.bench.config.ts",
-    "e2e/**/*.ts",
     "benchmarks/**/*.ts",
     "scripts/**/*.ts"
-  ]
+  ],
+  "exclude": ["benchmarks/react-harness/**"]
 }

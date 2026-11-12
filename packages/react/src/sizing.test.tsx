@@ -45,7 +45,7 @@ function createGrid(
 
 function ResizableGrid({ grid }: { readonly grid: DataGrid<Row, number, string> }) {
   return (
-    <Grid grid={grid} as="table" aria-label="Resizable grid">
+    <Grid instance={grid} as="table" aria-label="Resizable grid">
       <GridHeader as="thead">
         <GridHeaderRow as="tr">
           <GridColumnHeader<Row, number, string> as="th" columnId="name">
@@ -448,7 +448,7 @@ describe("Components sizing render state", () => {
 
     function RenderStateGrid() {
       return (
-        <Grid grid={grid} as="table" aria-label="Sizing render state">
+        <Grid instance={grid} as="table" aria-label="Sizing render state">
           <GridHeader as="thead">
             <GridHeaderRow as="tr">
               <GridColumnHeader<Row, number, string> as="th" columnId="name">

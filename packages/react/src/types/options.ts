@@ -118,20 +118,76 @@ export type DataGridFrozenLayoutOptions = {
   readonly frozenRows?: number;
   /** Number of leading data columns kept in view while scrolling horizontally. */
   readonly frozenColumns?: number;
+  /**
+   * Width reserved for an application-rendered row header/gutter. Defaults to
+   * the grid header config; pass 0 when no row header is rendered.
+   */
+  readonly rowHeaderWidth?: number;
+  /**
+   * Height reserved for the application-rendered column header. Defaults to the
+   * grid header config; pass 0 when column headers are hidden.
+   */
+  readonly columnHeaderHeight?: number;
+};
+
+export type DataGridFrozenRegion = "frozen-row" | "frozen-column" | "intersection";
+
+export type DataGridFrozenCellLayout<TRowId, TColumnId> = {
+  readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+  readonly region: DataGridFrozenRegion;
+  readonly frozenRow: boolean;
+  readonly frozenColumn: boolean;
+  readonly top?: number;
+  readonly left?: number;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+export type DataGridFrozenRowLayout<TRowId> = {
+  readonly rowId: TRowId;
+  readonly top: number;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+export type DataGridFrozenHeaderCellLayout<TColumnId> = {
+  readonly columnId: TColumnId;
+  readonly frozen: boolean;
+  readonly left?: number;
+  readonly top: 0;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+export type DataGridFrozenRowHeaderLayout<TRowId> = {
+  readonly rowId: TRowId;
+  readonly frozenRow: boolean;
+  readonly top?: number;
+  readonly left: 0;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
 };
 
 /**
  * Composable sticky-position helpers. The application supplies the scroll
- * container, table/div structure, and stacking context.
+ * container, table/div structure, backgrounds, and visual styling.
  */
 export type DataGridFrozenLayout<TRowId, TColumnId> = {
   readonly frozenRows: number;
   readonly frozenColumns: number;
+  readonly getRowLayout: (rowId: TRowId) => DataGridFrozenRowLayout<TRowId> | undefined;
+  readonly getCellLayout: (
+    cell: DataGridCellAddress<TRowId, TColumnId>,
+  ) => DataGridFrozenCellLayout<TRowId, TColumnId> | undefined;
+  readonly getHeaderCellLayout: (columnId: TColumnId) => DataGridFrozenHeaderCellLayout<TColumnId>;
+  readonly getRowHeaderLayout: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
   readonly getRowStyle: (rowId: TRowId) => CSSProperties | undefined;
   readonly getCellStyle: (
     cell: DataGridCellAddress<TRowId, TColumnId>,
   ) => CSSProperties | undefined;
   readonly getHeaderRowStyle: () => CSSProperties;
+  readonly getHeaderCellStyle: (columnId: TColumnId) => CSSProperties;
   readonly getColumnHeaderStyle: (columnId: TColumnId) => CSSProperties | undefined;
+  readonly getRowHeaderStyle: (rowId: TRowId) => CSSProperties;
   readonly getCornerStyle: () => CSSProperties;
 };

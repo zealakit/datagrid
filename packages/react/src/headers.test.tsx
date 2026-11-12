@@ -45,7 +45,7 @@ function createHeaderGrid(
 
 function HeaderedGrid({ grid }: { readonly grid: DataGrid<Person, number, string> }) {
   return (
-    <Grid grid={grid} as="table" aria-label="Headered grid">
+    <Grid instance={grid} as="table" aria-label="Headered grid">
       <GridHeader as="thead">
         <GridHeaderRow as="tr">
           <GridCornerHeader aria-label="Select all" />

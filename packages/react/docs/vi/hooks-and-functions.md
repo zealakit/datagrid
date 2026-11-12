@@ -1,6 +1,6 @@
 # Hooks & Functions
 
-[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/hooks-and-functions.md)
+[English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md)
 
 [Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · **Hooks & Functions** · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
@@ -46,13 +46,16 @@ Components.
 
 ### Tương tác
 
-| Hook                        | Trả về                                                       | Dùng cho                            |
-| --------------------------- | ------------------------------------------------------------ | ----------------------------------- |
-| `useDataGridKeyboard`       | Handler `onKeyDown`                                          | Kết nối keyboard navigation/editing |
-| `useDataGridRangeSelection` | `selectionProps` (`onPointerDown`/`onDoubleClick`)           | Pointer selection và drag range     |
-| `useDataGridClipboard`      | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Tích hợp clipboard trình duyệt      |
-| `useDataGridHistory`        | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Nút undo/redo                       |
-| `useDataGridContextMenu`    | Menu state, action, execute, close, native props             | Context menu do ứng dụng render     |
+| Hook                           | Trả về                                                       | Dùng cho                            |
+| ------------------------------ | ------------------------------------------------------------ | ----------------------------------- |
+| `useDataGridKeyboard`          | Handler `onKeyDown`                                          | Kết nối keyboard navigation/editing |
+| `useDataGridRangeSelection`    | `selectionProps` (`onPointerDown`/`onDoubleClick`)           | Pointer selection và drag range     |
+| `useDataGridClipboard`         | `clipboardProps` (`onCopy`/`onCut`/`onPaste`)                | Tích hợp clipboard trình duyệt      |
+| `useDataGridHistory`           | `{ enabled, limit, canUndo, canRedo, undoDepth, redoDepth }` | Nút undo/redo                       |
+| `useDataGridContextMenu`       | Menu state, action, execute, close, native props             | Context menu do ứng dụng render     |
+| `useDataGridEditInteraction`   | `{ onDoubleClick }` và dismiss policy                        | Composition edit cho Custom Grid    |
+| `useDataGridEditorFocusTarget` | Không trả về; đăng ký focus target                           | Editor/portal focus                 |
+| `useDataGridEditorKeyboard`    | Handler `onKeyDown` IME-safe                                 | Editor keyboard dùng chung          |
 
 ### Sizing và resizing
 
@@ -75,7 +78,7 @@ Components.
 | `useDataGridRowHeader`     | Row header props, label, selection         | Row headers             |
 | `useDataGridCornerHeader`  | Corner header props                        | Góc select-all          |
 | `useDataGridAnnouncements` | Live-region props và message               | Thông báo screen reader |
-| `useDataGridFrozenLayout`  | Sticky style helper                        | Frozen rows/columns     |
+| `useDataGridFrozenLayout`  | Sticky style + region/offset/z-index       | Frozen rows/columns     |
 
 Không có model `aria-activedescendant`. Base Components và hooks dùng DOM focus thật với
 `tabIndex` roving.
@@ -233,15 +236,33 @@ Auto-fit do người dùng kích hoạt; grid virtualized có thể cung cấp
 ### Context menu
 
 `useDataGridContextMenu` trả về state, action built-in/custom, execute, close và native context-menu
-props. DOM, CSS, positioning, icon, keyboard roving, Escape và outside-click do ứng dụng sở hữu.
-Action clipboard built-in cần `navigator.clipboard`; lỗi permission được trả về dưới dạng failed
-result.
+props (`onContextMenu` và `onKeyDown`). Keyboard prop mở menu cho cell đang focus bằng Shift+F10 hoặc
+phím ContextMenu. DOM, CSS, positioning, icon, keyboard roving, Escape và outside-click do ứng dụng
+sở hữu khi dùng hook trực tiếp; Prebuilt `contextMenu` đã composition các phần đó. Action clipboard
+built-in cần `navigator.clipboard`; lỗi permission trả về failed result.
+
+### Editing interaction
+
+`useDataGridEditInteraction(grid, behavior)` trả về `{ onDoubleClick }` và cài dismiss listener. Gắn
+handler vào grid root. Policy không commit khi scroll/unmount, và `cellClick: "commit"` không đổi
+selection nếu validation reject.
+
+### Editor utilities
+
+`useDataGridEditorFocusTarget(ref, registerFocusTarget)` đăng ký element đang mount và clear khi
+unmount. `useDataGridEditorKeyboard({ commit, cancel, onKeyDown? })` trả về handler IME-safe: Tab cho
+grid navigation, Enter commit, Escape cancel; custom `onKeyDown` có thể opt out bằng `preventDefault`.
+Không tự commit on blur/unmount.
 
 ### Announcements và frozen layout
 
 `useDataGridAnnouncements` cung cấp live region tuỳ chọn; label/message do ứng dụng sở hữu.
-`useDataGridFrozenLayout` cung cấp sticky style helper; ứng dụng sở hữu scroll container, background
-và virtualization.
+
+`useDataGridFrozenLayout(grid, { frozenRows, frozenColumns, rowHeaderWidth?, columnHeaderHeight? })`
+trả về sticky style helper và metadata: `getCellLayout`, `getHeaderCellLayout`,
+`getRowHeaderLayout`, `getRowLayout`. Layout gồm region, offset `top`/`left`, z-index và style. Hỗ trợ
+nhiều cột leading, resize, reorder, cột bị ẩn và giao header/row-header. Ứng dụng sở hữu scroll
+container, background, border, shadow và visual state.
 
 ### Virtualization
 

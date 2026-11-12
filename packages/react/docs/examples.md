@@ -1,6 +1,6 @@
 # Examples
 
-**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/zh/examples.md)
+**English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/examples.md)
 
 [Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · **Examples** · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
 
@@ -305,12 +305,11 @@ function Toolbar({ grid }: { grid: DataGrid<Person, number, string> }) {
 }
 ```
 
-## Playground examples
+## Live docs examples
 
-The repository playground contains larger, runnable versions:
+Runnable demos live on the documentation site:
 
-- [Basic Prebuilt grid](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-example.tsx)
-- [Prebuilt customization](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-customization-example.tsx)
-- [Prebuilt editors](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/simple-grid/simple-grid-editors-example.tsx)
-- [Base Components layout](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/grid-demo/components-grid-demo.tsx)
-- [Advanced grid example](https://github.com/zealakit/datagrid/blob/main/examples/playground-react/src/app/features/advanced-grid/advanced-grid-example.tsx)
+- [React examples](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/content/docs/guides/examples/react.mdx)
+- [Full-featured Prebuilt grid](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/examples/react/uc-full-featured/full-featured-grid.tsx)
+- [shadcn + Hook Form + Zod](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/examples/react/uc-shadcn-hookform-zod/shadcn-hookform-zod-grid.tsx)
+- [Excel-style sheet](https://github.com/zealakit/datagrid/blob/main/apps/docs/src/examples/react/uc-excel-style/excel-style-grid.tsx)

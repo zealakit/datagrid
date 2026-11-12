@@ -347,7 +347,6 @@ describe("Simple DataGrid type surface", () => {
 
     expect(element).toBeTruthy();
 
-    const legacyExternalProps = { grid } satisfies DataGridExternalProps<User, number>;
     const bothModes = {
       instance: grid,
       // @ts-expect-error - managed rows cannot be combined with an external instance
@@ -365,11 +364,6 @@ describe("Simple DataGrid type surface", () => {
       // @ts-expect-error - external mode renders the instance's columns
       columns,
     } satisfies DataGridExternalProps<User, number>;
-    const bothInstanceSources = {
-      instance: grid,
-      grid,
-      // @ts-expect-error - instance and grid are mutually exclusive
-    } satisfies DataGridExternalProps<User, number>;
     const managedAliases = {
       rows: users,
       columns,
@@ -379,20 +373,15 @@ describe("Simple DataGrid type surface", () => {
       history: { limit: 10 },
     } satisfies DataGridProps<User, number>;
 
-    // @ts-expect-error - the component rejects both instance sources at once
-    const bothInstanceElement = <DataGrid instance={grid} grid={grid} />;
     const bothModeElement = (
       // @ts-expect-error - the component rejects external plus managed config
       <DataGrid instance={grid} rows={users} getRowId={(row: User) => row.id} />
     );
 
-    void legacyExternalProps;
     void bothModes;
     void externalWriters;
     void externalColumns;
-    void bothInstanceSources;
     void managedAliases;
-    void bothInstanceElement;
     void bothModeElement;
   });
 });

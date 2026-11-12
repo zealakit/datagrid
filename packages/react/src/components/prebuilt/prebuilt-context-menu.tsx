@@ -1,0 +1,168 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
+import type {
+  DataGridContextMenuAction,
+  DataGridContextMenuConfig,
+  DataGridContextMenuResult,
+  DataGridContextMenuItemProps,
+  DataGridContextMenuState,
+} from "../../types";
+
+type PrebuiltContextMenuProps<TRow, TRowId, TColumnId> = {
+  readonly config: DataGridContextMenuConfig<TRow, TRowId, TColumnId>;
+  readonly menu: DataGridContextMenuResult<TRow, TRowId, TColumnId>;
+};
+
+function positionMenu<TRowId, TColumnId>(
+  state: DataGridContextMenuState<TRowId, TColumnId>,
+): CSSProperties {
+  const cellElement = [...document.querySelectorAll<HTMLElement>("[data-data-grid-cell]")].find(
+    (element) =>
+      element.dataset.rowId === String(state.cell.rowId) &&
+      element.dataset.columnId === String(state.cell.columnId),
+  );
+  const cellRect = cellElement?.getBoundingClientRect();
+  const anchorX = state.clientX > 0 ? state.clientX : (cellRect?.left ?? 12);
+  const anchorY = state.clientY > 0 ? state.clientY : (cellRect?.bottom ?? 12);
+  const menuWidth = 216;
+  const menuHeight = Math.min(320, window.innerHeight - 16);
+
+  return {
+    position: "fixed",
+    zIndex: 1000,
+    left: Math.max(8, Math.min(anchorX, window.innerWidth - menuWidth - 8)),
+    top: Math.max(8, Math.min(anchorY, window.innerHeight - menuHeight - 8)),
+  };
+}
+
+/**
+ * Internal Prebuilt context-menu surface. It owns positioning, focus, keyboard
+ * navigation, and outside dismissal. The application owns the rendered menu
+ * content through `config.render`.
+ */
+export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
+  config,
+  menu,
+}: PrebuiltContextMenuProps<TRow, TRowId, TColumnId>): ReactElement | null {
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const state = menu.state;
+
+  useEffect(() => {
+    if (!state) {
+      return;
+    }
+
+    const restoreFocusIfMenuOwnsIt = (): void => {
+      menu.close({ restoreFocus: surfaceRef.current?.contains(document.activeElement) === true });
+    };
+    const handlePointerDown = (event: PointerEvent): void => {
+      if (event.target instanceof Element && event.target.closest("[data-datagrid-context-menu]")) {
+        return;
+      }
+
+      menu.close({ restoreFocus: false });
+    };
+    const handleKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        menu.close();
+      }
+    };
+    const handleResize = (): void => {
+      restoreFocusIfMenuOwnsIt();
+    };
+    // Capture-phase scroll covers scrollbar drag and programmatic scroll; wheel
+    // alone misses those paths.
+    const handleScroll = (event: Event): void => {
+      if (event.target instanceof Element && event.target.closest("[data-datagrid-context-menu]")) {
+        return;
+      }
+
+      restoreFocusIfMenuOwnsIt();
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown, true);
+    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", handleResize);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown, true);
+      document.removeEventListener("keydown", handleKeyDown, true);
+      document.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", handleResize);
+    };
+  }, [menu.close, state]);
+
+  useLayoutEffect(() => {
+    if (!state) {
+      return;
+    }
+
+    surfaceRef.current
+      ?.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)')
+      ?.focus({ preventScroll: true });
+  }, [state]);
+
+  if (!state || typeof document === "undefined") {
+    return null;
+  }
+
+  const getItemProps = (
+    action: DataGridContextMenuAction<TRow, TRowId, TColumnId>,
+  ): DataGridContextMenuItemProps => ({
+    role: "menuitem",
+    disabled: action.disabled === true,
+    tabIndex: -1,
+    onClick: () => {
+      void menu.execute(action.id);
+    },
+  });
+
+  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+    const items = Array.from(
+      surfaceRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)') ??
+        [],
+    );
+    const current = items.indexOf(document.activeElement as HTMLButtonElement);
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(current + 1) % items.length]?.focus({ preventScroll: true });
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(current - 1 + items.length) % items.length]?.focus({ preventScroll: true });
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus({ preventScroll: true });
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus({ preventScroll: true });
+    } else if (event.key === "Tab") {
+      event.preventDefault();
+      menu.close();
+    }
+  };
+
+  return createPortal(
+    <div
+      ref={surfaceRef}
+      className="data-grid-context-menu"
+      data-datagrid-context-menu=""
+      role="menu"
+      aria-label={config.label ?? "Cell actions"}
+      style={positionMenu(state)}
+      onKeyDown={handleKeyDown}
+    >
+      {config.render({
+        state,
+        items: menu.actions,
+        close: menu.close,
+        execute: menu.execute,
+        getItemProps,
+      })}
+    </div>,
+    document.body,
+  );
+}

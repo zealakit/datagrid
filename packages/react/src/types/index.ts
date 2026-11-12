@@ -84,8 +84,13 @@ export type {
   DataGridCapabilities,
   DataGridCellEditabilityContext,
   DataGridCellEditabilityResolver,
+  DataGridFrozenCellLayout,
+  DataGridFrozenHeaderCellLayout,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
+  DataGridFrozenRegion,
+  DataGridFrozenRowHeaderLayout,
+  DataGridFrozenRowLayout,
   DataGridOptions,
   DataGridResolvedCapabilities,
   DataGridUpdateViewResult,
@@ -142,6 +147,17 @@ export type {
   DataGridContextMenuResult,
   DataGridContextMenuState,
 } from "./context-menu";
+
+export type {
+  DataGridContextMenuConfig,
+  DataGridContextMenuItemProps,
+  DataGridContextMenuRenderProps,
+  DataGridEditDismissAction,
+  DataGridEditDismissOptions,
+  DataGridEditInteractionHandlers,
+  DataGridEditingBehavior,
+  DataGridEditorKeyboardOptions,
+} from "./interaction";
 
 export type {
   DataGridKeyboardIgnoreReason,

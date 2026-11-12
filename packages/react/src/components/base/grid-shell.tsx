@@ -26,7 +26,7 @@ import { mergeManagedProps, mergeRefs } from "./props";
  * pointer range selection, and browser clipboard events for its subtree.
  * The rendered element is consumer-controlled through `as`.
  *
- * Pass the grid through `instance`. `grid` remains a deprecated alias.
+ * Pass the grid through `instance`.
  */
 function GridInner<TRow, TRowId, TColumnId>(
   props: GridProps<TRow, TRowId, TColumnId>,
@@ -34,7 +34,6 @@ function GridInner<TRow, TRowId, TColumnId>(
 ): ReactElement {
   const {
     instance,
-    grid: gridProp,
     as,
     rowCount,
     columnCount,
@@ -49,15 +48,11 @@ function GridInner<TRow, TRowId, TColumnId>(
     onPaste,
     ...rest
   } = props;
-  if (instance !== undefined && gridProp !== undefined) {
-    throw new Error("Grid accepts either `instance` or deprecated `grid`, not both.");
+  if (!instance) {
+    throw new Error("Grid requires an `instance` prop.");
   }
 
-  const grid = instance ?? gridProp;
-
-  if (!grid) {
-    throw new Error("Grid requires an `instance` (or deprecated `grid`) prop.");
-  }
+  const grid = instance;
 
   const internal = getInternal(grid);
   const capabilities = grid.getCapabilities();

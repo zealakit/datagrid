@@ -6,8 +6,8 @@ The React adapter for Zealakit Data Grid (Zealagrid). It provides spreadsheet-li
 selection, ranges, editing, keyboard navigation, clipboard, and undo/redo — while leaving data,
 markup, editors, and visual styling to the application.
 
-The engine is framework-agnostic and is bundled into this package. React is a peer dependency;
-you install only `@zealakit/datagrid-react`.
+The engine is framework-agnostic and is bundled into this package. React and React DOM are peer
+dependencies; you install only `@zealakit/datagrid-react`.
 
 ## Installation
 
@@ -17,9 +17,9 @@ npm install @zealakit/datagrid-react
 
 Requirements:
 
-- React `^18.0.0 || ^19.0.0`
+- React and React DOM `^18.0.0 || ^19.0.0`
 - ESM-compatible bundler or Node runtime
-- No runtime dependencies beyond React
+- No runtime dependencies beyond React and React DOM (used by the Prebuilt context-menu portal)
 - Core is included in the package; do not install `@zealakit/datagrid-core`
 
 ## Three API levels

@@ -9,8 +9,8 @@ import {
   GridRow,
   useDataGridSelection,
 } from "@zealakit/datagrid-react";
-import { EMPLOYEES } from "../../../mock-data/employees";
-import type { Employee } from "../../../mock-data/employees";
+import { EMPLOYEES } from "@mock-data/employees";
+import type { Employee } from "@mock-data/employees";
 
 const grid = createDataGrid<Employee, number, string>({
   rows: EMPLOYEES,

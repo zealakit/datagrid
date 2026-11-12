@@ -28,6 +28,9 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
     onCellChange,
     onCellsChange,
     features,
+    editingBehavior,
+    contextMenu,
+    frozenLayout,
     editable,
     clipboard,
     history,
@@ -319,6 +322,9 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       rowResizing={resolvedFeatures.rowResizing}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
+      {...(editingBehavior !== undefined ? { editingBehavior } : {})}
+      {...(contextMenu !== undefined ? { contextMenu } : {})}
+      {...(frozenLayout !== undefined ? { frozenLayout } : {})}
       {...(emptyState !== undefined ? { emptyState } : {})}
       {...(className !== undefined ? { className } : {})}
       {...(style !== undefined ? { style } : {})}

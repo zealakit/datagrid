@@ -18,22 +18,22 @@ const grid = createDataGrid({
 });
 ```
 
-| Option               | Description                                                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `rows`               | Application-owned row data.                                                                                      |
-| `columns`            | Adapter-owned column definitions with `id` and `getValue` (plus optional editor, sizing, and clipboard options). |
-| `getRowId`           | Stable, unique row identity.                                                                                     |
-| `validateEdit`       | Validates a single edit; sync or async.                                                                          |
-| `commitEdit`         | Writes one committed value to application data; sync or async.                                                   |
-| `validateCellChange` | Per-cell validation for paste operations.                                                                        |
-| `commitCellChanges`  | Atomic batch writer for cut, paste, clear, undo, and redo.                                                       |
-| `history`            | `{ enabled?: boolean; limit?: number }`.                                                                         |
-| `sizing`             | Sizes, constraints, resize callbacks, and optional auto-fit measurement hooks.                                   |
-| `headers`            | Header visibility, widths, and labels.                                                                           |
-| `capabilities`       | `{ editable?, selectable?, rangeSelectable?, clipboard? }`.                                                      |
-| `cellActivationMode` | `"single-click"` (default) or `"double-click"`.                                                                  |
-| `isCellEditable`     | Per-cell editability resolver.                                                                                   |
-| `virtualization`     | `{ scrollToCell?, focusTimeoutMs? }` for app-owned virtual windows.                                              |
+| Option               | Description                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `rows`               | Application-owned row data.                                                                                         |
+| `columns`            | Adapter-owned column definitions with `id` and `getValue` (plus optional component, sizing, and clipboard options). |
+| `getRowId`           | Stable, unique row identity.                                                                                        |
+| `validateEdit`       | Validates a single edit; sync or async.                                                                             |
+| `commitEdit`         | Writes one committed value to application data; sync or async.                                                      |
+| `validateCellChange` | Per-cell validation for paste operations.                                                                           |
+| `commitCellChanges`  | Atomic batch writer for cut, paste, clear, undo, and redo.                                                          |
+| `history`            | `{ enabled?: boolean; limit?: number }`.                                                                            |
+| `sizing`             | Sizes, constraints, resize callbacks, and optional auto-fit measurement hooks.                                      |
+| `headers`            | Header visibility, widths, and labels.                                                                              |
+| `capabilities`       | `{ editable?, selectable?, rangeSelectable?, clipboard? }`.                                                         |
+| `cellActivationMode` | `"single-click"` (default) or `"double-click"`.                                                                     |
+| `isCellEditable`     | Per-cell editability resolver.                                                                                      |
+| `virtualization`     | `{ scrollToCell?, focusTimeoutMs? }` for app-owned virtual windows.                                                 |
 
 ## Instance methods
 
@@ -116,6 +116,124 @@ Editors must call `commit` or `cancel` explicitly. Do not commit on blur, unmoun
 Tab available for grid navigation; stop propagation only for keys the editor owns. `a11y.editorProps`
 provides invalid/busy/describedby relationships; labels and error text remain application-owned.
 
+The public `useDataGridEditorFocusTarget(ref, registerFocusTarget)` utility registers an editor or
+portal element. `useDataGridEditorKeyboard({ commit, cancel, onKeyDown? })` returns an IME-safe
+handler where Tab stays with grid navigation, Enter commits, and Escape cancels.
+
+## Prebuilt interaction options
+
+`DataGrid` accepts two opt-in configuration objects:
+
+```ts
+type DataGridEditDismissAction = "none" | "commit" | "cancel";
+
+type DataGridEditingBehavior = {
+  readonly startOnDoubleClick?: boolean;
+  readonly dismiss?: {
+    readonly outsideClick?: DataGridEditDismissAction;
+    readonly cellClick?: DataGridEditDismissAction;
+    readonly isExempt?: (target: Element) => boolean;
+  };
+};
+
+type DataGridContextMenuConfig<TRow, TRowId, TColumnId> = {
+  readonly enabled?: boolean;
+  readonly label?: string;
+  readonly actions?: readonly DataGridContextMenuAction<TRow, TRowId, TColumnId>[];
+  readonly shouldOpen?: DataGridContextMenuOptions<TRow, TRowId, TColumnId>["shouldOpen"];
+  readonly onOpen?: (state: DataGridContextMenuState<TRowId, TColumnId>) => void;
+  readonly onClose?: (state: DataGridContextMenuState<TRowId, TColumnId>) => void;
+  readonly onResult?: (result: DataGridContextMenuActionResult) => void;
+  readonly render: (props: DataGridContextMenuRenderProps<TRow, TRowId, TColumnId>) => ReactNode;
+};
+```
+
+`editingBehavior` defaults to no double-click editing and no dismissal. `cellClick: "commit"` only
+moves selection after a successful commit. Elements marked with `data-datagrid-editor` are exempt
+from dismissal; `isExempt` extends that policy to custom portals. Page-level form controls are not
+exempt. Neither policy commits on scroll or unmount.
+
+`contextMenu` is opt-in and reuses `useDataGridContextMenu`. The adapter owns mouse/keyboard opening,
+positioning, focus, outside dismissal, capability checks, built-in actions, and execution. The
+application renders menu content through `render` and must spread `getItemProps(action)` onto each
+item. `onResult` reports action outcomes for app-owned notifications.
+
+## Frozen layout helpers
+
+`useDataGridFrozenLayout` is the public helper for applications that render custom frozen
+markup; Prebuilt `frozenLayout` composes it.
+
+```ts
+type DataGridFrozenLayoutOptions = {
+  readonly frozenRows?: number;
+  readonly frozenColumns?: number;
+  readonly rowHeaderWidth?: number;
+  readonly columnHeaderHeight?: number;
+};
+
+type DataGridFrozenRegion = "frozen-row" | "frozen-column" | "intersection";
+
+type DataGridFrozenCellLayout<TRowId, TColumnId> = {
+  readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+  readonly region: DataGridFrozenRegion;
+  readonly frozenRow: boolean;
+  readonly frozenColumn: boolean;
+  readonly top?: number;
+  readonly left?: number;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+type DataGridFrozenRowLayout<TRowId> = {
+  readonly rowId: TRowId;
+  readonly top: number;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+type DataGridFrozenHeaderCellLayout<TColumnId> = {
+  readonly columnId: TColumnId;
+  readonly frozen: boolean;
+  readonly left?: number;
+  readonly top: 0;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+type DataGridFrozenRowHeaderLayout<TRowId> = {
+  readonly rowId: TRowId;
+  readonly frozenRow: boolean;
+  readonly top?: number;
+  readonly left: 0;
+  readonly zIndex: number;
+  readonly style: CSSProperties;
+};
+
+type DataGridFrozenLayout<TRowId, TColumnId> = {
+  readonly frozenRows: number;
+  readonly frozenColumns: number;
+  readonly getCellLayout: (
+    cell: DataGridCellAddress<TRowId, TColumnId>,
+  ) => DataGridFrozenCellLayout<TRowId, TColumnId> | undefined;
+  readonly getHeaderCellLayout: (columnId: TColumnId) => DataGridFrozenHeaderCellLayout<TColumnId>;
+  readonly getRowHeaderLayout: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
+  readonly getRowLayout: (rowId: TRowId) => DataGridFrozenRowLayout<TRowId> | undefined;
+  // Style-only helpers: getCellStyle, getRowStyle, getHeaderCellStyle,
+  // getColumnHeaderStyle, getRowHeaderStyle, getHeaderRowStyle, getCornerStyle.
+};
+```
+
+`frozenRows`/`frozenColumns` count leading **visible** rows/columns and are clamped to the view.
+Offsets use current column widths and row heights, so resizing, reordering, and hidden columns are
+reflected after the next view/sizing snapshot. Header and row-header intersections receive
+deterministic z-index values. The helper is memoized on view, sizing version, and relevant header
+dimensions; it does not rerender on selection or editing changes.
+
+The helper owns positioning and metadata only. Applications own the scroll container, backgrounds,
+borders, shadows, hover/selected styling, row-header presence, and virtualization. Prebuilt
+`frozenLayout` applies the same helper and emits `data-frozen-column`, `data-frozen-row`,
+`data-frozen-region`, and `data-frozen-gutter` markers.
+
 ## Keyboard reference
 
 | Key                                        | Action                                              |
@@ -134,32 +252,33 @@ provides invalid/busy/describedby relationships; labels and error text remain ap
 | `Shift+PageUp` / `PageDown`                | Extend range by one page.                           |
 | `Ctrl/Cmd+Shift+Home` / `End`              | Extend range to the grid edge.                      |
 | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl+Y` | Undo/redo when history is enabled.                  |
+| `Shift+F10` / `ContextMenu`                | Open the configured Prebuilt context menu.          |
 
 On a focused header: arrows move between headers, `Enter`/`Space` selects, and `Shift+Arrow`
 resizes. `Tab` stays inside the grid by design.
 
 ## Public types
 
-The package exports 43 runtime values and 176 types from the root. The declaration file
+The package exports 46 runtime values and 190 types from the root. The declaration file
 `dist/index.d.ts` is the authoritative list. Common groups:
 
-| Area                 | Representative types                                                                                                                         |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Instance and options | `DataGridOptions`, `DataGrid`, `DataGridState`, `DataGridView`, `DataGridCapabilities`                                                       |
-| Columns and cells    | `DataGridColumn`, `DataGridCellAddress`, `DataGridCellState`, `DataGridCellProps`, `DataGridCellValue`                                       |
-| Editing              | `DataGridEditContext`, `DataGridEditChange`, `DataGridEditingSession`, `DataGridCommitResult`, `DataGridCancelResult`, `DataGridEditorProps` |
-| Selection/ranges     | `DataGridSelectionState`, `DataGridRange`, `DataGridResolvedRange`, `DataGridRangeSelectionResult`                                           |
-| Clipboard/history    | `DataGridClipboardCodec`, `DataGridClipboardOperationResult`, `DataGridHistoryState`, `DataGridHistoryResult`                                |
-| Sizing               | `DataGridSizingState`, `DataGridColumnSize`, `DataGridRowSize`, `DataGridResizeSession`                                                      |
-| Headers/a11y         | `DataGridHeaderConfig`, `DataGridHeaderProps`, `DataGridRowProps`, `DataGridColumnHeaderProps`                                               |
-| Prebuilt             | `DataGridProps`, `DataGridExternalProps`, `DataGridColumns`, `DataGridFeatures`, `DataGridColumnType`                                        |
-| Base Components      | `GridProps`, `GridCellProps`, `GridCellRenderState`, `GridEditorProps`                                                                       |
+| Area                 | Representative types                                                                                                                                                                                                 |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instance and options | `DataGridOptions`, `DataGrid`, `DataGridState`, `DataGridView`, `DataGridCapabilities`                                                                                                                               |
+| Columns and cells    | `DataGridColumn`, `DataGridCellAddress`, `DataGridCellState`, `DataGridCellProps`, `DataGridCellValue`                                                                                                               |
+| Editing              | `DataGridEditContext`, `DataGridEditChange`, `DataGridEditingSession`, `DataGridCommitResult`, `DataGridCancelResult`, `DataGridEditorProps`                                                                         |
+| Selection/ranges     | `DataGridSelectionState`, `DataGridRange`, `DataGridResolvedRange`, `DataGridRangeSelectionResult`                                                                                                                   |
+| Clipboard/history    | `DataGridClipboardCodec`, `DataGridClipboardOperationResult`, `DataGridHistoryState`, `DataGridHistoryResult`                                                                                                        |
+| Sizing               | `DataGridSizingState`, `DataGridColumnSize`, `DataGridRowSize`, `DataGridResizeSession`                                                                                                                              |
+| Headers/a11y         | `DataGridHeaderConfig`, `DataGridHeaderProps`, `DataGridRowProps`, `DataGridColumnHeaderProps`                                                                                                                       |
+| Prebuilt             | `DataGridProps`, `DataGridExternalProps`, `DataGridColumns`, `DataGridFeatures`, `DataGridColumnType`, `DataGridEditingBehavior`, `DataGridContextMenuConfig`, `DataGridFrozenLayout`, `DataGridFrozenLayoutOptions` |
+| Base Components      | `GridProps`, `GridCellProps`, `GridCellRenderState`, `GridEditorProps`                                                                                                                                               |
 
 `DataGrid` is both the Prebuilt component value and the adapter-owned instance type.
 
 ## Tree shaking
 
-The package is ESM with `sideEffects: false`, React external, and Core bundled. Importing the
+The package is ESM with `sideEffects: false`, React and React DOM external, and Core bundled. Importing the
 package creates no grid instance, global listener, timer, or DOM resource. Unused layers are
 removable in supported production bundlers; verify with your own bundler and production build.
 
@@ -189,7 +308,6 @@ removable in supported production bundlers; verify with your own bundler and pro
   application-owned. The library exposes the state and interaction primitives.
 - External Prebuilt `DataGrid` renders core instance columns with humanized headers and instance
   editors; custom external cells/headers require Base Components or managed `DataGrid`.
-- `grid` remains a deprecated alias for `instance` on Base `Grid` and external `DataGrid`.
 - Manual screen-reader and hydration matrices are not complete for this release.
 - Vue and Svelte adapters are not implemented.
 - Tree-shaking is verified with Vite/Rolldown production consumers; other bundlers may differ.

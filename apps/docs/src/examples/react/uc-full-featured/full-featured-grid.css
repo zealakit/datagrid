@@ -54,6 +54,7 @@
 /* Grid shell -------------------------------------------------------------- */
 
 .full-grid-scroll {
+  position: relative;
   max-height: 24rem;
   overflow: auto;
   border: 1px solid var(--sl-color-hairline);
@@ -79,28 +80,16 @@
 }
 
 /*
- * Sticky header row, row-header gutter, and the Name column. The frozen data
- * column keeps an opaque background and clips its in-cell editor; the editor
- * is absolutely positioned inside the cell, so it cannot paint over neighbors.
+ * Frozen-region visuals for the Prebuilt `frozenLayout` helper. The helper
+ * supplies sticky positioning, offsets, and stacking order; this stylesheet
+ * owns backgrounds, separators, shadows, hover/selected states, and edges.
  */
-.full-grid {
-  --full-grid-row-head-width: 48px;
-}
-
-/* Layer order: corner (5) > frozen header (4) > header row (3) >
-   row-header gutter (2) > frozen data cells (1) > scrolling cells (0). */
 .full-grid thead th {
-  /* Prebuilt headers set inline `position: relative` for resize handles. */
-  position: sticky !important;
-  top: 0;
-  z-index: 3;
   background: var(--sl-color-bg-sidebar);
   box-shadow: inset 0 -1px 0 var(--sl-color-hairline);
 }
 
-.full-grid thead th:nth-child(2) {
-  left: var(--full-grid-row-head-width);
-  z-index: 4;
+.full-grid thead th[data-frozen-column="true"] {
   box-shadow:
     inset 0 -1px 0 var(--sl-color-hairline),
     inset -1px 0 0 var(--sl-color-hairline),
@@ -108,29 +97,18 @@
 }
 
 .full-grid .data-grid-simple__row-head {
-  position: sticky !important;
-  left: 0;
-  z-index: 2;
   background: var(--sl-color-bg-sidebar);
   box-shadow: inset -1px 0 0 var(--sl-color-hairline);
 }
 
 .full-grid .data-grid-simple__corner-head {
-  position: sticky;
-  top: 0;
-  left: 0;
-  z-index: 5;
   background: var(--sl-color-bg-sidebar);
   box-shadow:
     inset 0 -1px 0 var(--sl-color-hairline),
     inset -1px 0 0 var(--sl-color-hairline);
 }
 
-.full-grid tbody td:nth-child(2) {
-  /* Prebuilt data cells set inline `position: relative` when column resizing is on. */
-  position: sticky !important;
-  left: var(--full-grid-row-head-width);
-  z-index: 1;
+.full-grid tbody td[data-frozen-column="true"] {
   background: var(--sl-color-bg);
   box-shadow:
     inset -1px 0 0 var(--sl-color-hairline),
@@ -138,17 +116,32 @@
 }
 
 /* Keep hover/selected/focus backgrounds opaque on the frozen column. */
-.full-grid tbody tr:hover > td:nth-child(2) {
+.full-grid tbody tr:hover > td[data-frozen-column="true"] {
   background: color-mix(in srgb, var(--sl-color-accent-low) 38%, var(--sl-color-bg));
 }
 
-.full-grid tbody td:nth-child(2)[aria-selected="true"],
-.full-grid thead th:nth-child(2)[aria-selected="true"],
-.full-grid tbody tr:hover > td:nth-child(2)[aria-selected="true"] {
+.full-grid tbody td[data-frozen-column="true"][aria-selected="true"],
+.full-grid thead th[data-frozen-column="true"][aria-selected="true"],
+.full-grid tbody tr:hover > td[data-frozen-column="true"][aria-selected="true"] {
   background: var(--sl-color-accent-low);
 }
 
-.full-grid tbody td:nth-child(2)[tabindex="0"] {
+.full-grid tbody td[data-frozen-column="true"]:has(.data-grid-simple__editor-error),
+.full-grid tbody td[data-frozen-column="true"]:has(.demo-editor__error),
+.full-grid tbody tr:hover > td[data-frozen-column="true"]:has(.data-grid-simple__editor-error),
+.full-grid tbody tr:hover > td[data-frozen-column="true"]:has(.demo-editor__error),
+.full-grid tbody td[data-frozen-column="true"][aria-selected="true"]:has(.data-grid-simple__editor-error),
+.full-grid tbody td[data-frozen-column="true"][aria-selected="true"]:has(.demo-editor__error),
+.full-grid tbody tr:hover > td[data-frozen-column="true"][aria-selected="true"]:has(.data-grid-simple__editor-error),
+.full-grid tbody tr:hover > td[data-frozen-column="true"][aria-selected="true"]:has(.demo-editor__error) {
+  background: color-mix(in srgb, var(--sl-color-red-high) 14%, var(--sl-color-bg));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--sl-color-red-high) 70%, transparent),
+    inset -1px 0 0 var(--sl-color-hairline),
+    6px 0 8px -6px color-mix(in srgb, #000 30%, transparent);
+}
+
+.full-grid tbody td[data-frozen-column="true"][tabindex="0"] {
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--sl-color-accent) 55%, transparent),
     inset -1px 0 0 var(--sl-color-hairline),
@@ -157,8 +150,6 @@
 
 /* App-owned right-click menu. See GridContextMenu in full-featured-grid.tsx. */
 .full-grid-menu {
-  position: fixed;
-  z-index: 120;
   min-width: 13.5rem;
   max-width: min(18rem, calc(100vw - 1rem));
   max-height: calc(100vh - 1rem);
@@ -419,18 +410,14 @@
   text-overflow: ellipsis;
 }
 
-/* Resize handles ---------------------------------------------------------- */
+/* Resize handles — full-span 1px guides live in custom.css (`.uc-*-resize-guide`). */
 
-.demo-grid .data-grid-simple__column-resize,
-.demo-grid .data-grid-simple__row-resize {
-  border-radius: 999px;
-  background: transparent;
+.full-grid .data-grid-simple__cell {
+  /* Bottom edge stays hittable for cell-border row resize. */
+  overflow: visible;
 }
 
-.demo-grid .data-grid-simple__column-resize:hover,
-.demo-grid .data-grid-simple__column-resize:focus-visible,
-.demo-grid .data-grid-simple__row-resize:hover,
-.demo-grid .data-grid-simple__row-resize:focus-visible {
-  outline: none;
-  background: var(--sl-color-accent-low);
+.full-grid .data-grid-simple__cell:has(.data-grid-simple__editor),
+.full-grid .data-grid-simple__cell:has(.demo-editor) {
+  overflow: hidden;
 }

@@ -62,17 +62,17 @@ Vue/Svelte tests until those adapters exist.
 | ------------ | ------------------------ | ------------ | ------------------------------------------------------------ |
 | Core unit    | Vitest                   | Node, no DOM | Identity, selection, store, subscriptions, editing, keyboard |
 | Adapter unit | Vitest + Testing Library | jsdom        | Hooks/components, focus, editing, keyboard normalization     |
-| Browser      | Playwright               | Chromium     | Real DOM keyboard, focus, commit/cancel, validation          |
+| Browser bench | Playwright             | Chromium     | Render-count harness in `benchmarks/react-harness`           |
 
 Commands:
 
 ```bash
 pnpm test
 pnpm typecheck
-pnpm e2e
+pnpm bench:react
 ```
 
-Playwright needs Chromium installed once:
+Playwright needs Chromium installed once for browser benchmarks:
 
 ```bash
 pnpm exec playwright install chromium
@@ -85,7 +85,7 @@ pnpm exec playwright install chromium
 - React test files start with `// @vitest-environment jsdom`; core tests stay in Node.
 - Shared React fixtures live in `packages/react/src/test-utils.tsx` and are excluded from
   the package build.
-- Browser tests live in `e2e/<area>.spec.ts`.
+- Browser benchmark specs live in `benchmarks/react/`.
 - Keep core tests framework-free; no React/Vue/Svelte imports.
 - Prefer behavior-level assertions over internal implementation details.
 
@@ -254,23 +254,9 @@ async results. Keep focus assertions against `document.activeElement`; no jest-d
 
 ## Browser testing requirements
 
-Playwright covers the playground in real Chromium:
-
-- **Focus restoration:** commit and cancel return focus to the originating/active cell when
-  appropriate; focus is not stolen if it moved elsewhere.
-- **Roving focus:** one tab stop, arrow navigation moves logical and DOM focus together,
-  including after an off-window target mounts.
-- **Virtualization:** off-window navigation requests the target, focuses after mount, and
-  rapid requests only focus the latest target. Coverage uses an app-owned window store; do
-  not claim a measurement-based virtualization engine.
-- **Virtualized editing:** changing the rendered window unmounts the editor but keeps the
-  session; returning remounts with the draft and restores focus.
-- **Range selection:** Shift+Arrow extension, normal-arrow collapse, pointer drag, and
-  range/active accessibility state.
-- **Clipboard:** synthetic ClipboardEvent copy/cut/paste with DataTransfer, external TSV,
-  cut-then-paste, validation refusal, and app-owned data updates.
-- **History:** edit undo/redo, redo clearing after a new operation, multi-cell paste undo, and
-  history status in app UI.
+Adapter behavior (focus, keyboard, range, clipboard, history, a11y, virtualization) is covered
+primarily by React unit tests under jsdom. Playwright currently drives the React render
+benchmark harness in `benchmarks/react-harness`; it is not a correctness gate.
 
 Performance commands and results are separate from correctness CI:
 
@@ -282,19 +268,10 @@ PLAYWRIGHT_BROWSERS_PATH="$PWD/.playwright-browsers" pnpm bench:react
 Timing must not fail CI. Render-count/correctness invariants may. Browser timings include a
 ~30 ms two-frame floor; do not treat near-floor deltas as proof.
 
-- **Editor keyboard ownership:** the demo editor owns Enter/Escape; Tab still reaches the
-  grid commit/navigation path.
 - **IME:** jsdom event-normalization is covered; real composition requires a browser/OS input
   method and must not be claimed from jsdom alone.
 - **Portals/popovers:** portal focus is covered in React unit tests; a full focus trap and
   outside-click policy are adapter/application decisions not yet implemented.
-- **Accessibility semantics:** grid/row/header roles, accessible names, active-cell attrs,
-  editor label, invalid/describedby targets, no invalid references, `aria-multiselectable`,
-  and range-wide `aria-selected`.
-- **Multiple grids:** future coverage; current adapter instances are independent by design.
-
-Use accessible queries (`getByRole`, `getByLabelText`) where possible. Add `data-testid`
-only for status elements that have no semantic role.
 
 ## Test isolation and determinism
 
@@ -304,8 +281,6 @@ only for status elements that have no semantic role.
 - Reset stores/instances between tests; never reuse module globals. React tests call
   `cleanup()` in `afterEach` and dispose explicitly created grids when practical.
 - Do not depend on test execution order.
-- Browser tests must not depend on a previously running dev server; Playwright config starts
-  its own or reuses intentionally.
 - Clean up editors, portals, listeners, and subscriptions in tests.
 
 ## What not to do
@@ -315,18 +290,16 @@ only for status elements that have no semantic role.
 - Do not assert implementation details such as private field names.
 - Do not use `any` or cast away type errors in tests to make them pass.
 - Do not put core tests in a DOM environment.
-- Do not use browser tests to compensate for missing core unit tests.
 - Do not add a second test runner. Testing Library and jsdom are the approved React test
   dependencies; Vitest and Playwright remain the runners.
 
 ## When adding a test suite
 
-1. Place it beside the code (unit) or in `e2e/` (browser).
+1. Place it beside the code (unit) or under `benchmarks/react/` for browser harness work.
 2. Keep it focused on one concern.
 3. Add the failure/race case first for editing and subscription work.
 4. React tests need the jsdom docblock, Testing Library cleanup, and focus assertions.
 5. Run `pnpm test`, `pnpm typecheck`, and the relevant build.
-6. For browser behavior, run `pnpm e2e` and report the browser used.
 
 ## Related
 

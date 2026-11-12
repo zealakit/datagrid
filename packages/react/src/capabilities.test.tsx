@@ -282,7 +282,7 @@ describe("React capabilities", () => {
     const onResult = vi.fn();
 
     render(
-      <Grid grid={grid} aria-label="Cut disabled grid" onClipboardResult={onResult}>
+      <Grid instance={grid} aria-label="Cut disabled grid" onClipboardResult={onResult}>
         <GridBody>
           {rows.map((row) => (
             <GridRow key={row.id} rowId={row.id}>
@@ -310,7 +310,7 @@ describe("React capabilities", () => {
     const onResult = vi.fn();
 
     render(
-      <Grid grid={grid} aria-label="Read-only Grid" onClipboardResult={onResult}>
+      <Grid instance={grid} aria-label="Read-only Grid" onClipboardResult={onResult}>
         <GridBody>
           {rows.map((row) => (
             <GridRow key={row.id} rowId={row.id}>

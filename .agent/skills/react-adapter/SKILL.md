@@ -7,13 +7,13 @@ public types, external-store hooks, granular cell subscriptions, custom editor s
 focus/portal behavior, virtualization registration and pending focus, range/pointer
 selection, browser keyboard normalization, IME handling, accessibility props, Strict Mode,
 and React test conventions.
-Use when changing packages/react, the playground's grid demos, or React-facing docs/tests.
+Use when changing packages/react, docs demos under apps/docs/src/examples, or React-facing docs/tests.
 ---
 
 # React adapter
 
 This skill applies to `packages/react` and the React-facing parts of
-`examples/playground-react`. Core remains framework- and DOM-free; all React/DOM integration lives
+`apps/docs/src/examples`. Core remains framework- and DOM-free; all React/DOM integration lives
 here.
 
 ## Read first
@@ -31,7 +31,7 @@ Vue/Svelte adapters, a built-in virtualization engine, a floating editor layer, 
 disabled/read-only permission system, a fill handle, HTML/rich/Excel clipboard formats,
 collaborative/persistent/time-travel history, or Phase 14+ work without an explicit request.
 Do not add blanket memo/useMemo/useCallback or context rewrites without benchmark evidence.
-The `DataGridEditor` slot is intentionally layer-neutral; the playground's per-cell slot is a
+The `DataGridEditor` slot is intentionally layer-neutral; docs demos show one placement option as a
 demonstration, not a final ADR-0006 decision.
 
 ## Boundary rules
@@ -284,11 +284,10 @@ Run:
 pnpm typecheck
 pnpm test
 pnpm build
-pnpm build:playground
-pnpm e2e
+pnpm build:docs
 ```
 
-Install Chromium once with `pnpm exec playwright install chromium`.
+Install Chromium once with `pnpm exec playwright install chromium` before `pnpm bench:react`.
 
 ## Build and consumer verification
 
