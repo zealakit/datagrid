@@ -3,7 +3,7 @@ import {
   CLIPBOARD_APPLIED_PLAN_LIMIT,
   parseClipboardText,
   serializeClipboardData,
-} from "../src/clipboard.js";
+} from "../src/clipboard/index.js";
 import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/store.js";
 import type {

@@ -20,3 +20,11 @@ export {
   withError,
   withStatus,
 } from "./session.js";
+export type {
+  CellChange,
+  CellChangeCommitHandler,
+  CellChangeError,
+  CellChangeValidationResult,
+  CellChangeValidator,
+} from "./types.js";
+export { createCellChange } from "./batch.js";

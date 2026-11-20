@@ -1,6 +1,4 @@
 import type {
-  CellChangeCommitHandler,
-  CellChangeValidator,
   ClearCellsResult,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
@@ -14,6 +12,8 @@ import type {
 import type {
   BeginEditOptions,
   CancelEditResult,
+  CellChangeCommitHandler,
+  CellChangeValidator,
   CommitResult,
   EditCommitHandler,
   EditValidator,

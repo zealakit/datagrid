@@ -149,3 +149,28 @@ export type CancelEditResult<TRowId, TColumnId> =
       readonly sessionId: EditingSessionId;
       readonly cell: CellAddress<TRowId, TColumnId>;
     };
+
+export type CellChange<TRow, TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly row: TRow;
+  readonly column: GridColumn<TRow, TColumnId>;
+  readonly previousValue: unknown;
+  readonly value: unknown;
+};
+
+export type CellChangeError<TRowId, TColumnId> = {
+  readonly cell: CellAddress<TRowId, TColumnId>;
+  readonly error: unknown;
+};
+
+export type CellChangeValidationResult =
+  | { readonly valid: true }
+  | { readonly valid: false; readonly error: unknown };
+
+export type CellChangeValidator<TRow, TRowId, TColumnId> = (
+  change: CellChange<TRow, TRowId, TColumnId>,
+) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
+
+export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
+  changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+) => void | Promise<void>;

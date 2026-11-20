@@ -1,5 +1,5 @@
+import type { CellChange, CellChangeError } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
-import type { GridColumn } from "../view/index.js";
 
 export type ClipboardCell =
   | {
@@ -23,31 +23,6 @@ export type ClipboardParseResult =
   | { readonly status: "ok"; readonly data: ClipboardData }
   | { readonly status: "invalid"; readonly reason: string }
   | { readonly status: "too-large" };
-
-export type CellChange<TRow, TRowId, TColumnId> = {
-  readonly cell: CellAddress<TRowId, TColumnId>;
-  readonly row: TRow;
-  readonly column: GridColumn<TRow, TColumnId>;
-  readonly previousValue: unknown;
-  readonly value: unknown;
-};
-
-export type CellChangeError<TRowId, TColumnId> = {
-  readonly cell: CellAddress<TRowId, TColumnId>;
-  readonly error: unknown;
-};
-
-export type CellChangeValidationResult =
-  | { readonly valid: true }
-  | { readonly valid: false; readonly error: unknown };
-
-export type CellChangeValidator<TRow, TRowId, TColumnId> = (
-  change: CellChange<TRow, TRowId, TColumnId>,
-) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
-
-export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
-  changes: readonly CellChange<TRow, TRowId, TColumnId>[],
-) => void | Promise<void>;
 
 export type ClipboardCopyResult<TRowId, TColumnId> =
   | {

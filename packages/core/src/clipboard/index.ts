@@ -1,9 +1,4 @@
 export type {
-  CellChange,
-  CellChangeCommitHandler,
-  CellChangeError,
-  CellChangeValidationResult,
-  CellChangeValidator,
   ClearCellsResult,
   ClipboardCell,
   ClipboardCopyResult,
@@ -16,3 +11,12 @@ export type {
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "./types.js";
+export { createClipboard } from "./create-clipboard.js";
+export type { ClipboardHooks, ClipboardOptions } from "./create-clipboard.js";
+export {
+  CLIPBOARD_APPLIED_PLAN_LIMIT,
+  CLIPBOARD_MAX_CELLS,
+  CLIPBOARD_MAX_TEXT_LENGTH,
+  parseClipboardText,
+  serializeClipboardData,
+} from "./codec.js";

@@ -1,10 +1,5 @@
 // Transitional barrel (plan 00): removed once every consumer imports its domain.
 export type {
-  CellChange,
-  CellChangeCommitHandler,
-  CellChangeError,
-  CellChangeValidationResult,
-  CellChangeValidator,
   ClearCellsResult,
   ClipboardCell,
   ClipboardCopyResult,
@@ -19,6 +14,11 @@ export type {
 } from "./clipboard/types.js";
 export type {
   BeginEditOptions,
+  CellChange,
+  CellChangeCommitHandler,
+  CellChangeError,
+  CellChangeValidationResult,
+  CellChangeValidator,
   CancelEditResult,
   CommitResult,
   EditChange,
