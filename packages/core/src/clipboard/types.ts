@@ -46,6 +46,8 @@ export type ClipboardCopyResult<TRowId, TColumnId> =
 export type ClipboardCopyOptions = {
   /** Largest selection (in cells) `copySelection` will serialize. Defaults to 100 000. */
   readonly maxCells?: number;
+  /** Overrides the store's formula guard for this copy. */
+  readonly formulaGuard?: "off" | "prefix-quote" | "strip";
 };
 
 export type ClipboardCutPlan<TRow, TRowId, TColumnId> = {

@@ -5,6 +5,7 @@ import type {
   DataGridCellChange,
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
+  DataGridFormulaGuard,
   DataGridFrozenLayoutOptions,
 } from "../../types/index.js";
 import type {
@@ -20,6 +21,8 @@ export type DataGridClipboardFeatures = {
   readonly copy?: boolean;
   readonly cut?: boolean;
   readonly paste?: boolean;
+  /** Guards copied text against spreadsheet formula injection. Defaults to `prefix-quote`. */
+  readonly formulaGuard?: DataGridFormulaGuard;
 };
 
 export type DataGridHistoryFeatures = {

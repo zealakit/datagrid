@@ -102,6 +102,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
             ),
         }
       : {}),
+    ...(options.formulaGuard ? { formulaGuard: options.formulaGuard } : {}),
     ...(options.pasteValidationConcurrency !== undefined
       ? { pasteValidationConcurrency: options.pasteValidationConcurrency }
       : {}),

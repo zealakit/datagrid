@@ -1,5 +1,5 @@
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
-import type { DataGridHistoryOptions } from "../../types/index.js";
+import type { DataGridFormulaGuard, DataGridHistoryOptions } from "../../types/index.js";
 
 export type ResolvedSimplePresentationFeatures = {
   readonly columnResizing: boolean;
@@ -15,6 +15,7 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
     readonly cut: boolean;
     readonly paste: boolean;
   };
+  readonly formulaGuard: DataGridFormulaGuard;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
   readonly rowResizing: boolean;
@@ -46,15 +47,19 @@ export function resolveSimplePresentationFeatures(
   };
 }
 
+/** Prebuilt guards copied text against spreadsheet formula injection unless told otherwise. */
+const DEFAULT_FORMULA_GUARD: DataGridFormulaGuard = "prefix-quote";
+
 function requestedClipboard(features: DataGridFeatures | undefined): {
   readonly copy: boolean;
   readonly cut: boolean;
   readonly paste: boolean;
+  readonly formulaGuard: DataGridFormulaGuard;
 } {
   const requested = features?.clipboard;
 
   if (requested === true) {
-    return { copy: true, cut: true, paste: true };
+    return { copy: true, cut: true, paste: true, formulaGuard: DEFAULT_FORMULA_GUARD };
   }
 
   if (requested && typeof requested === "object") {
@@ -62,10 +67,11 @@ function requestedClipboard(features: DataGridFeatures | undefined): {
       copy: requested.copy === true,
       cut: requested.cut === true,
       paste: requested.paste === true,
+      formulaGuard: requested.formulaGuard ?? DEFAULT_FORMULA_GUARD,
     };
   }
 
-  return { copy: false, cut: false, paste: false };
+  return { copy: false, cut: false, paste: false, formulaGuard: DEFAULT_FORMULA_GUARD };
 }
 
 function requestedHistory(features: DataGridFeatures | undefined): {
@@ -124,12 +130,17 @@ export function resolveSimpleFeatures(
   const historySignature = history ? `history:${history.limit ?? "default"}` : "history:off";
   // Selection, editing and clipboard are runtime capabilities (`grid.setCapabilities`) and never
   // recreate the instance. Only creation-time options do: history and the batch-writer callbacks.
-  const signature = [historySignature, `batch:${context.hasBatchWriter ? "on" : "off"}`].join("|");
+  const signature = [
+    historySignature,
+    `batch:${context.hasBatchWriter ? "on" : "off"}`,
+    `guard:${requested.formulaGuard}`,
+  ].join("|");
 
   return {
     selection,
     editing,
     clipboard,
+    formulaGuard: requested.formulaGuard,
     ...(history ? { history } : {}),
     columnResizing,
     rowResizing,

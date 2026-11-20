@@ -26,6 +26,7 @@ import type {
 import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
 import type { GridModule, GridModuleHandle } from "../modules/index.js";
 import type { RowPatch } from "../view/index.js";
+import type { FormulaGuardMode } from "../clipboard/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
 import type {
@@ -103,6 +104,12 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * reported in input order.
    */
   readonly pasteValidationConcurrency?: number;
+  /**
+   * Guards copied/cut text against spreadsheet formula injection: `off` (default),
+   * `prefix-quote` or `strip`. Numbers are never guarded and the typed value is untouched, so
+   * internal copy→paste keeps it. A column can override it via `clipboardCodec.formulaGuard`.
+   */
+  readonly formulaGuard?: FormulaGuardMode;
   /**
    * Applies clipboard cut/paste changes to application-owned data. The app is
    * responsible for atomicity. Core never mutates rows.

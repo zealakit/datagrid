@@ -23,6 +23,7 @@ import type {
   ClipboardPastePlanResult,
 } from "./types.js";
 import { CLIPBOARD_MAX_CELLS } from "./codec.js";
+import type { FormulaGuardMode } from "./formula-guard.js";
 import { validatePasteChanges } from "./validate-paste.js";
 import { createCellChange } from "../editing/index.js";
 import type { ResolvedCellRange } from "../view/index.js";
@@ -32,6 +33,7 @@ export type ClipboardOptions<TRow, TRowId, TColumnId> = {
   readonly validateCellChange?: CellChangeValidator<TRow, TRowId, TColumnId> | undefined;
   readonly validateCellChanges?: CellChangesValidator<TRow, TRowId, TColumnId> | undefined;
   readonly pasteValidationConcurrency?: number | undefined;
+  readonly formulaGuard?: FormulaGuardMode | undefined;
   readonly commitCellChanges?: CellChangeCommitHandler<TRow, TRowId, TColumnId> | undefined;
 };
 
@@ -50,6 +52,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     validateCellChange,
     validateCellChanges,
     pasteValidationConcurrency,
+    formulaGuard,
     commitCellChanges,
   }: ClipboardOptions<TRow, TRowId, TColumnId>,
   { recordHistory }: ClipboardHooks<TRow, TRowId, TColumnId>,
@@ -84,7 +87,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "too-large", cells: cellCount };
     }
 
-    const collected = collectClipboardData(range);
+    const collected = collectClipboardData(range, options?.formulaGuard ?? formulaGuard ?? "off");
 
     if (!collected) {
       return { status: "no-selection" };
@@ -144,7 +147,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
     }
 
-    const collected = collectClipboardData(range);
+    const collected = collectClipboardData(range, formulaGuard ?? "off");
 
     if (!collected) {
       return { status: "no-selection" };

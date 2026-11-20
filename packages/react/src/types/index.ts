@@ -8,6 +8,7 @@ export type {
   DataGridCellChangeValidator,
   DataGridCellValue,
   DataGridClipboardCodec,
+  DataGridFormulaGuard,
   DataGridColumn,
   DataGridCommitHandler,
   DataGridCommitResult,

@@ -1,3 +1,5 @@
+export { guardFormulaText } from "./formula-guard.js";
+export type { ClipboardSerializePolicy, FormulaGuardMode } from "./formula-guard.js";
 export type {
   ClearCellsResult,
   ClipboardCell,

@@ -415,6 +415,8 @@ export declare type DataGridClearRangeResult = {
 export declare type DataGridClipboardCodec = {
     readonly serialize?: (value: DataGridCellValue) => string;
     readonly parse?: (text: string) => DataGridCellValue;
+    /** Overrides the grid's `formulaGuard` for this column's copied text. */
+    readonly formulaGuard?: DataGridFormulaGuard;
 };
 
 export declare type DataGridClipboardFailureReason = "no-selection" | "no-data" | "no-target" | "invalid-target" | "not-configured" | "editing-active" | "in-progress" | "stale" | "commit-failed" | "validation-failed" | "duplicate" | "invalid-plan" | "unavailable" | "parse-failed" | "too-large" | "disabled" | "not-editable" | "codec-failed";
@@ -423,6 +425,8 @@ export declare type DataGridClipboardFeatures = {
     readonly copy?: boolean;
     readonly cut?: boolean;
     readonly paste?: boolean;
+    /** Guards copied text against spreadsheet formula injection. Defaults to `prefix-quote`. */
+    readonly formulaGuard?: DataGridFormulaGuard;
 };
 
 export declare type DataGridClipboardOperationResult<TRowId, TColumnId> = {
@@ -1126,6 +1130,13 @@ export declare type DataGridFeatures = {
  */
 export declare type DataGridFocusReason = "navigation" | "restore";
 
+/**
+ * Spreadsheet formula-injection guard for copied text: `off`, `prefix-quote` (prefix `'` to text
+ * starting with `=`, `+`, `-`, `@`, tab or CR) or `strip`. Numbers are never guarded and typed
+ * values are untouched, so internal copy and paste keep them.
+ */
+export declare type DataGridFormulaGuard = "off" | "prefix-quote" | "strip";
+
 export declare type DataGridFrozenCellLayout<TRowId, TColumnId> = {
     readonly cell: DataGridCellAddress<TRowId, TColumnId>;
     readonly region: DataGridFrozenRegion;
@@ -1513,6 +1524,11 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      * Validates a whole paste at once and returns one error per invalid cell. It replaces
      * `validateCellChange` when both are set.
      */
+    /**
+     * Guards copied text against spreadsheet formula injection. Defaults to `off` for hooks and Base
+     * Components; the Prebuilt `DataGrid` defaults to `prefix-quote`.
+     */
+    readonly formulaGuard?: DataGridFormulaGuard;
     readonly validateCellChanges?: (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]) => readonly DataGridCellChangeError<TRowId, TColumnId>[] | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
     /** Per-cell paste validations that run at once (default 16); errors stay in input order. */
     readonly pasteValidationConcurrency?: number;

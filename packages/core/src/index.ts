@@ -6,6 +6,7 @@ export {
   cellAddressesEqual,
   createCellAddress,
 } from "./foundation/index.js";
+export type { ClipboardSerializePolicy, FormulaGuardMode } from "./clipboard/index.js";
 export type {
   GridModule,
   GridModuleHandle,

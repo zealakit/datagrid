@@ -115,6 +115,7 @@ export function createSimpleGrid<TRow, TRowId>(
       maximumRowHeight: 160,
       columnWidths: model.columnWidths,
     },
+    formulaGuard: features.formulaGuard,
     capabilities: toSimpleCapabilities(features),
   });
 }

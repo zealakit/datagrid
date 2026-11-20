@@ -3,6 +3,7 @@ import type {
   DataGridCellAddress,
   DataGridCellChange,
   DataGridCellChangeError,
+  DataGridFormulaGuard,
   DataGridCellChangeCommitHandler,
   DataGridCellChangeValidator,
   DataGridCommitHandler,
@@ -63,6 +64,11 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    * Validates a whole paste at once and returns one error per invalid cell. It replaces
    * `validateCellChange` when both are set.
    */
+  /**
+   * Guards copied text against spreadsheet formula injection. Defaults to `off` for hooks and Base
+   * Components; the Prebuilt `DataGrid` defaults to `prefix-quote`.
+   */
+  readonly formulaGuard?: DataGridFormulaGuard;
   readonly validateCellChanges?: (
     changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[],
   ) =>

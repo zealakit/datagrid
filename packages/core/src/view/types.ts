@@ -27,6 +27,8 @@ export type GridColumn<TRow, TColumnId> = {
 export type ClipboardCodec = {
   readonly serialize?: (value: CellValue) => string;
   readonly parse?: (text: string) => CellValue;
+  /** Overrides the grid's formula guard for this column's copied text. */
+  readonly formulaGuard?: "off" | "prefix-quote" | "strip";
 };
 
 /**

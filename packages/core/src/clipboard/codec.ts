@@ -1,3 +1,5 @@
+import { guardFormulaText, isGuardableValue } from "./formula-guard.js";
+import type { ClipboardSerializePolicy, FormulaGuardMode } from "./formula-guard.js";
 import type {
   ClipboardCell,
   ClipboardData,
@@ -25,17 +27,23 @@ function createValueCell(value: string): ClipboardCell {
   return Object.freeze({ kind: "value", value });
 }
 
-function serializeCell(cell: ClipboardCell | undefined): string {
+function serializeCell(cell: ClipboardCell | undefined, mode: FormulaGuardMode): string {
   if (!cell || cell.kind === "empty") {
     return "";
   }
 
-  const value =
+  let value =
     cell.text !== undefined
       ? cell.text
       : typeof cell.value === "string"
         ? cell.value
         : String(cell.value);
+
+  // Text already produced by the collector (`cell.text`) is guarded there; only raw values are
+  // guarded here, so a policy passed to the serializer never double-guards.
+  if (mode !== "off" && cell.text === undefined && isGuardableValue(cell.value)) {
+    value = guardFormulaText(value, mode);
+  }
   const requiresQuotes = value.length === 0 || /[\t\r\n"]/.test(value);
 
   return requiresQuotes ? `"${value.replaceAll('"', '""')}"` : value;
@@ -46,7 +54,11 @@ function serializeCell(cell: ClipboardCell | undefined): string {
  * newlines, carriage returns, or quotes are double-quoted with doubled quotes.
  * An empty cell is an unquoted empty field; an empty-string value is `""`.
  */
-export function serializeClipboardData(data: ClipboardData): string {
+export function serializeClipboardData(
+  data: ClipboardData,
+  policy?: ClipboardSerializePolicy,
+): string {
+  const mode = policy?.formulaGuard ?? "off";
   const width = data.rows.reduce((max, row) => Math.max(max, row.length), 0);
 
   if (width === 0) {
@@ -60,7 +72,8 @@ export function serializeClipboardData(data: ClipboardData): string {
     let line = "";
 
     for (let column = 0; column < width; column += 1) {
-      line += column === 0 ? serializeCell(row[column]) : `\t${serializeCell(row[column])}`;
+      line +=
+        column === 0 ? serializeCell(row[column], mode) : `\t${serializeCell(row[column], mode)}`;
     }
 
     lines[rowIndex] = line;

@@ -18,7 +18,16 @@ export type DataGridCellValue = unknown;
 export type DataGridClipboardCodec = {
   readonly serialize?: (value: DataGridCellValue) => string;
   readonly parse?: (text: string) => DataGridCellValue;
+  /** Overrides the grid's `formulaGuard` for this column's copied text. */
+  readonly formulaGuard?: DataGridFormulaGuard;
 };
+
+/**
+ * Spreadsheet formula-injection guard for copied text: `off`, `prefix-quote` (prefix `'` to text
+ * starting with `=`, `+`, `-`, `@`, tab or CR) or `strip`. Numbers are never guarded and typed
+ * values are untouched, so internal copy and paste keep them.
+ */
+export type DataGridFormulaGuard = "off" | "prefix-quote" | "strip";
 
 export type DataGridEditingSessionId = string & {
   readonly __brand: "EditingSessionId";

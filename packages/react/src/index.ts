@@ -170,6 +170,7 @@ export type {
   DataGridFrozenColumnEdge,
   DataGridFrozenColumnRef,
   DataGridFrozenLayout,
+  DataGridFormulaGuard,
   DataGridFrozenLayoutOptions,
   DataGridFrozenRegion,
   DataGridFrozenRowHeaderLayout,

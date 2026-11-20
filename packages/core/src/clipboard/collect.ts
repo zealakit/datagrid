@@ -2,6 +2,8 @@ import { createCellAddress } from "../foundation/index.js";
 import type { CellChange } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { GridColumn, ResolvedCellRange } from "../view/index.js";
+import { guardFormulaText, isGuardableValue } from "./formula-guard.js";
+import type { FormulaGuardMode } from "./formula-guard.js";
 import type { ClipboardCell, ClipboardData } from "./types.js";
 import { createCellChange } from "../editing/index.js";
 import type { StoreKernel } from "../store/index.js";
@@ -44,36 +46,55 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
     value: unknown,
     column: GridColumn<TRow, TColumnId>,
     cell: CellAddress<TRowId, TColumnId>,
+    defaultGuard: FormulaGuardMode,
   ): ClipboardValueResult {
     if (value === null || value === undefined) {
       return { status: "ok", cell: Object.freeze({ kind: "empty" }) };
     }
 
     const serializer = column.clipboardCodec?.serialize;
+    const guard = column.clipboardCodec?.formulaGuard ?? defaultGuard;
+    let text: string | undefined;
 
-    if (!serializer) {
-      return { status: "ok", cell: Object.freeze({ kind: "value", value }) };
-    }
+    if (serializer) {
+      try {
+        const serialized = serializer(value);
 
-    try {
-      const text = serializer(value);
+        if (typeof serialized !== "string") {
+          return {
+            status: "codec-failed",
+            cell,
+            error: new TypeError("Clipboard serializer must return a string."),
+          };
+        }
 
-      if (typeof text !== "string") {
-        return {
-          status: "codec-failed",
-          cell,
-          error: new TypeError("Clipboard serializer must return a string."),
-        };
+        text = serialized;
+      } catch (error) {
+        return { status: "codec-failed", cell, error };
       }
-
-      return { status: "ok", cell: Object.freeze({ kind: "value", value, text }) };
-    } catch (error) {
-      return { status: "codec-failed", cell, error };
     }
+
+    // The guard rewrites the external text only; `value` stays typed for internal paste.
+    if (guard !== "off" && isGuardableValue(value)) {
+      const base = text ?? (typeof value === "string" ? value : String(value));
+      const guarded = guardFormulaText(base, guard);
+
+      if (guarded !== base) {
+        text = guarded;
+      }
+    }
+
+    return {
+      status: "ok",
+      cell: Object.freeze(
+        text === undefined ? { kind: "value", value } : { kind: "value", value, text },
+      ),
+    };
   }
 
   function collectClipboardData(
     range: ResolvedCellRange<TRowId, TColumnId>,
+    guard: FormulaGuardMode = "off",
   ): ClipboardCollection | null {
     const rowStart = k.rowOrderIndex.get(range.rowStart);
     const rowEnd = k.rowOrderIndex.get(range.rowEnd);
@@ -120,7 +141,7 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
         }
 
         const cell = createCellAddress(rowId, columnId);
-        const clipboardValue = createClipboardValue(column.getValue(row), column, cell);
+        const clipboardValue = createClipboardValue(column.getValue(row), column, cell, guard);
 
         if (clipboardValue.status !== "ok") {
           return clipboardValue;
