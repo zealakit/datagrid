@@ -34,3 +34,5 @@ export {
   startsWith,
 } from "./filters.js";
 export type { BuiltinFilterName, FilterExpression, FilterFn } from "./filters.js";
+export { SEARCH_MODULE_NAME, createSearchModule } from "./search.js";
+export type { SearchApi, SearchOptions, SearchState } from "./search.js";
