@@ -30,3 +30,4 @@ benchmark-results/
 .pnpm-store/
 # Local plans
 /plans
+.vitest/

@@ -195,11 +195,18 @@ pnpm build:docs
 pnpm validate:package
 pnpm validate:tree-shaking
 pnpm check:domains
+pnpm test:coverage
+pnpm test:browser
+pnpm api:check
+pnpm size:check
+pnpm compat --react 19 --typescript 5.9
 pnpm bench
 pnpm clean
 ```
 
-Install Playwright Chromium once before browser benchmarks: `pnpm exec playwright install chromium`.
+Install Playwright browsers once before browser tests/benchmarks: `pnpm exec playwright install chromium`
+(`BROWSER=firefox|webkit pnpm test:browser` for the others). After an intended public type change run
+`pnpm build && pnpm api:update`; after an intended size change run `pnpm size:update`.
 
 ## Before finishing
 
