@@ -10,3 +10,13 @@ export type {
   StartEditingResult,
   UpdateDraftResult,
 } from "./types.js";
+export { createEditing } from "./create-editing.js";
+export type { EditingHooks, EditingOptions } from "./create-editing.js";
+export {
+  createEditChange,
+  createEditingSession,
+  createEditingSessionId,
+  withDraft,
+  withError,
+  withStatus,
+} from "./session.js";

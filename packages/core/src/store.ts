@@ -1,11 +1,3 @@
-import {
-  createEditChange,
-  createEditingSession,
-  createEditingSessionId,
-  withDraft,
-  withError,
-  withStatus,
-} from "./editing.js";
 import { CLIPBOARD_APPLIED_PLAN_LIMIT, serializeClipboardData } from "./clipboard.js";
 import {
   cellAddressesEqual,
@@ -17,14 +9,12 @@ import { createIndexMap, createNavigationOrder } from "./view/index.js";
 import { createStoreKernel } from "./store/index.js";
 import { createSizing } from "./sizing/index.js";
 import { createHeaders } from "./headers/index.js";
+import { createSelection } from "./selection/index.js";
+import { createEditing } from "./editing/index.js";
 import type { CellAddress } from "./foundation/index.js";
 import type {
-  BeginEditOptions,
-  CancelEditResult,
   CellChange,
   CellChangeError,
-  CellRange,
-  CellValue,
   ClipboardCell,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
@@ -35,18 +25,10 @@ import type {
   ClipboardPastePlan,
   ClipboardPastePlanResult,
   ClearCellsResult,
-  ClearRangeResult,
-  CollapseRangeResult,
-  CommitResult,
   DataViewEditingStatus,
   DataViewSelectionStatus,
   DataViewUpdate,
   DataViewUpdateResult,
-  EditContext,
-  EditValidationResult,
-  EditingSession,
-  EditingSessionId,
-  ExtendRangeResult,
   GridColumn,
   GridOptions,
   GridStore,
@@ -56,14 +38,9 @@ import type {
   HistoryOperation,
   HistoryOperationType,
   HistoryState,
-  RangeChangeResult,
   ResolvedCellRange,
-  StartEditingResult,
-  UpdateDraftResult,
 } from "./types.js";
 
-const NOTIFYING_EDIT_ERROR = "Editing commands cannot run during store notification.";
-const NOTIFYING_RANGE_ERROR = "Range commands cannot run during store notification.";
 const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.";
 
 /**
@@ -101,23 +78,15 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     getCellModel,
     canEditCellModel,
     canEditCell,
-    normalizeCell,
     sameRange,
     sameResolvedRange,
     resolveRange,
-    isWithinRange,
-    isFullRowInRange,
-    isFullColumnInRange,
-    isAllInRange,
     notify,
     collectRangeMembershipChanges,
     notifyHeaderSelectionChanges,
-    commitState,
     touchDataCells,
   } = k;
 
-  const validateEdit = options.validateEdit;
-  const commitEditHandler = options.commitEdit;
   const validateCellChange = options.validateCellChange;
   const commitCellChanges = options.commitCellChanges;
   const historyOptions = options.history;
@@ -131,6 +100,12 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
   const sizing = createSizing(k, options.sizing, options.getRowId);
   const headers = createHeaders(k, options.headers);
+  const selection = createSelection(k);
+  const editing = createEditing(
+    k,
+    { validateEdit: options.validateEdit, commitEdit: options.commitEdit },
+    { recordEdit: (change) => recordHistory("edit", [change]) },
+  );
 
   let historyOperationSequence = 0;
   let undoStack: HistoryOperation<TRowId, TColumnId>[] = [];
@@ -138,606 +113,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   const historyListeners = new Set<() => void>();
   let historyState = createHistoryState();
 
-  let sessionSequence = 0;
   let clipboardPlanSequence = 0;
   const appliedClipboardPlans = new Set<number>();
   let isNotifyingHistory = false;
-
-  function ensureEditingMutable(): void {
-    ensureActive();
-
-    if (k.isNotifying) {
-      throw new Error(NOTIFYING_EDIT_ERROR);
-    }
-  }
-
-  function getSession(sessionId: EditingSessionId): EditingSession<TRowId, TColumnId> | null {
-    return k.state.editing?.id === sessionId ? k.state.editing : null;
-  }
-
-  function ensureSelectionMutable(): void {
-    if (k.state.editing !== null) {
-      throw new Error("Cannot change selection while editing. Commit or cancel the session first.");
-    }
-  }
-
-  function runSelectionCommand(command: () => void): void {
-    ensureActive();
-    ensureSelectionMutable();
-
-    if (k.isNotifying) {
-      pendingUpdates.push(command);
-      return;
-    }
-
-    command();
-  }
-
-  function ensureRangeMutable(): void {
-    ensureActive();
-    ensureSelectionMutable();
-
-    if (k.isNotifying) {
-      throw new Error(NOTIFYING_RANGE_ERROR);
-    }
-  }
-
-  function createEditContext(
-    session: EditingSession<TRowId, TColumnId>,
-  ): EditContext<TRow, TRowId, TColumnId> | null {
-    const model = getCellModel(session.cell);
-
-    if (!model) {
-      return null;
-    }
-
-    return Object.freeze({
-      sessionId: session.id,
-      cell: session.cell,
-      row: model.row,
-      column: model.column,
-      previousValue: session.initialValue,
-      value: session.draftValue,
-    });
-  }
-
-  function setRange(
-    anchor: CellAddress<TRowId, TColumnId>,
-    focus: CellAddress<TRowId, TColumnId>,
-  ): RangeChangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    ensureRangeMutable();
-
-    if (!getCellModel(anchor)) {
-      return { status: "invalid-cell", cell: anchor };
-    }
-
-    if (!getCellModel(focus)) {
-      return { status: "invalid-cell", cell: focus };
-    }
-
-    const normalizedAnchor = createCellAddress(anchor.rowId, anchor.columnId);
-    const normalizedFocus = createCellAddress(focus.rowId, focus.columnId);
-    const nextRange = Object.freeze({
-      anchor: normalizedAnchor,
-      focus: normalizedFocus,
-    });
-    const changed = commitState(normalizedFocus, normalizedFocus, k.state.editing, nextRange);
-
-    if (!k.cachedRange) {
-      return { status: "invalid-cell", cell: focus };
-    }
-
-    return {
-      status: changed ? "set" : "unchanged",
-      range: k.cachedRange,
-    };
-  }
-
-  function extendRange(
-    focus: CellAddress<TRowId, TColumnId>,
-  ): ExtendRangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    ensureRangeMutable();
-
-    if (!getCellModel(focus)) {
-      return { status: "invalid-cell", cell: focus };
-    }
-
-    const anchor = k.state.range?.anchor ?? k.state.activeCell ?? k.state.selectedCell;
-
-    if (!anchor) {
-      return { status: "no-anchor" };
-    }
-
-    if (!getCellModel(anchor)) {
-      return { status: "invalid-cell", cell: anchor };
-    }
-
-    const normalizedFocus = createCellAddress(focus.rowId, focus.columnId);
-    const nextRange = Object.freeze({
-      anchor,
-      focus: normalizedFocus,
-    });
-    const changed = commitState(normalizedFocus, normalizedFocus, k.state.editing, nextRange);
-
-    if (!k.cachedRange) {
-      return { status: "invalid-cell", cell: focus };
-    }
-
-    return {
-      status: changed ? "set" : "unchanged",
-      range: k.cachedRange,
-    };
-  }
-
-  function replaceRange(range: CellRange<TRowId, TColumnId>): RangeChangeResult<TRowId, TColumnId> {
-    return setRange(range.anchor, range.focus);
-  }
-
-  function collapseRange(): CollapseRangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    ensureRangeMutable();
-
-    if (!k.state.range) {
-      return { status: "no-range" };
-    }
-
-    const cell = k.state.activeCell ?? k.state.range.focus;
-    commitState(cell, cell, k.state.editing, null);
-
-    return { status: "collapsed", cell };
-  }
-
-  function clearRange(): ClearRangeResult {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    ensureRangeMutable();
-
-    if (!k.state.range) {
-      return { status: "no-range" };
-    }
-
-    commitState(k.state.activeCell, null, k.state.editing, null);
-
-    return { status: "cleared" };
-  }
-
-  function isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean {
-    return isWithinRange(cell, k.cachedRange);
-  }
-
-  function createWholeRange(
-    anchorRowId: TRowId,
-    focusRowId: TRowId,
-    anchorColumnId: TColumnId,
-    focusColumnId: TColumnId,
-    activeRowId: TRowId,
-    activeColumnId: TColumnId,
-  ): RangeChangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    ensureRangeMutable();
-
-    const anchorRowIndex = k.rowOrderIndex.get(anchorRowId);
-    const focusRowIndex = k.rowOrderIndex.get(focusRowId);
-    const anchorColumnIndex = k.columnOrderIndex.get(anchorColumnId);
-    const focusColumnIndex = k.columnOrderIndex.get(focusColumnId);
-
-    if (anchorRowIndex === undefined || focusRowIndex === undefined) {
-      return {
-        status: "invalid-cell",
-        cell: createCellAddress(anchorRowId, anchorColumnId),
-      };
-    }
-
-    if (anchorColumnIndex === undefined || focusColumnIndex === undefined) {
-      return {
-        status: "invalid-cell",
-        cell: createCellAddress(anchorRowId, anchorColumnId),
-      };
-    }
-
-    const rowStartIndex = Math.min(anchorRowIndex, focusRowIndex);
-    const rowEndIndex = Math.max(anchorRowIndex, focusRowIndex);
-    const columnStartIndex = Math.min(anchorColumnIndex, focusColumnIndex);
-    const columnEndIndex = Math.max(anchorColumnIndex, focusColumnIndex);
-    const rowStartId = k.navigationOrder.rowIds[rowStartIndex] as TRowId;
-    const rowEndId = k.navigationOrder.rowIds[rowEndIndex] as TRowId;
-    const columnStartId = k.navigationOrder.columnIds[columnStartIndex] as TColumnId;
-    const columnEndId = k.navigationOrder.columnIds[columnEndIndex] as TColumnId;
-    const anchor = createCellAddress(rowStartId, columnStartId);
-    const focus = createCellAddress(rowEndId, columnEndId);
-    const active = createCellAddress(activeRowId, activeColumnId);
-    const changed = commitState(active, active, k.state.editing, { anchor, focus });
-
-    if (!k.cachedRange) {
-      return { status: "invalid-cell", cell: focus };
-    }
-
-    return {
-      status: changed ? "set" : "unchanged",
-      range: k.cachedRange,
-    };
-  }
-
-  function selectRows(
-    anchorRowId: TRowId,
-    focusRowId: TRowId,
-  ): RangeChangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    if (k.navigationOrder.columnIds.length === 0) {
-      return { status: "invalid-cell", cell: createCellAddress(anchorRowId, "" as TColumnId) };
-    }
-
-    const firstColumnId = k.navigationOrder.columnIds[0] as TColumnId;
-    const lastColumnId = k.navigationOrder.columnIds[
-      k.navigationOrder.columnIds.length - 1
-    ] as TColumnId;
-    return createWholeRange(
-      anchorRowId,
-      focusRowId,
-      firstColumnId,
-      lastColumnId,
-      anchorRowId,
-      firstColumnId,
-    );
-  }
-
-  function selectColumns(
-    anchorColumnId: TColumnId,
-    focusColumnId: TColumnId,
-  ): RangeChangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    if (k.navigationOrder.rowIds.length === 0) {
-      return { status: "invalid-cell", cell: createCellAddress("" as TRowId, anchorColumnId) };
-    }
-
-    const firstRowId = k.navigationOrder.rowIds[0] as TRowId;
-    const lastRowId = k.navigationOrder.rowIds[k.navigationOrder.rowIds.length - 1] as TRowId;
-    return createWholeRange(
-      firstRowId,
-      lastRowId,
-      anchorColumnId,
-      focusColumnId,
-      firstRowId,
-      anchorColumnId,
-    );
-  }
-
-  function selectAll(): RangeChangeResult<TRowId, TColumnId> {
-    ensureActive();
-
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
-      return { status: "disabled" };
-    }
-
-    if (k.navigationOrder.rowIds.length === 0 || k.navigationOrder.columnIds.length === 0) {
-      return { status: "invalid-cell", cell: createCellAddress("" as TRowId, "" as TColumnId) };
-    }
-
-    const firstRowId = k.navigationOrder.rowIds[0] as TRowId;
-    const lastRowId = k.navigationOrder.rowIds[k.navigationOrder.rowIds.length - 1] as TRowId;
-    const firstColumnId = k.navigationOrder.columnIds[0] as TColumnId;
-    const lastColumnId = k.navigationOrder.columnIds[
-      k.navigationOrder.columnIds.length - 1
-    ] as TColumnId;
-    return createWholeRange(
-      firstRowId,
-      lastRowId,
-      firstColumnId,
-      lastColumnId,
-      firstRowId,
-      firstColumnId,
-    );
-  }
-
-  function beginEdit(
-    cell: CellAddress<TRowId, TColumnId>,
-    beginOptions?: BeginEditOptions,
-  ): StartEditingResult<TRowId, TColumnId> {
-    ensureEditingMutable();
-
-    if (k.state.editing) {
-      return { status: "session-active", session: k.state.editing };
-    }
-
-    const model = getCellModel(cell);
-
-    if (!model) {
-      return { status: "invalid-cell", cell };
-    }
-
-    if (!canEditCellModel(cell.rowId, model.row, cell.columnId)) {
-      return { status: "not-editable", cell: createCellAddress(cell.rowId, cell.columnId) };
-    }
-
-    const normalizedCell = createCellAddress(cell.rowId, cell.columnId);
-    const initialValue = model.column.getValue(model.row);
-
-    sessionSequence += 1;
-
-    const session = createEditingSession(
-      createEditingSessionId(sessionSequence),
-      normalizedCell,
-      initialValue,
-      beginOptions?.initialDraftValue ?? initialValue,
-    );
-
-    commitState(normalizedCell, normalizedCell, session, null);
-    return { status: "started", session };
-  }
-
-  function updateDraft(
-    sessionId: EditingSessionId,
-    value: CellValue,
-  ): UpdateDraftResult<TRowId, TColumnId> {
-    ensureEditingMutable();
-
-    const session = getSession(sessionId);
-
-    if (!session) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    if (session.status === "committing") {
-      return { status: "commit-in-progress", session };
-    }
-
-    if (!canEditCell(session.cell)) {
-      return { status: "not-editable", session };
-    }
-
-    if (valuesEqual(session.draftValue, value)) {
-      return { status: "unchanged", session };
-    }
-
-    const nextSession = withDraft(session, value);
-    commitState(k.state.activeCell, k.state.selectedCell, nextSession);
-
-    return { status: "updated", session: nextSession };
-  }
-
-  async function commitEditing(
-    sessionId: EditingSessionId,
-  ): Promise<CommitResult<TRowId, TColumnId>> {
-    ensureEditingMutable();
-
-    const session = getSession(sessionId);
-
-    if (!session) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    if (session.status === "validating" || session.status === "committing") {
-      return {
-        status: "commit-in-progress",
-        sessionId,
-        cell: session.cell,
-        sessionStatus: session.status,
-      };
-    }
-
-    if (!canEditCell(session.cell)) {
-      return { status: "not-editable", sessionId, cell: session.cell };
-    }
-
-    if (valuesEqual(session.draftValue, session.initialValue)) {
-      commitState(k.state.activeCell, k.state.selectedCell, null);
-      return { status: "unchanged", sessionId, cell: session.cell };
-    }
-
-    const context = createEditContext(session);
-
-    if (!context) {
-      commitState(k.state.activeCell, k.state.selectedCell, null);
-      return { status: "invalid-session", sessionId };
-    }
-
-    let commitContext = context;
-    let workingSession = session;
-
-    if (validateEdit) {
-      workingSession = withStatus(session, "validating");
-      commitState(k.state.activeCell, k.state.selectedCell, workingSession);
-      const validationRevision = workingSession.revision;
-
-      let validation: EditValidationResult;
-
-      try {
-        validation = await validateEdit(context);
-      } catch (error) {
-        validation = { valid: false, error };
-      }
-
-      if (k.disposed) {
-        return { status: "invalid-session", sessionId };
-      }
-
-      const liveSession = getSession(sessionId);
-
-      if (!liveSession) {
-        return { status: "invalid-session", sessionId };
-      }
-
-      if (liveSession.revision !== validationRevision) {
-        return {
-          status: "superseded",
-          sessionId,
-          cell: liveSession.cell,
-        };
-      }
-
-      if (liveSession.status !== "validating") {
-        return { status: "invalid-session", sessionId };
-      }
-
-      if (!validation.valid) {
-        const failedSession = withError(liveSession, {
-          phase: "validation",
-          cause: validation.error,
-        });
-        commitState(k.state.activeCell, k.state.selectedCell, failedSession);
-
-        return {
-          status: "validation-failed",
-          sessionId,
-          cell: failedSession.cell,
-          error: validation.error,
-        };
-      }
-
-      workingSession = liveSession;
-    }
-
-    if (k.disposed) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    // A view update may have replaced the row object while validation was
-    // running. Refresh the context only when the captured model is stale so
-    // unchanged commits keep the established context identity.
-    const currentRow = rowsById.get(workingSession.cell.rowId);
-    const currentColumn = columnsById.get(workingSession.cell.columnId);
-
-    if (currentRow === undefined || currentColumn === undefined) {
-      commitState(k.state.activeCell, k.state.selectedCell, null);
-      return { status: "invalid-session", sessionId };
-    }
-
-    if (!canEditCellModel(workingSession.cell.rowId, currentRow, workingSession.cell.columnId)) {
-      commitState(k.state.activeCell, k.state.selectedCell, null);
-      return { status: "not-editable", sessionId, cell: workingSession.cell };
-    }
-
-    if (currentRow !== commitContext.row || currentColumn !== commitContext.column) {
-      const refreshedContext = createEditContext(workingSession);
-
-      if (!refreshedContext) {
-        commitState(k.state.activeCell, k.state.selectedCell, null);
-        return { status: "invalid-session", sessionId };
-      }
-
-      commitContext = refreshedContext;
-    }
-
-    const committingSession = withStatus(workingSession, "committing");
-    commitState(k.state.activeCell, k.state.selectedCell, committingSession);
-
-    if (k.disposed) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    if (commitEditHandler) {
-      try {
-        await commitEditHandler(commitContext);
-      } catch (error) {
-        if (k.disposed) {
-          return { status: "invalid-session", sessionId };
-        }
-
-        const liveSession = getSession(sessionId);
-
-        if (liveSession?.status !== "committing") {
-          return { status: "invalid-session", sessionId };
-        }
-
-        const failedSession = withError(liveSession, {
-          phase: "commit",
-          cause: error,
-        });
-        commitState(k.state.activeCell, k.state.selectedCell, failedSession);
-
-        return {
-          status: "commit-failed",
-          sessionId,
-          cell: failedSession.cell,
-          error,
-        };
-      }
-    }
-
-    if (k.disposed) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    const liveSession = getSession(sessionId);
-
-    if (liveSession?.status !== "committing") {
-      return { status: "invalid-session", sessionId };
-    }
-
-    const change = createEditChange(liveSession);
-    commitState(k.state.activeCell, k.state.selectedCell, null);
-    recordHistory("edit", [
-      {
-        cell: change.cell,
-        previousValue: change.previousValue,
-        value: change.value,
-      },
-    ]);
-
-    return { status: "committed", change };
-  }
-
-  function cancelEdit(sessionId: EditingSessionId): CancelEditResult<TRowId, TColumnId> {
-    ensureEditingMutable();
-
-    const session = getSession(sessionId);
-
-    if (!session) {
-      return { status: "invalid-session", sessionId };
-    }
-
-    if (session.status === "committing") {
-      return {
-        status: "commit-in-progress",
-        sessionId,
-        cell: session.cell,
-      };
-    }
-
-    commitState(k.state.activeCell, k.state.selectedCell, null);
-
-    return {
-      status: "cancelled",
-      sessionId,
-      cell: session.cell,
-    };
-  }
 
   function getClipboardRange(): ResolvedCellRange<TRowId, TColumnId> | null {
     if (k.state.range !== null) {
@@ -2175,113 +1553,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     },
     updateView,
     ...headers,
-    selectRow(rowId) {
-      return selectRows(rowId, rowId);
-    },
-    selectRows,
-    selectColumn(columnId) {
-      return selectColumns(columnId, columnId);
-    },
-    selectColumns,
-    selectAll,
-    isRowSelected(rowId) {
-      return isFullRowInRange(k.cachedRange, rowId);
-    },
-    isColumnSelected(columnId) {
-      return isFullColumnInRange(k.cachedRange, columnId);
-    },
-    isAllSelected() {
-      return isAllInRange(k.cachedRange);
-    },
-    subscribeRowSelection(rowId, listener) {
-      ensureActive();
-
-      if (!k.rowOrderIndex.has(rowId)) {
-        throw new Error(`Unknown row header: ${String(rowId)}.`);
-      }
-
-      let listeners = rowHeaderSelectionListeners.get(rowId);
-
-      if (!listeners) {
-        listeners = new Set();
-        rowHeaderSelectionListeners.set(rowId, listeners);
-      }
-
-      listeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        const current = rowHeaderSelectionListeners.get(rowId);
-
-        if (!current) {
-          return;
-        }
-
-        current.delete(listener);
-
-        if (current.size === 0) {
-          rowHeaderSelectionListeners.delete(rowId);
-        }
-      };
-    },
-    setActiveCell(cell) {
-      ensureActive();
-
-      if (!capabilities.selectable) {
-        return;
-      }
-
-      const nextActiveCell = normalizeCell(cell);
-
-      runSelectionCommand(() =>
-        commitState(nextActiveCell, k.state.selectedCell, k.state.editing, null),
-      );
-    },
-    setSelectedCell(cell) {
-      ensureActive();
-
-      if (!capabilities.selectable) {
-        return;
-      }
-
-      const nextSelectedCell = normalizeCell(cell);
-
-      runSelectionCommand(() =>
-        commitState(k.state.activeCell, nextSelectedCell, k.state.editing, null),
-      );
-    },
-    selectCell(cell) {
-      ensureActive();
-
-      if (!capabilities.selectable) {
-        return;
-      }
-
-      const nextCell = normalizeCell(cell);
-
-      runSelectionCommand(() => commitState(nextCell, nextCell, k.state.editing, null));
-    },
-    clearSelection() {
-      ensureActive();
-
-      if (!capabilities.selectable) {
-        return;
-      }
-
-      runSelectionCommand(() => commitState(null, null, k.state.editing, null));
-    },
-    setRange,
-    extendRange,
-    replaceRange,
-    collapseRange,
-    clearRange,
-    isCellInRange,
+    ...selection,
     getCellVersion(cell) {
       return cellDataVersions.get(cell.rowId)?.get(cell.columnId) ?? 0;
     },
@@ -2313,47 +1585,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     redo,
     clearHistory,
     ...sizing.commands,
-    subscribeColumnSelection(columnId, listener) {
-      ensureActive();
-
-      if (!k.columnOrderIndex.has(columnId)) {
-        throw new Error(`Unknown column header: ${String(columnId)}.`);
-      }
-
-      let listeners = columnHeaderSelectionListeners.get(columnId);
-
-      if (!listeners) {
-        listeners = new Set();
-        columnHeaderSelectionListeners.set(columnId, listeners);
-      }
-
-      listeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        const current = columnHeaderSelectionListeners.get(columnId);
-
-        if (!current) {
-          return;
-        }
-
-        current.delete(listener);
-
-        if (current.size === 0) {
-          columnHeaderSelectionListeners.delete(columnId);
-        }
-      };
-    },
-    beginEdit,
-    updateDraft,
-    commitEdit: commitEditing,
-    cancelEdit,
+    ...editing,
     subscribe(listener) {
       ensureActive();
       stateListeners.add(listener);

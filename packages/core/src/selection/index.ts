@@ -4,3 +4,4 @@ export type {
   ExtendRangeResult,
   RangeChangeResult,
 } from "./types.js";
+export { createSelection } from "./create-selection.js";
