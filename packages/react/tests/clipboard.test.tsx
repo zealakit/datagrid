@@ -124,15 +124,20 @@ function createClipboardGrid(options?: {
 function ClipboardHarness({
   grid,
   onResult,
+  pasteOverflow,
 }: {
   readonly grid: DataGrid<Person, number, string>;
   readonly onResult: (result: DataGridClipboardOperationResult<number, string>) => void;
+  readonly pasteOverflow?: "reject" | "clip";
 }): ReactElement {
   const { gridProps } = useDataGridContainer(grid, {
     rowCount: grid.rows.length,
     columnCount: grid.columns.length,
   });
-  const { clipboardProps } = useDataGridClipboard(grid, { onResult });
+  const { clipboardProps } = useDataGridClipboard(grid, {
+    onResult,
+    ...(pasteOverflow ? { pasteOverflow } : {}),
+  });
 
   return (
     <div {...gridProps} {...clipboardProps} aria-label="Clipboard grid">
@@ -359,6 +364,29 @@ describe("React clipboard integration", () => {
       status: "failed",
       reason: "invalid-target",
     });
+  });
+
+  it("clips overflowing pastes when pasteOverflow is clip", async () => {
+    const { grid, rows } = createClipboardGrid();
+    const results: DataGridClipboardOperationResult<number, string>[] = [];
+    const clipboard = createFakeClipboard({ initialText: "1\n2\n3" });
+
+    render(
+      <ClipboardHarness
+        grid={grid}
+        pasteOverflow="clip"
+        onResult={(result) => results.push(result)}
+      />,
+    );
+    act(() => {
+      grid.selectCell({ rowId: 2, columnId: "role" });
+    });
+    fireEvent.paste(screen.getByTestId("clip-cell-2-role"), { clipboardData: clipboard.data });
+
+    await waitFor(() => {
+      expect(results.at(-1)).toMatchObject({ status: "pasted", clipped: { rows: 2, columns: 0 } });
+    });
+    expect(rows[1]?.role).toBe("1");
   });
 
   it("surfaces validation failures without applying data", async () => {

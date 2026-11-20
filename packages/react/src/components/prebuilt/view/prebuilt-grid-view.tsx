@@ -155,6 +155,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
         style={style}
         rowCount={rowCount}
         columnCount={columnCount}
+        pasteOverflow="clip"
         data-data-grid-simple=""
         {...(safeTableProps as Omit<DataGridElementProps, "as" | "children">)}
       >

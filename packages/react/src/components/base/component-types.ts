@@ -30,6 +30,7 @@ export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps &
   GridInstanceProps<TRow, TRowId, TColumnId> & {
     readonly rowCount?: number;
     readonly columnCount?: number;
+    readonly pasteOverflow?: "reject" | "clip";
     readonly onClipboardResult?: (
       result: DataGridClipboardOperationResult<TRowId, TColumnId>,
     ) => void;

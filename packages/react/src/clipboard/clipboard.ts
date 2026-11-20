@@ -60,6 +60,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
   const capabilities = grid.getCapabilities();
   const cacheRef = useRef<CachedClipboard | null>(null);
   const onResult = options?.onResult;
+  const pasteOverflow = options?.pasteOverflow ?? "reject";
   const emit = useCallback(
     (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => {
       onResult?.(result);
@@ -281,7 +282,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
-      const planned = store.planPaste(data);
+      const planned = store.planPaste(data, undefined, { overflow: pasteOverflow });
 
       if (planned.status !== "ready") {
         if (planned.status === "codec-failed") {
@@ -320,6 +321,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
               status: "pasted",
               ...dimensions,
               changes: result.status === "pasted" ? result.changes.length : 0,
+              ...(planned.plan.clipped ? { clipped: planned.plan.clipped } : {}),
             });
             return;
           }
@@ -345,7 +347,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
           emit(failure("paste", "commit-failed", undefined, error));
         });
     },
-    [capabilities, emit, store],
+    [capabilities, emit, pasteOverflow, store],
   );
 
   const clipboardProps = useMemo(

@@ -38,6 +38,7 @@ function GridInner<TRow, TRowId, TColumnId>(
     rowCount,
     columnCount,
     onClipboardResult,
+    pasteOverflow,
     keyboardOptions,
     children,
     onKeyDown,
@@ -66,7 +67,12 @@ function GridInner<TRow, TRowId, TColumnId>(
   const { selectionProps } = useDataGridRangeSelection(grid);
   const { clipboardProps } = useDataGridClipboard(
     grid,
-    onClipboardResult ? { onResult: onClipboardResult } : undefined,
+    onClipboardResult || pasteOverflow
+      ? {
+          ...(onClipboardResult ? { onResult: onClipboardResult } : {}),
+          ...(pasteOverflow ? { pasteOverflow } : {}),
+        }
+      : undefined,
   );
   const contextValue = useMemo<GridContextValue<TRow, TRowId, TColumnId>>(
     () => ({

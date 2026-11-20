@@ -41,6 +41,8 @@ export type DataGridClipboardOperationResult<TRowId, TColumnId> =
       readonly rows: number;
       readonly columns: number;
       readonly changes: number;
+      /** Rows/columns dropped by `pasteOverflow: "clip"`; absent when everything fit. */
+      readonly clipped?: { readonly rows: number; readonly columns: number };
     }
   | {
       readonly operation: "copy" | "cut" | "paste";
@@ -52,6 +54,11 @@ export type DataGridClipboardOperationResult<TRowId, TColumnId> =
     };
 
 export type DataGridClipboardOptions<TRowId, TColumnId> = {
+  /**
+   * What to do when pasted data does not fit below/right of the target. `"reject"` (default for
+   * hooks and Base) fails with `invalid-target`; `"clip"` pastes the part that fits.
+   */
+  readonly pasteOverflow?: "reject" | "clip";
   readonly onResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
 };
 
