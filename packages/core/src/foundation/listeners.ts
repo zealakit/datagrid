@@ -79,26 +79,39 @@ export type ListenerErrorHandler = (error: unknown, context: ListenerErrorContex
  */
 export type ListenerGuard = {
   run(source: ListenerErrorSource, listener: () => void): void;
+  /** Like `run`, passing one argument without allocating a closure (hot notification path). */
+  runWith<TArg>(source: ListenerErrorSource, listener: (arg: TArg) => void, arg: TArg): void;
   settle(): void;
 };
 
 export function createListenerGuard(onError?: ListenerErrorHandler | undefined): ListenerGuard {
   const errors: unknown[] = [];
 
+  function report(error: unknown, source: ListenerErrorSource): void {
+    if (onError) {
+      try {
+        onError(error, { source });
+      } catch {
+        // A failing error handler must not break the notification pass.
+      }
+    } else {
+      errors.push(error);
+    }
+  }
+
   return {
     run(source, listener) {
       try {
         listener();
       } catch (error) {
-        if (onError) {
-          try {
-            onError(error, { source });
-          } catch {
-            // A failing error handler must not break the notification pass.
-          }
-        } else {
-          errors.push(error);
-        }
+        report(error, source);
+      }
+    },
+    runWith(source, listener, arg) {
+      try {
+        listener(arg);
+      } catch (error) {
+        report(error, source);
       }
     },
     settle() {

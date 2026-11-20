@@ -76,7 +76,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
           break;
         }
 
-        guard.run("state", () => listener(k.state));
+        guard.runWith("state", listener, k.state);
       }
 
       if (!k.disposed) {
