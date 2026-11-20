@@ -28,3 +28,4 @@ export type {
   CellChangeValidator,
 } from "./types.js";
 export { createCellChange } from "./batch.js";
+export type { EditingSession, EditingSessionId } from "../store/index.js";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getKeyboardIntent, handleKeyboardInput, type KeyboardInput } from "../src/keyboard.js";
+import { getKeyboardIntent, handleKeyboardInput, type KeyboardInput } from "../src/keyboard/index.js";
 import { createGridStore } from "../src/grid/index.js";
 import type { GridColumn, GridStore } from "../src/types.js";
 

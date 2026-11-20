@@ -21,7 +21,7 @@ export {
   DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
   getKeyboardIntent,
   handleKeyboardInput,
-} from "./keyboard.js";
+} from "./keyboard/index.js";
 export type {
   KeyboardIgnoreReason,
   KeyboardInput,
@@ -32,7 +32,7 @@ export type {
   KeyboardOptions,
   KeyboardResult,
   NavigationDirection,
-} from "./keyboard.js";
+} from "./keyboard/index.js";
 export {
   CLIPBOARD_APPLIED_PLAN_LIMIT,
   CLIPBOARD_MAX_CELLS,

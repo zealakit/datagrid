@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { handleKeyboardInput } from "../src/keyboard.js";
-import type { KeyboardInput } from "../src/keyboard.js";
+import { handleKeyboardInput } from "../src/keyboard/index.js";
+import type { KeyboardInput } from "../src/keyboard/index.js";
 import { createGridStore } from "../src/grid/index.js";
 import type { CellChange, GridColumn, GridStore } from "../src/types.js";
 

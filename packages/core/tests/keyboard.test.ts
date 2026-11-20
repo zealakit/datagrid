@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCellAddress } from "../src/foundation/index.js";
-import { handleKeyboardInput, type KeyboardInput, type KeyboardResult } from "../src/keyboard.js";
+import { handleKeyboardInput, type KeyboardInput, type KeyboardResult } from "../src/keyboard/index.js";
 import { createGridStore } from "../src/grid/index.js";
 import type { EditCommitHandler, EditValidator, GridColumn, GridStore } from "../src/types.js";
 
