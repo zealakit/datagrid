@@ -78,7 +78,7 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    */
   readonly isCellEditable?: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId>;
   /** Feature modules composed at creation, in order. See `DataGridModule`. */
-  readonly modules?: readonly DataGridModule<TRow, TRowId, TColumnId, any, any>[];
+  readonly modules?: readonly DataGridModule<TRow, TRowId, TColumnId, unknown, unknown>[];
   /**
    * Whether a cell becomes active on a single pointer click or on a native
    * double-click. Defaults to `"single-click"`. Keyboard activation is always
