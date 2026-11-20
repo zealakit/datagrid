@@ -32,6 +32,7 @@
     "api:update": "node --experimental-strip-types scripts/check-api.ts --update",
     "size:check": "node --experimental-strip-types scripts/check-size.ts",
     "size:update": "node --experimental-strip-types scripts/check-size.ts --update",
+    "check:install-scripts": "node --experimental-strip-types scripts/check-install-scripts.ts",
     "validate:package": "node --experimental-strip-types scripts/validate-package.ts",
     "validate:tree-shaking": "node --experimental-strip-types scripts/validate-tree-shaking.ts",
     "test:browser": "vitest run --config vitest.browser.config.ts",

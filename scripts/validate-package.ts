@@ -353,5 +353,24 @@ for (const forbidden of ["src/", ".test.", "test-utils", "vitest"]) {
   assert.ok(!packOutput.includes(forbidden), `Tarball unexpectedly contains ${forbidden}`);
 }
 
+for (const forbidden of [".env", ".npmrc", ".git/", "node_modules/", "tests/", ".tsbuildinfo"]) {
+  assert.ok(!packOutput.includes(forbidden), `Tarball unexpectedly contains ${forbidden}`);
+}
+
+// Source maps must not leak absolute paths from the build machine.
+const sourceMapPath = join(reactDir, "dist/index.js.map");
+
+if (existsSync(sourceMapPath)) {
+  const sourceMap = JSON.parse(readFileSync(sourceMapPath, "utf8")) as {
+    sources?: string[];
+    sourceRoot?: string;
+  };
+  const absolute = [sourceMap.sourceRoot ?? "", ...(sourceMap.sources ?? [])].filter((source) =>
+    /^(\/|[A-Za-z]:[\\/]|file:)/.test(source),
+  );
+
+  assert.deepEqual(absolute, [], "Source map contains absolute paths");
+}
+
 console.log("Package validation passed.");
 console.log("Published package: @zealakit/datagrid-react (Core bundled; React peer).");
