@@ -1,0 +1,428 @@
+import {
+  DEFAULT_COLUMN_WIDTH,
+  DEFAULT_ROW_HEIGHT,
+  MAX_COLUMN_WIDTH,
+  MAX_ROW_HEIGHT,
+  MIN_COLUMN_WIDTH,
+  MIN_ROW_HEIGHT,
+  clampSize,
+  isFiniteSize,
+  validateConstraintRange,
+  validatePositiveSize,
+} from "./constraints.js";
+import type { GridColumn } from "../view/index.js";
+import type {
+  ColumnSize,
+  GridResizeSession,
+  GridSizingOptions,
+  GridSizingState,
+  RowSize,
+  SizingChangeHandler,
+} from "./types.js";
+import type { StoreKernel } from "../store/index.js";
+
+export type SizingContext<TRow, TRowId, TColumnId> = {
+  readonly rowSizing: GridSizingOptions<TRow, TRowId, TColumnId>["rowSizing"];
+  readonly defaultColumnWidth: number;
+  readonly defaultRowHeight: number;
+  readonly minimumColumnWidth: number;
+  readonly maximumColumnWidth: number;
+  readonly minimumRowHeight: number;
+  readonly maximumRowHeight: number;
+  readonly onColumnWidthsChange: SizingChangeHandler<TColumnId> | undefined;
+  readonly onRowHeightsChange: SizingChangeHandler<TRowId> | undefined;
+  readonly columnWidths: Map<TColumnId, number>;
+  readonly rowHeights: Map<TRowId, number>;
+  readonly sizingListeners: Set<() => void>;
+  readonly columnSizeListeners: Map<TColumnId, Set<() => void>>;
+  readonly rowSizeListeners: Map<TRowId, Set<() => void>>;
+  columnConstraints: Map<TColumnId, { minWidth: number; maxWidth: number }>;
+  rowConstraints: Map<TRowId, { minHeight: number; maxHeight: number }>;
+  resizeSession: GridResizeSession<TRowId, TColumnId> | null;
+  sizingState: GridSizingState<TRowId, TColumnId>;
+  sizingVersion: number;
+  resizeSequence: number;
+  buildColumnConstraints(
+    sourceColumns: readonly GridColumn<TRow, TColumnId>[],
+  ): Map<TColumnId, { minWidth: number; maxWidth: number }>;
+  buildRowConstraints(
+    sourceRows: readonly TRow[],
+  ): Map<TRowId, { minHeight: number; maxHeight: number }>;
+  createSizingState(): GridSizingState<TRowId, TColumnId>;
+  refreshSizing(columnId?: TColumnId, rowId?: TRowId, mapsChanged?: boolean): void;
+  publishSizingView(
+    changedColumnIds: ReadonlySet<TColumnId>,
+    changedRowIds: ReadonlySet<TRowId>,
+    mapsChanged: boolean,
+    resizeChanged: boolean,
+  ): void;
+  getColumnConstraints(columnId: TColumnId): { minWidth: number; maxWidth: number } | null;
+  getRowConstraints(rowId: TRowId): { minHeight: number; maxHeight: number } | null;
+  getColumnSize(columnId: TColumnId): ColumnSize | null;
+  getRowSize(rowId: TRowId): RowSize | null;
+  notifyColumnWidths(): void;
+  notifyRowHeights(): void;
+};
+
+/** Resolves and validates sizing options and owns the state shared by the sizing modules. */
+export function createSizingContext<TRow, TRowId, TColumnId>(
+  k: StoreKernel<TRow, TRowId, TColumnId>,
+  sizingOptions: GridSizingOptions<TRow, TRowId, TColumnId> | undefined,
+  getRowId: (row: TRow, index: number) => TRowId,
+): SizingContext<TRow, TRowId, TColumnId> {
+  const { rowsById, columnsById } = k;
+
+  const rowSizing = sizingOptions?.rowSizing;
+  const defaultColumnWidth = validatePositiveSize(
+    sizingOptions?.defaultColumnWidth,
+    DEFAULT_COLUMN_WIDTH,
+    "defaultColumnWidth",
+  );
+  const defaultRowHeight = validatePositiveSize(
+    sizingOptions?.defaultRowHeight,
+    DEFAULT_ROW_HEIGHT,
+    "defaultRowHeight",
+  );
+  const minimumColumnWidth = validatePositiveSize(
+    sizingOptions?.minimumColumnWidth,
+    MIN_COLUMN_WIDTH,
+    "minimumColumnWidth",
+  );
+  const maximumColumnWidth = validatePositiveSize(
+    sizingOptions?.maximumColumnWidth,
+    MAX_COLUMN_WIDTH,
+    "maximumColumnWidth",
+  );
+  const minimumRowHeight = validatePositiveSize(
+    sizingOptions?.minimumRowHeight,
+    MIN_ROW_HEIGHT,
+    "minimumRowHeight",
+  );
+  const maximumRowHeight = validatePositiveSize(
+    sizingOptions?.maximumRowHeight,
+    MAX_ROW_HEIGHT,
+    "maximumRowHeight",
+  );
+
+  validateConstraintRange(minimumColumnWidth, maximumColumnWidth, "Column width");
+  validateConstraintRange(minimumRowHeight, maximumRowHeight, "Row height");
+
+  if (defaultColumnWidth < minimumColumnWidth || defaultColumnWidth > maximumColumnWidth) {
+    throw new RangeError("defaultColumnWidth must be within the configured column width range.");
+  }
+
+  if (defaultRowHeight < minimumRowHeight || defaultRowHeight > maximumRowHeight) {
+    throw new RangeError("defaultRowHeight must be within the configured row height range.");
+  }
+
+  const columnWidths = new Map<TColumnId, number>();
+  const rowHeights = new Map<TRowId, number>();
+  const sizingListeners = new Set<() => void>();
+  const columnSizeListeners = new Map<TColumnId, Set<() => void>>();
+  const rowSizeListeners = new Map<TRowId, Set<() => void>>();
+  const onColumnWidthsChange = sizingOptions?.onColumnWidthsChange;
+  const onRowHeightsChange = sizingOptions?.onRowHeightsChange;
+
+  // Shared by every sizing module. Fields below that change over time are read as `z.field`.
+  const z = {
+    rowSizing,
+    defaultColumnWidth,
+    defaultRowHeight,
+    minimumColumnWidth,
+    maximumColumnWidth,
+    minimumRowHeight,
+    maximumRowHeight,
+    onColumnWidthsChange,
+    onRowHeightsChange,
+    columnWidths,
+    rowHeights,
+    sizingListeners,
+    columnSizeListeners,
+    rowSizeListeners,
+    columnConstraints: new Map(),
+    rowConstraints: new Map(),
+    resizeSession: null,
+    sizingVersion: 0,
+    resizeSequence: 0,
+  } as unknown as SizingContext<TRow, TRowId, TColumnId>;
+
+  function buildColumnConstraints(
+    sourceColumns: readonly GridColumn<TRow, TColumnId>[],
+  ): Map<TColumnId, { minWidth: number; maxWidth: number }> {
+    const constraints = new Map<TColumnId, { minWidth: number; maxWidth: number }>();
+
+    sourceColumns.forEach((column) => {
+      const minWidth = validatePositiveSize(column.minWidth, minimumColumnWidth, "column.minWidth");
+      const maxWidth = validatePositiveSize(column.maxWidth, maximumColumnWidth, "column.maxWidth");
+      validateConstraintRange(minWidth, maxWidth, `Column ${String(column.id)}`);
+      constraints.set(column.id, { minWidth, maxWidth });
+    });
+
+    return constraints;
+  }
+
+  function buildRowConstraints(
+    sourceRows: readonly TRow[],
+  ): Map<TRowId, { minHeight: number; maxHeight: number }> {
+    const constraints = new Map<TRowId, { minHeight: number; maxHeight: number }>();
+
+    sourceRows.forEach((row, index) => {
+      const rowId = getRowId(row, index);
+      const rowLimits = rowSizing?.(row, index);
+      const minHeight = validatePositiveSize(
+        rowLimits?.minHeight,
+        minimumRowHeight,
+        "row.minHeight",
+      );
+      const maxHeight = validatePositiveSize(
+        rowLimits?.maxHeight,
+        maximumRowHeight,
+        "row.maxHeight",
+      );
+      validateConstraintRange(minHeight, maxHeight, `Row ${String(rowId)}`);
+      constraints.set(rowId, { minHeight, maxHeight });
+    });
+
+    return constraints;
+  }
+
+  function createSizingState(): GridSizingState<TRowId, TColumnId> {
+    return Object.freeze({
+      defaultColumnWidth,
+      defaultRowHeight,
+      columnWidths: new Map(columnWidths),
+      rowHeights: new Map(rowHeights),
+      resize: z.resizeSession,
+      version: z.sizingVersion,
+    });
+  }
+
+  function refreshSizing(columnId?: TColumnId, rowId?: TRowId, mapsChanged = false): void {
+    z.sizingVersion += 1;
+    z.sizingState = Object.freeze({
+      defaultColumnWidth,
+      defaultRowHeight,
+      columnWidths: mapsChanged ? new Map(columnWidths) : z.sizingState.columnWidths,
+      rowHeights: mapsChanged ? new Map(rowHeights) : z.sizingState.rowHeights,
+      resize: z.resizeSession,
+      version: z.sizingVersion,
+    });
+
+    const sizingSnapshot = [...sizingListeners];
+    const columnSnapshot =
+      columnId !== undefined ? [...(columnSizeListeners.get(columnId) ?? [])] : [];
+    const rowSnapshot = rowId !== undefined ? [...(rowSizeListeners.get(rowId) ?? [])] : [];
+
+    for (const listener of sizingSnapshot) {
+      if (k.disposed) {
+        break;
+      }
+
+      listener();
+    }
+
+    if (!k.disposed) {
+      for (const listener of columnSnapshot) {
+        if (k.disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
+
+    if (!k.disposed) {
+      for (const listener of rowSnapshot) {
+        if (k.disposed) {
+          break;
+        }
+
+        listener();
+      }
+    }
+  }
+
+  function publishSizingView(
+    changedColumnIds: ReadonlySet<TColumnId>,
+    changedRowIds: ReadonlySet<TRowId>,
+    mapsChanged: boolean,
+    resizeChanged: boolean,
+  ): void {
+    if (!mapsChanged && !resizeChanged && changedColumnIds.size === 0 && changedRowIds.size === 0) {
+      return;
+    }
+
+    z.sizingVersion += 1;
+    z.sizingState = Object.freeze({
+      defaultColumnWidth,
+      defaultRowHeight,
+      columnWidths: mapsChanged ? new Map(columnWidths) : z.sizingState.columnWidths,
+      rowHeights: mapsChanged ? new Map(rowHeights) : z.sizingState.rowHeights,
+      resize: z.resizeSession,
+      version: z.sizingVersion,
+    });
+
+    const sizingSnapshot = [...sizingListeners];
+    const columnSnapshots = [...changedColumnIds].map(
+      (columnId) => [...(columnSizeListeners.get(columnId) ?? [])] as const,
+    );
+    const rowSnapshots = [...changedRowIds].map(
+      (rowId) => [...(rowSizeListeners.get(rowId) ?? [])] as const,
+    );
+
+    for (const listener of sizingSnapshot) {
+      if (k.disposed) {
+        break;
+      }
+
+      listener();
+    }
+
+    if (!k.disposed) {
+      for (const listeners of columnSnapshots) {
+        for (const listener of listeners) {
+          if (k.disposed) {
+            break;
+          }
+
+          listener();
+        }
+      }
+    }
+
+    if (!k.disposed) {
+      for (const listeners of rowSnapshots) {
+        for (const listener of listeners) {
+          if (k.disposed) {
+            break;
+          }
+
+          listener();
+        }
+      }
+    }
+  }
+
+  function getColumnConstraints(
+    columnId: TColumnId,
+  ): { minWidth: number; maxWidth: number } | null {
+    return z.columnConstraints.get(columnId) ?? null;
+  }
+
+  function getRowConstraints(rowId: TRowId): { minHeight: number; maxHeight: number } | null {
+    return z.rowConstraints.get(rowId) ?? null;
+  }
+
+  function getColumnSize(columnId: TColumnId): ColumnSize | null {
+    const constraints = getColumnConstraints(columnId);
+
+    if (!constraints) {
+      return null;
+    }
+
+    if (z.resizeSession?.axis === "column" && z.resizeSession.columnId === columnId) {
+      return {
+        width: z.resizeSession.size,
+        minWidth: z.resizeSession.minSize,
+        maxWidth: z.resizeSession.maxSize,
+      };
+    }
+
+    const width =
+      columnWidths.get(columnId) ??
+      clampSize(defaultColumnWidth, constraints.minWidth, constraints.maxWidth);
+
+    return {
+      width,
+      minWidth: constraints.minWidth,
+      maxWidth: constraints.maxWidth,
+    };
+  }
+
+  function getRowSize(rowId: TRowId): RowSize | null {
+    const constraints = getRowConstraints(rowId);
+
+    if (!constraints) {
+      return null;
+    }
+
+    if (z.resizeSession?.axis === "row" && z.resizeSession.rowId === rowId) {
+      return {
+        height: z.resizeSession.size,
+        minHeight: z.resizeSession.minSize,
+        maxHeight: z.resizeSession.maxSize,
+      };
+    }
+
+    const height =
+      rowHeights.get(rowId) ??
+      clampSize(defaultRowHeight, constraints.minHeight, constraints.maxHeight);
+
+    return {
+      height,
+      minHeight: constraints.minHeight,
+      maxHeight: constraints.maxHeight,
+    };
+  }
+
+  function notifyColumnWidths(): void {
+    onColumnWidthsChange?.(new Map(columnWidths));
+  }
+
+  function notifyRowHeights(): void {
+    onRowHeightsChange?.(new Map(rowHeights));
+  }
+
+  Object.assign(z, {
+    buildColumnConstraints,
+    buildRowConstraints,
+    createSizingState,
+    refreshSizing,
+    publishSizingView,
+    getColumnConstraints,
+    getRowConstraints,
+    getColumnSize,
+    getRowSize,
+    notifyColumnWidths,
+    notifyRowHeights,
+  });
+
+  z.columnConstraints = buildColumnConstraints(k.columns);
+  z.rowConstraints = buildRowConstraints(k.rows);
+
+  sizingOptions?.columnWidths?.forEach((width, columnId) => {
+    if (!columnsById.has(columnId)) {
+      return;
+    }
+
+    if (!isFiniteSize(width) || width <= 0) {
+      throw new RangeError(`Column width must be a finite positive number: ${String(columnId)}.`);
+    }
+
+    const constraints = z.columnConstraints.get(columnId);
+    columnWidths.set(
+      columnId,
+      constraints ? clampSize(width, constraints.minWidth, constraints.maxWidth) : width,
+    );
+  });
+
+  sizingOptions?.rowHeights?.forEach((height, rowId) => {
+    if (!rowsById.has(rowId)) {
+      return;
+    }
+
+    if (!isFiniteSize(height) || height <= 0) {
+      throw new RangeError(`Row height must be a finite positive number: ${String(rowId)}.`);
+    }
+
+    const constraints = z.rowConstraints.get(rowId);
+    rowHeights.set(
+      rowId,
+      constraints ? clampSize(height, constraints.minHeight, constraints.maxHeight) : height,
+    );
+  });
+
+  z.sizingState = createSizingState();
+
+  return z;
+}
