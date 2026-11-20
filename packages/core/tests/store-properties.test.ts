@@ -1,0 +1,209 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { createCellAddress } from "../src/foundation/index.js";
+import { createGridStore } from "../src/grid/index.js";
+import type { CellChange, GridColumn } from "../src/index.js";
+
+type Row = { id: number; values: Record<string, string> };
+
+function makeColumns(count: number): GridColumn<Row, string>[] {
+  return Array.from({ length: count }, (_, index) => {
+    const id = `c${index}`;
+
+    return { id, getValue: (row: Row) => row.values[id] };
+  });
+}
+
+function makeRows(count: number, columnCount: number): Row[] {
+  return Array.from({ length: count }, (_, id) => ({
+    id,
+    values: Object.fromEntries(
+      Array.from({ length: columnCount }, (_, c) => [`c${c}`, `r${id}c${c}`]),
+    ),
+  }));
+}
+
+function applyChanges(changes: readonly CellChange<Row, number, string>[]): void {
+  for (const change of changes) {
+    change.row.values[change.column.id] = String(change.value);
+  }
+}
+
+describe("range properties", () => {
+  it("isCellInRange equals a brute-force rectangle check", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 6 }),
+        fc.integer({ min: 1, max: 5 }),
+        fc.nat(),
+        fc.nat(),
+        fc.nat(),
+        fc.nat(),
+        (rowCount, columnCount, ar, ac, fr, fc_) => {
+          const store = createGridStore<Row, number, string>({
+            rows: makeRows(rowCount, columnCount),
+            columns: makeColumns(columnCount),
+            getRowId: (row) => row.id,
+          });
+          const anchor = createCellAddress(ar % rowCount, `c${ac % columnCount}`);
+          const focus = createCellAddress(fr % rowCount, `c${fc_ % columnCount}`);
+
+          store.setRange(anchor, focus);
+
+          const rowLo = Math.min(ar % rowCount, fr % rowCount);
+          const rowHi = Math.max(ar % rowCount, fr % rowCount);
+          const colLo = Math.min(ac % columnCount, fc_ % columnCount);
+          const colHi = Math.max(ac % columnCount, fc_ % columnCount);
+
+          for (let r = 0; r < rowCount; r += 1) {
+            for (let c = 0; c < columnCount; c += 1) {
+              const expected = r >= rowLo && r <= rowHi && c >= colLo && c <= colHi;
+
+              expect(store.isCellInRange(createCellAddress(r, `c${c}`))).toBe(expected);
+            }
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe("history properties", () => {
+  type Step =
+    | { kind: "paste"; row: number; column: number; value: string }
+    | { kind: "undo" }
+    | { kind: "redo" };
+
+  const stepArb: fc.Arbitrary<Step> = fc.oneof(
+    fc.record({
+      kind: fc.constant("paste" as const),
+      row: fc.nat({ max: 2 }),
+      column: fc.nat({ max: 1 }),
+      value: fc.constantFrom("x", "y", "z"),
+    }),
+    fc.constant({ kind: "undo" as const }),
+    fc.constant({ kind: "redo" as const }),
+  );
+
+  it("matches a reference model of undo/redo stacks", async () => {
+    await fc.assert(
+      fc.asyncProperty(fc.array(stepArb, { maxLength: 25 }), async (steps) => {
+        const rows = makeRows(3, 2);
+        const store = createGridStore<Row, number, string>({
+          rows,
+          columns: makeColumns(2),
+          getRowId: (row) => row.id,
+          commitCellChanges: applyChanges,
+          history: { limit: 100 },
+        });
+        const model = makeRows(3, 2);
+        const undoStack: Array<{ row: number; column: number; previous: string; value: string }> =
+          [];
+        const redoStack: typeof undoStack = [];
+
+        for (const step of steps) {
+          if (step.kind === "paste") {
+            const cell = createCellAddress(step.row, `c${step.column}`);
+            const planned = store.planPaste(
+              { rows: [[{ kind: "value", value: step.value }]] },
+              cell,
+            );
+
+            if (planned.status !== "ready") {
+              throw new Error(planned.status);
+            }
+
+            await store.applyPaste(planned.plan);
+
+            const previous = model[step.row]?.values[`c${step.column}`] as string;
+
+            if (previous !== step.value) {
+              (model[step.row] as Row).values[`c${step.column}`] = step.value;
+              undoStack.push({ ...step, previous });
+              redoStack.length = 0;
+            }
+          } else if (step.kind === "undo") {
+            await store.undo();
+            const op = undoStack.pop();
+
+            if (op) {
+              (model[op.row] as Row).values[`c${op.column}`] = op.previous;
+              redoStack.push(op);
+            }
+          } else {
+            await store.redo();
+            const op = redoStack.pop();
+
+            if (op) {
+              (model[op.row] as Row).values[`c${op.column}`] = op.value;
+              undoStack.push(op);
+            }
+          }
+
+          expect(rows.map((row) => row.values)).toEqual(model.map((row) => row.values));
+          expect(store.getHistoryState().canUndo).toBe(undoStack.length > 0);
+          expect(store.getHistoryState().canRedo).toBe(redoStack.length > 0);
+        }
+      }),
+      { numRuns: 60 },
+    );
+  });
+});
+
+describe("updateView properties", () => {
+  it("keeps the selection valid across row subset and reorder", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 6 }),
+        fc.nat(),
+        fc.nat(),
+        fc.array(fc.nat({ max: 7 }), { maxLength: 8 }),
+        (rowCount, selRow, selColumn, order) => {
+          const columns = makeColumns(3);
+          const store = createGridStore<Row, number, string>({
+            rows: makeRows(rowCount, 3),
+            columns,
+            getRowId: (row) => row.id,
+          });
+          const active = createCellAddress(selRow % rowCount, `c${selColumn % 3}`);
+
+          store.selectCell(active);
+
+          // Random subset in random order, reusing existing row objects.
+          const source = store.getState().rows;
+          const seen = new Set<number>();
+          const nextRows: Row[] = [];
+
+          for (const index of order) {
+            const row = source[index];
+
+            if (row && !seen.has(row.id)) {
+              seen.add(row.id);
+              nextRows.push(row);
+            }
+          }
+
+          const result = store.updateView({ rows: nextRows });
+          const state = store.getState();
+
+          expect(result.status).toBe("updated");
+
+          if (state.activeCell) {
+            expect(seen.has(state.activeCell.rowId)).toBe(true);
+            expect(result.selection).not.toBe("cleared");
+
+            if (state.activeCell.rowId === active.rowId) {
+              expect(state.activeCell).toEqual(active);
+            }
+          } else {
+            expect(result.selection).toBe("cleared");
+          }
+
+          expect(store.getNavigationOrder().rowIds).toEqual(nextRows.map((row) => row.id));
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+});
