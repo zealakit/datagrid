@@ -1,6 +1,6 @@
 # @zealakit/datagrid-react
 
-## 1.0.0
+## 1.0.0-beta.1
 
 ### Minor Changes
 

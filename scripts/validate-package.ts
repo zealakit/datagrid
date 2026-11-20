@@ -78,6 +78,24 @@ assert.equal(vuePackage.private, true, "Vue skeleton must remain private");
 assert.equal(sveltePackage.private, true, "Svelte skeleton must remain private");
 assert.notEqual(reactPackage.private, true, "React adapter must be publishable");
 assert.equal(reactPackage.license, "MIT");
+
+const prePath = join(root, ".changeset/pre.json");
+
+if (existsSync(prePath)) {
+  const pre = readJson(prePath);
+  const tag = String(pre.tag);
+
+  assert.ok(
+    String(reactPackage.version).includes(`-${tag}.`),
+    `Pre mode "${tag}" requires a -${tag}.N version, got ${String(reactPackage.version)}`,
+  );
+
+  const releaseScript = String(
+    (readJson(join(root, "package.json")).scripts as Record<string, string>)[`release:${tag}`],
+  );
+
+  assert.ok(releaseScript.includes(`--tag ${tag}`), `release:${tag} must publish with --tag ${tag}`);
+}
 assert.deepEqual(reactPackage.files, ["dist"]);
 assert.equal((reactPackage.publishConfig as Record<string, unknown> | undefined)?.access, "public");
 
