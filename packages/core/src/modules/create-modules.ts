@@ -43,6 +43,7 @@ export function createModules<TRow, TRowId, TColumnId>(
     getNavigationOrder: () => k.navigationOrder,
     getCapabilities: () => k.capabilities,
     getSourceRows: () => (pipeline?.active ? pipeline.getSourceRows() : k.rows),
+    getSourceRowIds: () => (pipeline?.active ? pipeline.getSourceIds() : k.navigationOrder.rowIds),
     getRowSourceIndex: (rowId) =>
       pipeline?.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
     getColumn: (columnId) => k.columnsById.get(columnId),

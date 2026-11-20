@@ -32,6 +32,8 @@ export type ViewStageContext<TRow, TRowId, TColumnId> = {
   readonly getRow: (rowId: TRowId) => TRow | undefined;
   readonly getColumn: (columnId: TColumnId) => GridColumn<TRow, TColumnId> | undefined;
   readonly getColumns: () => readonly GridColumn<TRow, TColumnId>[];
+  /** Position of a row in the source data (before any stage), or `undefined`. */
+  readonly getSourceIndex: (rowId: TRowId) => number | undefined;
 };
 
 export type ViewChange = {
@@ -55,6 +57,8 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   getCapabilities(): ResolvedGridCapabilities;
   /** Every source row in source order (before filtering, sorting, grouping or paging). */
   getSourceRows(): readonly TRow[];
+  /** Every source row ID in source order. */
+  getSourceRowIds(): readonly TRowId[];
   /** Position of a row in the source data, or `undefined` for an unknown row. */
   getRowSourceIndex(rowId: TRowId): number | undefined;
   /** A column definition by ID. */

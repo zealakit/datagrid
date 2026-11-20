@@ -40,11 +40,12 @@ export function runViewPipeline<TRow, TRowId, TColumnId = unknown>(
   getRow: (rowId: TRowId) => TRow | undefined,
   getColumn: (columnId: TColumnId) => GridColumn<TRow, TColumnId> | undefined = () => undefined,
   getColumns: () => readonly GridColumn<TRow, TColumnId>[] = () => [],
+  getSourceIndex: (rowId: TRowId) => number | undefined = () => undefined,
 ): readonly TRowId[] {
   let current = rowIds;
 
   for (const stage of orderViewStages(stages)) {
-    current = stage.apply(current, { getRow, getColumn, getColumns });
+    current = stage.apply(current, { getRow, getColumn, getColumns, getSourceIndex });
   }
 
   return current;
