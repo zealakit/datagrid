@@ -13,8 +13,8 @@ export {
   GridRowHeader,
   GridRowResizeHandle,
   GridSelectableColumnHeader,
-} from "./components";
-export { DataGridEditor } from "./data-grid-editor";
+} from "./components.js";
+export { DataGridEditor } from "./data-grid-editor.js";
 export type {
   DataGridElementProps,
   GridBodyProps,
@@ -35,4 +35,4 @@ export type {
   GridRowRenderState,
   GridRowResizeHandleProps,
   GridSelectableColumnHeaderProps,
-} from "./component-types";
+} from "./component-types.js";

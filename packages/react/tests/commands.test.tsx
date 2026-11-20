@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import type { DataGridCellAddress } from "./types";
-import { createTestGrid } from "./test-utils";
+import type { DataGridCellAddress } from "../src/types/index.js";
+import { createTestGrid } from "./support/render.js";
 
 const cellA: DataGridCellAddress<number, string> = { rowId: 1, columnId: "name" };
 const cellD: DataGridCellAddress<number, string> = { rowId: 2, columnId: "role" };

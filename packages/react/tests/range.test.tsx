@@ -10,9 +10,9 @@ import {
   useDataGridKeyboard,
   useDataGridRange,
   useDataGridRangeSelection,
-} from "./index";
-import type { DataGrid, DataGridCellAddress, DataGridColumn } from "./types";
-import { createTestGrid, GridHarness, type Person } from "./test-utils";
+} from "../src/index.js";
+import type { DataGrid, DataGridCellAddress, DataGridColumn } from "../src/types/index.js";
+import { createTestGrid, GridHarness, type Person } from "./support/render.js";
 
 const cellA: DataGridCellAddress<number, string> = {
   rowId: 1,

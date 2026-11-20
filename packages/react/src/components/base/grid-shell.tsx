@@ -1,25 +1,25 @@
 import { forwardRef, useCallback, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridRowProps, useDataGridContainer } from "../../a11y";
-import { useDataGridClipboard } from "../../clipboard";
-import { getInternal } from "../../internal";
-import { useDataGridKeyboard } from "../../keyboard";
-import { useDataGridRangeSelection } from "../../range-selection";
-import type { DataGridColumn } from "../../types";
+import { getDataGridRowProps, useDataGridContainer } from "../../a11y.js";
+import { useDataGridClipboard } from "../../clipboard.js";
+import { getInternal } from "../../internal.js";
+import { useDataGridKeyboard } from "../../keyboard.js";
+import { useDataGridRangeSelection } from "../../range-selection.js";
+import type { DataGridColumn } from "../../types/index.js";
 import type {
   GridBodyProps,
   GridHeaderProps,
   GridHeaderRowProps,
   GridProps,
-} from "./component-types";
+} from "./component-types.js";
 import {
   GRID_ROOT_MANAGED_KEYS,
   GridContext,
   ROW_MANAGED_KEYS,
   elementType,
   type GridContextValue,
-} from "./grid-context";
-import { mergeManagedProps, mergeRefs } from "./props";
+} from "./grid-context.js";
+import { mergeManagedProps, mergeRefs } from "./props.js";
 
 /**
  * Root component. It owns the grid container registration, keyboard bridge,

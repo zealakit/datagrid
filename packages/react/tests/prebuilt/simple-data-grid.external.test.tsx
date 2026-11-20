@@ -3,11 +3,11 @@ import { StrictMode } from "react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createDataGrid, DataGrid, useDataGridState } from "../../index";
-import type { DataGridCellChange, DataGridExternalProps } from "../../index";
-import type { DataGrid as DataGridInstance } from "../../types";
-import { TextEditor } from "../../test-utils";
-import type { Person } from "../../test-utils";
+import { createDataGrid, DataGrid, useDataGridState } from "../../src/index.js";
+import type { DataGridCellChange, DataGridExternalProps } from "../../src/index.js";
+import type { DataGrid as DataGridInstance } from "../../src/types/index.js";
+import { TextEditor } from "../support/render.js";
+import type { Person } from "../support/render.js";
 
 const people: readonly Person[] = [
   { id: 1, name: "Ada", role: "Engineer" },

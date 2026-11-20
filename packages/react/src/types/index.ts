@@ -28,7 +28,7 @@ export type {
   DataGridUpdateDraftResult,
   DataGridValidator,
   DataGridVirtualizationOptions,
-} from "./editing";
+} from "./editing.js";
 
 export type {
   DataGridClearRangeResult,
@@ -38,7 +38,7 @@ export type {
   DataGridRangeChangeResult,
   DataGridRangeDirection,
   DataGridResolvedRange,
-} from "./range";
+} from "./range.js";
 
 export type {
   DataGridColumnHeaderOptions,
@@ -56,7 +56,7 @@ export type {
   DataGridRowHeaderState,
   DataGridRowOptions,
   DataGridRowProps,
-} from "./headers";
+} from "./headers.js";
 
 export type {
   DataGridAutoFitMeasurementContext,
@@ -77,7 +77,7 @@ export type {
   DataGridSetRowHeightResult,
   DataGridSizingOptions,
   DataGridSizingState,
-} from "./sizing";
+} from "./sizing.js";
 
 export type {
   CellActivationMode,
@@ -98,7 +98,7 @@ export type {
   DataGridUpdateViewResult,
   DataGridView,
   DataGridViewUpdate,
-} from "./options";
+} from "./options.js";
 
 export type {
   DataGridCellProps,
@@ -106,9 +106,9 @@ export type {
   DataGridCellState,
   DataGridSelectionState,
   DataGridState,
-} from "./state";
+} from "./state.js";
 
-export type { DataGrid } from "./data-grid";
+export type { DataGrid } from "./data-grid.js";
 
 export type {
   DataGridHistoryCellChange,
@@ -118,7 +118,7 @@ export type {
   DataGridHistoryOptions,
   DataGridHistoryResult,
   DataGridHistoryState,
-} from "./history";
+} from "./history.js";
 
 export type {
   DataGridClearCellsResult,
@@ -130,14 +130,14 @@ export type {
   DataGridCopySelectionResult,
   DataGridCutSelectionResult,
   DataGridPasteTextResult,
-} from "./clipboard-commands";
+} from "./clipboard-commands.js";
 
 export type {
   DataGridEditorSlotProps,
   DataGridKeyboardHandler,
   DataGridRangeSelectionProps,
   DataGridRangeSelectionResult,
-} from "./pointer-selection";
+} from "./pointer-selection.js";
 
 export type {
   DataGridContextMenuAction,
@@ -148,7 +148,7 @@ export type {
   DataGridContextMenuProps,
   DataGridContextMenuResult,
   DataGridContextMenuState,
-} from "./context-menu";
+} from "./context-menu.js";
 
 export type {
   DataGridContextMenuConfig,
@@ -159,7 +159,7 @@ export type {
   DataGridEditInteractionHandlers,
   DataGridEditingBehavior,
   DataGridEditorKeyboardOptions,
-} from "./interaction";
+} from "./interaction.js";
 
 export type {
   DataGridKeyboardIgnoreReason,
@@ -168,7 +168,7 @@ export type {
   DataGridKeyboardOptions,
   DataGridKeyboardResult,
   DataGridNavigationDirection,
-} from "./keyboard";
+} from "./keyboard.js";
 
 export type {
   DataGridAnnouncementEvent,
@@ -176,4 +176,4 @@ export type {
   DataGridAnnouncementRegionProps,
   DataGridAnnouncementsOptions,
   DataGridAnnouncementsResult,
-} from "./announcements";
+} from "./announcements.js";

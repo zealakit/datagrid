@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createDataGrid, Grid } from "./index";
-import type { GridProps } from "./index";
+import { createDataGrid, Grid } from "../src/index.js";
+import type { GridProps } from "../src/index.js";
 
 type Person = { id: number; name: string };
 

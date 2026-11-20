@@ -1,4 +1,4 @@
-import type { DataGridCellAddress } from "./editing";
+import type { DataGridCellAddress } from "./editing.js";
 
 export type DataGridRange<TRowId, TColumnId> = {
   readonly anchor: DataGridCellAddress<TRowId, TColumnId>;

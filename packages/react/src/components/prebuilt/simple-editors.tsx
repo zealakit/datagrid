@@ -1,19 +1,23 @@
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from "react";
-import { getSimpleEditorMetadata } from "./simple-editor-metadata";
+import { getSimpleEditorMetadata } from "./simple-editor-metadata.js";
 import {
   isSelectOptionObject,
   selectOptionIndex,
   selectOptionLabel,
   selectOptionValue,
-} from "./simple-options";
+} from "./simple-options.js";
 import type {
   DataGridColumnEditorComponent,
   DataGridColumnEditorProps,
   DataGridSelectOption,
-} from "./simple-types";
-import type { DataGridEditError, DataGridEditorA11y, DataGridEditorProps } from "../../types";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect";
+} from "./simple-types.js";
+import type {
+  DataGridEditError,
+  DataGridEditorA11y,
+  DataGridEditorProps,
+} from "../../types/index.js";
+import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
 
 type SimpleEditorProps<TRow, TRowId> = DataGridEditorProps<TRow, TRowId, string> & {
   readonly label: string;

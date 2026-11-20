@@ -9,7 +9,7 @@ import type {
   DataGridColumn,
   DataGridEditContext,
   DataGridState,
-} from "../types";
+} from "../types/index.js";
 
 export function toPublicState<TRow, TRowId, TColumnId>(
   state: CoreGridState<TRow, TRowId, TColumnId>,

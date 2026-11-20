@@ -2,23 +2,23 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { Grid, GridBody, GridCell, GridRow } from "./components/base";
-import { createDataGrid } from "./create-data-grid";
-import { DataGridEditor } from "./components/base/data-grid-editor";
-import { useDataGridCell } from "./hooks/hooks";
-import { useDataGridKeyboard } from "./keyboard";
-import { useDataGridRangeSelection } from "./range-selection";
-import { useDataGridClipboard } from "./clipboard";
-import { useDataGridContainer } from "./a11y";
-import { useDataGridView } from "./hooks/hooks";
+import { Grid, GridBody, GridCell, GridRow } from "../src/components/base/index.js";
+import { createDataGrid } from "../src/create-data-grid.js";
+import { DataGridEditor } from "../src/components/base/data-grid-editor.js";
+import { useDataGridCell } from "../src/hooks/hooks.js";
+import { useDataGridKeyboard } from "../src/keyboard.js";
+import { useDataGridRangeSelection } from "../src/range-selection.js";
+import { useDataGridClipboard } from "../src/clipboard.js";
+import { useDataGridContainer } from "../src/a11y.js";
+import { useDataGridView } from "../src/hooks/hooks.js";
 import type {
   DataGrid,
   DataGridCapabilities,
   DataGridCellAddress,
   DataGridClipboardOperationResult,
   DataGridColumn,
-} from "./types";
-import { TextEditor } from "./test-utils";
+} from "../src/types/index.js";
+import { TextEditor } from "./support/render.js";
 
 type Person = {
   id: number;

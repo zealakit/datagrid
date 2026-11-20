@@ -3,7 +3,7 @@ import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const srcRoot = fileURLToPath(new URL(".", import.meta.url));
+const srcRoot = fileURLToPath(new URL("../src/", import.meta.url));
 const rootEntry = resolve(srcRoot, "index.ts");
 
 function listSourceFiles(directory: string): string[] {
@@ -27,7 +27,7 @@ function resolveRelative(from: string, specifier: string): string | null {
     return null;
   }
 
-  const base = resolve(dirname(from), specifier);
+  const base = resolve(dirname(from), specifier.replace(/\.js$/, ""));
 
   for (const candidate of [
     `${base}.ts`,

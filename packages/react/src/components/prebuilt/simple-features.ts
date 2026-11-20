@@ -1,5 +1,5 @@
-import type { DataGridFeatures, DataGridSelectionMode } from "./simple-types";
-import type { DataGridHistoryOptions } from "../../types";
+import type { DataGridFeatures, DataGridSelectionMode } from "./simple-types.js";
+import type { DataGridHistoryOptions } from "../../types/index.js";
 
 export type ResolvedSimplePresentationFeatures = {
   readonly columnResizing: boolean;

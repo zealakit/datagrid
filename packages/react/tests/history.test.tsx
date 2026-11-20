@@ -2,11 +2,11 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useDataGridHistory } from "./history";
-import { getInternal } from "./internal";
-import { useDataGridKeyboard } from "./keyboard";
-import type { DataGridCellAddress } from "./types";
-import { createTestGrid, GridHarness } from "./test-utils";
+import { useDataGridHistory } from "../src/history.js";
+import { getInternal } from "../src/internal.js";
+import { useDataGridKeyboard } from "../src/keyboard.js";
+import type { DataGridCellAddress } from "../src/types/index.js";
+import { createTestGrid, GridHarness } from "./support/render.js";
 
 afterEach(cleanup);
 

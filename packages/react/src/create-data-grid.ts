@@ -1,14 +1,14 @@
 import { cellAddressesEqual, createGridStore } from "@zealakit/datagrid-core";
 import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core";
-import { emitGridAnnouncement } from "./announcement-events";
-import { toHistoryResult } from "./commands";
-import { createClipboardMethods } from "./create-data-grid/clipboard-methods";
-import { createHeaderSelectionMethods } from "./create-data-grid/header-selection-methods";
-import { createColumnMappers, toPublicState } from "./create-data-grid/mappers";
-import { createSizingMethods } from "./create-data-grid/sizing-methods";
-import { createFocusManager } from "./focus-manager";
-import { registerInternal, unregisterInternal } from "./internal";
-import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "./types";
+import { emitGridAnnouncement } from "./announcement-events.js";
+import { toHistoryResult } from "./commands.js";
+import { createClipboardMethods } from "./create-data-grid/clipboard-methods.js";
+import { createHeaderSelectionMethods } from "./create-data-grid/header-selection-methods.js";
+import { createColumnMappers, toPublicState } from "./create-data-grid/mappers.js";
+import { createSizingMethods } from "./create-data-grid/sizing-methods.js";
+import { createFocusManager } from "./focus-manager.js";
+import { registerInternal, unregisterInternal } from "./internal.js";
+import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "./types/index.js";
 
 export function createDataGrid<TRow, TRowId, TColumnId>(
   options: DataGridOptions<TRow, TRowId, TColumnId>,

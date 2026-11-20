@@ -8,7 +8,7 @@ import type {
   DataGridEditingSessionId,
   DataGridStartEditingResult,
   DataGridUpdateDraftResult,
-} from "./editing";
+} from "./editing.js";
 import type {
   DataGridClearRangeResult,
   DataGridCollapseRangeResult,
@@ -16,15 +16,15 @@ import type {
   DataGridRange,
   DataGridRangeChangeResult,
   DataGridResolvedRange,
-} from "./range";
-import type { DataGridHeaderConfig } from "./headers";
+} from "./range.js";
+import type { DataGridHeaderConfig } from "./headers.js";
 import type {
   DataGridClearCellsResult,
   DataGridCopySelectionResult,
   DataGridCutSelectionResult,
   DataGridPasteTextResult,
-} from "./clipboard-commands";
-import type { DataGridHistoryResult } from "./history";
+} from "./clipboard-commands.js";
+import type { DataGridHistoryResult } from "./history.js";
 import type {
   DataGridColumnResizeStartResult,
   DataGridColumnSize,
@@ -38,15 +38,15 @@ import type {
   DataGridSetColumnWidthResult,
   DataGridSetRowHeightResult,
   DataGridSizingState,
-} from "./sizing";
+} from "./sizing.js";
 import type {
   CellActivationMode,
   DataGridResolvedCapabilities,
   DataGridUpdateViewResult,
   DataGridView,
   DataGridViewUpdate,
-} from "./options";
-import type { DataGridState } from "./state";
+} from "./options.js";
+import type { DataGridState } from "./state.js";
 
 /**
  * The React-facing grid instance. It owns one private Core store and exposes

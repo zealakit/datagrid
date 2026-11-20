@@ -1,12 +1,12 @@
 import { forwardRef, useContext } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridColumnHeaderProps } from "../../a11y";
+import { getDataGridColumnHeaderProps } from "../../a11y.js";
 import {
   useDataGridColumnHeader,
   useDataGridCornerHeader,
   useDataGridRowHeader,
-} from "../../headers";
-import { useDataGridColumnSize } from "../../sizing";
+} from "../../headers.js";
+import { useDataGridColumnSize } from "../../sizing.js";
 import type {
   GridColumnHeaderProps,
   GridColumnHeaderRenderState,
@@ -14,7 +14,7 @@ import type {
   GridRowHeaderProps,
   GridRowHeaderRenderState,
   GridSelectableColumnHeaderProps,
-} from "./component-types";
+} from "./component-types.js";
 import {
   COLUMN_HEADER_MANAGED_KEYS,
   GridColumnHeaderContext,
@@ -22,8 +22,8 @@ import {
   elementType,
   isRenderFunction,
   useGridContext,
-} from "./grid-context";
-import { composeEventHandlers, mergeManagedProps } from "./props";
+} from "./grid-context.js";
+import { composeEventHandlers, mergeManagedProps } from "./props.js";
 
 /** Column header cell. Defaults to a `columnheader` div; use `as="th"` for tables. */
 function GridColumnHeaderInner<TRow = unknown, TRowId = unknown, TColumnId = unknown>(

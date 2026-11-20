@@ -1,17 +1,17 @@
 import { forwardRef, useContext, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridRowProps } from "../../a11y";
-import { useDataGridCell } from "../../hooks/hooks";
-import { useDataGridRowSize } from "../../sizing";
-import type { DataGridCellAddress, DataGridCellProps } from "../../types";
+import { getDataGridRowProps } from "../../a11y.js";
+import { useDataGridCell } from "../../hooks/hooks.js";
+import { useDataGridRowSize } from "../../sizing.js";
+import type { DataGridCellAddress, DataGridCellProps } from "../../types/index.js";
 import type {
   GridCellProps,
   GridCellRenderState,
   GridEditorProps,
   GridRowProps,
   GridRowRenderState,
-} from "./component-types";
-import { DataGridEditor } from "./data-grid-editor";
+} from "./component-types.js";
+import { DataGridEditor } from "./data-grid-editor.js";
 import {
   GridCellContext,
   GridRowContext,
@@ -19,8 +19,8 @@ import {
   elementType,
   isRenderFunction,
   useGridContext,
-} from "./grid-context";
-import { mergeManagedProps, mergeRefs } from "./props";
+} from "./grid-context.js";
+import { mergeManagedProps, mergeRefs } from "./props.js";
 
 /** Data row. Defaults to a `row` div; use `as="tr"` for tables. */
 function GridRowInner<TRow = unknown, TRowId = unknown>(

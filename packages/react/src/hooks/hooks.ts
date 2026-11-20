@@ -1,7 +1,7 @@
 import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from "react";
-import { useIsomorphicLayoutEffect } from "../use-isomorphic-layout-effect";
+import { useIsomorphicLayoutEffect } from "../use-isomorphic-layout-effect.js";
 import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core";
-import { getInternal } from "../internal";
+import { getInternal } from "../internal.js";
 import type {
   DataGrid,
   DataGridCellAddress,
@@ -13,7 +13,7 @@ import type {
   DataGridSelectionState,
   DataGridState,
   DataGridView,
-} from "../types";
+} from "../types/index.js";
 
 type CellSnapshot = DataGridCellState & {
   readonly dataVersion: number;

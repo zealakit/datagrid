@@ -3,13 +3,13 @@ import { StrictMode, useState } from "react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { DataGrid, createDataGrid } from "../../index";
+import { DataGrid, createDataGrid } from "../../src/index.js";
 import type {
   DataGridCellChange,
   DataGridColumns,
   DataGridContextMenuAction,
   DataGridContextMenuConfig,
-} from "../../index";
+} from "../../src/index.js";
 
 type Person = { id: number; name: string; role: string };
 

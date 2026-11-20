@@ -3,8 +3,8 @@ import type {
   DataGridCommitResult,
   DataGridEditingSession,
   DataGridEditingSessionId,
-} from "./editing";
-import type { DataGridResolvedRange } from "./range";
+} from "./editing.js";
+import type { DataGridResolvedRange } from "./range.js";
 
 export type DataGridKeyboardIgnoreReason =
   | "composing"

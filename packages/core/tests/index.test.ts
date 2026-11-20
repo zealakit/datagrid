@@ -5,7 +5,7 @@ import {
   createGridStore,
   formatAdapterIdentity,
   handleKeyboardInput,
-} from "./index";
+} from "../src/index.js";
 
 describe("core foundation", () => {
   it("identifies itself as the private core package", () => {

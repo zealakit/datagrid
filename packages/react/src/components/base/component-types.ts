@@ -10,7 +10,7 @@ import type {
   DataGridHeaderProps,
   DataGridKeyboardOptions,
   DataGridRowProps,
-} from "../../types";
+} from "../../types/index.js";
 
 /**
  * Attributes shared by all component primitives. `as` controls the rendered

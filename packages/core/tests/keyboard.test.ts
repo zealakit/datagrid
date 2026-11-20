@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCellAddress } from "./identity";
-import { handleKeyboardInput, type KeyboardInput, type KeyboardResult } from "./keyboard";
-import { createGridStore } from "./store";
-import type { EditCommitHandler, EditValidator, GridColumn, GridStore } from "./types";
+import { createCellAddress } from "../src/identity.js";
+import { handleKeyboardInput, type KeyboardInput, type KeyboardResult } from "../src/keyboard.js";
+import { createGridStore } from "../src/store.js";
+import type { EditCommitHandler, EditValidator, GridColumn, GridStore } from "../src/types.js";
 
 type Person = {
   id: number;

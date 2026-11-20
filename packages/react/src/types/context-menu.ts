@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, MouseEvent as ReactMouseEvent, MouseEventHandler } from "react";
-import type { DataGridCellAddress } from "./editing";
-import type { DataGrid } from "./data-grid";
+import type { DataGridCellAddress } from "./editing.js";
+import type { DataGrid } from "./data-grid.js";
 
 export type DataGridContextMenuState<TRowId, TColumnId> = {
   readonly cell: DataGridCellAddress<TRowId, TColumnId>;

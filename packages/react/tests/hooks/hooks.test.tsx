@@ -2,12 +2,12 @@
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render, renderHook, screen } from "@testing-library/react";
-import { useDataGridCell } from "./hooks";
-import { useDataGridEditing } from "./hooks";
-import { useDataGridSelection } from "./hooks";
-import { useDataGridState } from "./hooks";
-import type { DataGridCellAddress, DataGridEditingSessionId } from "../types";
-import { createTestGrid } from "../test-utils";
+import { useDataGridCell } from "../../src/hooks/hooks.js";
+import { useDataGridEditing } from "../../src/hooks/hooks.js";
+import { useDataGridSelection } from "../../src/hooks/hooks.js";
+import { useDataGridState } from "../../src/hooks/hooks.js";
+import type { DataGridCellAddress, DataGridEditingSessionId } from "../../src/types/index.js";
+import { createTestGrid } from "../support/render.js";
 
 afterEach(cleanup);
 

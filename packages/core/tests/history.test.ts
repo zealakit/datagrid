@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCellAddress } from "./identity";
-import { createGridStore } from "./store";
+import { createCellAddress } from "../src/identity.js";
+import { createGridStore } from "../src/store.js";
 import type {
   CellChange,
   CellChangeValidationResult,
@@ -9,7 +9,7 @@ import type {
   GridStore,
   HistoryApplyResult,
   HistoryOptions,
-} from "./types";
+} from "../src/types.js";
 
 type Person = {
   id: number;

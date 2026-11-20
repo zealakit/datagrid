@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import { subscribeGridAnnouncements } from "./announcement-events";
+import { subscribeGridAnnouncements } from "./announcement-events.js";
 import type {
   DataGrid,
   DataGridAnnouncementEvent,
   DataGridAnnouncementsOptions,
   DataGridAnnouncementsResult,
   DataGridCellAddress,
-} from "./types";
+} from "./types/index.js";
 
 const DEFAULT_CLEAR_DELAY_MS = 1000;
 const DEFAULT_RANGE_DELAY_MS = 150;

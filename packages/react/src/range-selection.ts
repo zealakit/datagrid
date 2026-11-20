@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import { getInternal } from "./internal";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridCellAddress,
   DataGridRangeSelectionProps,
   DataGridRangeSelectionResult,
-} from "./types";
+} from "./types/index.js";
 
 const INTERACTIVE_SELECTOR = [
   "input",

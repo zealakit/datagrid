@@ -3,7 +3,7 @@ import { useRef } from "react";
 import type { KeyboardEventHandler, ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { useDataGridEditorFocusTarget, useDataGridEditorKeyboard } from "./index";
+import { useDataGridEditorFocusTarget, useDataGridEditorKeyboard } from "../src/index.js";
 
 function FocusHarness({
   register,

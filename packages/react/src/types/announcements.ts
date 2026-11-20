@@ -1,6 +1,6 @@
-import type { DataGridCellAddress } from "./editing";
-import type { DataGridResolvedRange } from "./range";
-import type { DataGridClipboardFailureReason } from "./clipboard-commands";
+import type { DataGridCellAddress } from "./editing.js";
+import type { DataGridResolvedRange } from "./range.js";
+import type { DataGridClipboardFailureReason } from "./clipboard-commands.js";
 
 export type DataGridAnnouncementEvent<TRowId = unknown, TColumnId = unknown> =
   | {

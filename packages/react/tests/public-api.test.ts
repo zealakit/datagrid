@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import * as api from "./index";
+import * as api from "../src/index.js";
 
 const expectedRuntimeExports = [
   "createDataGrid",
@@ -111,8 +111,8 @@ describe("public package entry point", () => {
   it("keeps the package free of module-evaluation side effects", async () => {
     // Importing the entry twice must not create an instance, listener, or DOM
     // resource. A missing DOM at import time is part of the same contract.
-    const first = await import("./index");
-    const second = await import("./index");
+    const first = await import("../src/index.js");
+    const second = await import("../src/index.js");
 
     expect(second).toBe(first);
     expect(api.DataGrid).toBe(first.DataGrid);

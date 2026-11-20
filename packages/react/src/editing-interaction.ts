@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo } from "react";
 import type { MouseEvent as ReactMouseEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import { getInternal } from "./internal";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridEditDismissAction,
   DataGridEditingBehavior,
   DataGridEditInteractionHandlers,
-} from "./types";
+} from "./types/index.js";
 
 const EDITING_CELL_SELECTOR = "[data-data-grid-cell]";
 const EDITOR_MARKER_SELECTOR = "[data-datagrid-editor]";

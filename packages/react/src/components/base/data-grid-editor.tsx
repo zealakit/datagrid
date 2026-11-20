@@ -1,10 +1,14 @@
 import { useCallback, useId, useRef } from "react";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect";
+import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
 import type { ReactElement } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import { useDataGridCell, useDataGridEditing, useDataGridView } from "../../hooks/hooks";
-import { getInternal } from "../../internal";
-import type { DataGridColumn, DataGridEditorA11y, DataGridEditorSlotProps } from "../../types";
+import { useDataGridCell, useDataGridEditing, useDataGridView } from "../../hooks/hooks.js";
+import { getInternal } from "../../internal.js";
+import type {
+  DataGridColumn,
+  DataGridEditorA11y,
+  DataGridEditorSlotProps,
+} from "../../types/index.js";
 
 /**
  * Mounts the column editor only for the currently edited cell. Render this

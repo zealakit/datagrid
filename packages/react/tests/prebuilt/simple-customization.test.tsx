@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DataGrid } from "../../index";
+import { DataGrid } from "../../src/index.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,
@@ -12,7 +12,7 @@ import type {
   DataGridFeatures,
   DataGridHeaderCustomProps,
   DataGridRowCustomProps,
-} from "../../index";
+} from "../../src/index.js";
 
 type Person = {
   id: number;

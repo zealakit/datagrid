@@ -1,14 +1,14 @@
 import { parseClipboardText } from "@zealakit/datagrid-core";
 import type { GridStore } from "@zealakit/datagrid-core";
-import { emitGridAnnouncement } from "../announcement-events";
+import { emitGridAnnouncement } from "../announcement-events.js";
 import {
   clipboardDimensions,
   failedPaste,
   pasteValidationErrors,
   toClearCellsResult,
   toCopySelectionResult,
-} from "../commands";
-import type { DataGrid, DataGridAnnouncementEvent } from "../types";
+} from "../commands.js";
+import type { DataGrid, DataGridAnnouncementEvent } from "../types/index.js";
 
 export function createClipboardMethods<TRow, TRowId, TColumnId>(
   store: GridStore<TRow, TRowId, TColumnId>,

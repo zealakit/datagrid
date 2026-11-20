@@ -13,9 +13,9 @@ import {
   useDataGridContainer,
   useDataGridKeyboard,
   useDataGridRangeSelection,
-} from "./index";
-import type { DataGrid, DataGridColumn } from "./types";
-import { createTestGrid, type Person } from "./test-utils";
+} from "../src/index.js";
+import type { DataGrid, DataGridColumn } from "../src/types/index.js";
+import { createTestGrid, type Person } from "./support/render.js";
 
 const cellA = { rowId: 1, columnId: "name" };
 const cellB = { rowId: 1, columnId: "role" };

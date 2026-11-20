@@ -1,19 +1,19 @@
-import { createDataGrid } from "../../create-data-grid";
+import { createDataGrid } from "../../create-data-grid.js";
 import {
   humanizeColumnId,
   isSimpleColumnEditable,
   validateSimpleCellChange,
   validateSimpleEdit,
-} from "./simple-columns";
-import type { SimpleColumnModel } from "./simple-columns";
-import type { ResolvedSimpleFeatures } from "./simple-features";
-import type { DataGridColumns, DataGridResolvedColumn } from "./simple-types";
+} from "./simple-columns.js";
+import type { SimpleColumnModel } from "./simple-columns.js";
+import type { ResolvedSimpleFeatures } from "./simple-features.js";
+import type { DataGridColumns, DataGridResolvedColumn } from "./simple-types.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,
   DataGridColumn,
   DataGridEditContext,
-} from "../../types";
+} from "../../types/index.js";
 
 export type SimpleCellChangeWriter<TRow, TRowId> = (
   change: DataGridCellChange<TRow, TRowId, string>,

@@ -1,8 +1,8 @@
 import { useMemo, useRef } from "react";
 import type { CSSProperties } from "react";
-import { useDataGridView } from "./hooks/hooks";
-import { useDataGridHeaderConfig } from "./headers";
-import { useDataGridSizing } from "./sizing";
+import { useDataGridView } from "./hooks/hooks.js";
+import { useDataGridHeaderConfig } from "./headers.js";
+import { useDataGridSizing } from "./sizing.js";
 import type {
   DataGrid,
   DataGridCellAddress,
@@ -14,7 +14,7 @@ import type {
   DataGridFrozenLayoutOptions,
   DataGridFrozenRowHeaderLayout,
   DataGridFrozenRowLayout,
-} from "./types";
+} from "./types/index.js";
 
 const FROZEN_ROW_Z_INDEX = 2;
 const FROZEN_COLUMN_Z_INDEX = 3;

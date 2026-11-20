@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveSimpleFeatures } from "./simple-features";
-import type { DataGridFeatures } from "./simple-types";
+import { resolveSimpleFeatures } from "../../src/components/prebuilt/simple-features.js";
+import type { DataGridFeatures } from "../../src/components/prebuilt/simple-types.js";
 
 const editableContext = {
   hasEditableColumns: true,

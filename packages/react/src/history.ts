@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { getInternal } from "./internal";
-import type { DataGrid, DataGridHistoryState } from "./types";
+import { getInternal } from "./internal.js";
+import type { DataGrid, DataGridHistoryState } from "./types/index.js";
 
 /**
  * Granular history availability. Execution lives on the `DataGrid` instance

@@ -1,5 +1,5 @@
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
-import type { DataGridColumn } from "./editing";
+import type { DataGridColumn } from "./editing.js";
 
 export type DataGridContainerOptions = {
   /**

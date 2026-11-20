@@ -1,15 +1,15 @@
 import { forwardRef, useContext } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { useDataGridColumnResize, useDataGridRowResize } from "../../sizing";
-import type { GridColumnResizeHandleProps, GridRowResizeHandleProps } from "./component-types";
+import { useDataGridColumnResize, useDataGridRowResize } from "../../sizing.js";
+import type { GridColumnResizeHandleProps, GridRowResizeHandleProps } from "./component-types.js";
 import {
   GridColumnHeaderContext,
   GridRowContext,
   RESIZE_HANDLE_MANAGED_KEYS,
   elementType,
   useGridContext,
-} from "./grid-context";
-import { composeEventHandlers, mergeManagedProps } from "./props";
+} from "./grid-context.js";
+import { composeEventHandlers, mergeManagedProps } from "./props.js";
 
 /** Headless column resize handle. Render it inside a `GridColumnHeader`. */
 function GridColumnResizeHandleInner<TColumnId = unknown>(

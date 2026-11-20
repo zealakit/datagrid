@@ -3,9 +3,9 @@ import {
   CLIPBOARD_APPLIED_PLAN_LIMIT,
   parseClipboardText,
   serializeClipboardData,
-} from "./clipboard";
-import { createCellAddress } from "./identity";
-import { createGridStore } from "./store";
+} from "../src/clipboard.js";
+import { createCellAddress } from "../src/identity.js";
+import { createGridStore } from "../src/store.js";
 import type {
   CellChange,
   CellChangeValidationResult,
@@ -13,7 +13,7 @@ import type {
   ClipboardData,
   GridColumn,
   GridStore,
-} from "./types";
+} from "../src/types.js";
 
 type Person = {
   id: number;

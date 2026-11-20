@@ -4,7 +4,7 @@ import type {
   DataGridEditValidationResult,
   DataGridEditorComponent,
   DataGridEditorProps,
-} from "../../types";
+} from "../../types/index.js";
 
 /**
  * Display/editor category for a Simple column. `date` uses an ISO

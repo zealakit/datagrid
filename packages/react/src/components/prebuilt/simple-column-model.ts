@@ -1,5 +1,5 @@
-import type { DataGridColumn } from "../../types";
-import type { DataGridResolvedColumn } from "./simple-types";
+import type { DataGridColumn } from "../../types/index.js";
+import type { DataGridResolvedColumn } from "./simple-types.js";
 
 export type SimpleColumnModel<TRow, TRowId> = {
   readonly coreColumns: readonly DataGridColumn<TRow, TRowId, string>[];

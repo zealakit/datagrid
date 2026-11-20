@@ -3,9 +3,13 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { DataGridCellAddress, DataGridColumn, DataGridEditorProps } from "./types";
-import { createDataGrid } from "./create-data-grid";
-import { createTestGrid, GridHarness, TextEditor, type Person } from "./test-utils";
+import type {
+  DataGridCellAddress,
+  DataGridColumn,
+  DataGridEditorProps,
+} from "../src/types/index.js";
+import { createDataGrid } from "../src/create-data-grid.js";
+import { createTestGrid, GridHarness, TextEditor, type Person } from "./support/render.js";
 
 afterEach(cleanup);
 

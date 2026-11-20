@@ -6,13 +6,13 @@ import type {
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
   DataGridFrozenLayoutOptions,
-} from "../../types";
+} from "../../types/index.js";
 import type {
   DataGridColumns,
   DataGridRowContext,
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
-} from "./simple-column-types";
+} from "./simple-column-types.js";
 
 export type DataGridSelectionMode = false | "cell" | "range";
 

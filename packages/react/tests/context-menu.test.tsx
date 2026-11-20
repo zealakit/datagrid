@@ -2,15 +2,15 @@
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useDataGridCell } from "./hooks/hooks";
-import { useDataGridContextMenu } from "./context-menu";
+import { useDataGridCell } from "../src/hooks/hooks.js";
+import { useDataGridContextMenu } from "../src/context-menu.js";
 import type {
   DataGrid,
   DataGridContextMenuAction,
   DataGridContextMenuActionResult,
   DataGridContextMenuOptions,
-} from "./types";
-import { createTestGrid, type Person } from "./test-utils";
+} from "../src/types/index.js";
+import { createTestGrid, type Person } from "./support/render.js";
 
 const cellA = { rowId: 1, columnId: "name" };
 const cellB = { rowId: 1, columnId: "role" };

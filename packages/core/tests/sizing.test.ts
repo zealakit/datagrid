@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCellAddress } from "./identity";
-import { createGridStore } from "./store";
-import type { GridColumn, GridStore } from "./types";
-import type { ResizeSessionId } from "./sizing";
+import { createCellAddress } from "../src/identity.js";
+import { createGridStore } from "../src/store.js";
+import type { GridColumn, GridStore } from "../src/types.js";
+import type { ResizeSessionId } from "../src/sizing.js";
 
 type Row = { id: number; name: string; role: string };
 type RowId = number;

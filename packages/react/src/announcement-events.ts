@@ -1,4 +1,4 @@
-import type { DataGridAnnouncementEvent } from "./types";
+import type { DataGridAnnouncementEvent } from "./types/index.js";
 
 type AnyAnnouncementEvent = DataGridAnnouncementEvent<unknown, unknown>;
 type AnyAnnouncementListener = (event: AnyAnnouncementEvent) => void;

@@ -1,5 +1,5 @@
-import type { CellAddress } from "./identity";
-import type { GridHeaderConfig, GridHeaderOptions } from "./headers";
+import type { CellAddress } from "./identity.js";
+import type { GridHeaderConfig, GridHeaderOptions } from "./headers.js";
 import type {
   ColumnResizeStartResult,
   GridSizingOptions,
@@ -12,7 +12,7 @@ import type {
   RowResizeStartResult,
   SetColumnWidthResult,
   SetRowHeightResult,
-} from "./sizing";
+} from "./sizing.js";
 
 /**
  * A column available to the grid.

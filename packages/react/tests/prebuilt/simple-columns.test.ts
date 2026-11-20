@@ -6,10 +6,17 @@ import {
   resolveSimpleColumns,
   validateSimpleEdit,
   validateSimpleValue,
-} from "./simple-columns";
-import { getSimpleEditorMetadata } from "./simple-editor-metadata";
-import type { DataGridColumnEditorProps, DataGridColumns } from "./simple-types";
-import type { DataGridColumn, DataGridEditContext, DataGridEditingSessionId } from "../../types";
+} from "../../src/components/prebuilt/simple-columns.js";
+import { getSimpleEditorMetadata } from "../../src/components/prebuilt/simple-editor-metadata.js";
+import type {
+  DataGridColumnEditorProps,
+  DataGridColumns,
+} from "../../src/components/prebuilt/simple-types.js";
+import type {
+  DataGridColumn,
+  DataGridEditContext,
+  DataGridEditingSessionId,
+} from "../../src/types/index.js";
 
 type User = {
   id: number;

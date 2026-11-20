@@ -6,10 +6,10 @@ import {
   withDraft,
   withError,
   withStatus,
-} from "./editing";
-import { CLIPBOARD_APPLIED_PLAN_LIMIT, serializeClipboardData } from "./clipboard";
-import { cellAddressesEqual, createCellAddress } from "./identity";
-import { columnIndexToLabel, normalizeHeaderConfig } from "./headers";
+} from "./editing.js";
+import { CLIPBOARD_APPLIED_PLAN_LIMIT, serializeClipboardData } from "./clipboard.js";
+import { cellAddressesEqual, createCellAddress } from "./identity.js";
+import { columnIndexToLabel, normalizeHeaderConfig } from "./headers.js";
 import {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,
@@ -21,8 +21,8 @@ import {
   isFiniteSize,
   validateConstraintRange,
   validatePositiveSize,
-} from "./sizing";
-import type { CellAddress } from "./identity";
+} from "./sizing.js";
+import type { CellAddress } from "./identity.js";
 import type {
   BeginEditOptions,
   CancelEditResult,
@@ -74,7 +74,7 @@ import type {
   ResolvedCellRange,
   StartEditingResult,
   UpdateDraftResult,
-} from "./types";
+} from "./types.js";
 import type {
   ColumnResizeStartResult,
   ColumnSize,
@@ -91,7 +91,7 @@ import type {
   RowSize,
   SetColumnWidthResult,
   SetRowHeightResult,
-} from "./sizing";
+} from "./sizing.js";
 
 type CellSubscriptions<TRowId, TColumnId> = Map<TRowId, Map<TColumnId, Set<GridCellListener>>>;
 

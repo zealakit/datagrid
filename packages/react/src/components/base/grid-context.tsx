@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { ElementType, ReactNode } from "react";
-import type { DataGrid, DataGridCellAddress, DataGridColumn } from "../../types";
+import type { DataGrid, DataGridCellAddress, DataGridColumn } from "../../types/index.js";
 
 export type GridContextValue<TRow, TRowId, TColumnId> = {
   readonly grid: DataGrid<TRow, TRowId, TColumnId>;

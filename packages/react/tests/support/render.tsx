@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import { getDataGridRowProps, useDataGridContainer } from "./a11y";
-import { createDataGrid } from "./create-data-grid";
-import { DataGridEditor } from "./components/base/data-grid-editor";
-import { useDataGridCell } from "./hooks/hooks";
-import { useDataGridKeyboard } from "./keyboard";
+import { getDataGridRowProps, useDataGridContainer } from "../../src/a11y.js";
+import { createDataGrid } from "../../src/create-data-grid.js";
+import { DataGridEditor } from "../../src/components/base/data-grid-editor.js";
+import { useDataGridCell } from "../../src/hooks/hooks.js";
+import { useDataGridKeyboard } from "../../src/keyboard.js";
 import type {
   CellActivationMode,
   DataGrid,
@@ -21,7 +21,7 @@ import type {
   DataGridEditorProps,
   DataGridValidator,
   DataGridVirtualizationOptions,
-} from "./types";
+} from "../../src/types/index.js";
 
 export type Person = {
   id: number;

@@ -1,4 +1,4 @@
-import type { DataGridCellAddress, DataGridCellValue } from "./editing";
+import type { DataGridCellAddress, DataGridCellValue } from "./editing.js";
 
 export type DataGridHistoryOptions = {
   readonly enabled?: boolean;

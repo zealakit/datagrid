@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
-import { DataGrid } from "../../index";
-import type { DataGrid as DataGridInstance, DataGridColumns } from "../../index";
+import { DataGrid } from "../../src/index.js";
+import type { DataGrid as DataGridInstance, DataGridColumns } from "../../src/index.js";
 
 type Person = { id: number; name: string; role: string; city: string };
 

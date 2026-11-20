@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { DataGridSelectOption } from "./simple-types";
+import type { DataGridSelectOption } from "./simple-types.js";
 
 export type SelectOptionObject<TValue> = {
   readonly value: TValue;

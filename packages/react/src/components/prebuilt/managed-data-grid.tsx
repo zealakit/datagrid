@@ -1,19 +1,19 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { useDataGridView } from "../../hooks/hooks";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect";
-import type { DataGrid as DataGridInstance } from "../../types";
-import { PrebuiltGridView } from "./prebuilt-grid-view";
-import { resolveSimpleColumns } from "./simple-columns";
-import { resolveSimpleFeatures } from "./simple-features";
+import { useDataGridView } from "../../hooks/hooks.js";
+import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
+import type { DataGrid as DataGridInstance } from "../../types/index.js";
+import { PrebuiltGridView } from "./prebuilt-grid-view.js";
+import { resolveSimpleColumns } from "./simple-columns.js";
+import { resolveSimpleFeatures } from "./simple-features.js";
 import {
   createSimpleGrid,
   type LatestSimpleView,
   type PendingSimpleView,
   type SimpleCellChangeWriter,
   type SimpleCellsChangeWriter,
-} from "./simple-data-grid-helpers";
-import type { DataGridFeatures, DataGridProps } from "./simple-types";
+} from "./simple-data-grid-helpers.js";
+import type { DataGridFeatures, DataGridProps } from "./simple-types.js";
 
 /**
  * Managed Prebuilt grid: creates and owns one instance from rows, columns, and

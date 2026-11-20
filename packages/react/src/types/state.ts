@@ -1,5 +1,5 @@
-import type { DataGridCellAddress, DataGridEditingSession } from "./editing";
-import type { DataGridRange } from "./range";
+import type { DataGridCellAddress, DataGridEditingSession } from "./editing.js";
+import type { DataGridRange } from "./range.js";
 
 export type DataGridSelectionState<TRowId, TColumnId> = {
   readonly activeCell: DataGridCellAddress<TRowId, TColumnId> | null;

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import { mergeActions } from "./context-menu-actions";
-import { getInternal } from "./internal";
+import { mergeActions } from "./context-menu-actions.js";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridContextMenuAction,
@@ -13,7 +13,7 @@ import type {
   DataGridContextMenuProps,
   DataGridContextMenuResult,
   DataGridContextMenuState,
-} from "./types";
+} from "./types/index.js";
 
 const INTERACTIVE_SELECTOR = [
   "input",

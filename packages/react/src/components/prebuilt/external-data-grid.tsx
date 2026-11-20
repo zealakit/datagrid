@@ -1,12 +1,12 @@
 import { useMemo, useRef } from "react";
 import type { ReactElement } from "react";
-import { useDataGridView } from "../../hooks/hooks";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect";
-import type { DataGrid as DataGridInstance } from "../../types";
-import { PrebuiltGridView } from "./prebuilt-grid-view";
-import { resolveSimplePresentationFeatures } from "./simple-features";
-import { toExternalColumn } from "./simple-data-grid-helpers";
-import type { DataGridExternalProps } from "./simple-types";
+import { useDataGridView } from "../../hooks/hooks.js";
+import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
+import type { DataGrid as DataGridInstance } from "../../types/index.js";
+import { PrebuiltGridView } from "./prebuilt-grid-view.js";
+import { resolveSimplePresentationFeatures } from "./simple-features.js";
+import { toExternalColumn } from "./simple-data-grid-helpers.js";
+import type { DataGridExternalProps } from "./simple-types.js";
 
 /**
  * External-instance Prebuilt grid: renders an instance created with

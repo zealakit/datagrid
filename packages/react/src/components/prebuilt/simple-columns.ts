@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import type { DataGridClipboardCodec, DataGridColumn } from "../../types";
-import { registerSimpleEditorMetadata } from "./simple-editor-metadata";
-import { SimpleEditorSlot } from "./simple-editors";
-import type { SimpleColumnModel } from "./simple-column-model";
-import { hasBuiltInEditor } from "./simple-column-validation";
-import { selectOptionLabel, selectOptionValue } from "./simple-options";
+import type { DataGridClipboardCodec, DataGridColumn } from "../../types/index.js";
+import { registerSimpleEditorMetadata } from "./simple-editor-metadata.js";
+import { SimpleEditorSlot } from "./simple-editors.js";
+import type { SimpleColumnModel } from "./simple-column-model.js";
+import { hasBuiltInEditor } from "./simple-column-validation.js";
+import { selectOptionLabel, selectOptionValue } from "./simple-options.js";
 import type {
   DataGridCellRenderContext,
   DataGridColumnEditorComponent,
@@ -14,9 +14,9 @@ import type {
   DataGridColumnValidator,
   DataGridResolvedColumn,
   DataGridSelectOption,
-} from "./simple-types";
+} from "./simple-types.js";
 
-export type { SimpleColumnModel } from "./simple-column-model";
+export type { SimpleColumnModel } from "./simple-column-model.js";
 
 function selectLabel(
   options: readonly DataGridSelectOption<unknown>[] | undefined,
@@ -278,4 +278,4 @@ export {
   validateSimpleCellChange,
   validateSimpleEdit,
   validateSimpleValue,
-} from "./simple-column-validation";
+} from "./simple-column-validation.js";

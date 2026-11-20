@@ -1,12 +1,12 @@
-import { createCellAddress } from "./identity";
-import type { CellAddress } from "./identity";
+import { createCellAddress } from "./identity.js";
+import type { CellAddress } from "./identity.js";
 import type {
   CommitResult,
   EditingSession,
   EditingSessionId,
   GridStore,
   ResolvedCellRange,
-} from "./types";
+} from "./types.js";
 
 /**
  * Normalized keyboard input. Adapters translate browser events into this

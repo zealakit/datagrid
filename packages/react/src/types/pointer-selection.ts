@@ -1,6 +1,6 @@
 import type { KeyboardEvent, MouseEventHandler, PointerEventHandler } from "react";
-import type { DataGridCellAddress } from "./editing";
-import type { DataGrid } from "./data-grid";
+import type { DataGridCellAddress } from "./editing.js";
+import type { DataGrid } from "./data-grid.js";
 
 export type DataGridEditorSlotProps<TRow, TRowId, TColumnId> = {
   readonly grid: DataGrid<TRow, TRowId, TColumnId>;

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
 import { parseClipboardText, type ClipboardData } from "@zealakit/datagrid-core";
-import { emitGridAnnouncement } from "./announcement-events";
-import { isEditorTarget } from "./editor-target";
-import { getInternal } from "./internal";
+import { emitGridAnnouncement } from "./announcement-events.js";
+import { isEditorTarget } from "./editor-target.js";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridCellAddress,
@@ -12,7 +12,7 @@ import type {
   DataGridClipboardOperationResult,
   DataGridClipboardOptions,
   DataGridClipboardResult,
-} from "./types";
+} from "./types/index.js";
 
 type CachedClipboard = {
   readonly text: string;

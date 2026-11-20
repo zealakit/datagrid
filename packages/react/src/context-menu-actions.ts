@@ -4,7 +4,7 @@ import type {
   DataGridContextMenuAction,
   DataGridContextMenuActionContext,
   DataGridContextMenuState,
-} from "./types";
+} from "./types/index.js";
 
 function clipboardApi(): Clipboard | undefined {
   return typeof navigator === "undefined" ? undefined : navigator.clipboard;

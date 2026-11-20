@@ -15,13 +15,13 @@ export function formatAdapterIdentity(adapterPackageName: string): string {
   return `${adapterPackageName} (core: ${CORE_PACKAGE_NAME})`;
 }
 
-export { cellAddressesEqual, createCellAddress } from "./identity";
-export type { CellAddress } from "./identity";
+export { cellAddressesEqual, createCellAddress } from "./identity.js";
+export type { CellAddress } from "./identity.js";
 export {
   DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
   getKeyboardIntent,
   handleKeyboardInput,
-} from "./keyboard";
+} from "./keyboard.js";
 export type {
   KeyboardIgnoreReason,
   KeyboardInput,
@@ -32,17 +32,17 @@ export type {
   KeyboardOptions,
   KeyboardResult,
   NavigationDirection,
-} from "./keyboard";
+} from "./keyboard.js";
 export {
   CLIPBOARD_APPLIED_PLAN_LIMIT,
   CLIPBOARD_MAX_CELLS,
   CLIPBOARD_MAX_TEXT_LENGTH,
   parseClipboardText,
   serializeClipboardData,
-} from "./clipboard";
-export { columnIndexToLabel, normalizeHeaderConfig } from "./headers";
-export type { GridHeaderConfig, GridHeaderOptions } from "./headers";
-export { createGridStore } from "./store";
+} from "./clipboard.js";
+export { columnIndexToLabel, normalizeHeaderConfig } from "./headers.js";
+export type { GridHeaderConfig, GridHeaderOptions } from "./headers.js";
+export { createGridStore } from "./store.js";
 export {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,
@@ -52,7 +52,7 @@ export {
   MIN_ROW_HEIGHT,
   clampSize,
   isFiniteSize,
-} from "./sizing";
+} from "./sizing.js";
 export type {
   ColumnResizeStartResult,
   ColumnSize,
@@ -73,7 +73,7 @@ export type {
   SetColumnWidthResult,
   SetRowHeightResult,
   SizingChangeHandler,
-} from "./sizing";
+} from "./sizing.js";
 export type {
   BeginEditOptions,
   CancelEditResult,
@@ -138,4 +138,4 @@ export type {
   ResolvedCellRange,
   StartEditingResult,
   UpdateDraftResult,
-} from "./types";
+} from "./types.js";

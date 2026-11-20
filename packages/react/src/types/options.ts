@@ -7,10 +7,10 @@ import type {
   DataGridColumn,
   DataGridValidator,
   DataGridVirtualizationOptions,
-} from "./editing";
-import type { DataGridHeaderOptions } from "./headers";
-import type { DataGridHistoryOptions } from "./history";
-import type { DataGridSizingOptions } from "./sizing";
+} from "./editing.js";
+import type { DataGridHeaderOptions } from "./headers.js";
+import type { DataGridHistoryOptions } from "./history.js";
+import type { DataGridSizingOptions } from "./sizing.js";
 
 export type DataGridCapabilities = {
   readonly editable?: boolean;

@@ -8,14 +8,14 @@ import {
   useDataGridCell,
   useDataGridClipboard,
   useDataGridContainer,
-} from "./index";
+} from "../src/index.js";
 import type {
   DataGrid,
   DataGridCellAddress,
   DataGridCellChange,
   DataGridClipboardOperationResult,
   DataGridColumn,
-} from "./types";
+} from "../src/types/index.js";
 
 type Person = {
   id: number;

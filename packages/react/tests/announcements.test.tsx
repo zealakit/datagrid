@@ -2,14 +2,14 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useDataGridAnnouncements } from "./announcements";
-import { createDataGrid } from "./create-data-grid";
+import { useDataGridAnnouncements } from "../src/announcements.js";
+import { createDataGrid } from "../src/create-data-grid.js";
 import type {
   DataGrid,
   DataGridAnnouncementEvent,
   DataGridAnnouncementsOptions,
   DataGridColumn,
-} from "./types";
+} from "../src/types/index.js";
 
 type Person = { id: number; name: string; role: string };
 

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { createDataGrid } from "./create-data-grid";
-import type { DataGrid, DataGridColumn } from "./types";
+import { createDataGrid } from "../src/create-data-grid.js";
+import type { DataGrid, DataGridColumn } from "../src/types/index.js";
 
 type Person = {
   id: number;

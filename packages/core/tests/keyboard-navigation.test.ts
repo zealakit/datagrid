@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { createCellAddress } from "./identity";
-import { handleKeyboardInput, type KeyboardInput } from "./keyboard";
-import { createGridStore } from "./store";
-import type { GridColumn, GridStore } from "./types";
+import { createCellAddress } from "../src/identity.js";
+import { handleKeyboardInput, type KeyboardInput } from "../src/keyboard.js";
+import { createGridStore } from "../src/store.js";
+import type { GridColumn, GridStore } from "../src/types.js";
 
 type Row = { readonly id: number; readonly value: string };
 

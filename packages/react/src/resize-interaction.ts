@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { KeyboardEventHandler, MouseEventHandler, PointerEventHandler } from "react";
-import type { DataGrid, DataGridColumnResizeStartResult, DataGridResizeSessionId } from "./types";
+import type {
+  DataGrid,
+  DataGridColumnResizeStartResult,
+  DataGridResizeSessionId,
+} from "./types/index.js";
 
 export type DataGridResizeHandleProps = {
   readonly role: "separator";

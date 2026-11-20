@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
-import { autoFitColumn, autoFitRow } from "./auto-fit";
-import { getInternal } from "./internal";
-import { useResizeInteraction, type DataGridResizeHandleProps } from "./resize-interaction";
+import { autoFitColumn, autoFitRow } from "./auto-fit.js";
+import { getInternal } from "./internal.js";
+import { useResizeInteraction, type DataGridResizeHandleProps } from "./resize-interaction.js";
 import type {
   DataGrid,
   DataGridColumnSize,
@@ -9,9 +9,9 @@ import type {
   DataGridResizeSessionId,
   DataGridRowSize,
   DataGridSizingState,
-} from "./types";
+} from "./types/index.js";
 
-export type { DataGridResizeHandleProps } from "./resize-interaction";
+export type { DataGridResizeHandleProps } from "./resize-interaction.js";
 
 export type DataGridColumnSizeResult = DataGridColumnSize & {
   readonly resizing: boolean;

@@ -10,15 +10,15 @@ import {
   useDataGridContainer,
   useDataGridEditing,
   useDataGridKeyboard,
-} from "./index";
+} from "../src/index.js";
 import type {
   DataGrid,
   DataGridCellAddress,
   DataGridColumn,
   DataGridEditorComponent,
   DataGridEditorProps,
-} from "./types";
-import { TextEditor, type Person } from "./test-utils";
+} from "../src/types/index.js";
+import { TextEditor, type Person } from "./support/render.js";
 
 const WINDOW_SIZE = 4;
 const ROW_COUNT = 20;

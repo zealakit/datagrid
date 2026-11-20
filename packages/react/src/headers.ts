@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
 import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/datagrid-core";
-import { useHeaderSelectionInteraction } from "./header-selection-interaction";
-import { getInternal } from "./internal";
+import { useHeaderSelectionInteraction } from "./header-selection-interaction.js";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridColumnHeaderResult,
@@ -10,7 +10,7 @@ import type {
   DataGridHeaderConfig,
   DataGridHeaderProps,
   DataGridRowHeaderResult,
-} from "./types";
+} from "./types/index.js";
 
 /** Converts a one-based visual column position into A, B, ..., AA, ... */
 export function getDataGridColumnLabel(columnIndex: number): string {

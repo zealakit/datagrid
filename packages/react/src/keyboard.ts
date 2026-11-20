@@ -2,16 +2,16 @@ import { useCallback } from "react";
 import type { KeyboardEvent } from "react";
 import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/datagrid-core";
 import type { KeyboardInput, KeyboardNavigation, KeyboardResult } from "@zealakit/datagrid-core";
-import { emitGridAnnouncement } from "./announcement-events";
-import { isEditorTarget } from "./editor-target";
-import { getInternal } from "./internal";
-import type { FocusManager } from "./focus-manager";
+import { emitGridAnnouncement } from "./announcement-events.js";
+import { isEditorTarget } from "./editor-target.js";
+import { getInternal } from "./internal.js";
+import type { FocusManager } from "./focus-manager.js";
 import type {
   DataGrid,
   DataGridKeyboardHandler,
   DataGridKeyboardOptions,
   DataGridKeyboardResult,
-} from "./types";
+} from "./types/index.js";
 
 const HANDLED_KEYBOARD_EVENT = Symbol("data-grid-keyboard-handled");
 

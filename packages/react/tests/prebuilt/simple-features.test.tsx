@@ -3,13 +3,13 @@ import { useCallback, useState } from "react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DataGrid, useDataGridHistory } from "../../index";
+import { DataGrid, useDataGridHistory } from "../../src/index.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,
   DataGridColumns,
   DataGridFeatures,
-} from "../../index";
+} from "../../src/index.js";
 
 type User = { id: number; name: string; role: string };
 

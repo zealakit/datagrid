@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
-import { getInternal } from "./internal";
+import { getInternal } from "./internal.js";
 import type {
   DataGrid,
   DataGridColumnHeaderOptions,
@@ -9,7 +9,7 @@ import type {
   DataGridContainerResult,
   DataGridRowOptions,
   DataGridRowProps,
-} from "./types";
+} from "./types/index.js";
 
 function toAriaCount(value: number | undefined): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : undefined;

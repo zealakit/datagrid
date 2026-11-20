@@ -2,12 +2,20 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { getDataGridColumnHeaderProps, getDataGridRowProps, useDataGridContainer } from "./a11y";
-import { DataGridEditor } from "./components/base/data-grid-editor";
-import { useDataGridCell } from "./hooks/hooks";
-import { useDataGridKeyboard } from "./keyboard";
-import type { DataGrid, DataGridCellAddress, DataGridEditValidationResult } from "./types";
-import { createTestGrid, GridHarness, type Person } from "./test-utils";
+import {
+  getDataGridColumnHeaderProps,
+  getDataGridRowProps,
+  useDataGridContainer,
+} from "../src/a11y.js";
+import { DataGridEditor } from "../src/components/base/data-grid-editor.js";
+import { useDataGridCell } from "../src/hooks/hooks.js";
+import { useDataGridKeyboard } from "../src/keyboard.js";
+import type {
+  DataGrid,
+  DataGridCellAddress,
+  DataGridEditValidationResult,
+} from "../src/types/index.js";
+import { createTestGrid, GridHarness, type Person } from "./support/render.js";
 
 const cellA: DataGridCellAddress<number, string> = {
   rowId: 1,

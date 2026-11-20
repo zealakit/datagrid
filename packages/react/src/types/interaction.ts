@@ -5,7 +5,7 @@ import type {
   DataGridContextMenuCloseOptions,
   DataGridContextMenuOptions,
   DataGridContextMenuState,
-} from "./context-menu";
+} from "./context-menu.js";
 
 /**
  * What happens to the active edit session when the user clicks outside the

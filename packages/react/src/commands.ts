@@ -16,7 +16,7 @@ import type {
   DataGridHistoryOperation,
   DataGridHistoryResult,
   DataGridPasteTextResult,
-} from "./types";
+} from "./types/index.js";
 
 export function clipboardDimensions(data: ClipboardData): {
   readonly rows: number;

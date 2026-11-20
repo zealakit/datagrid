@@ -16,13 +16,13 @@ import {
   GridRow,
   GridRowHeader,
   GridSelectableColumnHeader,
-} from "./components/base";
-import { useDataGridState } from "./hooks/hooks";
-import type { DataGridCellAddress } from "./types";
-import { createTestGrid, TextEditor } from "./test-utils";
-import type { Person } from "./test-utils";
-import type { DataGridEditorProps } from "./types";
-import type { GridCellCustomProps } from "./components/base/component-types";
+} from "../src/components/base/index.js";
+import { useDataGridState } from "../src/hooks/hooks.js";
+import type { DataGridCellAddress } from "../src/types/index.js";
+import { createTestGrid, TextEditor } from "./support/render.js";
+import type { Person } from "./support/render.js";
+import type { DataGridEditorProps } from "../src/types/index.js";
+import type { GridCellCustomProps } from "../src/components/base/component-types.js";
 
 afterEach(cleanup);
 

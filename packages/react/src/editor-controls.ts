@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import type { KeyboardEvent, KeyboardEventHandler, RefObject } from "react";
-import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect";
-import type { DataGridEditorKeyboardOptions } from "./types";
+import { useIsomorphicLayoutEffect } from "./use-isomorphic-layout-effect.js";
+import type { DataGridEditorKeyboardOptions } from "./types/index.js";
 
 /** True while an IME composition owns the key, including legacy keyCode 229. */
 export function isDataGridEditorComposing(event: KeyboardEvent<HTMLElement>): boolean {

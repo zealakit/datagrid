@@ -1,5 +1,11 @@
-import type { CellAddress } from "./identity";
-import type { CellValue, EditChange, EditError, EditingSession, EditingSessionId } from "./types";
+import type { CellAddress } from "./identity.js";
+import type {
+  CellValue,
+  EditChange,
+  EditError,
+  EditingSession,
+  EditingSessionId,
+} from "./types.js";
 
 /**
  * Editing uses `Object.is` value semantics:

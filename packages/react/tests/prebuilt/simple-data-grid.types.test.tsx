@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import { createDataGrid, DataGrid } from "../../index";
+import { createDataGrid, DataGrid } from "../../src/index.js";
 import type {
   DataGridCellCustomProps,
   DataGridColumnEditorProps,
@@ -10,8 +10,8 @@ import type {
   DataGridHeaderCustomProps,
   DataGridProps,
   DataGridRowCustomProps,
-} from "../../index";
-import type { DataGrid as DataGridInstance } from "../../types";
+} from "../../src/index.js";
+import type { DataGrid as DataGridInstance } from "../../src/types/index.js";
 
 type User = {
   id: number;

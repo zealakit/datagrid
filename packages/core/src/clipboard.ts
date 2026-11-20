@@ -1,4 +1,4 @@
-import type { ClipboardCell, ClipboardData, ClipboardParseResult } from "./types";
+import type { ClipboardCell, ClipboardData, ClipboardParseResult } from "./types.js";
 
 export const CLIPBOARD_MAX_TEXT_LENGTH = 5_000_000;
 export const CLIPBOARD_MAX_CELLS = 100_000;

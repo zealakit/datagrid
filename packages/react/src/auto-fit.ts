@@ -1,5 +1,5 @@
-import { getInternal } from "./internal";
-import type { DataGrid, DataGridAutoFitMeasurementContext } from "./types";
+import { getInternal } from "./internal.js";
+import type { DataGrid, DataGridAutoFitMeasurementContext } from "./types/index.js";
 
 const IGNORED_CONTENT_SELECTOR = ["[data-data-grid-resize-handle]", "[data-auto-fit-ignore]"].join(
   ",",

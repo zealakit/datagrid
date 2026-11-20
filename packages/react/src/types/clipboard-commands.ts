@@ -1,5 +1,5 @@
 import type { ClipboardEventHandler } from "react";
-import type { DataGridCellAddress, DataGridCellChangeError } from "./editing";
+import type { DataGridCellAddress, DataGridCellChangeError } from "./editing.js";
 
 export type DataGridClipboardFailureReason =
   | "no-selection"

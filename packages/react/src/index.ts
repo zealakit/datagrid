@@ -14,7 +14,7 @@ export {
   getDataGridColumnHeaderProps,
   getDataGridColumnLabel,
   getDataGridRowProps,
-} from "./functions";
+} from "./functions/index.js";
 export {
   useDataGridAnnouncements,
   useDataGridCell,
@@ -43,7 +43,7 @@ export {
   useDataGridSizing,
   useDataGridState,
   useDataGridView,
-} from "./hooks";
+} from "./hooks/index.js";
 
 // ---------------------------------------------------------------------------
 // Base Components — composable building blocks over one shared grid instance.
@@ -63,12 +63,12 @@ export {
   GridRowHeader,
   GridRowResizeHandle,
   GridSelectableColumnHeader,
-} from "./components/base";
+} from "./components/base/index.js";
 
 // ---------------------------------------------------------------------------
 // Prebuilt Components — ready-to-use grid UI composed from the two layers above.
 // ---------------------------------------------------------------------------
-export { DataGrid } from "./components/prebuilt";
+export { DataGrid } from "./components/prebuilt/index.js";
 
 // Hooks & Functions types
 export type {
@@ -211,7 +211,7 @@ export type {
   DataGridView,
   DataGridViewUpdate,
   DataGridVirtualizationOptions,
-} from "./types";
+} from "./types/index.js";
 
 // Base Components types
 export type {
@@ -234,7 +234,7 @@ export type {
   GridRowRenderState,
   GridRowResizeHandleProps,
   GridSelectableColumnHeaderProps,
-} from "./components/base";
+} from "./components/base/index.js";
 
 // Prebuilt Components types
 export type {
@@ -266,7 +266,7 @@ export type {
   DataGridSelectionMode,
   DataGridSelectOption,
   DataGridValueColumnDef,
-} from "./components/prebuilt";
+} from "./components/prebuilt/index.js";
 
 export type {
   DataGridColumnResizeResult,
@@ -274,4 +274,4 @@ export type {
   DataGridResizeHandleProps,
   DataGridRowResizeResult,
   DataGridRowSizeResult,
-} from "./sizing";
+} from "./sizing.js";

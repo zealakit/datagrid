@@ -1,5 +1,9 @@
 import { cellAddressesEqual } from "@zealakit/datagrid-core";
-import type { DataGridCellAddress, DataGridFocusReason, DataGridScrollToCell } from "./types";
+import type {
+  DataGridCellAddress,
+  DataGridFocusReason,
+  DataGridScrollToCell,
+} from "./types/index.js";
 
 const DEFAULT_FOCUS_TIMEOUT_MS = 1000;
 

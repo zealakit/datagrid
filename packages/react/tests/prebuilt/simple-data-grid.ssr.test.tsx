@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { renderToString } from "react-dom/server";
-import { DataGrid } from "../../index";
-import type { DataGridColumns } from "../../index";
+import { DataGrid } from "../../src/index.js";
+import type { DataGridColumns } from "../../src/index.js";
 
 type User = {
   id: number;

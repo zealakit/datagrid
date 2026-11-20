@@ -2,9 +2,9 @@
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { DataGrid } from "../../index";
-import type { DataGridColumns, DataGridProps } from "../../index";
-import type { DataGrid as DataGridInstance } from "../../types";
+import { DataGrid } from "../../src/index.js";
+import type { DataGridColumns, DataGridProps } from "../../src/index.js";
+import type { DataGrid as DataGridInstance } from "../../src/types/index.js";
 
 type User = {
   id: number;

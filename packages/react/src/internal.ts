@@ -1,6 +1,6 @@
 import type { GridStore } from "@zealakit/datagrid-core";
-import type { FocusManager } from "./focus-manager";
-import type { DataGrid, DataGridAutoFitOptions, DataGridColumn } from "./types";
+import type { FocusManager } from "./focus-manager.js";
+import type { DataGrid, DataGridAutoFitOptions, DataGridColumn } from "./types/index.js";
 
 /**
  * Internal runtime association for a public DataGrid. This keeps the private

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
-import { getInternal } from "./internal";
-import type { DataGrid, DataGridHeaderProps } from "./types";
+import { getInternal } from "./internal.js";
+import type { DataGrid, DataGridHeaderProps } from "./types/index.js";
 
 const ROW_HEADER_SELECTOR = "[data-data-grid-row-header]";
 const COLUMN_HEADER_SELECTOR = "[data-data-grid-column-header]";
