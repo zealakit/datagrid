@@ -325,9 +325,9 @@ describe("React clipboard integration", () => {
     expect(changes[0]?.value).toBe(10);
   });
 
-  it("does not handle malformed or out-of-bounds pastes", () => {
+  it("does not handle oversized or out-of-bounds pastes", () => {
     const { grid, results } = setup();
-    const malformed = createFakeClipboard({ initialText: '"unclosed' });
+    const malformed = createFakeClipboard({ initialText: "x".repeat(5_000_001) });
     const outOfBounds = createFakeClipboard({ initialText: "1\n2" });
 
     act(() => {
@@ -342,7 +342,7 @@ describe("React clipboard integration", () => {
     expect(results.at(-1)).toMatchObject({
       operation: "paste",
       status: "failed",
-      reason: "parse-failed",
+      reason: "too-large",
     });
 
     act(() => {

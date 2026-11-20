@@ -91,7 +91,25 @@ export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
   readonly version: number;
   readonly data: ClipboardData;
   readonly target: CellAddress<TRowId, TColumnId>;
+  /** Rows/columns dropped by `overflow: "clip"`; `null` when everything fit. */
+  readonly clipped: { readonly rows: number; readonly columns: number } | null;
   readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+};
+
+export type ClipboardPasteOptions = {
+  /**
+   * What to do when the data does not fit below/right of the target: `"reject"` (default) returns
+   * `invalid-target`; `"clip"` pastes the part that fits and reports the rest in `plan.clipped`.
+   */
+  readonly overflow?: "reject" | "clip";
+};
+
+export type ClipboardParseOptions = {
+  /**
+   * `"strict"` (default) rejects malformed quoting. `"lenient"` reads plain text the way
+   * Excel/Sheets/LibreOffice do: stray quotes are literal and text after a closing quote is kept.
+   */
+  readonly mode?: "strict" | "lenient";
 };
 
 export type ClipboardPastePlanResult<TRow, TRowId, TColumnId> =

@@ -162,7 +162,7 @@ export function createClipboardMethods<TRow, TRowId, TColumnId>(
       };
     },
     async pasteText(text, target) {
-      const parsed = parseClipboardText(text);
+      const parsed = parseClipboardText(text, { mode: "lenient" });
 
       if (parsed.status === "invalid") {
         return failedPaste("parse-failed");

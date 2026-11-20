@@ -124,8 +124,10 @@ export type {
   ClipboardCutPlan,
   ClipboardCutPlanResult,
   ClipboardData,
+  ClipboardParseOptions,
   ClipboardParseResult,
   ClipboardPasteApplyResult,
+  ClipboardPasteOptions,
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "./clipboard/index.js";

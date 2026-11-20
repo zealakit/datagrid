@@ -261,7 +261,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
       if (cacheRef.current?.text === text) {
         data = cacheRef.current.data;
       } else {
-        const parsed = parseClipboardText(text);
+        const parsed = parseClipboardText(text, { mode: "lenient" });
 
         if (parsed.status === "invalid") {
           emit(failure("paste", "parse-failed"));

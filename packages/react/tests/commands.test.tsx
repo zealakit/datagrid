@@ -112,9 +112,9 @@ describe("DataGrid command API", () => {
       reason: "no-target",
     });
 
-    await expect(grid.pasteText('"unclosed')).resolves.toEqual({
+    await expect(grid.pasteText("x".repeat(5_000_001))).resolves.toEqual({
       status: "failed",
-      reason: "parse-failed",
+      reason: "too-large",
     });
 
     await expect(grid.pasteText("")).resolves.toEqual({

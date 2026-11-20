@@ -403,6 +403,32 @@ describe("clipboard paste", () => {
     expect(rows[0]?.name).toBe("Ada Lovelace");
   });
 
+  it("rejects overflow by default and clips it on request", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellC);
+    const tall = data([[value("a")], [value("b")], [value("c")]]);
+
+    expect(store.planPaste(tall)).toEqual({ status: "invalid-target" });
+
+    const planned = store.planPaste(tall, undefined, { overflow: "clip" });
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    expect(planned.plan.clipped).toEqual({ rows: 2, columns: 0 });
+    await store.applyPaste(planned.plan);
+    expect(rows[1]?.name).toBe("a");
+  });
+
+  it("reports no clipping when the data fits", () => {
+    const { store } = createTestStore();
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("x")]]));
+
+    expect(planned.status === "ready" && planned.plan.clipped).toBeNull();
+  });
+
   it("pastes a rectangle and preserves empty cells as null proposals", async () => {
     const { store, rows } = createTestStore();
     store.selectCell(cellC);
@@ -733,5 +759,36 @@ describe("clipboard plan retention", () => {
     }
 
     await expect(store.applyPaste(first.plan)).resolves.toEqual({ status: "stale" });
+  });
+});
+
+describe("lenient parsing", () => {
+  const rowsOf = (text: string) => {
+    const result = parseClipboardText(text, { mode: "lenient" });
+
+    if (result.status !== "ok") {
+      throw new Error(result.status);
+    }
+
+    return result.data.rows.map((row) =>
+      row.map((cell) => (cell.kind === "empty" ? null : cell.value)),
+    );
+  };
+
+  it("keeps stray quotes in unquoted fields as literals", () => {
+    expect(rowsOf('5" pipe\tsay "hi"')).toEqual([['5" pipe', 'say "hi"']]);
+  });
+
+  it("keeps text after a closing quote", () => {
+    expect(rowsOf('"ab"cd\tx')).toEqual([["abcd", "x"]]);
+  });
+
+  it("accepts an unclosed quote as field text", () => {
+    expect(rowsOf('"open\tstill')).toEqual([["open\tstill"]]);
+  });
+
+  it("stays strict by default", () => {
+    expect(parseClipboardText('5" pipe').status).toBe("invalid");
+    expect(parseClipboardText('"ab"cd').status).toBe("invalid");
   });
 });

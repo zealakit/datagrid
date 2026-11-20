@@ -17,6 +17,7 @@ import type {
   ClipboardCutPlanResult,
   ClipboardData,
   ClipboardPasteApplyResult,
+  ClipboardPasteOptions,
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "./types.js";
@@ -150,6 +151,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   function planPaste(
     data: ClipboardData,
     target?: CellAddress<TRowId, TColumnId>,
+    pasteOptions?: ClipboardPasteOptions,
   ): ClipboardPastePlanResult<TRow, TRowId, TColumnId> {
     ensureActive();
 
@@ -185,9 +187,9 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "no-data" };
     }
 
-    const width = data.rows.reduce((max, row) => Math.max(max, row.length), 0);
+    const fullWidth = data.rows.reduce((max, row) => Math.max(max, row.length), 0);
 
-    if (width === 0) {
+    if (fullWidth === 0) {
       return { status: "no-data" };
     }
 
@@ -198,16 +200,23 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "invalid-target" };
     }
 
-    if (
-      rowStart + data.rows.length > k.navigationOrder.rowIds.length ||
-      columnStart + width > k.navigationOrder.columnIds.length
-    ) {
+    const availableRows = k.navigationOrder.rowIds.length - rowStart;
+    const availableColumns = k.navigationOrder.columnIds.length - columnStart;
+    const overflows = data.rows.length > availableRows || fullWidth > availableColumns;
+
+    if (overflows && pasteOptions?.overflow !== "clip") {
       return { status: "invalid-target" };
     }
 
+    const rowCount = Math.min(data.rows.length, availableRows);
+    const width = Math.min(fullWidth, availableColumns);
+    const clipped = overflows
+      ? Object.freeze({ rows: data.rows.length - rowCount, columns: fullWidth - width })
+      : null;
+
     const blockedTargets: CellAddress<TRowId, TColumnId>[] = [];
 
-    for (let rowOffset = 0; rowOffset < data.rows.length; rowOffset += 1) {
+    for (let rowOffset = 0; rowOffset < rowCount; rowOffset += 1) {
       const rowId = k.navigationOrder.rowIds[rowStart + rowOffset];
 
       if (rowId === undefined) {
@@ -235,7 +244,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     const changes: CellChange<TRow, TRowId, TColumnId>[] = [];
 
-    for (let rowOffset = 0; rowOffset < data.rows.length; rowOffset += 1) {
+    for (let rowOffset = 0; rowOffset < rowCount; rowOffset += 1) {
       const rowId = k.navigationOrder.rowIds[rowStart + rowOffset];
 
       if (rowId === undefined) {
@@ -311,6 +320,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       version: k.state.dataVersion,
       data,
       target: createCellAddress(targetCell.rowId, targetCell.columnId),
+      clipped,
       changes: Object.freeze(changes),
     });
 

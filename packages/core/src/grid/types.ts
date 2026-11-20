@@ -6,6 +6,7 @@ import type {
   ClipboardCutPlanResult,
   ClipboardData,
   ClipboardPasteApplyResult,
+  ClipboardPasteOptions,
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "../clipboard/index.js";
@@ -194,6 +195,7 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   planPaste(
     data: ClipboardData,
     target?: CellAddress<TRowId, TColumnId>,
+    options?: ClipboardPasteOptions,
   ): ClipboardPastePlanResult<TRow, TRowId, TColumnId>;
   applyPaste(
     plan: ClipboardPastePlan<TRow, TRowId, TColumnId>,

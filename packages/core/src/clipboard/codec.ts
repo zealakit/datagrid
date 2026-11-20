@@ -1,4 +1,9 @@
-import type { ClipboardCell, ClipboardData, ClipboardParseResult } from "./types.js";
+import type {
+  ClipboardCell,
+  ClipboardData,
+  ClipboardParseOptions,
+  ClipboardParseResult,
+} from "./types.js";
 
 export const CLIPBOARD_MAX_TEXT_LENGTH = 5_000_000;
 export const CLIPBOARD_MAX_CELLS = 100_000;
@@ -66,7 +71,12 @@ function finishField(row: ClipboardCell[], field: string, quoted: boolean): Clip
  *   quote are rejected.
  * - Text and cell limits return `too-large`.
  */
-export function parseClipboardText(text: string): ClipboardParseResult {
+export function parseClipboardText(
+  text: string,
+  options?: ClipboardParseOptions,
+): ClipboardParseResult {
+  const lenient = options?.mode === "lenient";
+
   if (text.length > CLIPBOARD_MAX_TEXT_LENGTH) {
     return { status: "too-large" };
   }
@@ -119,7 +129,7 @@ export function parseClipboardText(text: string): ClipboardParseResult {
 
         const next = text[index + 1];
 
-        if (next !== undefined && next !== "\t" && next !== "\n" && next !== "\r") {
+        if (!lenient && next !== undefined && next !== "\t" && next !== "\n" && next !== "\r") {
           return {
             status: "invalid",
             reason: "Unexpected character after closing quote.",
@@ -134,6 +144,12 @@ export function parseClipboardText(text: string): ClipboardParseResult {
     }
 
     if (character === '"') {
+      if (lenient && (field.length > 0 || quoted)) {
+        field += character;
+        endedWithNewline = false;
+        continue;
+      }
+
       if (field.length > 0 || quoted) {
         return {
           status: "invalid",
@@ -172,7 +188,7 @@ export function parseClipboardText(text: string): ClipboardParseResult {
     endedWithNewline = false;
   }
 
-  if (inQuotes) {
+  if (inQuotes && !lenient) {
     return {
       status: "invalid",
       reason: "Unclosed quoted field.",
