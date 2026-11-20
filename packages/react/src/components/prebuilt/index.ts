@@ -1,6 +1,6 @@
 // Prebuilt Components — ready-to-use grid UI composed from the shared instance,
 // hooks/functions, and Base Components.
-export { DataGrid } from "./simple-data-grid.js";
+export { DataGrid } from "./data-grid.js";
 export type {
   DataGridAccessorColumnDef,
   DataGridCellCustomProps,
@@ -30,4 +30,4 @@ export type {
   DataGridSelectionMode,
   DataGridSelectOption,
   DataGridValueColumnDef,
-} from "./simple-types.js";
+} from "./types.js";

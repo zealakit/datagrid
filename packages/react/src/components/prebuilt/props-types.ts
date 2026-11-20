@@ -12,7 +12,7 @@ import type {
   DataGridRowContext,
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
-} from "./simple-column-types.js";
+} from "./columns/column-types.js";
 
 export type DataGridSelectionMode = false | "cell" | "range";
 

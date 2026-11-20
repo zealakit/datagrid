@@ -2,7 +2,7 @@ import type { ReactElement } from "react";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { ExternalDataGrid } from "./external-data-grid.js";
 import { ManagedDataGrid } from "./managed-data-grid.js";
-import type { DataGridExternalProps, DataGridProps } from "./simple-types.js";
+import type { DataGridExternalProps, DataGridProps } from "./types.js";
 
 /**
  * The existing adapter-owned grid instance type, re-exported from the

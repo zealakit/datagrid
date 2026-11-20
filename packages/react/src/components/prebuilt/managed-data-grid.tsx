@@ -3,17 +3,17 @@ import type { ReactElement } from "react";
 import { useDataGridView } from "../../state/hooks.js";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
-import { PrebuiltGridView } from "./prebuilt-grid-view.js";
-import { resolveSimpleColumns } from "./simple-columns.js";
-import { resolveSimpleFeatures } from "./simple-features.js";
+import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
+import { resolveSimpleColumns } from "./columns/columns.js";
+import { resolveSimpleFeatures } from "./features.js";
 import {
   createSimpleGrid,
   type LatestSimpleView,
   type PendingSimpleView,
   type SimpleCellChangeWriter,
   type SimpleCellsChangeWriter,
-} from "./simple-data-grid-helpers.js";
-import type { DataGridFeatures, DataGridProps } from "./simple-types.js";
+} from "./data-grid-helpers.js";
+import type { DataGridFeatures, DataGridProps } from "./types.js";
 
 /**
  * Managed Prebuilt grid: creates and owns one instance from rows, columns, and

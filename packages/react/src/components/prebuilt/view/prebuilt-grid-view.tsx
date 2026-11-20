@@ -8,27 +8,27 @@ import {
   GridHeader,
   GridHeaderRow,
   GridSelectableColumnHeader,
-} from "../base/components.js";
-import { getDataGridRowProps } from "../../a11y/a11y.js";
-import { useDataGridContextMenu } from "../../context-menu/context-menu.js";
-import { useDataGridEditInteraction } from "../../editing/editing-interaction.js";
-import { useDataGridFrozenLayout } from "../../frozen-layout/frozen-layout.js";
-import { composeEventHandlers, mergeStyles } from "../base/props.js";
-import type { DataGridElementProps } from "../base/component-types.js";
+} from "../../base/components.js";
+import { getDataGridRowProps } from "../../../a11y/a11y.js";
+import { useDataGridContextMenu } from "../../../context-menu/context-menu.js";
+import { useDataGridEditInteraction } from "../../../editing/editing-interaction.js";
+import { useDataGridFrozenLayout } from "../../../frozen-layout/frozen-layout.js";
+import { composeEventHandlers, mergeStyles } from "../../base/props.js";
+import type { DataGridElementProps } from "../../base/component-types.js";
 import type {
   DataGridColumnHeaderContext,
   DataGridResolvedColumn,
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
   DataGridSelectionMode,
-} from "./simple-types.js";
+} from "../types.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
-} from "../../types/index.js";
+} from "../../../types/index.js";
 import { PrebuiltContextMenu } from "./prebuilt-context-menu.js";
 import {
   buildHeaderProps,

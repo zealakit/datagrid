@@ -20,7 +20,7 @@ export type {
   DataGridRowHeaderContext,
   DataGridSelectOption,
   DataGridValueColumnDef,
-} from "./simple-column-types.js";
+} from "./columns/column-types.js";
 
 export type {
   DataGridClipboardFeatures,
@@ -30,4 +30,4 @@ export type {
   DataGridHistoryFeatures,
   DataGridProps,
   DataGridSelectionMode,
-} from "./simple-props-types.js";
+} from "./props-types.js";

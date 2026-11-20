@@ -1,4 +1,4 @@
-import type { DataGridFeatures, DataGridSelectionMode } from "./simple-types.js";
+import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
 import type { DataGridHistoryOptions } from "../../types/index.js";
 
 export type ResolvedSimplePresentationFeatures = {

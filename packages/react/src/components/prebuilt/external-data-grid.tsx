@@ -3,10 +3,10 @@ import type { ReactElement } from "react";
 import { useDataGridView } from "../../state/hooks.js";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
-import { PrebuiltGridView } from "./prebuilt-grid-view.js";
-import { resolveSimplePresentationFeatures } from "./simple-features.js";
-import { toExternalColumn } from "./simple-data-grid-helpers.js";
-import type { DataGridExternalProps } from "./simple-types.js";
+import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
+import { resolveSimplePresentationFeatures } from "./features.js";
+import { toExternalColumn } from "./data-grid-helpers.js";
+import type { DataGridExternalProps } from "./types.js";
 
 /**
  * External-instance Prebuilt grid: renders an instance created with

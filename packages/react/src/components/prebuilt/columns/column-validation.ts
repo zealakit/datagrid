@@ -2,14 +2,14 @@ import type {
   DataGridCellChange,
   DataGridEditContext,
   DataGridEditValidationResult,
-} from "../../types/index.js";
-import type { SimpleColumnModel } from "./simple-column-model.js";
-import { selectOptionIndex } from "./simple-options.js";
+} from "../../../types/index.js";
+import type { SimpleColumnModel } from "./column-model.js";
+import { selectOptionIndex } from "../options.js";
 import type {
   DataGridColumnType,
   DataGridColumnValidationResult,
   DataGridSelectOption,
-} from "./simple-types.js";
+} from "../types.js";
 
 export function hasBuiltInEditor(type: DataGridColumnType): boolean {
   return (

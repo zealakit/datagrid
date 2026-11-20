@@ -2,7 +2,7 @@ import type {
   DataGridColumnEditorComponent,
   DataGridColumnType,
   DataGridSelectOption,
-} from "./simple-types.js";
+} from "../types.js";
 
 /**
  * The default editor slot resolves column-specific editor information from the

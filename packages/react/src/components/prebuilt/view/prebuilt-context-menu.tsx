@@ -7,7 +7,7 @@ import type {
   DataGridContextMenuResult,
   DataGridContextMenuItemProps,
   DataGridContextMenuState,
-} from "../../types/index.js";
+} from "../../../types/index.js";
 
 type PrebuiltContextMenuProps<TRow, TRowId, TColumnId> = {
   readonly config: DataGridContextMenuConfig<TRow, TRowId, TColumnId>;

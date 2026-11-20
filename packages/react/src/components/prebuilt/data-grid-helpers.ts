@@ -4,10 +4,10 @@ import {
   isSimpleColumnEditable,
   validateSimpleCellChange,
   validateSimpleEdit,
-} from "./simple-columns.js";
-import type { SimpleColumnModel } from "./simple-columns.js";
-import type { ResolvedSimpleFeatures } from "./simple-features.js";
-import type { DataGridColumns, DataGridResolvedColumn } from "./simple-types.js";
+} from "./columns/columns.js";
+import type { SimpleColumnModel } from "./columns/columns.js";
+import type { ResolvedSimpleFeatures } from "./features.js";
+import type { DataGridColumns, DataGridResolvedColumn } from "./types.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridCellChange,

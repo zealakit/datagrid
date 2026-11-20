@@ -6,11 +6,11 @@ import {
   GridRow,
   GridRowHeader,
   GridRowResizeHandle,
-} from "../base/components.js";
-import { useDataGridColumnSize, useDataGridRowSize } from "../../sizing/sizing.js";
-import { mergeStyles } from "../base/props.js";
-import { humanizeColumnId } from "./simple-columns.js";
-import type { GridCellCustomProps, GridColumnHeaderProps } from "../base/component-types.js";
+} from "../../base/components.js";
+import { useDataGridColumnSize, useDataGridRowSize } from "../../../sizing/sizing.js";
+import { mergeStyles } from "../../base/props.js";
+import { humanizeColumnId } from "../columns/columns.js";
+import type { GridCellCustomProps, GridColumnHeaderProps } from "../../base/component-types.js";
 import type {
   DataGridCellCustomProps,
   DataGridCellRenderContext,
@@ -18,12 +18,12 @@ import type {
   DataGridResolvedColumn,
   DataGridRowCustomProps,
   DataGridRowHeaderContext,
-} from "./simple-types.js";
+} from "../types.js";
 import type {
   DataGrid as DataGridInstance,
   DataGridFrozenCellLayout,
   DataGridFrozenRowHeaderLayout,
-} from "../../types/index.js";
+} from "../../../types/index.js";
 
 export const ROW_HEADER_WIDTH = 48;
 export const GRID_MANAGED_TABLE_PROPERTIES = [

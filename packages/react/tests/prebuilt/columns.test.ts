@@ -6,12 +6,12 @@ import {
   resolveSimpleColumns,
   validateSimpleEdit,
   validateSimpleValue,
-} from "../../src/components/prebuilt/simple-columns.js";
-import { getSimpleEditorMetadata } from "../../src/components/prebuilt/simple-editor-metadata.js";
+} from "../../src/components/prebuilt/columns/columns.js";
+import { getSimpleEditorMetadata } from "../../src/components/prebuilt/editors/editor-metadata.js";
 import type {
   DataGridColumnEditorProps,
   DataGridColumns,
-} from "../../src/components/prebuilt/simple-types.js";
+} from "../../src/components/prebuilt/types.js";
 import type {
   DataGridColumn,
   DataGridEditContext,
