@@ -17,6 +17,7 @@ export function createSizingViewUpdate<TRow, TRowId, TColumnId>(
     rowSizeListeners,
     buildColumnConstraints,
     buildRowConstraints,
+    rowConstraintFor,
     publishSizingView,
     notifyColumnWidths,
     notifyRowHeights,
@@ -44,7 +45,17 @@ export function createSizingViewUpdate<TRow, TRowId, TColumnId>(
     const nextColumnConstraints = input.columns
       ? buildColumnConstraints(input.columns)
       : z.columnConstraints;
-    const nextRowConstraints = input.rows ? buildRowConstraints(input.rows) : z.rowConstraints;
+    // Without `rowSizing` every row shares the default limits, so a pure reorder/replace keeps the
+    // existing constraints and rebuilding the 100k-entry map would be wasted work.
+    const constraintsReusable =
+      input.rows !== undefined &&
+      !z.rowSizing &&
+      input.nextRowIds.length === z.rowConstraints.size &&
+      input.nextRowIds.every((rowId) => z.rowConstraints.has(rowId));
+    const nextRowConstraints =
+      input.rows && !constraintsReusable
+        ? buildRowConstraints(input.rows, input.nextRowIds)
+        : z.rowConstraints;
 
     const nextColumnWidths = new Map<TColumnId, number>();
     let widthsChanged = false;
@@ -110,7 +121,8 @@ export function createSizingViewUpdate<TRow, TRowId, TColumnId>(
 
     const changedRowIds = new Set<TRowId>();
 
-    for (const rowId of nextRowIds) {
+    // Same constraints object: only rows with an explicit height can have changed.
+    for (const rowId of nextRowConstraints === z.rowConstraints ? rowHeights.keys() : nextRowIds) {
       const previousConstraints = z.rowConstraints.get(rowId);
       const nextConstraints = nextRowConstraints.get(rowId);
 
@@ -193,5 +205,84 @@ export function createSizingViewUpdate<TRow, TRowId, TColumnId>(
     return { changedColumnIds, changedRowIds, commit, publish };
   }
 
-  return planViewUpdate;
+  /**
+   * Fast path for a rows-only update where IDs and order are unchanged and only `replaced` row
+   * objects differ: validates and applies constraints for those rows alone (O(replaced)).
+   */
+  function planRowsReplaced(
+    replaced: readonly { readonly rowId: TRowId; readonly row: TRow; readonly index: number }[],
+  ) {
+    const nextConstraints = new Map<TRowId, { minHeight: number; maxHeight: number }>();
+    const nextHeights = new Map<TRowId, number>();
+    const changedRowIds = new Set<TRowId>();
+
+    // Without `rowSizing`, every row shares the default limits, so replacement cannot change them.
+    if (z.rowSizing) {
+      for (const { rowId, row, index } of replaced) {
+        const constraint = rowConstraintFor(row, index, rowId);
+        const previous = z.rowConstraints.get(rowId);
+        const height = rowHeights.get(rowId);
+        const nextHeight =
+          height === undefined
+            ? undefined
+            : clampSize(height, constraint.minHeight, constraint.maxHeight);
+
+        nextConstraints.set(rowId, constraint);
+
+        if (nextHeight !== undefined) {
+          nextHeights.set(rowId, nextHeight);
+        }
+
+        if (
+          !previous ||
+          previous.minHeight !== constraint.minHeight ||
+          previous.maxHeight !== constraint.maxHeight ||
+          nextHeight !== height
+        ) {
+          changedRowIds.add(rowId);
+        }
+      }
+    }
+
+    let heightsChanged = false;
+
+    for (const [rowId, height] of nextHeights) {
+      if (rowHeights.get(rowId) !== height) {
+        heightsChanged = true;
+      }
+    }
+
+    function commit(): boolean {
+      nextConstraints.forEach((constraint, rowId) => {
+        z.rowConstraints.set(rowId, constraint);
+      });
+      nextHeights.forEach((height, rowId) => {
+        rowHeights.set(rowId, height);
+      });
+
+      if (z.resizeSession?.axis === "row" && changedRowIds.has(z.resizeSession.rowId)) {
+        z.resizeSession = null;
+
+        return true;
+      }
+
+      return false;
+    }
+
+    function publish(resizeChanged: boolean): void {
+      if (changedRowIds.size === 0 && !heightsChanged && !resizeChanged) {
+        return;
+      }
+
+      publishSizingView(new Set(), changedRowIds, heightsChanged, resizeChanged);
+
+      if (heightsChanged) {
+        notifyRowHeights();
+      }
+    }
+
+    return { commit, publish };
+  }
+
+  return Object.assign(planViewUpdate, { planRowsReplaced });
 }

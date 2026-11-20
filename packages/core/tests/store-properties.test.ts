@@ -267,3 +267,81 @@ describe("range notification properties", () => {
     );
   });
 });
+
+describe("updateView fast path", () => {
+  it("matches the full path for same-ID row replacement (notifications, versions, selection)", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 7 }),
+        fc.array(fc.tuple(fc.nat(), fc.constantFrom("x", "y", "same")), {
+          minLength: 1,
+          maxLength: 5,
+        }),
+        (rowCount, edits) => {
+          const columns = makeColumns(3);
+          const create = () =>
+            createGridStore<Row, number, string>({
+              rows: makeRows(rowCount, 3),
+              columns,
+              getRowId: (row) => row.id,
+              isCellEditable: ({ row, columnId }) => row.values[columnId] !== "x",
+            });
+          const fast = create();
+          const slow = create();
+          const log = { fast: [] as string[], slow: [] as string[] };
+
+          for (const [name, store] of [
+            ["fast", fast],
+            ["slow", slow],
+          ] as const) {
+            for (let r = 0; r < rowCount; r += 1) {
+              for (let c = 0; c < 3; c += 1) {
+                store.subscribeCell(createCellAddress(r, `c${c}`), () =>
+                  log[name].push(`${r}:c${c}`),
+                );
+              }
+            }
+
+            store.selectCell(createCellAddress(0, "c0"));
+            log[name].length = 0;
+          }
+
+          for (const [index, value] of edits) {
+            const target = index % rowCount;
+            const replace = (rows: readonly Row[]): Row[] =>
+              rows.map((row, i) =>
+                i === target
+                  ? {
+                      ...row,
+                      values: {
+                        ...row.values,
+                        c1: value === "same" ? (row.values.c1 as string) : value,
+                      },
+                    }
+                  : row,
+              );
+
+            fast.updateView({ rows: replace(fast.getState().rows) });
+            // A fresh (identity-different) columns array forces the full rebuild path.
+            slow.updateView({
+              rows: replace(slow.getState().rows),
+              columns: [...slow.getState().columns],
+            });
+          }
+
+          expect([...new Set(log.fast)].sort()).toEqual([...new Set(log.slow)].sort());
+
+          for (let r = 0; r < rowCount; r += 1) {
+            for (let c = 0; c < 3; c += 1) {
+              const cell = createCellAddress(r, `c${c}`);
+
+              expect(fast.isCellEditable(cell)).toBe(slow.isCellEditable(cell));
+              expect(fast.getState().rows[r]?.values).toEqual(slow.getState().rows[r]?.values);
+            }
+          }
+        },
+      ),
+      { numRuns: 100 },
+    );
+  });
+});

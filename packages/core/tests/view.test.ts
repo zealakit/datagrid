@@ -668,3 +668,63 @@ describe("core dynamic data view", () => {
     expect(store.getNavigationOrder().getRowIndex(3)).toBe(1);
   });
 });
+
+describe("patchRows", () => {
+  type PRow = { id: number; name: string };
+  const base: PRow[] = [
+    { id: 1, name: "Ada" },
+    { id: 2, name: "Grace" },
+    { id: 3, name: "Linus" },
+  ];
+
+  function make() {
+    return createGridStore<PRow, number, string>({
+      rows: base,
+      columns: [{ id: "name", getValue: (r) => r.name }],
+      getRowId: (r) => r.id,
+    });
+  }
+
+  it("replaces, appends and removes rows", () => {
+    const store = make();
+    const touched = vi.fn();
+    const other = vi.fn();
+
+    store.subscribeCell({ rowId: 2, columnId: "name" }, touched);
+    store.subscribeCell({ rowId: 1, columnId: "name" }, other);
+
+    store.patchRows({
+      upsert: [
+        { id: 2, name: "Hopper" },
+        { id: 4, name: "Dijkstra" },
+      ],
+      remove: [3],
+    });
+
+    expect(store.getState().rows.map((r) => r.name)).toEqual(["Ada", "Hopper", "Dijkstra"]);
+    expect(touched).toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+  });
+
+  it("reorders and rejects an incomplete order", () => {
+    const store = make();
+
+    store.patchRows({ order: [3, 1, 2] });
+    expect(store.getNavigationOrder().rowIds).toEqual([3, 1, 2]);
+    expect(() => store.patchRows({ order: [1] })).toThrow(/Row order/);
+  });
+
+  it("takes the replacement fast path and keeps selection and the row order index", () => {
+    const store = make();
+
+    store.selectCell({ rowId: 2, columnId: "name" });
+    const orderBefore = store.getNavigationOrder();
+    const result = store.patchRows({ upsert: [{ id: 2, name: "Hopper" }] });
+
+    expect(result.status).toBe("updated");
+    expect(result.selection).toBe("preserved");
+    expect(store.getNavigationOrder()).toBe(orderBefore);
+    expect(store.getCellVersion({ rowId: 2, columnId: "name" })).toBeGreaterThan(0);
+    expect(store.getCellVersion({ rowId: 1, columnId: "name" })).toBe(0);
+  });
+});

@@ -5,6 +5,7 @@ import { createHistory } from "../history/index.js";
 import { createSelection } from "../selection/index.js";
 import { createSizing } from "../sizing/index.js";
 import { createStoreApi, createStoreKernel, disposeKernel } from "../store/index.js";
+import { applyRowPatch } from "../view/index.js";
 import { createModules } from "../modules/index.js";
 import { createRuntimeConfig } from "./runtime-config.js";
 import { createUpdateView } from "./update-view.js";
@@ -75,6 +76,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   return {
     ...createStoreApi(k),
     updateView,
+    patchRows(patch) {
+      k.ensureActive();
+
+      return updateView({
+        rows: applyRowPatch(k.rows, k.rowOrderIndex, patch, options.getRowId),
+      });
+    },
     getModule: modules.getModule,
     deriveRowOrder: modules.deriveRowOrder,
     ...createRuntimeConfig(k),

@@ -25,6 +25,7 @@ import type {
 } from "../editing/index.js";
 import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
 import type { GridModule, GridModuleHandle } from "../modules/index.js";
+import type { RowPatch } from "../view/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
 import type {
@@ -184,6 +185,12 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * state changes.
    */
   updateView(update: DataViewUpdate<TRow, TColumnId>): DataViewUpdateResult;
+  /**
+   * Incremental row update: replace (`upsert` with an existing ID), append (new ID), `remove`, and
+   * optionally reorder. Replacing rows without changing IDs or order takes the O(replaced) fast
+   * path of `updateView`.
+   */
+  patchRows(patch: RowPatch<TRow, TRowId>): DataViewUpdateResult;
   setActiveCell(cell: CellAddress<TRowId, TColumnId> | null): void;
   setSelectedCell(cell: CellAddress<TRowId, TColumnId> | null): void;
   /**

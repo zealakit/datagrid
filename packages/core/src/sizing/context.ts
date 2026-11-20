@@ -48,7 +48,14 @@ export type SizingContext<TRow, TRowId, TColumnId> = {
   ): Map<TColumnId, { minWidth: number; maxWidth: number }>;
   buildRowConstraints(
     sourceRows: readonly TRow[],
+    ids?: readonly TRowId[],
   ): Map<TRowId, { minHeight: number; maxHeight: number }>;
+  /** Validated constraints for one row (throws on invalid limits). */
+  rowConstraintFor(
+    row: TRow,
+    index: number,
+    rowId: TRowId,
+  ): { minHeight: number; maxHeight: number };
   createSizingState(): GridSizingState<TRowId, TColumnId>;
   refreshSizing(columnId?: TColumnId, rowId?: TRowId, mapsChanged?: boolean): void;
   publishSizingView(
@@ -168,26 +175,31 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     return constraints;
   }
 
+  function rowConstraintFor(
+    row: TRow,
+    index: number,
+    rowId: TRowId,
+  ): { minHeight: number; maxHeight: number } {
+    const rowLimits = rowSizing?.(row, index);
+    const minHeight = validatePositiveSize(rowLimits?.minHeight, minimumRowHeight, "row.minHeight");
+    const maxHeight = validatePositiveSize(rowLimits?.maxHeight, maximumRowHeight, "row.maxHeight");
+
+    validateConstraintRange(minHeight, maxHeight, `Row ${String(rowId)}`);
+
+    return { minHeight, maxHeight };
+  }
+
+  /** `ids` lets callers that already resolved row IDs skip a second `getRowId` pass. */
   function buildRowConstraints(
     sourceRows: readonly TRow[],
+    ids?: readonly TRowId[],
   ): Map<TRowId, { minHeight: number; maxHeight: number }> {
     const constraints = new Map<TRowId, { minHeight: number; maxHeight: number }>();
 
     sourceRows.forEach((row, index) => {
-      const rowId = getRowId(row, index);
-      const rowLimits = rowSizing?.(row, index);
-      const minHeight = validatePositiveSize(
-        rowLimits?.minHeight,
-        minimumRowHeight,
-        "row.minHeight",
-      );
-      const maxHeight = validatePositiveSize(
-        rowLimits?.maxHeight,
-        maximumRowHeight,
-        "row.maxHeight",
-      );
-      validateConstraintRange(minHeight, maxHeight, `Row ${String(rowId)}`);
-      constraints.set(rowId, { minHeight, maxHeight });
+      const rowId = ids ? (ids[index] as TRowId) : getRowId(row, index);
+
+      constraints.set(rowId, rowConstraintFor(row, index, rowId));
     });
 
     return constraints;
@@ -387,6 +399,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
   Object.assign(z, {
     buildColumnConstraints,
     buildRowConstraints,
+    rowConstraintFor,
     createSizingState,
     refreshSizing,
     publishSizingView,

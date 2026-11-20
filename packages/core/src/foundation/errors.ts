@@ -13,7 +13,8 @@ export type GridErrorCode =
   | "DG0008" // invalid size or size constraint
   | "DG0009" // invalid header configuration
   | "DG0010" // duplicate module name
-  | "DG0011"; // two view stages of the same kind
+  | "DG0011" // two view stages of the same kind
+  | "DG0012"; // invalid row patch order
 
 export type GridErrorOptions = {
   readonly cause?: unknown;
