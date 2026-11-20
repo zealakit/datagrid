@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { handleKeyboardInput } from "../src/keyboard/index.js";
 import type { KeyboardInput } from "../src/keyboard/index.js";
 import { createGridStore } from "../src/grid/index.js";
-import type { CellChange, GridColumn, GridStore } from "../src/types.js";
+import type { CellChange, GridColumn, GridStore } from "../src/index.js";
 
 type Row = { id: number; name: string; role: string };
 type RowId = number;

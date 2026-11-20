@@ -1,48 +1,48 @@
-/**
- * Identity of the private, framework-agnostic core.
- *
- * This package is source-only and is never published. Adapters consume it at
- * build time so that its implementation ends up inside their bundled output.
- */
-export const CORE_PACKAGE_NAME = "@zealakit/datagrid-core" as const;
+// Public entry. Re-exports each domain's index; nothing else lives here.
 
-/**
- * Builds a stable identity string for an adapter entry point.
- *
- * @internal
- */
-export function formatAdapterIdentity(adapterPackageName: string): string {
-  return `${adapterPackageName} (core: ${CORE_PACKAGE_NAME})`;
-}
-
-export { cellAddressesEqual, createCellAddress } from "./foundation/index.js";
-export type { CellAddress } from "./foundation/index.js";
 export {
-  DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
-  getKeyboardIntent,
-  handleKeyboardInput,
-} from "./keyboard/index.js";
+  cellAddressesEqual,
+  createCellAddress,
+} from "./foundation/index.js";
 export type {
-  KeyboardIgnoreReason,
-  KeyboardInput,
-  KeyboardIntent,
-  KeyboardIntentState,
-  KeyboardNavigation,
-  KeyboardNoopReason,
-  KeyboardOptions,
-  KeyboardResult,
-  NavigationDirection,
-} from "./keyboard/index.js";
+  CellAddress,
+  CellValue,
+} from "./foundation/index.js";
+export type {
+  CellEditabilityResolver,
+  CellRange,
+  ClipboardCodec,
+  DataViewEditingStatus,
+  DataViewSelectionStatus,
+  DataViewUpdate,
+  DataViewUpdateResult,
+  GridCapabilities,
+  GridCellEditabilityContext,
+  GridColumn,
+  GridNavigationOrder,
+  RangeDirection,
+  ResolvedCellRange,
+  ResolvedGridCapabilities,
+} from "./view/index.js";
+export type {
+  EditError,
+  EditingSession,
+  EditingSessionId,
+  EditingStatus,
+  GridCellListener,
+  GridRangeListener,
+  GridSelectionState,
+  GridState,
+  GridStateListener,
+} from "./store/index.js";
 export {
-  CLIPBOARD_APPLIED_PLAN_LIMIT,
-  CLIPBOARD_MAX_CELLS,
-  CLIPBOARD_MAX_TEXT_LENGTH,
-  parseClipboardText,
-  serializeClipboardData,
-} from "./clipboard/index.js";
-export { columnIndexToLabel, normalizeHeaderConfig } from "./headers/index.js";
-export type { GridHeaderConfig, GridHeaderOptions } from "./headers/index.js";
-export { createGridStore } from "./grid/index.js";
+  columnIndexToLabel,
+  normalizeHeaderConfig,
+} from "./headers/index.js";
+export type {
+  GridHeaderConfig,
+  GridHeaderOptions,
+} from "./headers/index.js";
 export {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,
@@ -75,6 +75,12 @@ export type {
   SizingChangeHandler,
 } from "./sizing/index.js";
 export type {
+  ClearRangeResult,
+  CollapseRangeResult,
+  ExtendRangeResult,
+  RangeChangeResult,
+} from "./selection/index.js";
+export type {
   BeginEditOptions,
   CancelEditResult,
   CellChange,
@@ -82,50 +88,16 @@ export type {
   CellChangeError,
   CellChangeValidationResult,
   CellChangeValidator,
-  CellRange,
-  CellValue,
-  ClearRangeResult,
-  ClipboardCell,
-  ClipboardCodec,
-  ClipboardCopyResult,
-  ClipboardCutApplyResult,
-  ClipboardCutPlan,
-  ClipboardCutPlanResult,
-  ClipboardData,
-  DataViewEditingStatus,
-  DataViewSelectionStatus,
-  DataViewUpdate,
-  DataViewUpdateResult,
-  CellEditabilityResolver,
-  GridCapabilities,
-  GridCellEditabilityContext,
-  ResolvedGridCapabilities,
-  ClipboardParseResult,
-  ClipboardPasteApplyResult,
-  ClipboardPastePlan,
-  ClipboardPastePlanResult,
-  ClearCellsResult,
-  CollapseRangeResult,
   CommitResult,
   EditChange,
   EditCommitHandler,
   EditContext,
-  EditError,
   EditValidationResult,
   EditValidator,
-  EditingSession,
-  ExtendRangeResult,
-  EditingSessionId,
-  EditingStatus,
-  GridCellListener,
-  GridColumn,
-  GridNavigationOrder,
-  GridOptions,
-  GridRangeListener,
-  GridSelectionState,
-  GridState,
-  GridStateListener,
-  GridStore,
+  StartEditingResult,
+  UpdateDraftResult,
+} from "./editing/index.js";
+export type {
   HistoryApplyResult,
   HistoryCellChange,
   HistoryConflict,
@@ -133,9 +105,45 @@ export type {
   HistoryOperationType,
   HistoryOptions,
   HistoryState,
-  RangeChangeResult,
-  RangeDirection,
-  ResolvedCellRange,
-  StartEditingResult,
-  UpdateDraftResult,
-} from "./types.js";
+} from "./history/index.js";
+export {
+  CLIPBOARD_APPLIED_PLAN_LIMIT,
+  CLIPBOARD_MAX_CELLS,
+  CLIPBOARD_MAX_TEXT_LENGTH,
+  parseClipboardText,
+  serializeClipboardData,
+} from "./clipboard/index.js";
+export type {
+  ClearCellsResult,
+  ClipboardCell,
+  ClipboardCopyResult,
+  ClipboardCutApplyResult,
+  ClipboardCutPlan,
+  ClipboardCutPlanResult,
+  ClipboardData,
+  ClipboardParseResult,
+  ClipboardPasteApplyResult,
+  ClipboardPastePlan,
+  ClipboardPastePlanResult,
+} from "./clipboard/index.js";
+export {
+  DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
+  getKeyboardIntent,
+  handleKeyboardInput,
+} from "./keyboard/index.js";
+export type {
+  KeyboardIgnoreReason,
+  KeyboardInput,
+  KeyboardIntent,
+  KeyboardIntentState,
+  KeyboardNavigation,
+  KeyboardNoopReason,
+  KeyboardOptions,
+  KeyboardResult,
+  NavigationDirection,
+} from "./keyboard/index.js";
+export { createGridStore } from "./grid/index.js";
+export type {
+  GridOptions,
+  GridStore,
+} from "./grid/index.js";

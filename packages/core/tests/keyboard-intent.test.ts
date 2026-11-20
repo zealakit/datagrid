@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { getKeyboardIntent, handleKeyboardInput, type KeyboardInput } from "../src/keyboard/index.js";
+import {
+  getKeyboardIntent,
+  handleKeyboardInput,
+  type KeyboardInput,
+} from "../src/keyboard/index.js";
 import { createGridStore } from "../src/grid/index.js";
-import type { GridColumn, GridStore } from "../src/types.js";
+import type { GridColumn, GridStore } from "../src/index.js";
 
 type Person = { readonly id: number; readonly name: string };
 

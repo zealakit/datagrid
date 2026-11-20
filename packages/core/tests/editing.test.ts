@@ -10,7 +10,7 @@ import type {
   EditingSession,
   GridColumn,
   GridStore,
-} from "../src/types.js";
+} from "../src/index.js";
 
 type Person = {
   id: number;

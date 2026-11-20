@@ -9,7 +9,7 @@ import type {
   GridStore,
   HistoryApplyResult,
   HistoryOptions,
-} from "../src/types.js";
+} from "../src/index.js";
 
 type Person = {
   id: number;

@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/grid/index.js";
-import type { GridColumn, GridStore } from "../src/types.js";
+import type { GridColumn, GridStore } from "../src/index.js";
 
 type Person = {
   id: number;

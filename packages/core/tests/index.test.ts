@@ -1,23 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  CORE_PACKAGE_NAME,
-  createCellAddress,
-  createGridStore,
-  formatAdapterIdentity,
-  handleKeyboardInput,
-} from "../src/index.js";
+import { createCellAddress, createGridStore, handleKeyboardInput } from "../src/index.js";
 
 describe("core foundation", () => {
-  it("identifies itself as the private core package", () => {
-    expect(CORE_PACKAGE_NAME).toBe("@zealakit/datagrid-core");
-  });
-
-  it("formats an adapter identity", () => {
-    expect(formatAdapterIdentity("@zealakit/datagrid-react")).toBe(
-      "@zealakit/datagrid-react (core: @zealakit/datagrid-core)",
-    );
-  });
-
   it("exports the identity and store foundation", () => {
     const store = createGridStore({
       rows: [{ id: "row-1" }],
