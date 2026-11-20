@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/store.js";
 import type { GridColumn, GridStore } from "../src/types.js";
-import type { ResizeSessionId } from "../src/sizing.js";
+import type { ResizeSessionId } from "../src/sizing/index.js";
 
 type Row = { id: number; name: string; role: string };
 type RowId = number;

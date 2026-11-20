@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createGridStore } from "../src/store.js";
-import { columnIndexToLabel, normalizeHeaderConfig } from "../src/headers.js";
+import { columnIndexToLabel, normalizeHeaderConfig } from "../src/headers/index.js";
 import type { GridColumn, GridStore } from "../src/types.js";
 
 type Row = { id: number; name: string; role: string; team: string };

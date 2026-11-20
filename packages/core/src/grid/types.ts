@@ -21,7 +21,7 @@ import type {
   UpdateDraftResult,
 } from "../editing/index.js";
 import type { CellAddress, CellValue } from "../foundation/index.js";
-import type { GridHeaderConfig, GridHeaderOptions } from "../headers.js";
+import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
 import type {
   ClearRangeResult,
@@ -41,7 +41,7 @@ import type {
   RowResizeStartResult,
   SetColumnWidthResult,
   SetRowHeightResult,
-} from "../sizing.js";
+} from "../sizing/index.js";
 import type {
   EditingSessionId,
   GridCellListener,

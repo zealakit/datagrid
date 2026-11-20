@@ -5,21 +5,7 @@
  * row/column ID from the grid model.
  */
 
-export type GridHeaderOptions = {
-  readonly showRowHeaders?: boolean;
-  readonly showColumnHeaders?: boolean;
-  readonly showCornerHeader?: boolean;
-  readonly rowHeaderWidth?: number;
-  readonly columnHeaderHeight?: number;
-};
-
-export type GridHeaderConfig = {
-  readonly showRowHeaders: boolean;
-  readonly showColumnHeaders: boolean;
-  readonly showCornerHeader: boolean;
-  readonly rowHeaderWidth: number;
-  readonly columnHeaderHeight: number;
-};
+import type { GridHeaderConfig, GridHeaderOptions } from "./types.js";
 
 export const DEFAULT_ROW_HEADER_WIDTH = 48;
 export const DEFAULT_COLUMN_HEADER_HEIGHT = 30;

@@ -40,8 +40,8 @@ export {
   parseClipboardText,
   serializeClipboardData,
 } from "./clipboard.js";
-export { columnIndexToLabel, normalizeHeaderConfig } from "./headers.js";
-export type { GridHeaderConfig, GridHeaderOptions } from "./headers.js";
+export { columnIndexToLabel, normalizeHeaderConfig } from "./headers/index.js";
+export type { GridHeaderConfig, GridHeaderOptions } from "./headers/index.js";
 export { createGridStore } from "./store.js";
 export {
   DEFAULT_COLUMN_WIDTH,
@@ -52,7 +52,7 @@ export {
   MIN_ROW_HEIGHT,
   clampSize,
   isFiniteSize,
-} from "./sizing.js";
+} from "./sizing/index.js";
 export type {
   ColumnResizeStartResult,
   ColumnSize,
@@ -73,7 +73,7 @@ export type {
   SetColumnWidthResult,
   SetRowHeightResult,
   SizingChangeHandler,
-} from "./sizing.js";
+} from "./sizing/index.js";
 export type {
   BeginEditOptions,
   CancelEditResult,
