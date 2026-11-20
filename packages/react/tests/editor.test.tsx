@@ -8,7 +8,7 @@ import type {
   DataGridColumn,
   DataGridEditorProps,
 } from "../src/types/index.js";
-import { createDataGrid } from "../src/create-data-grid.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
 import { createTestGrid, GridHarness, TextEditor, type Person } from "./support/render.js";
 
 afterEach(cleanup);

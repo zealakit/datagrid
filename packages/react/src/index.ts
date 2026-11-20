@@ -9,41 +9,47 @@
 // ---------------------------------------------------------------------------
 // Hooks & Functions — low-level, headless APIs for complete control.
 // ---------------------------------------------------------------------------
+export { createDataGrid } from "./grid/index.js";
 export {
-  createDataGrid,
   getDataGridColumnHeaderProps,
-  getDataGridColumnLabel,
   getDataGridRowProps,
-} from "./functions/index.js";
-export {
-  useDataGridAnnouncements,
-  useDataGridCell,
-  useDataGridClipboard,
-  useDataGridColumnHeader,
-  useDataGridColumnResize,
-  useDataGridColumnSize,
   useDataGridContainer,
-  useDataGridContextMenu,
-  useDataGridCornerHeader,
-  useDataGridEditInteraction,
+} from "./a11y/index.js";
+export {
+  useDataGridCell,
   useDataGridEditing,
-  useDataGridEditorFocusTarget,
-  useDataGridEditorKeyboard,
-  useDataGridFrozenLayout,
-  useDataGridHeaderConfig,
-  useDataGridHistory,
-  useDataGridKeyboard,
   useDataGridRange,
-  useDataGridRangeSelection,
-  useDataGridResizeSession,
-  useDataGridRowHeader,
-  useDataGridRowResize,
-  useDataGridRowSize,
   useDataGridSelection,
-  useDataGridSizing,
   useDataGridState,
   useDataGridView,
-} from "./hooks/index.js";
+} from "./state/index.js";
+export {
+  getDataGridColumnLabel,
+  useDataGridColumnHeader,
+  useDataGridCornerHeader,
+  useDataGridHeaderConfig,
+  useDataGridRowHeader,
+} from "./headers/index.js";
+export { useDataGridAnnouncements } from "./announcements/index.js";
+export { useDataGridClipboard } from "./clipboard/index.js";
+export {
+  useDataGridEditInteraction,
+  useDataGridEditorFocusTarget,
+  useDataGridEditorKeyboard,
+} from "./editing/index.js";
+export { useDataGridContextMenu } from "./context-menu/index.js";
+export { useDataGridFrozenLayout } from "./frozen-layout/index.js";
+export { useDataGridHistory } from "./history/index.js";
+export { useDataGridKeyboard } from "./keyboard/index.js";
+export { useDataGridRangeSelection } from "./selection/index.js";
+export {
+  useDataGridColumnResize,
+  useDataGridColumnSize,
+  useDataGridResizeSession,
+  useDataGridRowResize,
+  useDataGridRowSize,
+  useDataGridSizing,
+} from "./sizing/index.js";
 
 // ---------------------------------------------------------------------------
 // Base Components — composable building blocks over one shared grid instance.
@@ -274,4 +280,4 @@ export type {
   DataGridResizeHandleProps,
   DataGridRowResizeResult,
   DataGridRowSizeResult,
-} from "./sizing.js";
+} from "./sizing/sizing.js";

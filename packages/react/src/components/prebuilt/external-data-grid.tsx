@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { ReactElement } from "react";
-import { useDataGridView } from "../../hooks/hooks.js";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
+import { useDataGridView } from "../../state/hooks.js";
+import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { PrebuiltGridView } from "./prebuilt-grid-view.js";
 import { resolveSimplePresentationFeatures } from "./simple-features.js";

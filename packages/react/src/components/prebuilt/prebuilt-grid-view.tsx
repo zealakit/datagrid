@@ -9,10 +9,10 @@ import {
   GridHeaderRow,
   GridSelectableColumnHeader,
 } from "../base/components.js";
-import { getDataGridRowProps } from "../../a11y.js";
-import { useDataGridContextMenu } from "../../context-menu.js";
-import { useDataGridEditInteraction } from "../../editing-interaction.js";
-import { useDataGridFrozenLayout } from "../../frozen-layout.js";
+import { getDataGridRowProps } from "../../a11y/a11y.js";
+import { useDataGridContextMenu } from "../../context-menu/context-menu.js";
+import { useDataGridEditInteraction } from "../../editing/editing-interaction.js";
+import { useDataGridFrozenLayout } from "../../frozen-layout/frozen-layout.js";
 import { composeEventHandlers, mergeStyles } from "../base/props.js";
 import type { DataGridElementProps } from "../base/component-types.js";
 import type {

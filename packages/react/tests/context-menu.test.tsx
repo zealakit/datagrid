@@ -2,8 +2,8 @@
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { useDataGridCell } from "../src/hooks/hooks.js";
-import { useDataGridContextMenu } from "../src/context-menu.js";
+import { useDataGridCell } from "../src/state/hooks.js";
+import { useDataGridContextMenu } from "../src/context-menu/context-menu.js";
 import type {
   DataGrid,
   DataGridContextMenuAction,

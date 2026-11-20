@@ -1,6 +1,6 @@
 import { forwardRef, useContext } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { useDataGridColumnResize, useDataGridRowResize } from "../../sizing.js";
+import { useDataGridColumnResize, useDataGridRowResize } from "../../sizing/sizing.js";
 import type { GridColumnResizeHandleProps, GridRowResizeHandleProps } from "./component-types.js";
 import {
   GridColumnHeaderContext,

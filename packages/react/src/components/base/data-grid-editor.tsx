@@ -1,9 +1,9 @@
 import { useCallback, useId, useRef } from "react";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
+import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { ReactElement } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
-import { useDataGridCell, useDataGridEditing, useDataGridView } from "../../hooks/hooks.js";
-import { getInternal } from "../../internal.js";
+import { useDataGridCell, useDataGridEditing, useDataGridView } from "../../state/hooks.js";
+import { getInternal } from "../../shared/internal.js";
 import type {
   DataGridColumn,
   DataGridEditorA11y,

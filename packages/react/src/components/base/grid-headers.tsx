@@ -1,12 +1,12 @@
 import { forwardRef, useContext } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridColumnHeaderProps } from "../../a11y.js";
+import { getDataGridColumnHeaderProps } from "../../a11y/a11y.js";
 import {
   useDataGridColumnHeader,
   useDataGridCornerHeader,
   useDataGridRowHeader,
-} from "../../headers.js";
-import { useDataGridColumnSize } from "../../sizing.js";
+} from "../../headers/headers.js";
+import { useDataGridColumnSize } from "../../sizing/sizing.js";
 import type {
   GridColumnHeaderProps,
   GridColumnHeaderRenderState,

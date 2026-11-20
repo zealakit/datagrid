@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
-import { getDataGridRowProps, useDataGridContainer } from "../../src/a11y.js";
-import { createDataGrid } from "../../src/create-data-grid.js";
+import { getDataGridRowProps, useDataGridContainer } from "../../src/a11y/a11y.js";
+import { createDataGrid } from "../../src/grid/create-data-grid.js";
 import { DataGridEditor } from "../../src/components/base/data-grid-editor.js";
-import { useDataGridCell } from "../../src/hooks/hooks.js";
-import { useDataGridKeyboard } from "../../src/keyboard.js";
+import { useDataGridCell } from "../../src/state/hooks.js";
+import { useDataGridKeyboard } from "../../src/keyboard/keyboard.js";
 import type {
   CellActivationMode,
   DataGrid,

@@ -17,7 +17,7 @@ import type {
   DataGridEditorA11y,
   DataGridEditorProps,
 } from "../../types/index.js";
-import { useIsomorphicLayoutEffect } from "../../use-isomorphic-layout-effect.js";
+import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 
 type SimpleEditorProps<TRow, TRowId> = DataGridEditorProps<TRow, TRowId, string> & {
   readonly label: string;

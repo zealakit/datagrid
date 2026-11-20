@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createFocusManager } from "../src/focus-manager.js";
+import { createFocusManager } from "../src/shared/focus-manager.js";
 import type { DataGridCellAddress } from "../src/types/index.js";
 
 const cellA: DataGridCellAddress<number, string> = {

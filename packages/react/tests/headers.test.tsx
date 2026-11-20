@@ -12,8 +12,8 @@ import {
   GridRowHeader,
   GridSelectableColumnHeader,
 } from "../src/components/base/index.js";
-import { createDataGrid } from "../src/create-data-grid.js";
-import { getDataGridColumnLabel, useDataGridHeaderConfig } from "../src/headers.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
+import { getDataGridColumnLabel, useDataGridHeaderConfig } from "../src/headers/headers.js";
 import type { DataGrid, DataGridColumn } from "../src/types/index.js";
 
 type Person = { id: number; name: string; role: string };

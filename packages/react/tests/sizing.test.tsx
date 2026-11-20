@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createDataGrid } from "../src/create-data-grid.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
 import {
   Grid,
   GridBody,
@@ -12,7 +12,11 @@ import {
   GridRow,
 } from "../src/components/base/index.js";
 import { GridColumnResizeHandle, GridRowResizeHandle } from "../src/components/base/index.js";
-import { useDataGridColumnSize, useDataGridRowSize, useDataGridSizing } from "../src/sizing.js";
+import {
+  useDataGridColumnSize,
+  useDataGridRowSize,
+  useDataGridSizing,
+} from "../src/sizing/sizing.js";
 import type {
   DataGrid,
   DataGridAutoFitMeasurementContext,

@@ -1,8 +1,8 @@
 import { forwardRef, useContext, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridRowProps } from "../../a11y.js";
-import { useDataGridCell } from "../../hooks/hooks.js";
-import { useDataGridRowSize } from "../../sizing.js";
+import { getDataGridRowProps } from "../../a11y/a11y.js";
+import { useDataGridCell } from "../../state/hooks.js";
+import { useDataGridRowSize } from "../../sizing/sizing.js";
 import type { DataGridCellAddress, DataGridCellProps } from "../../types/index.js";
 import type {
   GridCellProps,

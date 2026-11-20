@@ -1,10 +1,10 @@
 import { forwardRef, useCallback, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
-import { getDataGridRowProps, useDataGridContainer } from "../../a11y.js";
-import { useDataGridClipboard } from "../../clipboard.js";
-import { getInternal } from "../../internal.js";
-import { useDataGridKeyboard } from "../../keyboard.js";
-import { useDataGridRangeSelection } from "../../range-selection.js";
+import { getDataGridRowProps, useDataGridContainer } from "../../a11y/a11y.js";
+import { useDataGridClipboard } from "../../clipboard/clipboard.js";
+import { getInternal } from "../../shared/internal.js";
+import { useDataGridKeyboard } from "../../keyboard/keyboard.js";
+import { useDataGridRangeSelection } from "../../selection/range-selection.js";
 import type { DataGridColumn } from "../../types/index.js";
 import type {
   GridBodyProps,

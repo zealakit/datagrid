@@ -2,8 +2,8 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
-import { useDataGridAnnouncements } from "../src/announcements.js";
-import { createDataGrid } from "../src/create-data-grid.js";
+import { useDataGridAnnouncements } from "../src/announcements/announcements.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
 import type {
   DataGrid,
   DataGridAnnouncementEvent,

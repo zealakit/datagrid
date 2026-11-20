@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { createDataGrid } from "../src/create-data-grid.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
 import type { DataGrid, DataGridColumn } from "../src/types/index.js";
 
 type Person = {

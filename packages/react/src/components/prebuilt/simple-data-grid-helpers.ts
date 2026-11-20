@@ -1,4 +1,4 @@
-import { createDataGrid } from "../../create-data-grid.js";
+import { createDataGrid } from "../../grid/create-data-grid.js";
 import {
   humanizeColumnId,
   isSimpleColumnEditable,

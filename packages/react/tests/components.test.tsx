@@ -17,7 +17,7 @@ import {
   GridRowHeader,
   GridSelectableColumnHeader,
 } from "../src/components/base/index.js";
-import { useDataGridState } from "../src/hooks/hooks.js";
+import { useDataGridState } from "../src/state/hooks.js";
 import type { DataGridCellAddress } from "../src/types/index.js";
 import { createTestGrid, TextEditor } from "./support/render.js";
 import type { Person } from "./support/render.js";

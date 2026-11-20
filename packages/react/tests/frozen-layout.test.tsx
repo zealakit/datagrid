@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { createDataGrid } from "../src/create-data-grid.js";
-import { useDataGridFrozenLayout } from "../src/frozen-layout.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
+import { useDataGridFrozenLayout } from "../src/frozen-layout/frozen-layout.js";
 import type { DataGrid, DataGridColumn } from "../src/types/index.js";
 
 type Person = { id: number; name: string; role: string; city: string };

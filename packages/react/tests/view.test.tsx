@@ -4,9 +4,9 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Grid, GridBody, GridCell, GridRow } from "../src/components/base/index.js";
-import { createDataGrid } from "../src/create-data-grid.js";
+import { createDataGrid } from "../src/grid/create-data-grid.js";
 import { DataGridEditor } from "../src/components/base/data-grid-editor.js";
-import { useDataGridCell, useDataGridView } from "../src/hooks/hooks.js";
+import { useDataGridCell, useDataGridView } from "../src/state/hooks.js";
 import type {
   DataGrid,
   DataGridCellAddress,

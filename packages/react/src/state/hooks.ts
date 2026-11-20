@@ -1,0 +1,188 @@
+import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from "react";
+import { useIsomorphicLayoutEffect } from "../shared/use-isomorphic-layout-effect.js";
+import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { getInternal } from "../shared/internal.js";
+import type {
+  DataGrid,
+  DataGridCellAddress,
+  DataGridCellProps,
+  DataGridCellResult,
+  DataGridCellState,
+  DataGridEditingSession,
+  DataGridResolvedRange,
+  DataGridSelectionState,
+  DataGridState,
+  DataGridView,
+} from "../types/index.js";
+
+type CellSnapshot = DataGridCellState & {
+  readonly dataVersion: number;
+};
+
+export function useDataGridState<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridState<TRowId, TColumnId> {
+  const subscribe = useCallback((listener: () => void) => grid.subscribe(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getState(), [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridView<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridView<TRow, TRowId, TColumnId> {
+  const subscribe = useCallback((listener: () => void) => grid.subscribeView(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getView(), [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridSelection<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridSelectionState<TRowId, TColumnId> {
+  const internal = getInternal(grid);
+  const subscribe = useCallback(
+    (listener: () => void) => internal.store.subscribe(() => listener()),
+    [internal],
+  );
+  const getSnapshot = useCallback(() => internal.store.getSelectionState(), [internal]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridEditing<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridEditingSession<TRowId, TColumnId> | null {
+  const internal = getInternal(grid);
+  const subscribe = useCallback(
+    (listener: () => void) => internal.store.subscribe(() => listener()),
+    [internal],
+  );
+  const getSnapshot = useCallback(() => internal.store.getState().editing, [internal]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridRange<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridResolvedRange<TRowId, TColumnId> | null {
+  const internal = getInternal(grid);
+  const subscribe = useCallback(
+    (listener: () => void) => internal.store.subscribeRange(listener),
+    [internal],
+  );
+  const getSnapshot = useCallback(() => internal.store.getRange(), [internal]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+export function useDataGridCell<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+  cell: DataGridCellAddress<TRowId, TColumnId>,
+): DataGridCellResult {
+  const internal = getInternal(grid);
+  const rowId = cell.rowId;
+  const columnId = cell.columnId;
+  const address = useMemo(() => createCellAddress(rowId, columnId), [rowId, columnId]);
+  const subscribe = useCallback(
+    (listener: () => void) => internal.store.subscribeCell(address, listener),
+    [internal, address],
+  );
+  const snapshotRef = useRef<CellSnapshot | null>(null);
+
+  const getSnapshot = useCallback((): CellSnapshot => {
+    const dataVersion = internal.store.getCellVersion(address);
+    const state = internal.store.getState();
+    const active = cellAddressesEqual(state.activeCell, address);
+    const selected =
+      cellAddressesEqual(state.selectedCell, address) || internal.store.isCellInRange(address);
+    const editing = state.editing !== null && cellAddressesEqual(state.editing.cell, address);
+    const editable = internal.store.isCellEditable(address);
+    const cached = snapshotRef.current;
+
+    if (
+      cached &&
+      cached.dataVersion === dataVersion &&
+      cached.active === active &&
+      cached.selected === selected &&
+      cached.editing === editing &&
+      cached.editable === editable
+    ) {
+      return cached;
+    }
+
+    const next = Object.freeze({
+      active,
+      selected,
+      editing,
+      editable,
+      dataVersion,
+    });
+    snapshotRef.current = next;
+
+    return next;
+  }, [internal, address]);
+
+  const cellState = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+  const id = useId();
+  const cellElementRef = useRef<HTMLElement | null>(null);
+  const cleanupRef = useRef<(() => void) | null>(null);
+  const registerCell = useCallback(
+    (element: HTMLElement | null) => {
+      cleanupRef.current?.();
+      cleanupRef.current = null;
+      cellElementRef.current = element;
+
+      if (element) {
+        cleanupRef.current = internal.focus.registerCell({ rowId, columnId }, element);
+      }
+    },
+    [internal, rowId, columnId],
+  );
+
+  useIsomorphicLayoutEffect(
+    () => () => {
+      const element = cellElementRef.current;
+      const editing = internal.store.getState().editing;
+      const editingThisCell =
+        editing !== null && editing.cell.rowId === rowId && editing.cell.columnId === columnId;
+
+      // Virtualized/Strict remounts keep the Core edit session. Falling back to
+      // the container here drops focus before the remounted editor can reclaim it.
+      if (
+        element &&
+        !editingThisCell &&
+        (document.activeElement === element || element.contains(document.activeElement))
+      ) {
+        queueMicrotask(() => {
+          internal.focus.focusFallback();
+        });
+      }
+    },
+    [internal, rowId, columnId],
+  );
+
+  const cellProps = useMemo<DataGridCellProps>(
+    () => ({
+      id,
+      "data-data-grid-cell": "" as const,
+      ref: registerCell,
+      role: "gridcell",
+      "aria-selected": cellState.selected,
+      ...(cellState.editable ? {} : { "aria-readonly": true as const }),
+      tabIndex: cellState.active ? 0 : -1,
+    }),
+    [id, registerCell, cellState.active, cellState.editable, cellState.selected],
+  );
+
+  return useMemo(
+    () => ({
+      active: cellState.active,
+      selected: cellState.selected,
+      editing: cellState.editing,
+      editable: cellState.editable,
+      cellProps,
+    }),
+    [cellState, cellProps],
+  );
+}

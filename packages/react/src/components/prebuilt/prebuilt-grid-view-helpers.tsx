@@ -7,7 +7,7 @@ import {
   GridRowHeader,
   GridRowResizeHandle,
 } from "../base/components.js";
-import { useDataGridColumnSize, useDataGridRowSize } from "../../sizing.js";
+import { useDataGridColumnSize, useDataGridRowSize } from "../../sizing/sizing.js";
 import { mergeStyles } from "../base/props.js";
 import { humanizeColumnId } from "./simple-columns.js";
 import type { GridCellCustomProps, GridColumnHeaderProps } from "../base/component-types.js";
