@@ -61,16 +61,11 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
   useIsomorphicLayoutEffect(
     () => () => {
       const target = focusTargetRef.current;
-      const editing = internal.store.getState().editing;
 
-      // Skip fallback while the same edit session is still active (Strict Mode
-      // remounts or virtualized unmount). Remounted editors reclaim focus via
-      // registerFocusTarget; stealing to the container drops caret into nowhere.
-      if (
-        target?.isConnected &&
-        document.activeElement === target &&
-        (editing === null || editing.id !== sessionId)
-      ) {
+      // The fallback only acts if focus has fallen to the body by the time the microtask
+      // runs, so Strict Mode and virtualized remounts (which refocus the editor synchronously
+      // via registerFocusTarget) keep their focus while a real unmount lands on the container.
+      if (target?.isConnected && document.activeElement === target) {
         queueMicrotask(() => {
           internal.focus.focusFallback();
         });
