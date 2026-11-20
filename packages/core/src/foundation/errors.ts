@@ -11,7 +11,9 @@ export type GridErrorCode =
   | "DG0006" // cell address does not exist
   | "DG0007" // unknown row/column/header ID
   | "DG0008" // invalid size or size constraint
-  | "DG0009"; // invalid header configuration
+  | "DG0009" // invalid header configuration
+  | "DG0010" // duplicate module name
+  | "DG0011"; // two view stages of the same kind
 
 export type GridErrorOptions = {
   readonly cause?: unknown;

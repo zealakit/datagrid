@@ -5,6 +5,7 @@ import { createHistory } from "../history/index.js";
 import { createSelection } from "../selection/index.js";
 import { createSizing } from "../sizing/index.js";
 import { createStoreApi, createStoreKernel, disposeKernel } from "../store/index.js";
+import { createModules } from "../modules/index.js";
 import { createRuntimeConfig } from "./runtime-config.js";
 import { createUpdateView } from "./update-view.js";
 import type { GridOptions, GridStore } from "./types.js";
@@ -50,11 +51,30 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     },
     { recordHistory: history.recordBatch },
   );
-  const updateView = createUpdateView(k, options.getRowId, sizing);
+  const modules = createModules(
+    k,
+    { commitCellChanges: options.commitCellChanges },
+    options.modules,
+  );
+  const applyView = createUpdateView(k, options.getRowId, sizing);
+  const updateView: typeof applyView = (update) => {
+    const result = applyView(update);
+
+    if (result.status === "updated") {
+      modules.notifyViewChange({
+        rowsChanged: update.rows !== undefined,
+        columnsChanged: update.columns !== undefined,
+      });
+    }
+
+    return result;
+  };
 
   return {
     ...createStoreApi(k),
     updateView,
+    getModule: modules.getModule,
+    deriveRowOrder: modules.deriveRowOrder,
     ...createRuntimeConfig(k),
     ...headers,
     ...sizing.commands,
@@ -67,6 +87,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         return;
       }
 
+      modules.dispose();
       sizing.dispose();
       history.dispose();
       disposeKernel(k);

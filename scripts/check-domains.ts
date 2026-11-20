@@ -38,6 +38,7 @@ const coreRules: PackageRules = {
     selection: ["foundation", "view", "store"],
     editing: ["foundation", "view", "store", "selection"],
     history: ["foundation", "view", "store", "editing"],
+    modules: ["foundation", "view", "store", "editing"],
     clipboard: ["foundation", "view", "store", "selection", "editing"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [
@@ -51,6 +52,7 @@ const coreRules: PackageRules = {
       "history",
       "clipboard",
       "keyboard",
+      "modules",
     ],
   },
 };

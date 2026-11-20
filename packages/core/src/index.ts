@@ -7,6 +7,13 @@ export {
   createCellAddress,
 } from "./foundation/index.js";
 export type {
+  GridModule,
+  GridModuleHandle,
+  ModuleKernel,
+  ViewStage,
+  ViewStageName,
+} from "./modules/index.js";
+export type {
   CellAddress,
   CellValue,
   GridErrorCode,

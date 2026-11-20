@@ -57,6 +57,10 @@
     "./grid": {
       "types": "./src/grid/index.ts",
       "import": "./src/grid/index.ts"
+    },
+    "./modules": {
+      "types": "./src/modules/index.ts",
+      "import": "./src/modules/index.ts"
     }
   },
   "scripts": {

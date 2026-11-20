@@ -22,6 +22,7 @@ import type {
   UpdateDraftResult,
 } from "../editing/index.js";
 import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
+import type { GridModule, GridModuleHandle } from "../modules/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
 import type {
@@ -119,6 +120,11 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * is rethrown after the notification pass. Core never logs.
    */
   readonly onListenerError?: ListenerErrorHandler;
+  /**
+   * Feature modules composed at creation, in order. Each gets a restricted kernel and exposes a typed
+   * API through `getModule(name)`. Names must be unique.
+   */
+  readonly modules?: readonly GridModule<TRow, TRowId, TColumnId, unknown, unknown>[];
 };
 
 /**
@@ -144,6 +150,13 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * Only observed cells whose editability flipped are notified. Throws during notification.
    */
   setCapabilities(next: GridCapabilities | undefined): { readonly status: "updated" | "unchanged" };
+  /** Looks up a module registered through `GridOptions.modules`. */
+  getModule(name: string): GridModuleHandle | undefined;
+  /**
+   * Row IDs after the module view stages (filter → sort → group → paginate). With no stage modules
+   * this is the input unchanged. Not yet wired into the navigation order.
+   */
+  deriveRowOrder(rowIds: readonly TRowId[]): readonly TRowId[];
   /** Swaps (or removes with `null`) the per-cell editability resolver with targeted notification. */
   setCellEditabilityResolver(resolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | null): {
     readonly status: "updated" | "unchanged";
