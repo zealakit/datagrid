@@ -58,6 +58,12 @@ store.getState(); // immutable snapshot
 10. **One writer.** Rows change only through application callbacks — cut/paste/undo included.
 11. **View updates are atomic.** `updateView` validates the whole row/column model before
     mutating state; a duplicate ID or invalid constraint leaves the previous view untouched.
+12. **Listeners are isolated.** A throwing listener never blocks the others, and deferred
+    selection commands always drain in the same pass. Without `onListenerError` the first error
+    (or an `AggregateError`) is rethrown after the pass; with it, errors are reported there and
+    nothing is rethrown. Core never logs.
+13. **Two versions.** `version` changes on any snapshot change; `dataVersion` changes only when
+    data or the view changes, never on a selection-only change.
 12. **Capabilities gate mutations.** Every capability defaults to enabled. Grid-level
     read-only and per-cell editability are checked by the store before any mutation path.
 
@@ -158,8 +164,15 @@ viewport/DOM knowledge.
   carried beside the raw value for cut/copy text; parsing runs before validation/commit for
   external text. Empty cells are clear operations and are never parsed. Codec exceptions fail
   copy/cut/paste explicitly; paste remains atomic.
-- Copy/cut/paste plans carry an id + store version, so stale, duplicate or in-flight plans are
-  rejected instead of applied twice. The duplicate cache is bounded; retained IDs cover the
+- Copy/cut/paste plans carry an id + `dataVersion`, so plans made stale by a data change and
+  duplicate or in-flight plans are rejected instead of applied twice. Selection changes alone do
+  not invalidate a plan. A plan is marked applied only after a successful commit, so a failed
+  batch can be retried; this assumes `commitCellChanges` writes nothing when it throws (the app
+  owns atomicity).
+- `planPaste(data, target?, { overflow })` rejects data that does not fit (`"reject"`, default) or
+  pastes the part that fits and reports the rest in `plan.clipped` (`"clip"`).
+  `parseClipboardText(text, { mode: "lenient" })` reads external text like Excel/Sheets (stray
+  quotes are literal); the default `"strict"` mode round-trips `serializeClipboardData`. The duplicate cache is bounded; retained IDs cover the
   supported application lifecycle.
 - Cut captures the payload first, then clears the source with **one** `commitCellChanges` batch.
 - `clearSelectedCells()` uses the same batch write lock and history channel as cut, without a

@@ -86,6 +86,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   deferred until the current notification pass completes. Range commands are not re-entrant.
 - Range state is raw stable `{ anchor, focus }`; resolved bounds/directions are derived from
   navigation order. Range changes notify only observed cells whose membership changed.
+- Listener errors are isolated per listener (`onListenerError` option); clipboard plans validate
+  against `GridState.dataVersion` (selection-only changes never invalidate them) and are marked
+  applied only after a successful commit.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional
