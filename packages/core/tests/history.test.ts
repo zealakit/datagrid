@@ -570,3 +570,18 @@ describe("operation history", () => {
     expect(store.getState().editing).not.toBeNull();
   });
 });
+
+describe("history origin", () => {
+  it("records the same edit twice after an external revert", async () => {
+    const { store, rows } = createHistoryStore();
+
+    await edit(store, cellA, "Zed");
+    expect(store.getHistoryState().undoDepth).toBe(1);
+
+    // Value reverted outside the grid, then the same edit is made again.
+    rows[0]!.name = "Ada";
+    await edit(store, cellA, "Zed");
+
+    expect(store.getHistoryState().undoDepth).toBe(2);
+  });
+});

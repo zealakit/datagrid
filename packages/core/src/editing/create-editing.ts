@@ -117,7 +117,9 @@ export function createEditing<TRow, TRowId, TColumnId>(
       createEditingSessionId(sessionSequence),
       normalizedCell,
       initialValue,
-      beginOptions?.initialDraftValue ?? initialValue,
+      beginOptions && "initialDraftValue" in beginOptions
+        ? beginOptions.initialDraftValue
+        : initialValue,
     );
 
     commitState(normalizedCell, normalizedCell, session, null);

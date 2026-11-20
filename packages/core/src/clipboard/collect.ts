@@ -100,7 +100,7 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
 
       const row = rowsById.get(rowId);
 
-      if (!row) {
+      if (row === undefined) {
         return null;
       }
 
@@ -168,7 +168,7 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
 
       const row = rowsById.get(rowId);
 
-      if (!row) {
+      if (row === undefined) {
         continue;
       }
 

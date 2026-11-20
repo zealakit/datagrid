@@ -1,9 +1,4 @@
-import {
-  cellAddressesEqual,
-  createCellAddress,
-  subscribeSet,
-  valuesEqual,
-} from "../foundation/index.js";
+import { createCellAddress, subscribeSet, valuesEqual } from "../foundation/index.js";
 import type { CellChange, CellChangeCommitHandler } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type {
@@ -70,34 +65,6 @@ export function createHistory<TRow, TRowId, TColumnId>(
     k.listenerGuard.settle();
   }
 
-  function sameHistoryChanges(
-    left: readonly HistoryCellChange<TRowId, TColumnId>[],
-    right: readonly HistoryCellChange<TRowId, TColumnId>[],
-  ): boolean {
-    if (left.length !== right.length) {
-      return false;
-    }
-
-    for (let index = 0; index < left.length; index += 1) {
-      const leftChange = left[index];
-      const rightChange = right[index];
-
-      if (!leftChange || !rightChange) {
-        return false;
-      }
-
-      if (
-        !cellAddressesEqual(leftChange.cell, rightChange.cell) ||
-        !valuesEqual(leftChange.previousValue, rightChange.previousValue) ||
-        !valuesEqual(leftChange.value, rightChange.value)
-      ) {
-        return false;
-      }
-    }
-
-    return true;
-  }
-
   function recordHistory(
     operationType: HistoryOperationType,
     changes: readonly HistoryCellChange<TRowId, TColumnId>[],
@@ -132,12 +99,6 @@ export function createHistory<TRow, TRowId, TColumnId>(
     }
 
     if (normalizedChanges.length === 0) {
-      return;
-    }
-
-    const lastOperation = undoStack[undoStack.length - 1];
-
-    if (lastOperation && sameHistoryChanges(lastOperation.changes, normalizedChanges)) {
       return;
     }
 

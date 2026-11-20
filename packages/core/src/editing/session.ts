@@ -14,7 +14,7 @@ export function createEditingSession<TRowId, TColumnId>(
   id: EditingSessionId,
   cell: CellAddress<TRowId, TColumnId>,
   initialValue: CellValue,
-  initialDraftValue: CellValue = initialValue,
+  initialDraftValue: CellValue,
 ): EditingSession<TRowId, TColumnId> {
   return Object.freeze({
     id,

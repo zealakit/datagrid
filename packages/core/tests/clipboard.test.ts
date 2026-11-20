@@ -290,11 +290,17 @@ describe("clipboard cut", () => {
     expect(commit).toHaveBeenCalledTimes(1);
   });
 
-  it("handles partial commit failures without retrying the same plan", async () => {
+  it("allows retrying a plan after a failed commit and rejects replay after success", async () => {
+    let attempts = 0;
     const { store, rows } = createTestStore({
       commit: (changes) => {
-        applyChanges(changes.slice(0, 1));
-        throw new Error("partial");
+        attempts += 1;
+
+        if (attempts === 1) {
+          throw new Error("offline");
+        }
+
+        applyChanges(changes);
       },
     });
     store.setRange(cellA, cellB);
@@ -304,13 +310,39 @@ describe("clipboard cut", () => {
       throw new Error("expected cut plan");
     }
 
-    const result = await store.applyCut(planned.plan);
+    await expect(store.applyCut(planned.plan)).resolves.toMatchObject({ status: "commit-failed" });
+    expect(rows[0]).toMatchObject({ name: "Ada", role: "Engineer" });
+    await expect(store.applyCut(planned.plan)).resolves.toMatchObject({ status: "cut" });
+    expect(rows[0]).toMatchObject({ name: "", role: "" });
+    await expect(store.applyCut(planned.plan)).resolves.toEqual({ status: "duplicate" });
+  });
 
-    expect(result).toMatchObject({ status: "commit-failed" });
-    expect(rows[0]).toMatchObject({ name: "", role: "Engineer" });
-    await expect(store.applyCut(planned.plan)).resolves.toEqual({
-      status: "duplicate",
+  it("allows retrying a paste plan after a failed commit", async () => {
+    let attempts = 0;
+    const { store, rows } = createTestStore({
+      commit: (changes) => {
+        attempts += 1;
+
+        if (attempts === 1) {
+          throw new Error("offline");
+        }
+
+        applyChanges(changes);
+      },
     });
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("Retry")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    await expect(store.applyPaste(planned.plan)).resolves.toMatchObject({
+      status: "commit-failed",
+    });
+    await expect(store.applyPaste(planned.plan)).resolves.toMatchObject({ status: "pasted" });
+    expect(rows[0]?.name).toBe("Retry");
+    await expect(store.applyPaste(planned.plan)).resolves.toEqual({ status: "duplicate" });
   });
 
   it("prevents duplicate and concurrent cut execution", async () => {

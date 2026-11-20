@@ -954,3 +954,54 @@ describe("editing subscriptions", () => {
     expect(store.getState().editing).toBeNull();
   });
 });
+
+describe("begin edit draft seeding", () => {
+  const seedColumns: readonly GridColumn<{ id: number; v: unknown }, string>[] = [
+    { id: "v", getValue: (row) => row.v },
+  ];
+
+  it.each([null, undefined, "", 0])("seeds %j when passed explicitly", (seed) => {
+    const store = createGridStore({
+      rows: [{ id: 1, v: "initial" }],
+      columns: seedColumns,
+      getRowId: (row) => row.id,
+    });
+    const started = store.beginEdit(createCellAddress(1, "v"), { initialDraftValue: seed });
+
+    if (started.status !== "started") {
+      throw new Error("expected started");
+    }
+
+    expect(started.session.draftValue).toBe(seed);
+    expect(started.session.initialValue).toBe("initial");
+  });
+
+  it("falls back to the cell value without the option", () => {
+    const store = createGridStore({
+      rows: [{ id: 1, v: "initial" }],
+      columns: seedColumns,
+      getRowId: (row) => row.id,
+    });
+    const started = store.beginEdit(createCellAddress(1, "v"));
+
+    expect(started.status === "started" && started.session.draftValue).toBe("initial");
+  });
+});
+
+describe("falsy rows", () => {
+  it("copies, cuts and pastes when the row value is 0", async () => {
+    const rows = [0, 1];
+    const store = createGridStore<number, number, "n">({
+      rows,
+      columns: [{ id: "n", getValue: (row) => row }],
+      getRowId: (row) => row,
+      commitCellChanges: () => {},
+    });
+
+    store.selectCell(createCellAddress(0, "n"));
+
+    expect(store.copySelection().status).toBe("copied");
+    expect(store.createCutPlan().status).toBe("ready");
+    expect(store.planPaste({ rows: [[{ kind: "value", value: 5 }]] }).status).toBe("ready");
+  });
+});

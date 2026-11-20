@@ -244,7 +244,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
       const row = rowsById.get(rowId);
 
-      if (!row) {
+      if (row === undefined) {
         return { status: "invalid-target" };
       }
 
@@ -362,7 +362,6 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     }
 
     k.batchApplyInFlight = true;
-    markClipboardPlanApplied(plan.id);
 
     try {
       if (k.disposed || k.state.dataVersion !== plan.version) {
@@ -374,6 +373,9 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       } catch (error) {
         return { status: "commit-failed", error };
       }
+
+      // Marked only after a successful commit so a failed batch can be retried.
+      markClipboardPlanApplied(plan.id);
 
       recordHistory("cut", plan.changes);
       touchDataCells(plan.changes);
@@ -466,14 +468,13 @@ export function createClipboard<TRow, TRowId, TColumnId>(
         return { status: "stale" };
       }
 
-      markClipboardPlanApplied(plan.id);
-
       try {
         await commitCellChanges(plan.changes);
       } catch (error) {
         return { status: "commit-failed", error };
       }
 
+      markClipboardPlanApplied(plan.id);
       recordHistory("paste", plan.changes);
       touchDataCells(plan.changes);
 
