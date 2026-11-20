@@ -5,8 +5,8 @@ import { createCellAddress, valuesEqual } from "../foundation/index.js";
 import type {
   CellChange,
   CellChangeCommitHandler,
-  CellChangeError,
   CellChangeValidator,
+  CellChangesValidator,
 } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type {
@@ -23,12 +23,15 @@ import type {
   ClipboardPastePlanResult,
 } from "./types.js";
 import { CLIPBOARD_MAX_CELLS } from "./codec.js";
+import { validatePasteChanges } from "./validate-paste.js";
 import { createCellChange } from "../editing/index.js";
 import type { ResolvedCellRange } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
 
 export type ClipboardOptions<TRow, TRowId, TColumnId> = {
   readonly validateCellChange?: CellChangeValidator<TRow, TRowId, TColumnId> | undefined;
+  readonly validateCellChanges?: CellChangesValidator<TRow, TRowId, TColumnId> | undefined;
+  readonly pasteValidationConcurrency?: number | undefined;
   readonly commitCellChanges?: CellChangeCommitHandler<TRow, TRowId, TColumnId> | undefined;
 };
 
@@ -43,7 +46,12 @@ export type ClipboardHooks<TRow, TRowId, TColumnId> = {
 /** Copy, cut, paste, and clear planning/apply over the application batch callback. */
 export function createClipboard<TRow, TRowId, TColumnId>(
   k: StoreKernel<TRow, TRowId, TColumnId>,
-  { validateCellChange, commitCellChanges }: ClipboardOptions<TRow, TRowId, TColumnId>,
+  {
+    validateCellChange,
+    validateCellChanges,
+    pasteValidationConcurrency,
+    commitCellChanges,
+  }: ClipboardOptions<TRow, TRowId, TColumnId>,
   { recordHistory }: ClipboardHooks<TRow, TRowId, TColumnId>,
 ) {
   const { rowsById, columnsById, ensureActive, getCellModel, canEditCell, touchDataCells } = k;
@@ -454,27 +462,18 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     k.batchApplyInFlight = true;
 
     try {
-      const errors: CellChangeError<TRowId, TColumnId>[] = [];
+      const validation = await validatePasteChanges(
+        plan.changes,
+        { validateCellChange, validateCellChanges, concurrency: pasteValidationConcurrency },
+        () => k.disposed || k.state.dataVersion !== plan.version,
+      );
 
-      if (validateCellChange) {
-        for (const change of plan.changes) {
-          try {
-            const result = await validateCellChange(change);
-
-            if (!result.valid) {
-              errors.push({
-                cell: change.cell,
-                error: result.error,
-              });
-            }
-          } catch (error) {
-            errors.push({ cell: change.cell, error });
-          }
-        }
+      if (validation.status === "stale") {
+        return { status: "stale" };
       }
 
-      if (errors.length > 0) {
-        return { status: "validation-failed", errors };
+      if (validation.errors.length > 0) {
+        return { status: "validation-failed", errors: validation.errors };
       }
 
       const revokedCells = plan.changes

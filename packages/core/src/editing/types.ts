@@ -171,6 +171,16 @@ export type CellChangeValidator<TRow, TRowId, TColumnId> = (
   change: CellChange<TRow, TRowId, TColumnId>,
 ) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
 
+/**
+ * Validates a whole paste at once and returns one error per invalid cell (an empty array means the
+ * batch is valid). It wins over the per-cell `validateCellChange`.
+ */
+export type CellChangesValidator<TRow, TRowId, TColumnId> = (
+  changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+) =>
+  | readonly CellChangeError<TRowId, TColumnId>[]
+  | Promise<readonly CellChangeError<TRowId, TColumnId>[]>;
+
 export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
   changes: readonly CellChange<TRow, TRowId, TColumnId>[],
 ) => void | Promise<void>;

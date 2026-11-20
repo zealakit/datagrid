@@ -101,6 +101,7 @@ export type {
   CellChangeCommitHandler,
   CellChangeError,
   CellChangeValidationResult,
+  CellChangesValidator,
   CellChangeValidator,
   CommitResult,
   EditChange,

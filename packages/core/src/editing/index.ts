@@ -25,6 +25,7 @@ export type {
   CellChangeCommitHandler,
   CellChangeError,
   CellChangeValidationResult,
+  CellChangesValidator,
   CellChangeValidator,
 } from "./types.js";
 export { createCellChange } from "./batch.js";

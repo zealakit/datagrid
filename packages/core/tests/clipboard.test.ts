@@ -387,6 +387,120 @@ describe("clipboard cut", () => {
   });
 });
 
+describe("paste validation strategies", () => {
+  function storeWith(options: Record<string, unknown>) {
+    const rows = createRows();
+
+    return {
+      rows,
+      store: createGridStore<Person, number, string>({
+        rows,
+        columns,
+        getRowId: (row) => row.id,
+        commitCellChanges: (changes) => applyChanges(changes),
+        ...options,
+      }),
+    };
+  }
+
+  const grid = {
+    rows: [
+      [value("a"), value("b")],
+      [value("c"), value("d")],
+    ],
+  };
+
+  it("lets a batch validator win over the per-cell validator", async () => {
+    const perCell = vi.fn(() => ({ valid: true as const }));
+    const batch = vi.fn((changes: readonly CellChange<Person, number, string>[]) => [
+      { cell: changes[1]?.cell as never, error: "bad" },
+    ]);
+    const { store, rows } = storeWith({ validateCellChange: perCell, validateCellChanges: batch });
+
+    store.selectCell(cellA);
+    const planned = store.planPaste(data(grid.rows));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(result.status).toBe("validation-failed");
+    expect(batch).toHaveBeenCalledTimes(1);
+    expect(perCell).not.toHaveBeenCalled();
+    expect(rows[0]?.name).toBe("Ada");
+  });
+
+  it("runs per-cell validators concurrently up to the limit and keeps input order", async () => {
+    let running = 0;
+    let peak = 0;
+    const { store } = storeWith({
+      pasteValidationConcurrency: 2,
+      validateCellChange: async (change: CellChange<Person, number, string>) => {
+        running += 1;
+        peak = Math.max(peak, running);
+        await Promise.resolve();
+        await Promise.resolve();
+        running -= 1;
+
+        return {
+          valid: false as const,
+          error: `${String(change.cell.rowId)}-${String(change.cell.columnId)}`,
+        };
+      },
+    });
+
+    store.selectCell(cellA);
+    const planned = store.planPaste(data(grid.rows));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(peak).toBe(2);
+    expect(result.status === "validation-failed" && result.errors.map((e) => e.error)).toEqual([
+      "1-name",
+      "1-score",
+      "2-name",
+      "2-score",
+    ]);
+  });
+
+  it("stops starting validations and reports stale when data changes mid-validation", async () => {
+    const gate = deferred<void>();
+    const started: number[] = [];
+    const ref: { store?: GridStore<Person, number, string> } = {};
+    const { store, rows } = storeWith({
+      pasteValidationConcurrency: 1,
+      validateCellChange: async (change: CellChange<Person, number, string>) => {
+        started.push(change.cell.rowId as number);
+        await gate.promise;
+
+        return { valid: true as const };
+      },
+    });
+
+    ref.store = store;
+    store.selectCell(cellA);
+    const planned = store.planPaste(data(grid.rows));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    const applying = store.applyPaste(planned.plan);
+
+    store.updateView({ rows: [{ ...(rows[0] as Person), name: "Changed" }, rows[1] as Person] });
+    gate.resolve();
+
+    await expect(applying).resolves.toEqual({ status: "stale" });
+    expect(started.length).toBe(1);
+  });
+});
+
 describe("clipboard copy limits", () => {
   it("refuses selections above maxCells and reports their size", () => {
     const { store } = createTestStore();

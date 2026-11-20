@@ -97,6 +97,17 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
           validateCellChange: (change) => validateCellChange(toCellChange(change)),
         }
       : {}),
+    ...(options.validateCellChanges
+      ? {
+          validateCellChanges: (changes) =>
+            (options.validateCellChanges as NonNullable<typeof options.validateCellChanges>)(
+              changes.map((change) => toCellChange(change)),
+            ),
+        }
+      : {}),
+    ...(options.pasteValidationConcurrency !== undefined
+      ? { pasteValidationConcurrency: options.pasteValidationConcurrency }
+      : {}),
     ...(commitCellChanges
       ? {
           commitCellChanges: (changes) =>

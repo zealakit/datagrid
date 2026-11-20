@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
 import type {
   DataGridCellAddress,
+  DataGridCellChange,
+  DataGridCellChangeError,
   DataGridCellChangeCommitHandler,
   DataGridCellChangeValidator,
   DataGridCommitHandler,
@@ -57,6 +59,17 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    * Validates each proposed paste change. Cut clearing is not validated.
    */
   readonly validateCellChange?: DataGridCellChangeValidator<TRow, TRowId, TColumnId>;
+  /**
+   * Validates a whole paste at once and returns one error per invalid cell. It replaces
+   * `validateCellChange` when both are set.
+   */
+  readonly validateCellChanges?: (
+    changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[],
+  ) =>
+    | readonly DataGridCellChangeError<TRowId, TColumnId>[]
+    | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
+  /** Per-cell paste validations that run at once (default 16); errors stay in input order. */
+  readonly pasteValidationConcurrency?: number;
   /**
    * Applies clipboard cut/paste changes to application-owned data. The
    * application is responsible for atomicity.

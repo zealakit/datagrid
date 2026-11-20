@@ -15,6 +15,7 @@ import type {
   BeginEditOptions,
   CancelEditResult,
   CellChangeCommitHandler,
+  CellChangesValidator,
   CellChangeValidator,
   CommitResult,
   EditCommitHandler,
@@ -91,6 +92,16 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * not validated; it uses the same batch commit handler.
    */
   readonly validateCellChange?: CellChangeValidator<TRow, TRowId, TColumnId>;
+  /**
+   * Optional whole-batch validation for paste. It replaces the per-cell validator when both are
+   * set, which suits server-side or cross-cell rules.
+   */
+  readonly validateCellChanges?: CellChangesValidator<TRow, TRowId, TColumnId>;
+  /**
+   * How many per-cell validations run at once during paste (default 16). Results are still
+   * reported in input order.
+   */
+  readonly pasteValidationConcurrency?: number;
   /**
    * Applies clipboard cut/paste changes to application-owned data. The app is
    * responsible for atomicity. Core never mutates rows.

@@ -47,6 +47,8 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     k,
     {
       validateCellChange: options.validateCellChange,
+      validateCellChanges: options.validateCellChanges,
+      pasteValidationConcurrency: options.pasteValidationConcurrency,
       commitCellChanges: options.commitCellChanges,
     },
     { recordHistory: history.recordBatch },
