@@ -1,0 +1,2197 @@
+import type { ClipboardEventHandler } from 'react';
+import type { ComponentType } from 'react';
+import type { CSSProperties } from 'react';
+import { ElementType } from 'react';
+import { ForwardRefExoticComponent } from 'react';
+import { HTMLAttributes } from 'react';
+import type { KeyboardEvent as KeyboardEvent_2 } from 'react';
+import type { KeyboardEventHandler } from 'react';
+import type { MouseEvent as MouseEvent_2 } from 'react';
+import type { MouseEventHandler } from 'react';
+import type { PointerEventHandler } from 'react';
+import type { ReactElement } from 'react';
+import { ReactNode } from 'react';
+import type { RefAttributes } from 'react';
+import type { RefObject } from 'react';
+
+export declare type CellActivationMode = "single-click" | "double-click";
+
+export declare function createDataGrid<TRow, TRowId, TColumnId>(options: DataGridOptions<TRow, TRowId, TColumnId>): DataGrid_2<TRow, TRowId, TColumnId>;
+
+/**
+ * Ready-to-use DataGrid. It either manages one instance from `rows`/`columns`
+ * or renders an application-owned instance supplied through `instance`; it
+ * never does both.
+ */
+export declare function DataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId> | DataGridExternalProps<TRow, TRowId>): ReactElement;
+
+/**
+ * The existing adapter-owned grid instance type, re-exported from the
+ * component module so the public `DataGrid` name remains both a value and a
+ * type.
+ */
+export declare type DataGrid<TRow, TRowId, TColumnId = string> = DataGrid_2<TRow, TRowId, TColumnId>;
+
+/**
+ * The React-facing grid instance. It owns one private Core store and exposes
+ * only the actions needed by adapters/applications.
+ */
+declare type DataGrid_2<TRow, TRowId, TColumnId> = {
+    readonly rows: readonly TRow[];
+    readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
+    getState(): DataGridState<TRowId, TColumnId>;
+    getCapabilities(): DataGridResolvedCapabilities;
+    getCellActivationMode(): CellActivationMode;
+    isCellEditable(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+    subscribe(listener: () => void): () => void;
+    subscribeCell(cell: DataGridCellAddress<TRowId, TColumnId>, listener: () => void): () => void;
+    /**
+     * Replaces rows and/or columns atomically without recreating the instance.
+     * Cells are versioned only when their effective values change; headers are
+     * notified when labels/order change.
+     */
+    updateView(update: DataGridViewUpdate<TRow, TRowId, TColumnId>): DataGridUpdateViewResult;
+    getView(): DataGridView<TRow, TRowId, TColumnId>;
+    /**
+     * Notifies only when the view snapshot changes (rows/columns/version), not for
+     * selection, editing, or draft updates.
+     */
+    subscribeView(listener: () => void): () => void;
+    selectCell(cell: DataGridCellAddress<TRowId, TColumnId> | null): void;
+    beginEdit(cell: DataGridCellAddress<TRowId, TColumnId>, options?: DataGridBeginEditOptions): DataGridStartEditingResult<TRowId, TColumnId>;
+    updateDraft(sessionId: DataGridEditingSessionId, value: DataGridCellValue): DataGridUpdateDraftResult<TRowId, TColumnId>;
+    commitEdit(sessionId: DataGridEditingSessionId): Promise<DataGridCommitResult<TRowId, TColumnId>>;
+    cancelEdit(sessionId: DataGridEditingSessionId): DataGridCancelResult<TRowId, TColumnId>;
+    getRange(): DataGridResolvedRange<TRowId, TColumnId> | null;
+    setRange(anchor: DataGridCellAddress<TRowId, TColumnId>, focus: DataGridCellAddress<TRowId, TColumnId>): DataGridRangeChangeResult<TRowId, TColumnId>;
+    extendRange(focus: DataGridCellAddress<TRowId, TColumnId>): DataGridExtendRangeResult<TRowId, TColumnId>;
+    replaceRange(range: DataGridRange<TRowId, TColumnId>): DataGridRangeChangeResult<TRowId, TColumnId>;
+    collapseRange(): DataGridCollapseRangeResult<TRowId, TColumnId>;
+    clearRange(): DataGridClearRangeResult;
+    isCellInRange(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+    /**
+     * Clears both undo and redo stacks. Use after an external data refresh when
+     * older operations are no longer safe to apply.
+     */
+    clearHistory(): void;
+    /**
+     * Applies the most recent history operation through the application batch
+     * callback. Results are explicit; conflicts and blocked operations are never
+     * reported as success.
+     */
+    undo(): Promise<DataGridHistoryResult<TRowId, TColumnId>>;
+    redo(): Promise<DataGridHistoryResult<TRowId, TColumnId>>;
+    /**
+     * Serializes the current selection (range, or selected/active cell) as TSV.
+     * The adapter never touches the system clipboard; write `text` yourself.
+     */
+    copySelection(): DataGridCopySelectionResult<TRowId, TColumnId>;
+    /**
+     * Copies the current selection as TSV and clears the source through the
+     * application batch callback. The text is returned even when clearing fails so
+     * a caller can keep the system clipboard payload.
+     */
+    cutSelection(): Promise<DataGridCutSelectionResult<TRowId, TColumnId>>;
+    /**
+     * Parses TSV text, plans the paste at `target` (default: active/selected
+     * cell), validates through `validateCellChange`, and applies it as one batch.
+     */
+    pasteText(text: string, target?: DataGridCellAddress<TRowId, TColumnId>): Promise<DataGridPasteTextResult<TRowId, TColumnId>>;
+    /**
+     * Clears the selected cells to `null` through `commitCellChanges`. Clearing is
+     * one history operation and is not validated.
+     */
+    clearSelectedCells(): Promise<DataGridClearCellsResult<TRowId, TColumnId>>;
+    getHeaderConfig(): DataGridHeaderConfig;
+    getRowHeaderLabel(rowId: TRowId): string | null;
+    getColumnHeaderLabel(columnId: TColumnId): string | null;
+    selectRow(rowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+    selectRows(anchorRowId: TRowId, focusRowId: TRowId): DataGridRangeChangeResult<TRowId, TColumnId>;
+    selectColumn(columnId: TColumnId): DataGridRangeChangeResult<TRowId, TColumnId>;
+    selectColumns(anchorColumnId: TColumnId, focusColumnId: TColumnId): DataGridRangeChangeResult<TRowId, TColumnId>;
+    selectAll(): DataGridRangeChangeResult<TRowId, TColumnId>;
+    isRowSelected(rowId: TRowId): boolean;
+    isColumnSelected(columnId: TColumnId): boolean;
+    isAllSelected(): boolean;
+    subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
+    subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
+    getSizingState(): DataGridSizingState<TRowId, TColumnId>;
+    getColumnWidth(columnId: TColumnId): number | null;
+    getRowHeight(rowId: TRowId): number | null;
+    getColumnSize(columnId: TColumnId): DataGridColumnSize | null;
+    getRowSize(rowId: TRowId): DataGridRowSize | null;
+    startColumnResize(columnId: TColumnId): DataGridColumnResizeStartResult<TRowId, TColumnId>;
+    updateColumnResize(sessionId: DataGridResizeSessionId, width: number): DataGridResizeUpdateResult<TRowId, TColumnId>;
+    commitColumnResize(sessionId: DataGridResizeSessionId): DataGridResizeCommitResult<TRowId, TColumnId>;
+    cancelColumnResize(sessionId: DataGridResizeSessionId): DataGridResizeCancelResult<TRowId, TColumnId>;
+    startRowResize(rowId: TRowId): DataGridRowResizeStartResult<TRowId, TColumnId>;
+    updateRowResize(sessionId: DataGridResizeSessionId, height: number): DataGridResizeUpdateResult<TRowId, TColumnId>;
+    commitRowResize(sessionId: DataGridResizeSessionId): DataGridResizeCommitResult<TRowId, TColumnId>;
+    cancelRowResize(sessionId: DataGridResizeSessionId): DataGridResizeCancelResult<TRowId, TColumnId>;
+    setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
+    setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
+    resetColumnWidth(columnId: TColumnId): DataGridResetDimensionResult<TColumnId>;
+    resetRowHeight(rowId: TRowId): DataGridResetDimensionResult<TRowId>;
+    subscribeSizing(listener: () => void): () => void;
+    subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
+    subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
+    dispose(): void;
+};
+
+export declare type DataGridAccessorColumnDef<TRow, TKey extends keyof TRow & string, TColumnId extends string = string, TType extends DataGridColumnType | undefined = undefined> = DataGridColumnBase<TRow, TRow[TKey], TColumnId> & {
+    readonly accessorKey: TKey;
+    readonly getValue?: never;
+    readonly type?: TType;
+} & DataGridColumnTypeCompatibility<TRow[TKey], TType>;
+
+declare type DataGridAccessorColumnVariants<TRow, TKey extends keyof TRow & string, TColumnId extends string> = {
+    [TType in DataGridColumnType]: DataGridAccessorColumnDef<TRow, TKey, TColumnId, TType>;
+}[DataGridColumnType] | DataGridAccessorColumnDef<TRow, TKey, TColumnId, undefined>;
+
+export declare type DataGridAnnouncementEvent<TRowId = unknown, TColumnId = unknown> = {
+    readonly type: "active-cell";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly previousCell: DataGridCellAddress<TRowId, TColumnId> | null;
+} | {
+    readonly type: "range";
+    readonly range: DataGridResolvedRange<TRowId, TColumnId> | null;
+    readonly previousRange: DataGridResolvedRange<TRowId, TColumnId> | null;
+} | {
+    readonly type: "edit-start";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly type: "edit-end";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly type: "edit-validation-failed";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly error: unknown;
+} | {
+    readonly type: "clipboard";
+    readonly operation: "copy" | "cut" | "paste";
+    readonly status: "success" | "failure";
+    readonly reason?: DataGridClipboardFailureReason;
+    readonly rows?: number;
+    readonly columns?: number;
+    readonly changes?: number;
+} | {
+    readonly type: "clear";
+    readonly status: "success" | "failure" | "unchanged";
+    readonly cells?: number;
+    readonly reason?: string;
+} | {
+    readonly type: "history";
+    readonly action: "undo" | "redo";
+};
+
+export declare type DataGridAnnouncementFormatter<TRowId = unknown, TColumnId = unknown> = (event: DataGridAnnouncementEvent<TRowId, TColumnId>) => string | null | undefined;
+
+export declare type DataGridAnnouncementRegionProps = {
+    readonly role: "status";
+    readonly "aria-live": "polite" | "assertive";
+    readonly "aria-atomic": true;
+};
+
+export declare type DataGridAnnouncementsOptions<TRowId = unknown, TColumnId = unknown> = {
+    readonly enabled?: boolean;
+    readonly politeness?: "polite" | "assertive";
+    readonly clearDelayMs?: number;
+    /** Collapse rapid range updates (for example pointer drags) before announcing. */
+    readonly rangeDelayMs?: number;
+    readonly format?: DataGridAnnouncementFormatter<TRowId, TColumnId>;
+};
+
+export declare type DataGridAnnouncementsResult = {
+    readonly regionProps: DataGridAnnouncementRegionProps;
+    readonly message: string | null;
+    readonly announce: (message: string) => void;
+};
+
+/**
+ * Measurement context for optional auto-fit hooks. `grid` is typed structurally
+ * so this module can stay independent of the `DataGrid` instance type (avoids a
+ * types-layer import cycle). Callers still pass the real adapter instance.
+ */
+export declare type DataGridAutoFitMeasurementContext<TRow, TRowId, TColumnId> = {
+    readonly grid: {
+        readonly rows: readonly TRow[];
+        readonly columns: readonly {
+            readonly id: TColumnId;
+        }[];
+        getColumnSize(columnId: TColumnId): DataGridColumnSize | null;
+        getRowSize(rowId: TRowId): DataGridRowSize | null;
+        setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
+        setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
+    };
+    /** Mounted header/cell elements for the target column or row. */
+    readonly elements: readonly HTMLElement[];
+};
+
+export declare type DataGridAutoFitOptions<TRow, TRowId, TColumnId> = {
+    /**
+     * Optional full-data measurement hook. Return a content size in pixels, or
+     * undefined to let the adapter measure mounted DOM content.
+     */
+    readonly measureColumn?: (context: DataGridAutoFitMeasurementContext<TRow, TRowId, TColumnId> & {
+        readonly columnId: TColumnId;
+    }) => number | undefined;
+    /** Optional full-data height measurement hook for rows. */
+    readonly measureRow?: (context: DataGridAutoFitMeasurementContext<TRow, TRowId, TColumnId> & {
+        readonly rowId: TRowId;
+    }) => number | undefined;
+};
+
+export declare type DataGridBeginEditOptions = {
+    readonly initialDraftValue?: DataGridCellValue;
+};
+
+export declare type DataGridCancelResult<TRowId, TColumnId> = {
+    readonly status: "cancelled";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridEditingSessionId;
+} | {
+    readonly status: "commit-in-progress";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare type DataGridCapabilities = {
+    readonly editable?: boolean;
+    readonly selectable?: boolean;
+    readonly rangeSelectable?: boolean;
+    readonly clipboard?: {
+        readonly copy?: boolean;
+        readonly cut?: boolean;
+        readonly paste?: boolean;
+    };
+};
+
+/**
+ * Adapter-owned cell identity. It intentionally mirrors the Core shape so the
+ * public declaration does not import the private Core package.
+ */
+export declare type DataGridCellAddress<TRowId, TColumnId> = {
+    readonly rowId: TRowId;
+    readonly columnId: TColumnId;
+};
+
+export declare type DataGridCellChange<TRow, TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly row: TRow;
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly previousValue: DataGridCellValue;
+    readonly value: DataGridCellValue;
+};
+
+export declare type DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId> = (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]) => void | Promise<void>;
+
+export declare type DataGridCellChangeError<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly error: unknown;
+};
+
+export declare type DataGridCellChangeValidator<TRow, TRowId, TColumnId> = (change: DataGridCellChange<TRow, TRowId, TColumnId>) => DataGridEditValidationResult | Promise<DataGridEditValidationResult>;
+
+/**
+ * Safe cell attributes. Grid-managed identity, focus, and selection props are
+ * intentionally omitted; they always win over custom props.
+ */
+export declare type DataGridCellCustomProps = Omit<HTMLAttributes<HTMLTableCellElement>, "children" | "role" | "tabIndex" | "aria-selected" | "aria-readonly" | "aria-colindex" | "id" | "dangerouslySetInnerHTML"> & {
+    readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+export declare type DataGridCellEditabilityContext<TRow, TRowId, TColumnId> = {
+    readonly row: TRow;
+    readonly rowId: TRowId;
+    readonly columnId: TColumnId;
+};
+
+export declare type DataGridCellEditabilityResolver<TRow, TRowId, TColumnId> = (context: DataGridCellEditabilityContext<TRow, TRowId, TColumnId>) => boolean;
+
+export declare type DataGridCellProps = {
+    readonly id: string;
+    /**
+     * Internal pointer-selection marker. Do not depend on its value.
+     */
+    readonly "data-data-grid-cell": "";
+    readonly ref: (element: HTMLElement | null) => void;
+    readonly role: "gridcell";
+    readonly "aria-selected": boolean;
+    readonly "aria-readonly"?: true;
+    readonly tabIndex: number;
+};
+
+export declare type DataGridCellRenderContext<TRow, TValue> = {
+    readonly row: TRow;
+    /** Zero-based visual row position. */
+    readonly rowIndex: number;
+    readonly column: DataGridResolvedColumn<TRow, TValue, string>;
+    readonly columnId: string;
+    readonly value: TValue;
+    readonly active: boolean;
+    readonly selected: boolean;
+    readonly editing: boolean;
+    readonly editable: boolean;
+};
+
+export declare type DataGridCellResult = DataGridCellState & {
+    readonly cellProps: DataGridCellProps;
+};
+
+export declare type DataGridCellState = {
+    readonly active: boolean;
+    /**
+     * True when this cell is `selectedCell` or inside the current range.
+     */
+    readonly selected: boolean;
+    readonly editing: boolean;
+    /**
+     * Authoritative editability for this cell in the current view. False for a
+     * read-only grid, a non-editable cell, or an unknown cell.
+     */
+    readonly editable: boolean;
+};
+
+export declare type DataGridCellValue = unknown;
+
+export declare type DataGridClearCellsResult<TRowId, TColumnId> = {
+    readonly status: "cleared";
+    readonly cells: number;
+} | {
+    readonly status: "unchanged";
+} | {
+    readonly status: "failed";
+    readonly reason: "no-selection" | "not-configured" | "editing-active" | "in-progress" | "commit-failed" | "not-editable";
+    readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error?: unknown;
+};
+
+export declare type DataGridClearRangeResult = {
+    readonly status: "cleared";
+} | {
+    readonly status: "no-range";
+} | {
+    readonly status: "disabled";
+};
+
+/**
+ * Optional per-column conversion between values and TSV text. Serialization is
+ * used for copy/cut text; parsing is used for pasted text before validation.
+ */
+export declare type DataGridClipboardCodec = {
+    readonly serialize?: (value: DataGridCellValue) => string;
+    readonly parse?: (text: string) => DataGridCellValue;
+};
+
+export declare type DataGridClipboardFailureReason = "no-selection" | "no-data" | "no-target" | "invalid-target" | "not-configured" | "editing-active" | "in-progress" | "stale" | "commit-failed" | "validation-failed" | "duplicate" | "invalid-plan" | "unavailable" | "parse-failed" | "too-large" | "disabled" | "not-editable" | "codec-failed";
+
+export declare type DataGridClipboardFeatures = {
+    readonly copy?: boolean;
+    readonly cut?: boolean;
+    readonly paste?: boolean;
+};
+
+export declare type DataGridClipboardOperationResult<TRowId, TColumnId> = {
+    readonly operation: "copy";
+    readonly status: "copied";
+    readonly rows: number;
+    readonly columns: number;
+} | {
+    readonly operation: "cut";
+    readonly status: "cut";
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: number;
+} | {
+    readonly operation: "paste";
+    readonly status: "pasted";
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: number;
+    /** Rows/columns dropped by `pasteOverflow: "clip"`; absent when everything fit. */
+    readonly clipped?: {
+        readonly rows: number;
+        readonly columns: number;
+    };
+} | {
+    readonly operation: "copy" | "cut" | "paste";
+    readonly status: "failed";
+    readonly reason: DataGridClipboardFailureReason;
+    readonly errors?: readonly DataGridCellChangeError<TRowId, TColumnId>[];
+    readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error?: unknown;
+};
+
+export declare type DataGridClipboardOptions<TRowId, TColumnId> = {
+    /**
+     * What to do when pasted data does not fit below/right of the target. `"reject"` (default for
+     * hooks and Base) fails with `invalid-target`; `"clip"` pastes the part that fits.
+     */
+    readonly pasteOverflow?: "reject" | "clip";
+    readonly onResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
+};
+
+export declare type DataGridClipboardProps = {
+    readonly onCopy: ClipboardEventHandler<HTMLElement>;
+    readonly onCut: ClipboardEventHandler<HTMLElement>;
+    readonly onPaste: ClipboardEventHandler<HTMLElement>;
+};
+
+export declare type DataGridClipboardResult = {
+    readonly clipboardProps: DataGridClipboardProps;
+};
+
+export declare type DataGridCollapseRangeResult<TRowId, TColumnId> = {
+    readonly status: "collapsed";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "no-range";
+} | {
+    readonly status: "disabled";
+};
+
+export declare type DataGridColumn<TRow, TRowId, TColumnId> = {
+    readonly id: TColumnId;
+    readonly getValue: (row: TRow) => DataGridCellValue;
+    /**
+     * Optional React editor component mounted only in the active editing cell.
+     * This is the preferred column editor property.
+     */
+    readonly component?: DataGridEditorComponent<TRow, TRowId, TColumnId>;
+    /** Minimum width in pixels for this column. */
+    readonly minWidth?: number;
+    /** Maximum width in pixels for this column. */
+    readonly maxWidth?: number;
+    /** Optional typed clipboard conversion for this column. */
+    readonly clipboardCodec?: DataGridClipboardCodec;
+};
+
+export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> = {
+    readonly id: TColumnId;
+    readonly header?: ReactNode | ((context: DataGridColumnHeaderContext<TRow, TValue>) => ReactNode);
+    /**
+     * Defaults to "select" when options is present, otherwise "text".
+     * `"date"` expects an ISO `YYYY-MM-DD` string; use a custom editor for Date
+     * objects.
+     */
+    readonly type?: DataGridColumnType;
+    /** Initial width in pixels; enable `features.columnResizing` to resize it. */
+    readonly width?: number;
+    readonly minWidth?: number;
+    readonly maxWidth?: number;
+    readonly editable?: boolean | ((context: DataGridColumnEditableContext<TRow>) => boolean);
+    readonly formatValue?: (value: TValue, row: TRow) => ReactNode;
+    readonly cell?: (context: DataGridCellRenderContext<TRow, TValue>) => ReactNode;
+    /** Safe attributes merged onto the cell; internal identity/ARIA wins. */
+    readonly cellProps?: DataGridCellCustomProps | ((context: DataGridCellRenderContext<TRow, TValue>) => DataGridCellCustomProps);
+    /** Safe attributes merged onto the column header cell. */
+    readonly headerProps?: DataGridHeaderCustomProps | ((context: DataGridColumnHeaderContext<TRow, TValue>) => DataGridHeaderCustomProps);
+    /**
+     * A typed Simple editor, or an existing Advanced editor whose row ID is
+     * unknown. Custom editors take precedence over the built-in type editor.
+     */
+    readonly editor?: DataGridColumnEditorComponent<TRow, TValue> | DataGridEditorComponent<TRow, unknown, string>;
+    /** Runs after the built-in type validation for editable columns. */
+    readonly validate?: DataGridColumnValidator<TRow, TValue>;
+    readonly options?: readonly DataGridSelectOption<TValue>[];
+    /** Optional TSV conversion override; built-in types provide defaults. */
+    readonly clipboardCodec?: DataGridClipboardCodec;
+    /** Application-owned metadata; the grid never reads it. */
+    readonly meta?: unknown;
+};
+
+/** Convenience alias for a computed-value column definition. */
+export declare type DataGridColumnDef<TRow, TColumnId extends string = string> = DataGridValueColumnDef<TRow, TColumnId>;
+
+export declare type DataGridColumnEditableContext<TRow> = {
+    readonly row: TRow;
+    readonly columnId: string;
+};
+
+export declare type DataGridColumnEditorComponent<TRow, TValue> = ComponentType<DataGridColumnEditorProps<TRow, TValue>>;
+
+/**
+ * Typed editor props for the Simple API. The runtime contract is the existing
+ * DataGridEditorProps contract; only the draft/initial/setValue value type is
+ * narrowed. Row IDs are unknown here because reusable columns are independent
+ * of an instance's getRowId.
+ */
+export declare type DataGridColumnEditorProps<TRow, TValue> = Omit<DataGridEditorProps<TRow, unknown, string>, "value" | "initialValue" | "setValue"> & {
+    readonly value: TValue;
+    readonly initialValue: TValue;
+    readonly setValue: (value: TValue) => void;
+};
+
+export declare type DataGridColumnHeaderContext<TRow, TValue> = {
+    readonly column: DataGridResolvedColumn<TRow, TValue, string>;
+    /**
+     * One-based data-column position. This excludes a visual row-header gutter,
+     * if one is rendered.
+     */
+    readonly columnIndex: number;
+};
+
+export declare type DataGridColumnHeaderOptions = {
+    /**
+     * One-based column position in the full grid.
+     */
+    readonly columnIndex?: number;
+};
+
+export declare type DataGridColumnHeaderProps = {
+    readonly role: "columnheader";
+    readonly "aria-colindex"?: number;
+};
+
+export declare type DataGridColumnHeaderResult<TRow, TRowId, TColumnId> = DataGridColumnHeaderState<TColumnId> & {
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly headerProps: DataGridHeaderProps;
+};
+
+export declare type DataGridColumnHeaderState<TColumnId = unknown> = {
+    readonly columnId: TColumnId;
+    readonly label: string | null;
+    readonly selected: boolean;
+};
+
+export declare type DataGridColumnResizeResult = DataGridColumnSizeResult & {
+    readonly handleProps: DataGridResizeHandleProps;
+};
+
+export declare type DataGridColumnResizeSession<TColumnId> = {
+    readonly id: DataGridResizeSessionId;
+    readonly axis: "column";
+    readonly columnId: TColumnId;
+    readonly startSize: number;
+    readonly size: number;
+    readonly minSize: number;
+    readonly maxSize: number;
+};
+
+export declare type DataGridColumnResizeStartResult<TRowId, TColumnId> = {
+    readonly status: "started";
+    readonly session: DataGridColumnResizeSession<TColumnId>;
+} | {
+    readonly status: "resize-active";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-column";
+    readonly columnId: TColumnId;
+};
+
+/**
+ * Column array accepted by `<DataGrid>`. The mapped accessor union preserves
+ * each accessor column's value type. Row identity is intentionally not a
+ * column generic: reusable columns are independent of an instance's getRowId.
+ */
+export declare type DataGridColumns<TRow, TColumnId extends string = string> = readonly ({
+    [TKey in keyof TRow & string]: DataGridAccessorColumnVariants<TRow, TKey, TColumnId>;
+}[keyof TRow & string] | DataGridValueColumnDef<TRow, TColumnId>)[];
+
+export declare type DataGridColumnSize = {
+    readonly width: number;
+    readonly minWidth: number;
+    readonly maxWidth: number;
+};
+
+export declare type DataGridColumnSizeResult = DataGridColumnSize & {
+    readonly resizing: boolean;
+};
+
+/**
+ * Display/editor category for a Simple column. `date` uses an ISO
+ * `YYYY-MM-DD` string by default; use `formatValue` and a custom editor for
+ * Date objects.
+ */
+export declare type DataGridColumnType = "text" | "number" | "select" | "date" | "boolean" | "custom";
+
+declare type DataGridColumnTypeCompatibility<TValue, TType extends DataGridColumnType | undefined> = TType extends undefined ? unknown : TType extends "select" | "custom" ? unknown : Exclude<TValue, null | undefined> extends DataGridColumnTypeValue<Exclude<TType, undefined>> ? unknown : {
+    readonly __incompatibleColumnType: TType;
+};
+
+declare type DataGridColumnTypeValue<TType extends DataGridColumnType> = TType extends "text" | "date" ? string : TType extends "number" ? number : TType extends "boolean" ? boolean : unknown;
+
+export declare type DataGridColumnValidationContext<TRow, TValue> = {
+    readonly row: TRow;
+    readonly columnId: string;
+    /** The current draft, or null for an empty built-in value. */
+    readonly value: TValue | null;
+    readonly previousValue: unknown;
+};
+
+export declare type DataGridColumnValidationResult = boolean | string | DataGridEditValidationResult;
+
+export declare type DataGridColumnValidator<TRow, TValue> = (context: DataGridColumnValidationContext<TRow, TValue>) => DataGridColumnValidationResult | Promise<DataGridColumnValidationResult>;
+
+export declare type DataGridCommitHandler<TRow, TRowId, TColumnId> = (context: DataGridEditContext<TRow, TRowId, TColumnId>) => void | Promise<void>;
+
+export declare type DataGridCommitResult<TRowId, TColumnId> = {
+    readonly status: "committed";
+    readonly change: DataGridEditChange<TRowId, TColumnId>;
+} | {
+    readonly status: "unchanged";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "validation-failed";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly error: unknown;
+} | {
+    readonly status: "commit-failed";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly error: unknown;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridEditingSessionId;
+} | {
+    readonly status: "superseded";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "commit-in-progress";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly sessionStatus: "validating" | "committing";
+} | {
+    readonly status: "not-editable";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare type DataGridContainerOptions = {
+    /**
+     * Total grid rows when known, including header rows. Omit if unknown.
+     */
+    readonly rowCount?: number;
+    /**
+     * Total grid columns when known. Omit if unknown.
+     */
+    readonly columnCount?: number;
+};
+
+export declare type DataGridContainerProps = {
+    readonly role: "grid";
+    readonly ref: (element: HTMLElement | null) => void;
+    /**
+     * `0` only when the grid has no active cell yet, so keyboard users can tab
+     * into the grid. Once a cell is active the container is a programmatic
+     * fallback with `tabIndex=-1` and the active cell owns the tab stop.
+     */
+    readonly tabIndex: 0 | -1;
+    readonly "aria-rowcount"?: number;
+    readonly "aria-colcount"?: number;
+    readonly "aria-multiselectable": true;
+    readonly "aria-readonly"?: true;
+};
+
+export declare type DataGridContainerResult = {
+    readonly gridProps: DataGridContainerProps;
+};
+
+/**
+ * A menu action is presentation-agnostic. The adapter owns invocation and
+ * availability metadata; consumers own rendering and styling.
+ */
+export declare type DataGridContextMenuAction<TRow, TRowId, TColumnId> = {
+    readonly id: string;
+    readonly label: string;
+    readonly group?: string;
+    readonly order?: number;
+    readonly disabled?: boolean;
+    readonly hidden?: boolean;
+    readonly shortcut?: string;
+    readonly onSelect: (context: DataGridContextMenuActionContext<TRow, TRowId, TColumnId>) => void | Promise<void>;
+};
+
+export declare type DataGridContextMenuActionContext<TRow, TRowId, TColumnId> = {
+    readonly grid: DataGrid_2<TRow, TRowId, TColumnId>;
+    readonly state: DataGridContextMenuState<TRowId, TColumnId>;
+    readonly close: (options?: DataGridContextMenuCloseOptions) => void;
+};
+
+export declare type DataGridContextMenuActionResult = {
+    readonly status: "success";
+    readonly actionId: string;
+} | {
+    readonly status: "failed";
+    readonly actionId: string;
+    readonly error: unknown;
+} | {
+    readonly status: "unavailable";
+    readonly actionId: string;
+    readonly reason: "closed" | "disabled" | "unknown" | "busy";
+};
+
+export declare type DataGridContextMenuCloseOptions = {
+    readonly restoreFocus?: boolean;
+};
+
+/**
+ * Opt-in Prebuilt context-menu composition. The adapter keeps positioning,
+ * focus, keyboard, outside-click, capability checks, and built-in actions; the
+ * application keeps the visual menu UI through `render`.
+ */
+export declare type DataGridContextMenuConfig<TRow, TRowId, TColumnId> = Pick<DataGridContextMenuOptions<TRow, TRowId, TColumnId>, "enabled" | "actions" | "shouldOpen" | "onOpen" | "onClose" | "onResult"> & {
+    /** Accessible name for the menu surface. Defaults to "Cell actions". */
+    readonly label?: string;
+    readonly render: (props: DataGridContextMenuRenderProps<TRow, TRowId, TColumnId>) => ReactNode;
+};
+
+export declare type DataGridContextMenuItemProps = {
+    readonly role: "menuitem";
+    readonly disabled: boolean;
+    readonly tabIndex: -1;
+    readonly onClick: () => void;
+};
+
+export declare type DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {
+    readonly enabled?: boolean;
+    /**
+     * Additional actions. Built-in IDs are reserved; duplicate custom IDs are
+     * ignored deterministically. The array is reactive: add or remove actions by
+     * changing it.
+     */
+    readonly actions?: readonly DataGridContextMenuAction<TRow, TRowId, TColumnId>[];
+    /** Return false to leave a target's native context menu untouched. */
+    readonly shouldOpen?: (context: {
+        readonly event: MouseEvent_2<HTMLElement>;
+        readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    }) => boolean;
+    readonly onOpen?: (state: DataGridContextMenuState<TRowId, TColumnId>) => void;
+    readonly onClose?: (state: DataGridContextMenuState<TRowId, TColumnId>) => void;
+    readonly onResult?: (result: DataGridContextMenuActionResult) => void;
+};
+
+export declare type DataGridContextMenuProps = {
+    readonly onContextMenu: MouseEventHandler<HTMLElement>;
+    /** Opens the menu for the focused cell with Shift+F10 or the ContextMenu key. */
+    readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
+};
+
+export declare type DataGridContextMenuRenderProps<TRow, TRowId, TColumnId> = {
+    readonly state: DataGridContextMenuState<TRowId, TColumnId>;
+    readonly items: readonly DataGridContextMenuAction<TRow, TRowId, TColumnId>[];
+    readonly close: (options?: DataGridContextMenuCloseOptions) => void;
+    readonly execute: (actionId: string) => Promise<DataGridContextMenuActionResult>;
+    readonly getItemProps: (action: DataGridContextMenuAction<TRow, TRowId, TColumnId>) => DataGridContextMenuItemProps;
+};
+
+export declare type DataGridContextMenuResult<TRow, TRowId, TColumnId> = {
+    readonly state: DataGridContextMenuState<TRowId, TColumnId> | null;
+    readonly actions: readonly DataGridContextMenuAction<TRow, TRowId, TColumnId>[];
+    readonly contextMenuProps: DataGridContextMenuProps;
+    readonly close: (options?: DataGridContextMenuCloseOptions) => void;
+    readonly execute: (actionId: string) => Promise<DataGridContextMenuActionResult>;
+};
+
+export declare type DataGridContextMenuState<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly clientX: number;
+    readonly clientY: number;
+};
+
+/**
+ * Result of copying the current selection through the adapter command API.
+ * The payload is TSV text so applications can write it to the system clipboard
+ * from a toolbar or context menu.
+ */
+export declare type DataGridCopySelectionResult<TRowId, TColumnId> = {
+    readonly status: "copied";
+    readonly text: string;
+    readonly rows: number;
+    readonly columns: number;
+} | {
+    readonly status: "no-selection";
+} | {
+    readonly status: "disabled";
+} | {
+    readonly status: "failed";
+    readonly reason: "codec-failed";
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error: unknown;
+};
+
+export declare type DataGridCornerHeaderResult = {
+    readonly selected: boolean;
+    readonly headerProps: DataGridHeaderProps;
+};
+
+export declare type DataGridCutSelectionResult<TRowId, TColumnId> = {
+    readonly status: "cut";
+    readonly text: string;
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: number;
+} | {
+    readonly status: "unchanged";
+    readonly text: string;
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: 0;
+} | {
+    readonly status: "failed";
+    readonly reason: DataGridClipboardFailureReason;
+    /** Present when a cut plan was created before the clear failed. */
+    readonly text?: string;
+    readonly rows?: number;
+    readonly columns?: number;
+    readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error?: unknown;
+};
+
+export declare type DataGridEditChange<TRowId, TColumnId> = {
+    readonly type: "edit-committed";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly previousValue: DataGridCellValue;
+    readonly value: DataGridCellValue;
+};
+
+export declare type DataGridEditContext<TRow, TRowId, TColumnId> = {
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly row: TRow;
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly previousValue: DataGridCellValue;
+    readonly value: DataGridCellValue;
+};
+
+/**
+ * What happens to the active edit session when the user clicks outside the
+ * editor. `"none"` leaves the session untouched; commit/cancel are explicit
+ * policies. Scroll and unmount never dismiss a session.
+ */
+export declare type DataGridEditDismissAction = "none" | "commit" | "cancel";
+
+export declare type DataGridEditDismissOptions = {
+    readonly outsideClick?: DataGridEditDismissAction;
+    readonly cellClick?: DataGridEditDismissAction;
+    /**
+     * Return true for app-owned portals/controls that must not dismiss the
+     * session. The adapter already exempts elements marked with
+     * `data-datagrid-editor`; page-level form controls are not exempt.
+     */
+    readonly isExempt?: (target: Element) => boolean;
+};
+
+export declare type DataGridEditError = {
+    readonly phase: "validation" | "commit";
+    readonly cause: unknown;
+};
+
+/**
+ * Opt-in Prebuilt editing interaction policy. Business validation and writing
+ * remain application-owned; these settings only decide when editing starts and
+ * how an active session is dismissed.
+ */
+export declare type DataGridEditingBehavior = {
+    readonly startOnDoubleClick?: boolean;
+    readonly dismiss?: DataGridEditDismissOptions;
+};
+
+export declare type DataGridEditingSession<TRowId, TColumnId> = {
+    readonly id: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly initialValue: DataGridCellValue;
+    readonly draftValue: DataGridCellValue;
+    readonly revision: number;
+    readonly status: DataGridEditingStatus;
+    readonly error: DataGridEditError | null;
+};
+
+export declare type DataGridEditingSessionId = string & {
+    readonly __brand: "EditingSessionId";
+};
+
+export declare type DataGridEditingStatus = "editing" | "validating" | "committing";
+
+export declare type DataGridEditInteractionHandlers = {
+    readonly onDoubleClick: MouseEventHandler<HTMLElement>;
+};
+
+/**
+ * Mounts the column editor only for the currently edited cell. Render this
+ * inside each cell (or in an application-controlled overlay); non-editing cells
+ * render nothing.
+ */
+export declare function DataGridEditor<TRow, TRowId, TColumnId>(props: DataGridEditorSlotProps<TRow, TRowId, TColumnId>): ReactElement | null;
+
+export declare type DataGridEditorA11y = {
+    /**
+     * Spread onto the editor's primary input.
+     */
+    readonly editorProps: {
+        readonly "aria-invalid": boolean;
+        readonly "aria-busy"?: true;
+        readonly "aria-describedby"?: string;
+    };
+    /**
+     * Spread onto the editor-owned validation/error message element. Null when
+     * there is no error to announce.
+     */
+    readonly errorProps: {
+        readonly id: string;
+        readonly role: "alert";
+    } | null;
+};
+
+export declare type DataGridEditorComponent<TRow, TRowId, TColumnId> = ComponentType<DataGridEditorProps<TRow, TRowId, TColumnId>>;
+
+export declare type DataGridEditorKeyboardOptions = {
+    readonly commit: () => void | Promise<void>;
+    readonly cancel: () => void;
+    /** Runs before the shared Enter/Escape/Tab policy; call preventDefault to opt out. */
+    readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
+};
+
+/**
+ * Props supplied to a custom React editor. The adapter never renders a
+ * built-in editor; the application provides one per column.
+ */
+export declare type DataGridEditorProps<TRow, TRowId, TColumnId> = {
+    /** Current draft value, owned by the Core editing session. */
+    readonly value: DataGridCellValue;
+    /** Value at the start of the session; useful for reset UI. */
+    readonly initialValue: DataGridCellValue;
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+    readonly row: TRow;
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly error: DataGridEditError | null;
+    readonly a11y: DataGridEditorA11y;
+    /**
+     * Sends a draft update to the Core session. Editors may keep temporary local
+     * input state, but this is the single source of truth for the draft.
+     */
+    readonly setValue: (value: DataGridCellValue) => void;
+    /**
+     * Commits through the Core lifecycle. Resolves with the discriminated result
+     * after the attempt; validation errors are also available through
+     * `error`/`session`.
+     */
+    readonly commit: () => Promise<DataGridCommitResult<TRowId, TColumnId> | undefined>;
+    /**
+     * Cancels the Core session. Resolves with the discriminated result when a
+     * session was active.
+     */
+    readonly cancel: () => DataGridCancelResult<TRowId, TColumnId> | undefined;
+    /**
+     * Registers the element that should receive browser focus. Editors should
+     * call this for their primary input on mount and when focus moves into an
+     * internally managed popover. Passing `null` is a no-op; the adapter focuses the
+     * element when it is supplied and does not retain a stale target.
+     */
+    readonly registerFocusTarget: (element: HTMLElement | null) => void;
+};
+
+export declare type DataGridEditorSlotProps<TRow, TRowId, TColumnId> = {
+    readonly grid: DataGrid_2<TRow, TRowId, TColumnId>;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare type DataGridEditValidationResult = {
+    readonly valid: true;
+} | {
+    readonly valid: false;
+    readonly error: unknown;
+};
+
+/**
+ * Attributes shared by all component primitives. `as` controls the rendered
+ * element; the adapter never hardcodes visual styling.
+ */
+export declare type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
+    readonly [key: `data-${string}`]: string | number | boolean | undefined;
+    readonly as?: ElementType;
+};
+
+export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRangeChangeResult<TRowId, TColumnId> | {
+    readonly status: "no-anchor";
+};
+
+/**
+ * Presentation-only configuration for the external-instance Prebuilt grid.
+ * Capability-backed behavior (selection, editing, clipboard, history) is fixed
+ * when the supplied instance is created.
+ */
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders">;
+
+declare type DataGridExternalInstanceProps<TRow, TRowId> = {
+    /** The application-owned instance rendered by this component. */
+    readonly instance: DataGrid_2<TRow, TRowId, string>;
+};
+
+/**
+ * External-instance Prebuilt props. The supplied instance owns rows, columns,
+ * capabilities, editing, history, and disposal; Prebuilt Components only render
+ * its current view and presentation features.
+ */
+export declare type DataGridExternalProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & DataGridExternalInstanceProps<TRow, TRowId> & {
+    readonly rows?: never;
+    readonly columns?: never;
+    readonly getRowId?: never;
+    /** Only presentation features are read in external mode. */
+    readonly features?: DataGridExternalFeatures;
+    /** Opt-in double-click editing and explicit dismiss policies. */
+    readonly editingBehavior?: DataGridEditingBehavior;
+    /** Opt-in context menu; the application owns the rendered menu content. */
+    readonly contextMenu?: DataGridContextMenuConfig<TRow, TRowId, string>;
+    /** Opt-in sticky leading rows/columns, headers, and row-header gutter. */
+    readonly frozenLayout?: DataGridFrozenLayoutOptions;
+    /** Safe attributes for each data row. Internal role/index/height wins. */
+    readonly rowProps?: (context: DataGridRowContext<TRow, TRowId>) => DataGridRowCustomProps;
+    /** Custom visible content for a row header; the element stays grid-managed. */
+    readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
+    /** Called once with the external instance after it is mounted. */
+    readonly onGridReady?: (grid: DataGrid_2<TRow, TRowId, string>) => void;
+    readonly emptyState?: ReactNode;
+    readonly onCellChange?: never;
+    readonly onCellsChange?: never;
+    readonly defaultActiveCell?: never;
+};
+
+/**
+ * Simple feature configuration. Capability-backed features (selection,
+ * editing, clipboard, history) are fixed when the grid instance is created.
+ * Changing them after mount recreates the managed instance only after an active
+ * edit commits or cancels; the pending edit is never cancelled implicitly.
+ * Resizing and row headers are presentation-level and update without
+ * recreation.
+ */
+export declare type DataGridFeatures = {
+    /** Defaults to "cell". `"range"` opts into pointer/Shift+Arrow ranges. */
+    readonly selection?: DataGridSelectionMode;
+    /** Defaults to enabled when a writer and editable columns exist. */
+    readonly editing?: boolean;
+    /** Defaults to disabled. Cut/paste additionally require a batch writer. */
+    readonly clipboard?: boolean | DataGridClipboardFeatures;
+    /** Defaults to disabled. Requires `onCellsChange` for undo/redo writes. */
+    readonly history?: boolean | DataGridHistoryFeatures;
+    /** Defaults to disabled. Uses the existing sizing/resize-handle APIs. */
+    readonly columnResizing?: boolean;
+    /** Defaults to disabled. Row resizing implies row headers. */
+    readonly rowResizing?: boolean;
+    /** Defaults to false unless `rowResizing` is enabled. */
+    readonly rowHeaders?: boolean;
+};
+
+/**
+ * Why the adapter wants a cell focused. Applications can use this to choose a
+ * scroll policy without coupling the adapter to a virtualization library.
+ */
+export declare type DataGridFocusReason = "navigation" | "restore";
+
+export declare type DataGridFrozenCellLayout<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly region: DataGridFrozenRegion;
+    readonly frozenRow: boolean;
+    readonly frozenColumn: boolean;
+    readonly frozenColumnEdge?: DataGridFrozenColumnEdge;
+    readonly top?: number;
+    readonly left?: number;
+    readonly right?: number;
+    readonly zIndex: number;
+    readonly style: CSSProperties;
+};
+
+export declare type DataGridFrozenColumnEdge = "start" | "end";
+
+/**
+ * Column pin target: a visible column index (`0`, `1`, …) or a column id
+ * (`"code"`, `"actions"`). Numbers are always treated as visible indices.
+ */
+export declare type DataGridFrozenColumnRef = string | number;
+
+export declare type DataGridFrozenHeaderCellLayout<TColumnId> = {
+    readonly columnId: TColumnId;
+    readonly frozen: boolean;
+    readonly frozenColumnEdge?: DataGridFrozenColumnEdge;
+    readonly left?: number;
+    readonly right?: number;
+    readonly top: 0;
+    readonly zIndex: number;
+    readonly style: CSSProperties;
+};
+
+/**
+ * Composable sticky-position helpers. The application supplies the scroll
+ * container, table/div structure, backgrounds, and visual styling.
+ */
+export declare type DataGridFrozenLayout<TRowId, TColumnId> = {
+    readonly frozenRows: number;
+    readonly frozenColumns: number;
+    readonly frozenEndColumns: number;
+    readonly getRowLayout: (rowId: TRowId) => DataGridFrozenRowLayout<TRowId> | undefined;
+    readonly getCellLayout: (cell: DataGridCellAddress<TRowId, TColumnId>) => DataGridFrozenCellLayout<TRowId, TColumnId> | undefined;
+    readonly getHeaderCellLayout: (columnId: TColumnId) => DataGridFrozenHeaderCellLayout<TColumnId>;
+    readonly getRowHeaderLayout: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
+    readonly getRowStyle: (rowId: TRowId) => CSSProperties | undefined;
+    readonly getCellStyle: (cell: DataGridCellAddress<TRowId, TColumnId>) => CSSProperties | undefined;
+    readonly getHeaderRowStyle: () => CSSProperties;
+    readonly getHeaderCellStyle: (columnId: TColumnId) => CSSProperties;
+    readonly getColumnHeaderStyle: (columnId: TColumnId) => CSSProperties | undefined;
+    readonly getRowHeaderStyle: (rowId: TRowId) => CSSProperties;
+    readonly getCornerStyle: () => CSSProperties;
+};
+
+export declare type DataGridFrozenLayoutOptions = {
+    /** Number of leading data rows kept in view while scrolling vertically. */
+    readonly frozenRows?: number;
+    /**
+     * Columns to keep visible while scrolling horizontally.
+     * Pass visible indices and/or column ids — e.g. `[0, 1]`, `["code", "name"]`,
+     * or both ends with `["code", "actions"]`.
+     */
+    readonly frozenColumns?: readonly DataGridFrozenColumnRef[];
+    /**
+     * Width reserved for an application-rendered row header/gutter. Defaults to
+     * the grid header config; pass 0 when no row header is rendered.
+     */
+    readonly rowHeaderWidth?: number;
+    /**
+     * Height reserved for the application-rendered column header. Defaults to the
+     * grid header config; pass 0 when column headers are hidden.
+     */
+    readonly columnHeaderHeight?: number;
+};
+
+export declare type DataGridFrozenRegion = "frozen-row" | "frozen-column" | "intersection";
+
+export declare type DataGridFrozenRowHeaderLayout<TRowId> = {
+    readonly rowId: TRowId;
+    readonly frozenRow: boolean;
+    readonly top?: number;
+    readonly left: 0;
+    readonly zIndex: number;
+    readonly style: CSSProperties;
+};
+
+export declare type DataGridFrozenRowLayout<TRowId> = {
+    readonly rowId: TRowId;
+    readonly top: number;
+    readonly zIndex: number;
+    readonly style: CSSProperties;
+};
+
+export declare type DataGridHeaderConfig = {
+    readonly showRowHeaders: boolean;
+    readonly showColumnHeaders: boolean;
+    readonly showCornerHeader: boolean;
+    readonly rowHeaderWidth: number;
+    readonly columnHeaderHeight: number;
+};
+
+/**
+ * Header attributes only. Header event handlers, roles, indices, and resize
+ * hooks are grid-managed; put custom interactions in header content instead.
+ */
+export declare type DataGridHeaderCustomProps = {
+    readonly className?: string;
+    readonly style?: CSSProperties;
+    readonly title?: string;
+    readonly id?: string;
+    readonly "aria-label"?: string;
+    readonly "aria-describedby"?: string;
+    readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+export declare type DataGridHeaderOptions = {
+    readonly showRowHeaders?: boolean;
+    readonly showColumnHeaders?: boolean;
+    readonly showCornerHeader?: boolean;
+    readonly rowHeaderWidth?: number;
+    readonly columnHeaderHeight?: number;
+};
+
+export declare type DataGridHeaderProps = {
+    readonly role: "rowheader" | "columnheader";
+    readonly "aria-selected": boolean;
+    /**
+     * Only the first header in each axis is a tab stop; the rest are reachable
+     * with arrow keys while staying out of the page tab order.
+     */
+    readonly tabIndex: 0 | -1;
+    readonly "data-data-grid-row-header"?: "";
+    readonly "data-data-grid-column-header"?: "";
+    readonly "data-data-grid-row-index"?: number;
+    readonly "data-data-grid-column-index"?: number;
+    readonly "data-data-grid-corner-header"?: "";
+    readonly onPointerDown: PointerEventHandler<HTMLElement>;
+    readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
+};
+
+export declare type DataGridHistoryCellChange<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly previousValue: DataGridCellValue;
+    readonly value: DataGridCellValue;
+};
+
+export declare type DataGridHistoryConflict<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly expectedValue: DataGridCellValue;
+    readonly actualValue: DataGridCellValue;
+};
+
+export declare type DataGridHistoryFeatures = {
+    readonly limit?: number;
+};
+
+export declare type DataGridHistoryOperation<TRowId, TColumnId> = {
+    readonly id: number;
+    readonly type: DataGridHistoryOperationType;
+    readonly changes: readonly DataGridHistoryCellChange<TRowId, TColumnId>[];
+};
+
+export declare type DataGridHistoryOperationType = "edit" | "paste" | "cut" | "clear";
+
+export declare type DataGridHistoryOptions = {
+    readonly enabled?: boolean;
+    readonly limit?: number;
+    /**
+     * Record the committed target value when the application has not yet
+     * reflected the change in the store (for example, an immutable React state
+     * update that applies after the commit callback). Defaults to false.
+     */
+    readonly recordCommittedValues?: boolean;
+};
+
+/**
+ * Result of a programmatic undo/redo. Mirrors the Core outcome without
+ * exposing Core types; failures are explicit and never reported as success.
+ */
+export declare type DataGridHistoryResult<TRowId, TColumnId> = {
+    readonly status: "undone" | "redone";
+    readonly operation: DataGridHistoryOperation<TRowId, TColumnId>;
+} | {
+    readonly status: "empty";
+} | {
+    readonly status: "disabled";
+} | {
+    readonly status: "editing-active";
+} | {
+    readonly status: "in-progress";
+} | {
+    readonly status: "not-configured";
+} | {
+    readonly status: "conflict";
+    readonly operation: DataGridHistoryOperation<TRowId, TColumnId>;
+    readonly conflicts: readonly DataGridHistoryConflict<TRowId, TColumnId>[];
+} | {
+    readonly status: "invalid-cell";
+    readonly operation: DataGridHistoryOperation<TRowId, TColumnId>;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "commit-failed";
+    readonly operation: DataGridHistoryOperation<TRowId, TColumnId>;
+    readonly error: unknown;
+} | {
+    readonly status: "not-editable";
+    readonly operation: DataGridHistoryOperation<TRowId, TColumnId>;
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+};
+
+export declare type DataGridHistoryState = {
+    readonly enabled: boolean;
+    readonly limit: number;
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+    readonly undoDepth: number;
+    readonly redoDepth: number;
+};
+
+export declare type DataGridKeyboardHandler = (event: KeyboardEvent_2<HTMLElement>) => void;
+
+export declare type DataGridKeyboardIgnoreReason = "composing" | "editor-owned" | "modifier" | "unsupported";
+
+export declare type DataGridKeyboardNavigation<TRowId, TColumnId> = {
+    readonly status: "moved";
+    readonly from: DataGridCellAddress<TRowId, TColumnId>;
+    readonly to: DataGridCellAddress<TRowId, TColumnId>;
+    readonly direction: DataGridNavigationDirection;
+} | {
+    readonly status: "clamped";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly direction: DataGridNavigationDirection;
+} | {
+    readonly status: "unavailable";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly direction: DataGridNavigationDirection;
+};
+
+export declare type DataGridKeyboardNoopReason = "no-active-cell" | "editing-active" | "no-active-session" | "invalid-cell" | "commit-in-progress" | "read-only" | "selection-disabled" | "range-disabled";
+
+export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
+    /**
+     * Rows moved by PageUp/PageDown. Defaults to 10 when omitted or invalid.
+     * A virtualized grid can pass its viewport row count.
+     */
+    readonly pageRowCount?: number;
+    /**
+     * Called once per keyboard action, after Core resolves it. Use it for status
+     * bars and diagnostics; `ignored`/`noop` outcomes are reported too.
+     */
+    readonly onResult?: (result: DataGridKeyboardResult<TRowId, TColumnId>) => void;
+    /**
+     * Convenience callback for a commit blocked by validation, failure, or an
+     * in-progress commit. Never called for successful navigation.
+     */
+    readonly onCommitBlocked?: (result: DataGridCommitResult<TRowId, TColumnId>) => void;
+};
+
+/**
+ * Adapter-owned keyboard outcome. Successful commands are distinct from
+ * `noop`/`ignored`, and a blocked commit never appears as navigation.
+ */
+export declare type DataGridKeyboardResult<TRowId, TColumnId> = {
+    readonly status: "ignored";
+    readonly reason: DataGridKeyboardIgnoreReason;
+} | {
+    readonly status: "noop";
+    readonly reason: DataGridKeyboardNoopReason;
+} | {
+    readonly status: "navigated";
+    readonly navigation: DataGridKeyboardNavigation<TRowId, TColumnId>;
+} | {
+    readonly status: "range-extended";
+    readonly range: DataGridResolvedRange<TRowId, TColumnId> | null;
+    readonly navigation: DataGridKeyboardNavigation<TRowId, TColumnId>;
+} | {
+    readonly status: "edit-started";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+    readonly initialCharacter: string | null;
+} | {
+    readonly status: "edit-cancelled";
+    readonly sessionId: DataGridEditingSessionId;
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "commit-completed";
+    readonly commit: DataGridCommitResult<TRowId, TColumnId>;
+    readonly navigation: DataGridKeyboardNavigation<TRowId, TColumnId>;
+} | {
+    readonly status: "commit-blocked";
+    readonly commit: DataGridCommitResult<TRowId, TColumnId>;
+};
+
+export declare type DataGridNavigationDirection = "up" | "down" | "left" | "right" | "next" | "previous" | "home" | "end" | "first" | "last" | "page-up" | "page-down";
+
+export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
+    readonly rows: readonly TRow[];
+    readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
+    readonly getRowId: (row: TRow, index: number) => TRowId;
+    readonly validateEdit?: DataGridValidator<TRow, TRowId, TColumnId>;
+    readonly commitEdit?: DataGridCommitHandler<TRow, TRowId, TColumnId>;
+    /**
+     * Validates each proposed paste change. Cut clearing is not validated.
+     */
+    readonly validateCellChange?: DataGridCellChangeValidator<TRow, TRowId, TColumnId>;
+    /**
+     * Applies clipboard cut/paste changes to application-owned data. The
+     * application is responsible for atomicity.
+     */
+    readonly commitCellChanges?: DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId>;
+    readonly history?: DataGridHistoryOptions;
+    readonly virtualization?: DataGridVirtualizationOptions<TRowId, TColumnId>;
+    readonly sizing?: DataGridSizingOptions<TRow, TRowId, TColumnId>;
+    readonly headers?: DataGridHeaderOptions;
+    /**
+     * Interaction capabilities. All default to enabled. Capabilities are fixed for
+     * the lifetime of the instance; per-cell editability is evaluated against the
+     * current view.
+     */
+    readonly capabilities?: DataGridCapabilities;
+    /**
+     * Per-cell editability. Grid-level `editable: false` short-circuits this
+     * callback. Thrown errors are treated as non-editable.
+     */
+    readonly isCellEditable?: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId>;
+    /**
+     * Whether a cell becomes active on a single pointer click or on a native
+     * double-click. Defaults to `"single-click"`. Keyboard activation is always
+     * available regardless of this option.
+     */
+    readonly cellActivationMode?: CellActivationMode;
+};
+
+export declare type DataGridPasteTextResult<TRowId, TColumnId> = {
+    readonly status: "pasted";
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: number;
+} | {
+    readonly status: "unchanged";
+    readonly rows: number;
+    readonly columns: number;
+    readonly changes: 0;
+} | {
+    readonly status: "failed";
+    readonly reason: DataGridClipboardFailureReason;
+    readonly errors?: readonly DataGridCellChangeError<TRowId, TColumnId>[];
+    readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error?: unknown;
+};
+
+export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
+    /** Not allowed in managed mode; use the external-instance variant instead. */
+    readonly instance?: never;
+    readonly rows: readonly TRow[];
+    readonly columns: DataGridColumns<TRow>;
+    readonly getRowId: (row: TRow, index: number) => TRowId;
+    /** Declarative capability and presentation feature configuration. */
+    readonly features?: DataGridFeatures;
+    /** Opt-in double-click editing and explicit dismiss policies. */
+    readonly editingBehavior?: DataGridEditingBehavior;
+    /** Opt-in context menu; the application owns the rendered menu content. */
+    readonly contextMenu?: DataGridContextMenuConfig<TRow, TRowId, string>;
+    /** Opt-in sticky leading rows/columns, headers, and row-header gutter. */
+    readonly frozenLayout?: DataGridFrozenLayoutOptions;
+    /**
+     * Convenience alias for `features.editing`. An explicit `features.editing`
+     * value wins when both are provided.
+     */
+    readonly editable?: boolean;
+    /**
+     * Convenience alias for `features.clipboard`. An explicit `features.clipboard`
+     * value wins when both are provided.
+     */
+    readonly clipboard?: boolean | DataGridClipboardFeatures;
+    /**
+     * Convenience alias for `features.history`. An explicit `features.history`
+     * value wins when both are provided.
+     */
+    readonly history?: boolean | DataGridHistoryFeatures;
+    /** Safe attributes for each data row. Internal role/index/height wins. */
+    readonly rowProps?: (context: DataGridRowContext<TRow, TRowId>) => DataGridRowCustomProps;
+    /**
+     * Custom visible content for a row header. The row-header element, label
+     * relationship, selection, and resize handle remain grid-managed.
+     */
+    readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
+    /**
+     * Writes one committed edit to application data. Editing is enabled when this
+     * callback (or `onCellsChange`) and at least one editable column are present
+     * when the managed instance is created; writer changes recreate it.
+     */
+    readonly onCellChange?: (change: DataGridCellChange<TRow, TRowId, string>) => void | Promise<void>;
+    /** Atomic batch writer used by cut/paste/clear/undo/redo. */
+    readonly onCellsChange?: (changes: readonly DataGridCellChange<TRow, TRowId, string>[]) => void | Promise<void>;
+    /**
+     * Exposes the underlying adapter-owned instance. It is the same type and
+     * behavior used by the Advanced API; no separate Simple instance exists.
+     */
+    readonly onGridReady?: (grid: DataGrid_2<TRow, TRowId, string>) => void;
+    /**
+     * Initial active/selected cell. `"first"` selects the first rendered cell.
+     * Selection is applied once; later selection is Core-owned and uncontrolled.
+     */
+    readonly defaultActiveCell?: DataGridCellAddress<TRowId, string> | "first" | null;
+    readonly emptyState?: ReactNode;
+};
+
+export declare type DataGridRange<TRowId, TColumnId> = {
+    readonly anchor: DataGridCellAddress<TRowId, TColumnId>;
+    readonly focus: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare type DataGridRangeChangeResult<TRowId, TColumnId> = {
+    readonly status: "set";
+    readonly range: DataGridResolvedRange<TRowId, TColumnId>;
+} | {
+    readonly status: "unchanged";
+    readonly range: DataGridResolvedRange<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-cell";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "disabled";
+};
+
+export declare type DataGridRangeDirection = "forward" | "backward" | "none";
+
+export declare type DataGridRangeSelectionProps = {
+    readonly onPointerDown: PointerEventHandler<HTMLElement>;
+    readonly onDoubleClick: MouseEventHandler<HTMLElement>;
+};
+
+export declare type DataGridRangeSelectionResult = {
+    readonly selectionProps: DataGridRangeSelectionProps;
+};
+
+export declare type DataGridResetDimensionResult<TId> = {
+    readonly status: "reset";
+    readonly id: TId;
+    readonly size: number;
+} | {
+    readonly status: "unchanged";
+    readonly id: TId;
+    readonly size: number;
+} | {
+    readonly status: "invalid-dimension";
+    readonly id: TId;
+};
+
+export declare type DataGridResizeCancelResult<TRowId, TColumnId> = {
+    readonly status: "cancelled";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridResizeSessionId;
+};
+
+export declare type DataGridResizeCommitResult<TRowId, TColumnId> = {
+    readonly status: "committed";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+    readonly size: number;
+} | {
+    readonly status: "unchanged";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+    readonly size: number;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridResizeSessionId;
+};
+
+export declare type DataGridResizeHandleProps = {
+    readonly role: "separator";
+    /**
+     * Resize handles are pointer-focusable and keyboard-operable when focused, but
+     * are not page tab stops. Header keyboard resizing provides tab-free access.
+     */
+    readonly tabIndex: -1;
+    readonly "aria-orientation": "vertical" | "horizontal";
+    readonly "aria-valuenow": number;
+    readonly "aria-valuemin": number;
+    readonly "aria-valuemax": number;
+    readonly "data-data-grid-resize-handle": "column" | "row";
+    readonly "data-resizing"?: "true";
+    readonly onPointerDown: PointerEventHandler<HTMLElement>;
+    readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
+    readonly onDoubleClick: MouseEventHandler<HTMLElement>;
+};
+
+export declare type DataGridResizeSession<TRowId, TColumnId> = DataGridColumnResizeSession<TColumnId> | DataGridRowResizeSession<TRowId>;
+
+export declare type DataGridResizeSessionId = string & {
+    readonly __brand: "ResizeSessionId";
+};
+
+export declare type DataGridResizeUpdateResult<TRowId, TColumnId> = {
+    readonly status: "updated";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "unchanged";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-size";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridResizeSessionId;
+};
+
+export declare type DataGridResolvedCapabilities = {
+    readonly editable: boolean;
+    readonly selectable: boolean;
+    readonly rangeSelectable: boolean;
+    readonly clipboard: {
+        readonly copy: boolean;
+        readonly cut: boolean;
+        readonly paste: boolean;
+    };
+};
+
+/**
+ * The normalized column view passed to renderers and header render functions.
+ * Input columns may use `accessorKey`; resolved columns always expose a getter.
+ */
+export declare type DataGridResolvedColumn<TRow, TValue, TColumnId extends string = string> = DataGridColumnBase<TRow, TValue, TColumnId> & {
+    readonly getValue: (row: TRow) => TValue;
+};
+
+export declare type DataGridResolvedRange<TRowId, TColumnId> = {
+    readonly anchor: DataGridCellAddress<TRowId, TColumnId>;
+    readonly focus: DataGridCellAddress<TRowId, TColumnId>;
+    readonly rowStart: TRowId;
+    readonly rowEnd: TRowId;
+    readonly columnStart: TColumnId;
+    readonly columnEnd: TColumnId;
+    readonly rowDirection: DataGridRangeDirection;
+    readonly columnDirection: DataGridRangeDirection;
+};
+
+export declare type DataGridRowContext<TRow, TRowId> = {
+    readonly row: TRow;
+    readonly rowId: TRowId;
+    /** Zero-based row position in the current view. */
+    readonly rowIndex: number;
+};
+
+export declare type DataGridRowCustomProps = Omit<HTMLAttributes<HTMLTableRowElement>, "children" | "role" | "aria-rowindex"> & {
+    readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+export declare type DataGridRowHeaderContext<TRow, TRowId> = {
+    readonly row: TRow;
+    readonly rowId: TRowId;
+    /** Zero-based row position in the current view. */
+    readonly rowIndex: number;
+    readonly label: string | null;
+    readonly selected: boolean;
+};
+
+export declare type DataGridRowHeaderResult<TRow, TRowId> = DataGridRowHeaderState<TRowId> & {
+    readonly row: TRow;
+    readonly headerProps: DataGridHeaderProps;
+};
+
+export declare type DataGridRowHeaderState<TRowId = unknown> = {
+    readonly rowId: TRowId;
+    readonly label: string | null;
+    readonly selected: boolean;
+};
+
+export declare type DataGridRowOptions = {
+    /**
+     * One-based row position in the full grid, including header rows.
+     */
+    readonly rowIndex?: number;
+};
+
+export declare type DataGridRowProps = {
+    readonly role: "row";
+    readonly "aria-rowindex"?: number;
+};
+
+export declare type DataGridRowResizeResult = DataGridRowSizeResult & {
+    readonly handleProps: DataGridResizeHandleProps;
+};
+
+export declare type DataGridRowResizeSession<TRowId> = {
+    readonly id: DataGridResizeSessionId;
+    readonly axis: "row";
+    readonly rowId: TRowId;
+    readonly startSize: number;
+    readonly size: number;
+    readonly minSize: number;
+    readonly maxSize: number;
+};
+
+export declare type DataGridRowResizeStartResult<TRowId, TColumnId> = {
+    readonly status: "started";
+    readonly session: DataGridRowResizeSession<TRowId>;
+} | {
+    readonly status: "resize-active";
+    readonly session: DataGridResizeSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-row";
+    readonly rowId: TRowId;
+};
+
+export declare type DataGridRowSize = {
+    readonly height: number;
+    readonly minHeight: number;
+    readonly maxHeight: number;
+};
+
+export declare type DataGridRowSizeResult = DataGridRowSize & {
+    readonly resizing: boolean;
+};
+
+export declare type DataGridScrollToCell<TRowId, TColumnId> = (context: DataGridScrollToCellContext<TRowId, TColumnId>) => void | Promise<void>;
+
+export declare type DataGridScrollToCellContext<TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly reason: DataGridFocusReason;
+};
+
+export declare type DataGridSelectionMode = false | "cell" | "range";
+
+export declare type DataGridSelectionState<TRowId, TColumnId> = {
+    readonly activeCell: DataGridCellAddress<TRowId, TColumnId> | null;
+    readonly selectedCell: DataGridCellAddress<TRowId, TColumnId> | null;
+    readonly range: DataGridRange<TRowId, TColumnId> | null;
+};
+
+/**
+ * A select option may be the value itself or a labelled option object. The
+ * object form is required for non-string values that need a human-readable
+ * label.
+ */
+export declare type DataGridSelectOption<TValue> = TValue | {
+    readonly value: TValue;
+    readonly label: ReactNode;
+    readonly disabled?: boolean;
+};
+
+export declare type DataGridSetColumnWidthResult<TColumnId> = {
+    readonly status: "set";
+    readonly columnId: TColumnId;
+    readonly width: number;
+} | {
+    readonly status: "unchanged";
+    readonly columnId: TColumnId;
+    readonly width: number;
+} | {
+    readonly status: "invalid-column";
+    readonly columnId: TColumnId;
+} | {
+    readonly status: "invalid-size";
+    readonly columnId: TColumnId;
+    readonly size: number;
+};
+
+export declare type DataGridSetRowHeightResult<TRowId> = {
+    readonly status: "set";
+    readonly rowId: TRowId;
+    readonly height: number;
+} | {
+    readonly status: "unchanged";
+    readonly rowId: TRowId;
+    readonly height: number;
+} | {
+    readonly status: "invalid-row";
+    readonly rowId: TRowId;
+} | {
+    readonly status: "invalid-size";
+    readonly rowId: TRowId;
+    readonly size: number;
+};
+
+export declare type DataGridSizingOptions<TRow, TRowId, TColumnId> = {
+    readonly defaultColumnWidth?: number;
+    readonly defaultRowHeight?: number;
+    readonly columnWidths?: ReadonlyMap<TColumnId, number>;
+    readonly rowHeights?: ReadonlyMap<TRowId, number>;
+    readonly minimumColumnWidth?: number;
+    readonly maximumColumnWidth?: number;
+    readonly minimumRowHeight?: number;
+    readonly maximumRowHeight?: number;
+    readonly rowSizing?: (row: TRow, index: number) => {
+        readonly minHeight?: number;
+        readonly maxHeight?: number;
+    };
+    readonly onColumnWidthsChange?: (widths: ReadonlyMap<TColumnId, number>) => void;
+    readonly onRowHeightsChange?: (heights: ReadonlyMap<TRowId, number>) => void;
+    /** Optional measurement hooks for virtualized/custom content. */
+    readonly autoFit?: DataGridAutoFitOptions<TRow, TRowId, TColumnId>;
+};
+
+export declare type DataGridSizingState<TRowId, TColumnId> = {
+    readonly defaultColumnWidth: number;
+    readonly defaultRowHeight: number;
+    readonly columnWidths: ReadonlyMap<TColumnId, number>;
+    readonly rowHeights: ReadonlyMap<TRowId, number>;
+    readonly resize: DataGridResizeSession<TRowId, TColumnId> | null;
+    readonly version: number;
+};
+
+export declare type DataGridStartEditingResult<TRowId, TColumnId> = {
+    readonly status: "started";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+} | {
+    readonly status: "session-active";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-cell";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "not-editable";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare type DataGridState<TRowId, TColumnId> = DataGridSelectionState<TRowId, TColumnId> & {
+    readonly editing: DataGridEditingSession<TRowId, TColumnId> | null;
+    readonly version: number;
+};
+
+export declare type DataGridUpdateDraftResult<TRowId, TColumnId> = {
+    readonly status: "updated";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+} | {
+    readonly status: "unchanged";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-session";
+    readonly sessionId: DataGridEditingSessionId;
+} | {
+    readonly status: "commit-in-progress";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+} | {
+    readonly status: "not-editable";
+    readonly session: DataGridEditingSession<TRowId, TColumnId>;
+};
+
+export declare type DataGridUpdateViewResult = {
+    readonly status: "updated" | "unchanged";
+    readonly selection: "preserved" | "clamped" | "cleared";
+    readonly editing: "preserved" | "cancelled";
+    readonly version: number;
+};
+
+export declare type DataGridValidator<TRow, TRowId, TColumnId> = (context: DataGridEditContext<TRow, TRowId, TColumnId>) => DataGridEditValidationResult | Promise<DataGridEditValidationResult>;
+
+/**
+ * A computed-value column. The renderer value is unknown: without an accessor
+ * key there is no row-type-independent inference point for TValue. Prefer an
+ * accessor column when typed renderer values matter.
+ */
+export declare type DataGridValueColumnDef<TRow, TColumnId extends string = string> = DataGridColumnBase<TRow, unknown, TColumnId> & {
+    readonly getValue: (row: TRow) => unknown;
+    readonly accessorKey?: never;
+};
+
+/**
+ * Stable snapshot of the current view. `columns` are adapter-owned definitions
+ * (including editor components) and `version` is the store version at the last
+ * view update.
+ */
+export declare type DataGridView<TRow, TRowId, TColumnId> = {
+    readonly rows: readonly TRow[];
+    readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
+    readonly rowIds: readonly TRowId[];
+    readonly columnIds: readonly TColumnId[];
+    readonly version: number;
+};
+
+/**
+ * Partial view replacement. Omitted dimensions keep their current value.
+ * Duplicate row/column IDs throw before any view state changes.
+ */
+export declare type DataGridViewUpdate<TRow, TRowId, TColumnId> = {
+    readonly rows?: readonly TRow[];
+    readonly columns?: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
+};
+
+/**
+ * Optional virtualization integration. The adapter never measures rows,
+ * columns, or the scroll container. It asks the application to make an
+ * unmounted target available and waits for that target to register.
+ */
+export declare type DataGridVirtualizationOptions<TRowId, TColumnId> = {
+    readonly scrollToCell?: DataGridScrollToCell<TRowId, TColumnId>;
+    /**
+     * Maximum time to wait for an unmounted target to register before giving up.
+     * Defaults to 1000ms. The active cell state is never rolled back on timeout.
+     */
+    readonly focusTimeoutMs?: number;
+};
+
+/**
+ * ARIA props for a column header. Column indices are one-based and should only
+ * be supplied when the application knows the full column order.
+ */
+export declare function getDataGridColumnHeaderProps(options?: DataGridColumnHeaderOptions): DataGridColumnHeaderProps;
+
+/** Converts a one-based visual column position into A, B, ..., AA, ... */
+export declare function getDataGridColumnLabel(columnIndex: number): string;
+
+/**
+ * ARIA props for a row. `rowIndex` is one-based and should only be supplied
+ * when the application knows the row's position in the full grid.
+ */
+export declare function getDataGridRowProps(options?: DataGridRowOptions): DataGridRowProps;
+
+export declare const Grid: <TRow, TRowId, TColumnId>(props: GridProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare const GridBody: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+readonly [key: `data-${string}`]: string | number | boolean | undefined;
+readonly as?: ElementType;
+} & {
+readonly children?: ReactNode;
+} & RefAttributes<HTMLElement>>;
+
+export declare type GridBodyProps = DataGridElementProps & {
+    readonly children?: ReactNode;
+};
+
+export declare const GridCell: <TRow = unknown, TRowId = unknown, TColumnId = unknown>(props: GridCellProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
+
+/**
+ * Additional attributes merged onto a `GridCell` after its internal cell props.
+ * Essential identity/focus/selection props are ignored by the merge, so custom
+ * attributes cannot replace grid behavior.
+ */
+export declare type GridCellCustomProps = Omit<DataGridElementProps, "as" | "role" | "tabIndex" | "aria-selected" | "aria-readonly" | "aria-colindex" | "id">;
+
+export declare type GridCellProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = DataGridElementProps & {
+    readonly columnId: TColumnId;
+    /**
+     * Optional when the cell is nested in a `GridRow`; required for a standalone
+     * cell.
+     */
+    readonly rowId?: TRowId;
+    readonly columnIndex?: number;
+    readonly colSpan?: number;
+    readonly rowSpan?: number;
+    readonly headers?: string;
+    /**
+     * Additional attributes composed with the internal cell props. A function
+     * receives the resolved cell state for conditional attributes.
+     */
+    readonly customProps?: GridCellCustomProps | ((state: GridCellRenderState<TRow, TRowId, TColumnId>) => GridCellCustomProps | undefined);
+    readonly children?: ReactNode | ((state: GridCellRenderState<TRow, TRowId, TColumnId>) => ReactNode);
+};
+
+export declare type GridCellRenderState<TRow, TRowId, TColumnId> = {
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+    readonly rowId: TRowId;
+    readonly columnId: TColumnId;
+    readonly row: TRow;
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly value: DataGridCellValue;
+    readonly active: boolean;
+    readonly selected: boolean;
+    readonly editing: boolean;
+    readonly editable: boolean;
+    readonly cellProps: DataGridCellProps;
+};
+
+export declare const GridColumnHeader: <TRow = unknown, TRowId = unknown, TColumnId = unknown>(props: GridColumnHeaderProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare type GridColumnHeaderProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = DataGridElementProps & {
+    readonly columnId: TColumnId;
+    readonly columnIndex?: number;
+    readonly scope?: "col" | "row" | "colgroup" | "rowgroup";
+    readonly abbr?: string;
+    readonly children?: ReactNode | ((state: GridColumnHeaderRenderState<TRow, TRowId, TColumnId>) => ReactNode);
+};
+
+export declare type GridColumnHeaderRenderState<TRow, TRowId, TColumnId> = {
+    readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
+    readonly columnId: TColumnId;
+    readonly columnIndex?: number;
+    readonly columnHeaderProps: DataGridColumnHeaderProps;
+    readonly width: number;
+    readonly resizing: boolean;
+};
+
+export declare const GridColumnResizeHandle: <TColumnId = unknown>(props: GridColumnResizeHandleProps<TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare type GridColumnResizeHandleProps<TColumnId = unknown> = DataGridElementProps & {
+    readonly columnId?: TColumnId;
+    readonly children?: ReactNode;
+};
+
+export declare const GridCornerHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+readonly [key: `data-${string}`]: string | number | boolean | undefined;
+readonly as?: ElementType;
+} & {
+readonly children?: ReactNode;
+} & RefAttributes<HTMLElement>>;
+
+export declare type GridCornerHeaderProps = DataGridElementProps & {
+    readonly children?: ReactNode;
+};
+
+/**
+ * Mounts the active column editor for the nearest `GridCell`, or an explicit
+ * cell when used in an application-controlled overlay.
+ */
+export declare function GridEditor<TRowId = unknown, TColumnId = unknown>(props: GridEditorProps<TRowId, TColumnId>): ReactElement | null;
+
+export declare type GridEditorProps<TRowId = unknown, TColumnId = unknown> = {
+    /**
+     * Optional outside a `GridCell`. Inside a cell, the nearest cell identity is
+     * used automatically.
+     */
+    readonly cell?: DataGridCellAddress<TRowId, TColumnId>;
+};
+
+export declare const GridHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+readonly [key: `data-${string}`]: string | number | boolean | undefined;
+readonly as?: ElementType;
+} & {
+readonly children?: ReactNode;
+} & RefAttributes<HTMLElement>>;
+
+export declare type GridHeaderProps = DataGridElementProps & {
+    readonly children?: ReactNode;
+};
+
+export declare const GridHeaderRow: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+readonly [key: `data-${string}`]: string | number | boolean | undefined;
+readonly as?: ElementType;
+} & {
+readonly rowIndex?: number;
+readonly children?: ReactNode;
+} & RefAttributes<HTMLElement>>;
+
+export declare type GridHeaderRowProps = DataGridElementProps & {
+    readonly rowIndex?: number;
+    readonly children?: ReactNode;
+};
+
+declare type GridInstanceProps<TRow, TRowId, TColumnId> = {
+    /** The grid instance rendered by this root component. */
+    readonly instance: DataGrid_2<TRow, TRowId, TColumnId>;
+};
+
+export declare type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & GridInstanceProps<TRow, TRowId, TColumnId> & {
+    readonly rowCount?: number;
+    readonly columnCount?: number;
+    readonly pasteOverflow?: "reject" | "clip";
+    readonly onClipboardResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
+    readonly keyboardOptions?: DataGridKeyboardOptions<TRowId, TColumnId>;
+    readonly children?: ReactNode;
+};
+
+export declare const GridRow: <TRow = unknown, TRowId = unknown>(props: GridRowProps<TRow, TRowId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare const GridRowHeader: <TRow = unknown, TRowId = unknown>(props: GridRowHeaderProps<TRow, TRowId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare type GridRowHeaderProps<TRow = unknown, TRowId = unknown> = DataGridElementProps & {
+    readonly rowId?: TRowId;
+    readonly scope?: "row";
+    readonly children?: ReactNode | ((state: GridRowHeaderRenderState<TRow, TRowId>) => ReactNode);
+};
+
+export declare type GridRowHeaderRenderState<TRow, TRowId> = {
+    readonly row: TRow;
+    readonly rowId: TRowId;
+    readonly label: string | null;
+    readonly selected: boolean;
+    readonly headerProps: DataGridHeaderProps;
+};
+
+export declare type GridRowProps<TRow = unknown, TRowId = unknown> = DataGridElementProps & {
+    readonly rowId: TRowId;
+    readonly rowIndex?: number;
+    readonly children?: ReactNode | ((state: GridRowRenderState<TRow, TRowId>) => ReactNode);
+};
+
+export declare type GridRowRenderState<TRow, TRowId> = {
+    readonly row: TRow;
+    readonly rowId: TRowId;
+    readonly rowIndex?: number;
+    readonly rowProps: DataGridRowProps;
+    readonly height: number;
+    readonly resizing: boolean;
+};
+
+export declare const GridRowResizeHandle: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+readonly [key: `data-${string}`]: string | number | boolean | undefined;
+readonly as?: ElementType;
+} & {
+readonly children?: ReactNode;
+} & RefAttributes<HTMLElement>>;
+
+export declare type GridRowResizeHandleProps = DataGridElementProps & {
+    readonly children?: ReactNode;
+};
+
+export declare const GridSelectableColumnHeader: <TRow = unknown, TRowId = unknown, TColumnId = unknown>(props: GridSelectableColumnHeaderProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
+
+export declare type GridSelectableColumnHeaderProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = GridColumnHeaderProps<TRow, TRowId, TColumnId>;
+
+export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
+
+export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, cell: DataGridCellAddress<TRowId, TColumnId>): DataGridCellResult;
+
+/**
+ * Browser clipboard integration for a grid. React owns event wiring and
+ * transient internal clipboard data; Core owns planning/serialization and
+ * delegates all data writes to the application batch callback.
+ */
+export declare function useDataGridClipboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridClipboardOptions<TRowId, TColumnId>): DataGridClipboardResult;
+
+export declare function useDataGridColumnHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnHeaderResult<TRow, TRowId, TColumnId>;
+
+export declare function useDataGridColumnResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnResizeResult;
+
+export declare function useDataGridColumnSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnSizeResult;
+
+/**
+ * Composable ARIA props for a generic grid container. The app still supplies
+ * its accessible name and any descriptions.
+ *
+ * Focus strategy: before a cell is active, the container is the single tab stop;
+ * Arrow/Enter/F2 enters the first cell and Tab moves on to the headers. Once a
+ * cell is active the container is a programmatic fallback (`tabIndex=-1`) and
+ * the active cell owns the tab stop.
+ */
+export declare function useDataGridContainer<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContainerOptions): DataGridContainerResult;
+
+export declare function useDataGridContextMenu<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContextMenuOptions<TRow, TRowId, TColumnId>): DataGridContextMenuResult<TRow, TRowId, TColumnId>;
+
+export declare function useDataGridCornerHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridCornerHeaderResult;
+
+export declare function useDataGridEditing<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridEditingSession<TRowId, TColumnId> | null;
+
+/**
+ * Opt-in editing interaction policy for custom compositions and the Prebuilt
+ * DataGrid. It only starts edits on double-click and dismisses an active session
+ * according to explicit commit/cancel policies. It never commits on scroll or
+ * unmount, and it never switches selection when a commit fails.
+ */
+export declare function useDataGridEditInteraction<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, behavior?: DataGridEditingBehavior): DataGridEditInteractionHandlers;
+
+/**
+ * Registers the editor's focus target for as long as it is mounted. This is the
+ * same contract used by the built-in editor slot, including portal targets.
+ */
+export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref: RefObject<T | null>, registerFocusTarget: (element: HTMLElement | null) => void): void;
+
+/**
+ * Shared editor keyboard policy: Tab stays with grid navigation, Enter commits,
+ * Escape cancels, and IME composition is never claimed. A custom `onKeyDown`
+ * runs first and can call `preventDefault()` to opt out for specific keys.
+ * It never commits on blur or unmount.
+ */
+export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;
+
+/**
+ * Sticky layout helpers for pinned headers, rows, and columns (by id or index).
+ * Pair with your own markup and CSS; Prebuilt `frozenLayout` uses the same helper.
+ */
+export declare function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridFrozenLayoutOptions): DataGridFrozenLayout<TRowId, TColumnId>;
+
+export declare function useDataGridHeaderConfig<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHeaderConfig;
+
+/**
+ * Granular history availability. Execution lives on the `DataGrid` instance
+ * (`grid.undo()` / `grid.redo()`) so toolbar commands and the keyboard bridge
+ * share one path; this hook stays state-only.
+ */
+export declare function useDataGridHistory<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHistoryState;
+
+export declare function useDataGridKeyboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridKeyboardOptions<TRowId, TColumnId>): DataGridKeyboardHandler;
+
+export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResolvedRange<TRowId, TColumnId> | null;
+
+/**
+ * Pointer activation and range selection for a grid container.
+ *
+ * Attach `selectionProps` to the same element that hosts the keyboard bridge.
+ * A window-level move/up listener exists only for the duration of a drag and is
+ * always removed on pointer-up, pointer-cancel, a new interaction, or unmount.
+ * Cells are resolved through the adapter's registered DOM element, never by
+ * array position.
+ *
+ * In `double-click` mode an unmodified single click is intentionally inert;
+ * native `dblclick` activates the cell. A pointer drag is still recognized when
+ * the pointer moves into another cell, which keeps range selection usable
+ * without a timer-based click detector. Shift+Click remains an immediate range
+ * extension because it is an explicit modifier action.
+ */
+export declare function useDataGridRangeSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridRangeSelectionResult;
+
+export declare function useDataGridResizeSession<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResizeSession<TRowId, TColumnId> | null;
+
+export declare function useDataGridRowHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowHeaderResult<TRow, TRowId>;
+
+export declare function useDataGridRowResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowResizeResult;
+
+export declare function useDataGridRowSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowSizeResult;
+
+export declare function useDataGridSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSelectionState<TRowId, TColumnId>;
+
+export declare function useDataGridSizing<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSizingState<TRowId, TColumnId>;
+
+export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridState<TRowId, TColumnId>;
+
+export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridView<TRow, TRowId, TColumnId>;
+
+export { }
