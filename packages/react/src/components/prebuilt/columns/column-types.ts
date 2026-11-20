@@ -1,3 +1,4 @@
+import type { DataGridBuiltinFilterName, DataGridFilterFn } from "../../../types/index.js";
 import type { ComponentType, CSSProperties, HTMLAttributes, ReactNode } from "react";
 import type {
   DataGridClipboardCodec,
@@ -189,6 +190,21 @@ export type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> 
   readonly options?: readonly DataGridSelectOption<TValue>[];
   /** Optional TSV conversion override; built-in types provide defaults. */
   readonly clipboardCodec?: DataGridClipboardCodec;
+  /** Sorting (needs `features.sorting`). Defaults to sortable. */
+  readonly sortable?: boolean;
+  readonly sortComparator?: (a: TValue, b: TValue, rowA: TRow, rowB: TRow) => number;
+  /** Value to sort by; defaults to the column value. */
+  readonly sortValue?: (row: TRow) => unknown;
+  /** Where empty values go regardless of direction. Defaults to `"last"`. */
+  readonly sortUndefined?: "first" | "last";
+  /** First click sorts descending. */
+  readonly sortDescFirst?: boolean;
+  /** Filtering (needs `features.filtering`): a built-in name or `(cell, filterValue, row)`. */
+  readonly filterFn?: DataGridBuiltinFilterName | DataGridFilterFn<TRow>;
+  /** Value to filter on; defaults to the column value. */
+  readonly filterValue?: (row: TRow) => unknown;
+  /** Include the column in the quick filter. Defaults to `true`. */
+  readonly globalFilter?: boolean;
   /** Application-owned metadata; the grid never reads it. */
   readonly meta?: unknown;
 };

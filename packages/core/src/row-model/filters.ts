@@ -32,8 +32,6 @@ export const equals: FilterFn = (cell, filter) => Object.is(comparable(cell), co
 
 export const notEquals: FilterFn = (cell, filter) => !equals(cell, filter, undefined);
 
-export { includesText };
-
 export const startsWith: FilterFn = (cell, filter) => {
   const text = String(cell ?? "").toLocaleLowerCase();
 

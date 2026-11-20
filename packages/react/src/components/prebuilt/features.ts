@@ -1,5 +1,9 @@
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
-import type { DataGridFormulaGuard, DataGridHistoryOptions } from "../../types/index.js";
+import type {
+  DataGridFormulaGuard,
+  DataGridHistoryOptions,
+  DataGridSortingModel,
+} from "../../types/index.js";
 
 export type ResolvedSimplePresentationFeatures = {
   readonly columnResizing: boolean;
@@ -16,6 +20,12 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
     readonly paste: boolean;
   };
   readonly formulaGuard: DataGridFormulaGuard;
+  readonly sorting?: {
+    readonly multi: boolean;
+    readonly initial?: DataGridSortingModel<string>;
+    readonly locale?: string;
+  };
+  readonly filtering?: ResolvedFilteringFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
   readonly rowResizing: boolean;
@@ -99,6 +109,33 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedFilteringFeatures = {
+  readonly quickFilter: boolean;
+  readonly columnFilters: boolean;
+  readonly quickFilterLabel: string;
+  readonly columnFilterLabel: (columnLabel: string) => string;
+};
+
+/** Filtering UI configuration; also read in external-instance mode (presentation only). */
+export function resolveFilteringFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedFilteringFeatures | undefined {
+  const request = features?.filtering;
+
+  if (request === undefined || request === false) {
+    return undefined;
+  }
+
+  return {
+    quickFilter: request === true || request.quickFilter !== false,
+    columnFilters: request === true || request.columnFilters !== false,
+    quickFilterLabel: (typeof request === "object" && request.quickFilterLabel) || "Filter rows",
+    columnFilterLabel:
+      (typeof request === "object" && request.columnFilterLabel) ||
+      ((columnLabel: string) => `Filter ${columnLabel}`),
+  };
+}
+
 export function resolveSimpleFeatures(
   features: DataGridFeatures | undefined,
   context: FeatureContext,
@@ -130,10 +167,26 @@ export function resolveSimpleFeatures(
   const historySignature = history ? `history:${history.limit ?? "default"}` : "history:off";
   // Selection, editing and clipboard are runtime capabilities (`grid.setCapabilities`) and never
   // recreate the instance. Only creation-time options do: history and the batch-writer callbacks.
+  const sortingRequest = features?.sorting;
+  const sorting =
+    sortingRequest === undefined || sortingRequest === false
+      ? undefined
+      : {
+          multi: sortingRequest === true || sortingRequest.multi !== false,
+          ...(typeof sortingRequest === "object" && sortingRequest.initial
+            ? { initial: sortingRequest.initial }
+            : {}),
+          ...(typeof sortingRequest === "object" && sortingRequest.locale
+            ? { locale: sortingRequest.locale }
+            : {}),
+        };
+  const filtering = resolveFilteringFeatures(features);
   const signature = [
     historySignature,
     `batch:${context.hasBatchWriter ? "on" : "off"}`,
     `guard:${requested.formulaGuard}`,
+    `sorting:${sorting ? `${sorting.multi}:${sorting.locale ?? ""}:${JSON.stringify(sorting.initial ?? null)}` : "off"}`,
+    `filtering:${filtering ? "on" : "off"}`,
   ].join("|");
 
   return {
@@ -141,6 +194,8 @@ export function resolveSimpleFeatures(
     editing,
     clipboard,
     formulaGuard: requested.formulaGuard,
+    ...(sorting ? { sorting } : {}),
+    ...(filtering ? { filtering } : {}),
     ...(history ? { history } : {}),
     columnResizing,
     rowResizing,

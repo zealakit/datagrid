@@ -9,6 +9,60 @@
 // ---------------------------------------------------------------------------
 // Hooks & Functions — low-level, headless APIs for complete control.
 // ---------------------------------------------------------------------------
+export {
+  filtering,
+  getDataGridFilterInputProps,
+  getDataGridSortHeaderProps,
+  search,
+  sorting,
+  useDataGridColumnFilter,
+  useDataGridFilters,
+  useDataGridSearch,
+  useDataGridSorting,
+} from "./row-model/index.js";
+export type {
+  DataGridBuiltinFilterName,
+  DataGridColumnFacet,
+  DataGridColumnFilter,
+  DataGridColumnFilterOptions,
+  DataGridColumnSortOptions,
+  DataGridFilterExpression,
+  DataGridFilterFn,
+  DataGridFilterModel,
+  DataGridFilteringApi,
+  DataGridFilteringOptions,
+  DataGridRowModelOptions,
+  DataGridSearchApi,
+  DataGridSearchOptions,
+  DataGridSearchState,
+  DataGridSortDirection,
+  DataGridSortItem,
+  DataGridSortingApi,
+  DataGridSortingModel,
+  DataGridSortingOptions,
+} from "./types/index.js";
+export type {
+  DataGridFilterInputProps,
+  DataGridFiltersResult,
+  DataGridSearchResult,
+  DataGridSortHeaderProps,
+  DataGridSortingResult,
+} from "./row-model/index.js";
+export {
+  between,
+  compareBy,
+  compareDate,
+  compareNumber,
+  compareText,
+  equals,
+  includesText,
+  inSet,
+  isEmpty,
+  isNotEmpty,
+  notEquals,
+  regex,
+  startsWith,
+} from "./row-model/functions.js";
 export { isDataGridError, isDataGridNoop, isDataGridSuccess } from "./results/index.js";
 export type { DataGridErrorInfo } from "./results/index.js";
 export { createDataGrid } from "./grid/index.js";

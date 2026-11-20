@@ -1,0 +1,158 @@
+import type { DataGridCellAddress } from "./editing.js";
+
+/*
+ * Public mirrors of the row-model contracts. They are structurally identical to the private Core
+ * types (a type test keeps them in sync) so the published declarations never reference Core.
+ */
+
+export type DataGridSortDirection = "asc" | "desc";
+
+export type DataGridSortItem<TColumnId> = {
+  readonly columnId: TColumnId;
+  readonly direction: DataGridSortDirection;
+};
+
+/** Multi-column sort in priority order (first item is the primary key). */
+export type DataGridSortingModel<TColumnId> = readonly DataGridSortItem<TColumnId>[];
+
+export type DataGridSortingApi<TColumnId> = {
+  setSorting(model: DataGridSortingModel<TColumnId>): void;
+  /**
+   * Cycles a column `asc → desc → none` (or `desc → asc → none` with `sort.descFirst`). With
+   * `multi` the other sort keys are kept; otherwise the column replaces the whole model.
+   */
+  toggleSort(columnId: TColumnId, options?: { readonly multi?: boolean }): void;
+  clearSorting(): void;
+  getSorting(): DataGridSortingModel<TColumnId>;
+};
+
+export type DataGridSortingOptions<TColumnId> = {
+  readonly initial?: DataGridSortingModel<TColumnId>;
+  /** Locale for text comparison (`Intl.Collator`). Defaults to the runtime locale. */
+  readonly locale?: string;
+  /** The app (or server) orders rows; the grid only stores the model and reports changes. */
+  readonly manual?: boolean;
+};
+
+export type DataGridColumnSortOptions<TRow> = {
+  /** Defaults to `true` when the sorting module is installed. */
+  readonly sortable?: boolean;
+  readonly comparator?: (a: unknown, b: unknown, rowA: TRow, rowB: TRow) => number;
+  /** Value to sort by; defaults to `getValue`. */
+  readonly value?: (row: TRow) => unknown;
+  /** Where empty values go regardless of direction. Defaults to `"last"`. */
+  readonly undefined?: "first" | "last";
+  /** First click sorts descending. */
+  readonly descFirst?: boolean;
+};
+
+export type DataGridBuiltinFilterName =
+  | "includesText"
+  | "equals"
+  | "notEquals"
+  | "inSet"
+  | "between"
+  | "isEmpty"
+  | "isNotEmpty"
+  | "startsWith"
+  | "regex"
+  | "expression";
+
+export type DataGridFilterFn<TRow = unknown> = (
+  cellValue: unknown,
+  filterValue: unknown,
+  row: TRow,
+) => boolean;
+
+export type DataGridColumnFilterOptions<TRow> = {
+  /** A built-in filter name or a custom function. Defaults to `"includesText"`. */
+  readonly fn?: DataGridBuiltinFilterName | DataGridFilterFn<TRow>;
+  /** Value to filter on; defaults to `getValue`. */
+  readonly value?: (row: TRow) => unknown;
+  /** Include the column in the quick filter. Defaults to `true`. */
+  readonly global?: boolean;
+};
+
+export type DataGridFilterExpression<TColumnId = unknown> =
+  | { readonly op: "and" | "or"; readonly args: readonly DataGridFilterExpression<TColumnId>[] }
+  | { readonly op: "not"; readonly arg: DataGridFilterExpression<TColumnId> }
+  | {
+      readonly columnId: TColumnId;
+      readonly fn?: Exclude<DataGridBuiltinFilterName, "expression"> | DataGridFilterFn;
+      readonly value?: unknown;
+    };
+
+export type DataGridColumnFilter<TColumnId, TValue = unknown> = {
+  readonly columnId: TColumnId;
+  readonly value: TValue;
+};
+
+export type DataGridFilterModel<TColumnId> = {
+  readonly columns: readonly DataGridColumnFilter<TColumnId>[];
+  /** Quick filter applied across every column that has not opted out. */
+  readonly global?: unknown;
+};
+
+export type DataGridColumnFacet = { readonly value: unknown; readonly count: number };
+
+export type DataGridFilteringApi<TColumnId> = {
+  setFilters(model: DataGridFilterModel<TColumnId>): void;
+  /** `undefined`, `null` or `""` removes the column's filter. */
+  setColumnFilter(columnId: TColumnId, value: unknown): void;
+  setGlobalFilter(value: unknown): void;
+  clearFilters(): void;
+  getFilters(): DataGridFilterModel<TColumnId>;
+  /** Rows that pass the filters (before paging). */
+  getFilteredRowCount(): number;
+  getSourceRowCount(): number;
+  /** Unique values and counts over rows passing every filter except this column's own. */
+  getColumnFacets(
+    columnId: TColumnId,
+    options?: { readonly limit?: number },
+  ): readonly DataGridColumnFacet[];
+};
+
+export type DataGridFilteringOptions<TColumnId> = {
+  readonly initial?: DataGridFilterModel<TColumnId>;
+  /** The app (or server) filters; the grid only stores the model and reports changes. */
+  readonly manual?: boolean;
+};
+
+export type DataGridSearchOptions<TColumnId> = {
+  /** Restrict the search to these columns. Defaults to every column. */
+  readonly columns?: readonly TColumnId[];
+  readonly matchCase?: boolean;
+  /** Match only cells whose whole text equals the query. */
+  readonly wholeCell?: boolean;
+  /** Stop collecting after this many matches (default 10 000). */
+  readonly maxMatches?: number;
+};
+
+export type DataGridSearchState = {
+  readonly query: string;
+  readonly matchCount: number;
+  /** Index of the current match, or -1. */
+  readonly currentIndex: number;
+  readonly truncated: boolean;
+};
+
+export type DataGridSearchApi<TRowId, TColumnId> = {
+  /** An empty query clears the search. */
+  setQuery(query: string, options?: DataGridSearchOptions<TColumnId>): void;
+  clearSearch(): void;
+  /** Moves the active cell to the next match (wrapping) and focuses it. */
+  next(): DataGridCellAddress<TRowId, TColumnId> | null;
+  previous(): DataGridCellAddress<TRowId, TColumnId> | null;
+  getMatches(): readonly DataGridCellAddress<TRowId, TColumnId>[];
+  isMatch(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+  isCurrent(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+  getSearchState(): DataGridSearchState;
+};
+
+/** Row pipeline behavior when sorting/filtering modules are installed. */
+export type DataGridRowModelOptions = {
+  /** What happens to the active cell when its row is filtered out. Defaults to `"clamp"`. */
+  readonly selectionOnHide?: "clamp" | "clear";
+  /** Keep the row being edited in place until the edit ends. Defaults to `true`. */
+  readonly deferReorderWhileEditing?: boolean;
+};

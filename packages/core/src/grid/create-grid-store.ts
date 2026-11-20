@@ -55,7 +55,21 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     },
     { recordHistory: history.recordBatch },
   );
-  const applyView = createUpdateView(k, options.getRowId, sizing);
+  const viewListeners = new Set<() => void>();
+  const applyRawView = createUpdateView(k, options.getRowId, sizing);
+  // Every applied view change (app `updateView` or a pipeline recompute from sorting/filtering)
+  // flows through here so adapters can refresh their derived snapshots.
+  const applyView: typeof applyRawView = (update) => {
+    const result = applyRawView(update);
+
+    if (result.status === "updated") {
+      for (const listener of [...viewListeners]) {
+        listener();
+      }
+    }
+
+    return result;
+  };
   const modules = createModules(
     k,
     { commitCellChanges: options.commitCellChanges, selectCell: selection.selectCell },
@@ -96,6 +110,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         ),
       });
     },
+    subscribeView(listener: () => void) {
+      k.ensureActive();
+      viewListeners.add(listener);
+
+      return () => {
+        viewListeners.delete(listener);
+      };
+    },
     getModule: modules.getModule,
     getRowSourceIndex: (rowId) =>
       pipeline.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
@@ -113,6 +135,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         return;
       }
 
+      viewListeners.clear();
       modules.dispose();
       sizing.dispose();
       history.dispose();

@@ -28,7 +28,15 @@ import type {
   DataGridEditingBehavior,
   DataGridFrozenLayout,
   DataGridFrozenLayoutOptions,
+  DataGridSortingApi,
 } from "../../../types/index.js";
+import { getDataGridSortHeaderProps, useOptionalModuleState } from "../../../row-model/hooks.js";
+import type { ResolvedFilteringFeatures } from "../features.js";
+import {
+  PrebuiltColumnFilter,
+  PrebuiltQuickFilter,
+  PrebuiltSortIndicator,
+} from "./prebuilt-row-model-ui.js";
 import { PrebuiltContextMenu } from "./prebuilt-context-menu.js";
 import {
   buildHeaderProps,
@@ -64,6 +72,8 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly editingBehavior?: DataGridEditingBehavior;
   readonly contextMenu?: DataGridContextMenuConfig<TRow, TRowId, string>;
   readonly frozenLayout?: DataGridFrozenLayoutOptions;
+  /** Presentation of the quick filter and column filter inputs (needs the filtering module). */
+  readonly filtering?: ResolvedFilteringFeatures;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -99,8 +109,14 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     editingBehavior,
     contextMenu,
     frozen,
+    filtering,
     tableProps,
   } = props;
+  // Re-render when the sort model changes; inert when the module is not installed.
+  useOptionalModuleState(grid, "sorting");
+  useOptionalModuleState(grid, "filtering");
+  const sortingApi = grid.getModule<DataGridSortingApi<string>>("sorting")?.api;
+  const filteringInstalled = grid.getModule("filtering") !== undefined;
   const frozenEnabled = frozen !== undefined;
   const editInteraction = useDataGridEditInteraction(grid, editingBehavior);
   const contextMenuEnabled = contextMenu !== undefined && contextMenu.enabled !== false;
@@ -148,6 +164,9 @@ function PrebuiltGridViewBase<TRow, TRowId>(
 
   return (
     <>
+      {filteringInstalled && filtering?.quickFilter ? (
+        <PrebuiltQuickFilter grid={grid} label={filtering.quickFilterLabel} />
+      ) : null}
       <Grid
         instance={grid}
         as="table"
@@ -193,9 +212,19 @@ function PrebuiltGridViewBase<TRow, TRowId>(
             ) : null}
             {columns.map((column, columnIndex) => {
               const label = columnLabel(column);
+              const sortable = sortingApi !== undefined && column.sortable !== false;
+              const sortProps = sortable ? getDataGridSortHeaderProps(grid, column.id) : undefined;
               const headerContent = (
                 <>
                   {renderHeader(column, columnIndex)}
+                  {sortProps ? <PrebuiltSortIndicator direction={sortProps["data-sort"]} /> : null}
+                  {filteringInstalled && filtering?.columnFilters ? (
+                    <PrebuiltColumnFilter
+                      grid={grid}
+                      columnId={column.id}
+                      label={filtering.columnFilterLabel(label)}
+                    />
+                  ) : null}
                   {columnResizing ? (
                     <GridColumnResizeHandle
                       className="data-grid-simple__column-resize"
@@ -218,6 +247,18 @@ function PrebuiltGridViewBase<TRow, TRowId>(
               );
               const sharedProps = {
                 ...builtHeaderProps,
+                ...(sortProps
+                  ? {
+                      "aria-sort": sortProps["aria-sort"],
+                      ...(sortProps["data-sort"] ? { "data-sort": sortProps["data-sort"] } : {}),
+                      ...(sortProps["data-sort-index"]
+                        ? { "data-sort-index": sortProps["data-sort-index"] }
+                        : {}),
+                      tabIndex: sortProps.tabIndex,
+                      onClick: sortProps.onClick,
+                      onKeyDown: sortProps.onKeyDown,
+                    }
+                  : {}),
                 columnIndex: columnIndex + (rowHeaders ? 2 : 1),
                 ...(headerLayout
                   ? {

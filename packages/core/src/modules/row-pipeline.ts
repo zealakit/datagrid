@@ -358,7 +358,6 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     updateView,
     invalidate,
     getSourceRows: () => sourceRows,
-    getSourceIds: () => sourceIds,
     getRowSourceIndex(rowId: TRowId): number | undefined {
       if (!sourceIndexById) {
         sourceIndexById = new Map(sourceIds.map((id, index) => [id, index] as const));

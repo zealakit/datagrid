@@ -175,6 +175,11 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * Only observed cells whose editability flipped are notified. Throws during notification.
    */
   setCapabilities(next: GridCapabilities | undefined): { readonly status: "updated" | "unchanged" };
+  /**
+   * Called after any applied row/column view change, including recomputes from sorting/filtering
+   * modules. Returns an unsubscribe function.
+   */
+  subscribeView(listener: () => void): () => void;
   /** Position of a row in the source data (before filtering/sorting), or `undefined`. */
   getRowSourceIndex(rowId: TRowId): number | undefined;
   /** Number of source rows (before filtering/paging); equals the displayed count without modules. */

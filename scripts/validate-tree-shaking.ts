@@ -116,6 +116,13 @@ createRoot(document.getElementById("root")!).render(<App />);
       "useDataGridAnnouncements",
       // Modules are opt-in: createDataGrid alone must not pull the module hook.
       "useDataGridModule",
+      "sorting",
+      "filtering",
+      "search",
+      "useDataGridSorting",
+      "useDataGridFilters",
+      "useDataGridSearch",
+      "compareText",
     ],
     markers: {
       prebuilt: false,

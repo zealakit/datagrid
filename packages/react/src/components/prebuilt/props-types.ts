@@ -6,6 +6,7 @@ import type {
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
   DataGridFormulaGuard,
+  DataGridSortingModel,
   DataGridFrozenLayoutOptions,
 } from "../../types/index.js";
 import type {
@@ -52,6 +53,31 @@ export type DataGridFeatures = {
   readonly rowResizing?: boolean;
   /** Defaults to false unless `rowResizing` is enabled. */
   readonly rowHeaders?: boolean;
+  /**
+   * Click (Shift for multi) or Enter/Space on a header to sort. Rows are never mutated; the
+   * displayed order is derived. Fixed when the instance is created.
+   */
+  readonly sorting?: boolean | DataGridSortingFeatures;
+  /** Quick filter and/or per-column filter inputs. Fixed when the instance is created. */
+  readonly filtering?: boolean | DataGridFilteringFeatures;
+};
+
+export type DataGridSortingFeatures = {
+  /** Allow Shift+click multi-column sort. Defaults to `true`. */
+  readonly multi?: boolean;
+  readonly initial?: DataGridSortingModel<string>;
+  readonly locale?: string;
+};
+
+export type DataGridFilteringFeatures = {
+  /** Render a quick filter input above the grid. Defaults to `true`. */
+  readonly quickFilter?: boolean;
+  /** Render a filter input in each column header. Defaults to `true`. */
+  readonly columnFilters?: boolean;
+  /** Accessible label for the quick filter input. Defaults to "Filter rows". */
+  readonly quickFilterLabel?: string;
+  /** Accessible label for a column filter input. Defaults to `Filter <header text>`. */
+  readonly columnFilterLabel?: (columnLabel: string) => string;
 };
 
 export type DataGridProps<TRow, TRowId> = Omit<
@@ -133,7 +159,7 @@ export type DataGridProps<TRow, TRowId> = Omit<
  */
 export type DataGridExternalFeatures = Pick<
   DataGridFeatures,
-  "columnResizing" | "rowResizing" | "rowHeaders"
+  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

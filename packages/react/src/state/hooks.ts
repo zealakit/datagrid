@@ -173,6 +173,11 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     const selected = isSelectedCell || rangeInfo.inRange;
     const editing = state.editing !== null && cellAddressesEqual(state.editing.cell, address);
     const editable = internal.store.isCellEditable(address);
+    const search = internal.store.getModule("search")?.api as
+      | { isMatch(cell: typeof address): boolean; isCurrent(cell: typeof address): boolean }
+      | undefined;
+    const searchMatch = search ? search.isMatch(address) : false;
+    const searchCurrent = search ? search.isCurrent(address) : false;
     const cached = snapshotRef.current;
 
     if (
@@ -185,6 +190,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cached.isRangeAnchor === rangeInfo.isAnchor &&
       sameEdges(cached.rangeEdges, rangeInfo.edges) &&
       cached.editing === editing &&
+      cached.searchMatch === searchMatch &&
+      cached.searchCurrent === searchCurrent &&
       cached.editable === editable
     ) {
       return cached;
@@ -199,6 +206,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       rangeEdges: rangeInfo.edges,
       editing,
       editable,
+      searchMatch,
+      searchCurrent,
       dataVersion,
     });
     snapshotRef.current = next;
@@ -256,6 +265,9 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       ...(cellState.editable ? {} : { "aria-readonly": true as const }),
       ...(edgeAttribute ? { "data-range-edge": edgeAttribute } : {}),
       ...(cellState.isRangeAnchor ? { "data-range-anchor": "" as const } : {}),
+      ...(cellState.searchMatch
+        ? { "data-search-match": cellState.searchCurrent ? ("current" as const) : ("" as const) }
+        : {}),
       tabIndex: cellState.active ? 0 : -1,
     }),
     [
@@ -265,6 +277,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cellState.editable,
       cellState.selected,
       cellState.isRangeAnchor,
+      cellState.searchMatch,
+      cellState.searchCurrent,
       edgeAttribute,
     ],
   );
@@ -279,6 +293,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       rangeEdges: cellState.rangeEdges,
       editing: cellState.editing,
       editable: cellState.editable,
+      searchMatch: cellState.searchMatch,
+      searchCurrent: cellState.searchCurrent,
       cellProps,
     }),
     [cellState, cellProps],

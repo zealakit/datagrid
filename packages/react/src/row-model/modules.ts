@@ -1,0 +1,68 @@
+import {
+  createFilteringModule,
+  createSearchModule,
+  createSortingModule,
+} from "@zealakit/datagrid-core/row-model";
+import { CORE_MODULE } from "../shared/core-module.js";
+import type {
+  DataGridFilterModel,
+  DataGridFilteringApi,
+  DataGridFilteringOptions,
+  DataGridModule,
+  DataGridSearchApi,
+  DataGridSearchState,
+  DataGridSortingApi,
+  DataGridSortingModel,
+  DataGridSortingOptions,
+} from "../types/index.js";
+
+function builtIn<TModule>(name: string, core: unknown): TModule {
+  return {
+    name,
+    // Built-ins are registered through CORE_MODULE; the public init is never called by the adapter.
+    init() {
+      throw new Error(`The "${name}" module is built in and cannot be initialized directly.`);
+    },
+    [CORE_MODULE]: core,
+  } as TModule;
+}
+
+/**
+ * Sorting module: `createDataGrid({ modules: [sorting()] })`. Rows are never mutated; the grid
+ * derives the displayed order from the source rows. Use `useDataGridSorting` for UI.
+ */
+export function sorting<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridSortingOptions<TColumnId>,
+): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridSortingApi<TColumnId>,
+  DataGridSortingModel<TColumnId>
+> {
+  return builtIn("sorting", createSortingModule<TRow, TRowId, TColumnId>(options));
+}
+
+/** Filtering module with column filters, a quick filter, expressions and facets. */
+export function filtering<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridFilteringOptions<TColumnId>,
+): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridFilteringApi<TColumnId>,
+  DataGridFilterModel<TColumnId>
+> {
+  return builtIn("filtering", createFilteringModule<TRow, TRowId, TColumnId>(options));
+}
+
+/** Find-and-highlight search module (not filtering). */
+export function search<TRow = unknown, TRowId = unknown, TColumnId = string>(): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridSearchApi<TRowId, TColumnId>,
+  DataGridSearchState
+> {
+  return builtIn("search", createSearchModule<TRow, TRowId, TColumnId>());
+}

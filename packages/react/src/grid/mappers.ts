@@ -44,6 +44,8 @@ export function createColumnMappers<TRow, TRowId, TColumnId>(
         ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
         ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),
         ...(column.clipboardCodec !== undefined ? { clipboardCodec: column.clipboardCodec } : {}),
+        ...(column.sort !== undefined ? { sort: column.sort } : {}),
+        ...(column.filter !== undefined ? { filter: column.filter } : {}),
       });
     });
   }

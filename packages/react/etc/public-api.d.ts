@@ -1,3 +1,4 @@
+import type { ChangeEvent } from 'react';
 import type { ClipboardEventHandler } from 'react';
 import type { ComponentType } from 'react';
 import type { CSSProperties } from 'react';
@@ -14,7 +15,22 @@ import { ReactNode } from 'react';
 import type { RefAttributes } from 'react';
 import type { RefObject } from 'react';
 
+declare type AnyGrid = DataGrid_2<any, any, any>;
+
+/** `filterValue` is `[min, max]` (inclusive; `null` leaves a side open). Numbers and dates. */
+export declare function between(cellValue: unknown, filterValue: unknown): boolean;
+
 export declare type CellActivationMode = "single-click" | "double-click";
+
+/** Builds a comparator from a key function. */
+export declare function compareBy<T>(key: (item: T) => unknown, compare?: (a: unknown, b: unknown) => number): (a: T, b: T) => number;
+
+export declare function compareDate(a: unknown, b: unknown): number;
+
+export declare function compareNumber(a: unknown, b: unknown): number;
+
+/** Natural text order via `Intl.Collator` (numeric, so "item 2" < "item 10"). */
+export declare function compareText(a: unknown, b: unknown, locale?: string): number;
 
 export declare function createDataGrid<TRow, TRowId, TColumnId>(options: DataGridOptions<TRow, TRowId, TColumnId>): DataGrid_2<TRow, TRowId, TColumnId>;
 
@@ -264,6 +280,8 @@ export declare type DataGridBeginEditOptions = {
     readonly initialDraftValue?: DataGridCellValue;
 };
 
+export declare type DataGridBuiltinFilterName = "includesText" | "equals" | "notEquals" | "inSet" | "between" | "isEmpty" | "isNotEmpty" | "startsWith" | "regex" | "expression";
+
 export declare type DataGridCancelResult<TRowId, TColumnId> = {
     readonly status: "cancelled";
     readonly sessionId: DataGridEditingSessionId;
@@ -342,6 +360,8 @@ export declare type DataGridCellProps = {
     readonly "aria-readonly"?: true;
     /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
     readonly "data-range-edge"?: string;
+    /** Present on search matches (`"current"` on the active match). */
+    readonly "data-search-match"?: "" | "current";
     /** Present on the range anchor cell. */
     readonly "data-range-anchor"?: "";
     readonly tabIndex: number;
@@ -384,6 +404,10 @@ export declare type DataGridCellState = {
      * read-only grid, a non-editable cell, or an unknown cell.
      */
     readonly editable: boolean;
+    /** True when the search module is installed and this cell matches the query. */
+    readonly searchMatch: boolean;
+    /** True for the current search match. */
+    readonly searchCurrent: boolean;
 };
 
 export declare type DataGridCellValue = unknown;
@@ -502,6 +526,10 @@ export declare type DataGridColumn<TRow, TRowId, TColumnId> = {
     readonly maxWidth?: number;
     /** Optional typed clipboard conversion for this column. */
     readonly clipboardCodec?: DataGridClipboardCodec;
+    /** Sorting options; read only when the sorting module is installed. */
+    readonly sort?: DataGridColumnSortOptions<TRow>;
+    /** Filtering options; read only when the filtering module is installed. */
+    readonly filter?: DataGridColumnFilterOptions<TRow>;
 };
 
 export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> = {
@@ -534,6 +562,21 @@ export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = 
     readonly options?: readonly DataGridSelectOption<TValue>[];
     /** Optional TSV conversion override; built-in types provide defaults. */
     readonly clipboardCodec?: DataGridClipboardCodec;
+    /** Sorting (needs `features.sorting`). Defaults to sortable. */
+    readonly sortable?: boolean;
+    readonly sortComparator?: (a: TValue, b: TValue, rowA: TRow, rowB: TRow) => number;
+    /** Value to sort by; defaults to the column value. */
+    readonly sortValue?: (row: TRow) => unknown;
+    /** Where empty values go regardless of direction. Defaults to `"last"`. */
+    readonly sortUndefined?: "first" | "last";
+    /** First click sorts descending. */
+    readonly sortDescFirst?: boolean;
+    /** Filtering (needs `features.filtering`): a built-in name or `(cell, filterValue, row)`. */
+    readonly filterFn?: DataGridBuiltinFilterName | DataGridFilterFn<TRow>;
+    /** Value to filter on; defaults to the column value. */
+    readonly filterValue?: (row: TRow) => unknown;
+    /** Include the column in the quick filter. Defaults to `true`. */
+    readonly globalFilter?: boolean;
     /** Application-owned metadata; the grid never reads it. */
     readonly meta?: unknown;
 };
@@ -558,6 +601,25 @@ export declare type DataGridColumnEditorProps<TRow, TValue> = Omit<DataGridEdito
     readonly value: TValue;
     readonly initialValue: TValue;
     readonly setValue: (value: TValue) => void;
+};
+
+export declare type DataGridColumnFacet = {
+    readonly value: unknown;
+    readonly count: number;
+};
+
+export declare type DataGridColumnFilter<TColumnId, TValue = unknown> = {
+    readonly columnId: TColumnId;
+    readonly value: TValue;
+};
+
+export declare type DataGridColumnFilterOptions<TRow> = {
+    /** A built-in filter name or a custom function. Defaults to `"includesText"`. */
+    readonly fn?: DataGridBuiltinFilterName | DataGridFilterFn<TRow>;
+    /** Value to filter on; defaults to `getValue`. */
+    readonly value?: (row: TRow) => unknown;
+    /** Include the column in the quick filter. Defaults to `true`. */
+    readonly global?: boolean;
 };
 
 export declare type DataGridColumnHeaderContext<TRow, TValue> = {
@@ -634,6 +696,18 @@ export declare type DataGridColumnSize = {
 
 export declare type DataGridColumnSizeResult = DataGridColumnSize & {
     readonly resizing: boolean;
+};
+
+export declare type DataGridColumnSortOptions<TRow> = {
+    /** Defaults to `true` when the sorting module is installed. */
+    readonly sortable?: boolean;
+    readonly comparator?: (a: unknown, b: unknown, rowA: TRow, rowB: TRow) => number;
+    /** Value to sort by; defaults to `getValue`. */
+    readonly value?: (row: TRow) => unknown;
+    /** Where empty values go regardless of direction. Defaults to `"last"`. */
+    readonly undefined?: "first" | "last";
+    /** First click sorts descending. */
+    readonly descFirst?: boolean;
 };
 
 /**
@@ -1072,7 +1146,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1131,6 +1205,83 @@ export declare type DataGridFeatures = {
     readonly rowResizing?: boolean;
     /** Defaults to false unless `rowResizing` is enabled. */
     readonly rowHeaders?: boolean;
+    /**
+     * Click (Shift for multi) or Enter/Space on a header to sort. Rows are never mutated; the
+     * displayed order is derived. Fixed when the instance is created.
+     */
+    readonly sorting?: boolean | DataGridSortingFeatures;
+    /** Quick filter and/or per-column filter inputs. Fixed when the instance is created. */
+    readonly filtering?: boolean | DataGridFilteringFeatures;
+};
+
+export declare type DataGridFilterExpression<TColumnId = unknown> = {
+    readonly op: "and" | "or";
+    readonly args: readonly DataGridFilterExpression<TColumnId>[];
+} | {
+    readonly op: "not";
+    readonly arg: DataGridFilterExpression<TColumnId>;
+} | {
+    readonly columnId: TColumnId;
+    readonly fn?: Exclude<DataGridBuiltinFilterName, "expression"> | DataGridFilterFn;
+    readonly value?: unknown;
+};
+
+export declare type DataGridFilterFn<TRow = unknown> = (cellValue: unknown, filterValue: unknown, row: TRow) => boolean;
+
+export declare type DataGridFilteringApi<TColumnId> = {
+    setFilters(model: DataGridFilterModel<TColumnId>): void;
+    /** `undefined`, `null` or `""` removes the column's filter. */
+    setColumnFilter(columnId: TColumnId, value: unknown): void;
+    setGlobalFilter(value: unknown): void;
+    clearFilters(): void;
+    getFilters(): DataGridFilterModel<TColumnId>;
+    /** Rows that pass the filters (before paging). */
+    getFilteredRowCount(): number;
+    getSourceRowCount(): number;
+    /** Unique values and counts over rows passing every filter except this column's own. */
+    getColumnFacets(columnId: TColumnId, options?: {
+        readonly limit?: number;
+    }): readonly DataGridColumnFacet[];
+};
+
+declare type DataGridFilteringFeatures = {
+    /** Render a quick filter input above the grid. Defaults to `true`. */
+    readonly quickFilter?: boolean;
+    /** Render a filter input in each column header. Defaults to `true`. */
+    readonly columnFilters?: boolean;
+    /** Accessible label for the quick filter input. Defaults to "Filter rows". */
+    readonly quickFilterLabel?: string;
+    /** Accessible label for a column filter input. Defaults to `Filter <header text>`. */
+    readonly columnFilterLabel?: (columnLabel: string) => string;
+};
+
+export declare type DataGridFilteringOptions<TColumnId> = {
+    readonly initial?: DataGridFilterModel<TColumnId>;
+    /** The app (or server) filters; the grid only stores the model and reports changes. */
+    readonly manual?: boolean;
+};
+
+export declare type DataGridFilterInputProps = {
+    readonly value: string;
+    readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+    readonly "aria-controls"?: string;
+};
+
+export declare type DataGridFilterModel<TColumnId> = {
+    readonly columns: readonly DataGridColumnFilter<TColumnId>[];
+    /** Quick filter applied across every column that has not opted out. */
+    readonly global?: unknown;
+};
+
+export declare type DataGridFiltersResult<TColumnId> = {
+    readonly filters: DataGridFilterModel<TColumnId>;
+    readonly setFilters: DataGridFilteringApi<TColumnId>["setFilters"];
+    readonly setColumnFilter: DataGridFilteringApi<TColumnId>["setColumnFilter"];
+    readonly setGlobalFilter: DataGridFilteringApi<TColumnId>["setGlobalFilter"];
+    readonly clearFilters: DataGridFilteringApi<TColumnId>["clearFilters"];
+    readonly getColumnFacets: DataGridFilteringApi<TColumnId>["getColumnFacets"];
+    readonly filteredRowCount: number;
+    readonly sourceRowCount: number;
 };
 
 /**
@@ -1571,6 +1722,8 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      */
     readonly isCellEditable?: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId>;
     /** Feature modules composed at creation, in order. See `DataGridModule`. */
+    /** Row pipeline behavior when sorting/filtering modules are installed. */
+    readonly rowModel?: DataGridRowModelOptions;
     readonly modules?: readonly DataGridModule<TRow, TRowId, TColumnId, unknown, unknown>[];
     /**
      * Whether a cell becomes active on a single pointer click or on a native
@@ -1824,6 +1977,14 @@ export declare type DataGridRowHeaderState<TRowId = unknown> = {
     readonly selected: boolean;
 };
 
+/** Row pipeline behavior when sorting/filtering modules are installed. */
+export declare type DataGridRowModelOptions = {
+    /** What happens to the active cell when its row is filtered out. Defaults to `"clamp"`. */
+    readonly selectionOnHide?: "clamp" | "clear";
+    /** Keep the row being edited in place until the edit ends. Defaults to `true`. */
+    readonly deferReorderWhileEditing?: boolean;
+};
+
 export declare type DataGridRowOptions = {
     /**
      * One-based row position in the full grid, including header rows.
@@ -1889,6 +2050,45 @@ export declare type DataGridScrollToCell<TRowId, TColumnId> = (context: DataGrid
 export declare type DataGridScrollToCellContext<TRowId, TColumnId> = {
     readonly cell: DataGridCellAddress<TRowId, TColumnId>;
     readonly reason: DataGridFocusReason;
+};
+
+export declare type DataGridSearchApi<TRowId, TColumnId> = {
+    /** An empty query clears the search. */
+    setQuery(query: string, options?: DataGridSearchOptions<TColumnId>): void;
+    clearSearch(): void;
+    /** Moves the active cell to the next match (wrapping) and focuses it. */
+    next(): DataGridCellAddress<TRowId, TColumnId> | null;
+    previous(): DataGridCellAddress<TRowId, TColumnId> | null;
+    getMatches(): readonly DataGridCellAddress<TRowId, TColumnId>[];
+    isMatch(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+    isCurrent(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+    getSearchState(): DataGridSearchState;
+};
+
+export declare type DataGridSearchOptions<TColumnId> = {
+    /** Restrict the search to these columns. Defaults to every column. */
+    readonly columns?: readonly TColumnId[];
+    readonly matchCase?: boolean;
+    /** Match only cells whose whole text equals the query. */
+    readonly wholeCell?: boolean;
+    /** Stop collecting after this many matches (default 10 000). */
+    readonly maxMatches?: number;
+};
+
+export declare type DataGridSearchResult<TRowId, TColumnId> = DataGridSearchState & {
+    readonly setQuery: (query: string, options?: DataGridSearchOptions<TColumnId>) => void;
+    readonly clear: () => void;
+    /** Moves to the next match and focuses it (virtualized grids use `scrollToCell`). */
+    readonly next: () => DataGridCellAddress<TRowId, TColumnId> | null;
+    readonly previous: () => DataGridCellAddress<TRowId, TColumnId> | null;
+};
+
+export declare type DataGridSearchState = {
+    readonly query: string;
+    readonly matchCount: number;
+    /** Index of the current match, or -1. */
+    readonly currentIndex: number;
+    readonly truncated: boolean;
 };
 
 export declare type DataGridSelectionMode = false | "cell" | "range";
@@ -1970,6 +2170,61 @@ export declare type DataGridSizingState<TRowId, TColumnId> = {
     readonly rowHeights: ReadonlyMap<TRowId, number>;
     readonly resize: DataGridResizeSession<TRowId, TColumnId> | null;
     readonly version: number;
+};
+
+export declare type DataGridSortDirection = "asc" | "desc";
+
+export declare type DataGridSortHeaderProps = {
+    readonly "aria-sort": "ascending" | "descending" | "none";
+    readonly "data-sort"?: DataGridSortDirection;
+    /** 1-based priority, present only when several columns are sorted. */
+    readonly "data-sort-index"?: number;
+    readonly tabIndex: 0;
+    readonly onClick: (event: MouseEvent_2<HTMLElement>) => void;
+    readonly onKeyDown: (event: KeyboardEvent_2<HTMLElement>) => void;
+};
+
+export declare type DataGridSortingApi<TColumnId> = {
+    setSorting(model: DataGridSortingModel<TColumnId>): void;
+    /**
+     * Cycles a column `asc → desc → none` (or `desc → asc → none` with `sort.descFirst`). With
+     * `multi` the other sort keys are kept; otherwise the column replaces the whole model.
+     */
+    toggleSort(columnId: TColumnId, options?: {
+        readonly multi?: boolean;
+    }): void;
+    clearSorting(): void;
+    getSorting(): DataGridSortingModel<TColumnId>;
+};
+
+declare type DataGridSortingFeatures = {
+    /** Allow Shift+click multi-column sort. Defaults to `true`. */
+    readonly multi?: boolean;
+    readonly initial?: DataGridSortingModel<string>;
+    readonly locale?: string;
+};
+
+/** Multi-column sort in priority order (first item is the primary key). */
+export declare type DataGridSortingModel<TColumnId> = readonly DataGridSortItem<TColumnId>[];
+
+export declare type DataGridSortingOptions<TColumnId> = {
+    readonly initial?: DataGridSortingModel<TColumnId>;
+    /** Locale for text comparison (`Intl.Collator`). Defaults to the runtime locale. */
+    readonly locale?: string;
+    /** The app (or server) orders rows; the grid only stores the model and reports changes. */
+    readonly manual?: boolean;
+};
+
+export declare type DataGridSortingResult<TColumnId> = {
+    readonly sorting: DataGridSortingModel<TColumnId>;
+    readonly setSorting: DataGridSortingApi<TColumnId>["setSorting"];
+    readonly toggleSort: DataGridSortingApi<TColumnId>["toggleSort"];
+    readonly clearSorting: DataGridSortingApi<TColumnId>["clearSorting"];
+};
+
+export declare type DataGridSortItem<TColumnId> = {
+    readonly columnId: TColumnId;
+    readonly direction: DataGridSortDirection;
 };
 
 export declare type DataGridStartEditingResult<TRowId, TColumnId> = {
@@ -2059,6 +2314,11 @@ export declare type DataGridVirtualizationOptions<TRowId, TColumnId> = {
     readonly focusTimeoutMs?: number;
 };
 
+export declare function equals(cellValue: unknown, filterValue: unknown): boolean;
+
+/** Filtering module with column filters, a quick filter, expressions and facets. */
+export declare function filtering<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridFilteringOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridFilteringApi<TColumnId>, DataGridFilterModel<TColumnId>>;
+
 /**
  * ARIA props for a column header. Column indices are one-based and should only
  * be supplied when the application knows the full column order.
@@ -2069,10 +2329,25 @@ export declare function getDataGridColumnHeaderProps(options?: DataGridColumnHea
 export declare function getDataGridColumnLabel(columnIndex: number): string;
 
 /**
+ * `value` / `onChange` (and optionally `aria-controls`) for a text input that filters a column.
+ * The label stays app-owned. Read at render time; pair with `useDataGridFilters`.
+ */
+export declare function getDataGridFilterInputProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId, options?: {
+    readonly controls?: string;
+}): DataGridFilterInputProps;
+
+/**
  * ARIA props for a row. `rowIndex` is one-based and should only be supplied
  * when the application knows the row's position in the full grid.
  */
 export declare function getDataGridRowProps(options?: DataGridRowOptions): DataGridRowProps;
+
+/**
+ * Props for a column header that sorts: `aria-sort`, click (Shift for multi-sort) and Enter/Space.
+ * Labels stay app-owned. Read at render time, so call `useDataGridSorting` in the same component
+ * (or a parent) to re-render when the model changes.
+ */
+export declare function getDataGridSortHeaderProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): DataGridSortHeaderProps;
 
 export declare const Grid: <TRow, TRowId, TColumnId>(props: GridProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
 
@@ -2266,6 +2541,12 @@ export declare const GridSelectableColumnHeader: <TRow = unknown, TRowId = unkno
 
 export declare type GridSelectableColumnHeaderProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = GridColumnHeaderProps<TRow, TRowId, TColumnId>;
 
+/** Case- and diacritic-insensitive "contains". */
+export declare function includesText(cellValue: unknown, filterValue: unknown): boolean;
+
+/** `filterValue` is a `Set` or array of accepted values. */
+export declare function inSet(cellValue: unknown, filterValue: unknown): boolean;
+
 /** Narrows a thrown value to a grid error carrying a stable `DG####` code and `details`. */
 export declare function isDataGridError(error: unknown): error is Error & DataGridErrorInfo;
 
@@ -2274,6 +2555,29 @@ export declare function isDataGridNoop<TResult extends WithStatus>(result: TResu
 
 /** True when the command did what was asked (it changed something or advanced state). */
 export declare function isDataGridSuccess<TResult extends WithStatus>(result: TResult): boolean;
+
+export declare function isEmpty(cellValue: unknown): boolean;
+
+export declare function isNotEmpty(cellValue: unknown): boolean;
+
+export declare function notEquals(cellValue: unknown, filterValue: unknown): boolean;
+
+/**
+ * Case-insensitive regular expression match. The pattern is length-capped and a pattern that fails
+ * to compile matches nothing. Prefer non-regex filters for user-typed values.
+ */
+export declare function regex(cellValue: unknown, filterValue: unknown): boolean;
+
+/** Find-and-highlight search module (not filtering). */
+export declare function search<TRow = unknown, TRowId = unknown, TColumnId = string>(): DataGridModule<TRow, TRowId, TColumnId, DataGridSearchApi<TRowId, TColumnId>, DataGridSearchState>;
+
+/**
+ * Sorting module: `createDataGrid({ modules: [sorting()] })`. Rows are never mutated; the grid
+ * derives the displayed order from the source rows. Use `useDataGridSorting` for UI.
+ */
+export declare function sorting<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridSortingOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridSortingApi<TColumnId>, DataGridSortingModel<TColumnId>>;
+
+export declare function startsWith(cellValue: unknown, filterValue: unknown): boolean;
 
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
@@ -2285,6 +2589,12 @@ export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_
  * delegates all data writes to the application batch callback.
  */
 export declare function useDataGridClipboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridClipboardOptions<TRowId, TColumnId>): DataGridClipboardResult;
+
+/** One column's filter value for wiring an input. */
+export declare function useDataGridColumnFilter<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): {
+    readonly value: unknown;
+    readonly setValue: (value: unknown) => void;
+};
 
 export declare function useDataGridColumnHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnHeaderResult<TRow, TRowId, TColumnId>;
 
@@ -2333,6 +2643,9 @@ export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref:
  * It never commits on blur or unmount.
  */
 export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;
+
+/** The filter model and commands, with row counts. Re-renders when the model changes. */
+export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid): DataGridFiltersResult<TColumnId>;
 
 /**
  * Sticky layout helpers for pinned headers, rows, and columns (by id or index).
@@ -2393,9 +2706,14 @@ export declare function useDataGridRowResize<TRow, TRowId, TColumnId>(grid: Data
 
 export declare function useDataGridRowSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowSizeResult;
 
+export declare function useDataGridSearch<TRowId = unknown, TColumnId = string>(grid: AnyGrid): DataGridSearchResult<TRowId, TColumnId>;
+
 export declare function useDataGridSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSelectionState<TRowId, TColumnId>;
 
 export declare function useDataGridSizing<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSizingState<TRowId, TColumnId>;
+
+/** The sort model and commands. Re-renders when the model changes. */
+export declare function useDataGridSorting<TColumnId = string>(grid: AnyGrid): DataGridSortingResult<TColumnId>;
 
 export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridState<TRowId, TColumnId>;
 

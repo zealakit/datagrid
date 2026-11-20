@@ -1,7 +1,8 @@
 import type { GridColumn } from "../view/index.js";
 import type { GridModule } from "../modules/index.js";
 import { autoCompare } from "./comparators.js";
-import { BUILTIN_FILTERS, includesText, isFilterExpression } from "./filters.js";
+import { includesText } from "./comparators.js";
+import { BUILTIN_FILTERS, isFilterExpression } from "./filters.js";
 import type { BuiltinFilterName, FilterExpression, FilterFn } from "./filters.js";
 
 export type ColumnFilter<TColumnId, TValue = unknown> = {

@@ -1,4 +1,5 @@
 import { createDataGrid } from "../../grid/create-data-grid.js";
+import { filtering, sorting } from "../../row-model/modules.js";
 import {
   humanizeColumnId,
   isSimpleColumnEditable,
@@ -10,6 +11,7 @@ import type { ResolvedSimpleFeatures } from "./features.js";
 import type { DataGridColumns, DataGridResolvedColumn } from "./types.js";
 import type {
   DataGridCapabilities,
+  DataGridModule,
   DataGrid as DataGridInstance,
   DataGridCellChange,
   DataGridColumn,
@@ -56,6 +58,21 @@ export function createSimpleGrid<TRow, TRowId>(
   cellsWriterRef: { current: SimpleCellsChangeWriter<TRow, TRowId> | undefined },
 ): DataGridInstance<TRow, TRowId, string> {
   const batchWriterAvailable = cellsWriterRef.current !== undefined;
+
+  const modules: DataGridModule<TRow, TRowId, string, never, never>[] = [];
+
+  if (features.sorting) {
+    modules.push(
+      sorting<TRow, TRowId, string>({
+        ...(features.sorting.initial ? { initial: features.sorting.initial } : {}),
+        ...(features.sorting.locale ? { locale: features.sorting.locale } : {}),
+      }) as never,
+    );
+  }
+
+  if (features.filtering) {
+    modules.push(filtering<TRow, TRowId, string>() as never);
+  }
 
   return createDataGrid<TRow, TRowId, string>({
     rows,
@@ -116,6 +133,7 @@ export function createSimpleGrid<TRow, TRowId>(
       columnWidths: model.columnWidths,
     },
     formulaGuard: features.formulaGuard,
+    ...(modules.length > 0 ? { modules } : {}),
     capabilities: toSimpleCapabilities(features),
   });
 }

@@ -24,10 +24,12 @@ export type {
 
 export type {
   DataGridClipboardFeatures,
+  DataGridFilteringFeatures,
   DataGridExternalFeatures,
   DataGridExternalProps,
   DataGridFeatures,
   DataGridHistoryFeatures,
   DataGridProps,
   DataGridSelectionMode,
+  DataGridSortingFeatures,
 } from "./props-types.js";

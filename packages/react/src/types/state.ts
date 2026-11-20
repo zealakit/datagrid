@@ -39,6 +39,10 @@ export type DataGridCellState = {
    * read-only grid, a non-editable cell, or an unknown cell.
    */
   readonly editable: boolean;
+  /** True when the search module is installed and this cell matches the query. */
+  readonly searchMatch: boolean;
+  /** True for the current search match. */
+  readonly searchCurrent: boolean;
 };
 
 export type DataGridCellProps = {
@@ -53,6 +57,8 @@ export type DataGridCellProps = {
   readonly "aria-readonly"?: true;
   /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
   readonly "data-range-edge"?: string;
+  /** Present on search matches (`"current"` on the active match). */
+  readonly "data-search-match"?: "" | "current";
   /** Present on the range anchor cell. */
   readonly "data-range-anchor"?: "";
   readonly tabIndex: number;

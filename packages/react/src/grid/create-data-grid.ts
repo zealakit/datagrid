@@ -1,5 +1,6 @@
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { createGridStore } from "@zealakit/datagrid-core/grid";
+import { CORE_MODULE } from "../shared/core-module.js";
 import { applyRowPatch } from "@zealakit/datagrid-core/view";
 import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
@@ -105,6 +106,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
             ),
         }
       : {}),
+    ...(options.rowModel ? { rowModel: options.rowModel } : {}),
     ...(options.formulaGuard ? { formulaGuard: options.formulaGuard } : {}),
     ...(options.pasteValidationConcurrency !== undefined
       ? { pasteValidationConcurrency: options.pasteValidationConcurrency }
@@ -125,31 +127,40 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     ...(options.isCellEditable ? { isCellEditable: options.isCellEditable } : {}),
     ...(options.modules && options.modules.length > 0
       ? {
-          modules: options.modules.map((module) => ({
-            name: module.name,
-            init: (coreKernel) =>
-              module.init({
-                getState: () => toPublicState(coreKernel.getState()),
-                getView: () => currentView,
-                getCapabilities: () => coreKernel.getCapabilities(),
-                isCellEditable: (cell) => coreKernel.isCellEditable(cell),
-                notifyCells: (cells) => coreKernel.notifyCells(cells),
-                touchDataCells: (cells) =>
-                  coreKernel.touchDataCells(cells.map((cell) => ({ cell }))),
-                commitCellChanges: (changes) =>
-                  coreKernel.commitCellChanges(
-                    changes.map((change) => {
-                      const column = coreColumnsById.get(change.column.id);
+          modules: options.modules.map((module) => {
+            // Built-in modules (sorting, filtering, search) are Core modules registered directly.
+            const core = (module as { [CORE_MODULE]?: unknown })[CORE_MODULE];
 
-                      if (!column) {
-                        throw new Error("Column definition is missing for a module write.");
-                      }
+            if (core) {
+              return core as never;
+            }
 
-                      return { ...change, column };
-                    }),
-                  ),
-              }),
-          })),
+            return {
+              name: module.name,
+              init: (coreKernel) =>
+                module.init({
+                  getState: () => toPublicState(coreKernel.getState()),
+                  getView: () => currentView,
+                  getCapabilities: () => coreKernel.getCapabilities(),
+                  isCellEditable: (cell) => coreKernel.isCellEditable(cell),
+                  notifyCells: (cells) => coreKernel.notifyCells(cells),
+                  touchDataCells: (cells) =>
+                    coreKernel.touchDataCells(cells.map((cell) => ({ cell }))),
+                  commitCellChanges: (changes) =>
+                    coreKernel.commitCellChanges(
+                      changes.map((change) => {
+                        const column = coreColumnsById.get(change.column.id);
+
+                        if (!column) {
+                          throw new Error("Column definition is missing for a module write.");
+                        }
+
+                        return { ...change, column };
+                      }),
+                    ),
+                }),
+            };
+          }),
         }
       : {}),
   });
@@ -179,6 +190,42 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       ? { focusTimeoutMs: virtualization.focusTimeoutMs }
       : {}),
   });
+  // Row changes that do not come from `grid.updateView` (sorting/filtering/paging recomputes)
+  // refresh the public view here. `updateView` handles its own refresh, so it sets the flag.
+  let applyingUpdateView = false;
+
+  store.subscribeView(() => {
+    if (applyingUpdateView) {
+      return;
+    }
+
+    const order = store.getNavigationOrder();
+
+    currentRows = store.getState().rows;
+    currentView = Object.freeze({
+      rows: currentRows,
+      columns: currentView.columns,
+      rowIds: order.rowIds,
+      columnIds: order.columnIds,
+      version: store.getState().version,
+    });
+
+    for (const listener of [...viewListeners]) {
+      listener();
+    }
+
+    // If the focused row left the view, keep focus on the (clamped) active cell.
+    queueMicrotask(() => {
+      const active = store.getState().activeCell;
+
+      if (active && (document.activeElement === null || document.activeElement === document.body)) {
+        void focus.requestFocus(active, "restore");
+      } else {
+        focus.focusFallback();
+      }
+    });
+  });
+
   let cachedCoreState = store.getState();
   let cachedPublicState = toPublicState(cachedCoreState);
 
@@ -257,10 +304,18 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
             : null;
       const focusedCell = focusedElement ? focus.getCellForElement(focusedElement) : null;
       const nextCoreColumns = update.columns ? toCoreColumns(update.columns) : undefined;
-      const result = store.updateView({
-        ...(update.rows ? { rows: update.rows } : {}),
-        ...(nextCoreColumns ? { columns: nextCoreColumns } : {}),
-      });
+      applyingUpdateView = true;
+
+      let result: ReturnType<typeof store.updateView>;
+
+      try {
+        result = store.updateView({
+          ...(update.rows ? { rows: update.rows } : {}),
+          ...(nextCoreColumns ? { columns: nextCoreColumns } : {}),
+        });
+      } finally {
+        applyingUpdateView = false;
+      }
 
       if (result.status !== "updated") {
         return result;

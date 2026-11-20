@@ -61,6 +61,16 @@ function columnValueGetter<TRow>(column: DataGridColumns<TRow>[number]): (row: T
   throw new Error(`Simple column '${String(column.id)}' must define accessorKey or getValue.`);
 }
 
+function hasSortOptions<TRow>(column: DataGridColumns<TRow>[number]): boolean {
+  return (
+    column.sortable !== undefined ||
+    column.sortComparator !== undefined ||
+    column.sortValue !== undefined ||
+    column.sortUndefined !== undefined ||
+    column.sortDescFirst !== undefined
+  );
+}
+
 function columnDefaultType<TRow>(column: DataGridColumns<TRow>[number]): DataGridColumnType {
   return column.type ?? (column.options ? "select" : "text");
 }
@@ -210,6 +220,37 @@ export function resolveSimpleColumns<TRow, TRowId>(
       ...(clipboardCodec ? { clipboardCodec } : {}),
       ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
       ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),
+      ...(hasSortOptions(column)
+        ? {
+            sort: {
+              ...(column.sortable !== undefined ? { sortable: column.sortable } : {}),
+              ...(column.sortComparator
+                ? {
+                    comparator: column.sortComparator as (
+                      a: unknown,
+                      b: unknown,
+                      rowA: TRow,
+                      rowB: TRow,
+                    ) => number,
+                  }
+                : {}),
+              ...(column.sortValue ? { value: column.sortValue } : {}),
+              ...(column.sortUndefined ? { undefined: column.sortUndefined } : {}),
+              ...(column.sortDescFirst ? { descFirst: true } : {}),
+            },
+          }
+        : {}),
+      ...(column.filterFn !== undefined ||
+      column.filterValue !== undefined ||
+      column.globalFilter !== undefined
+        ? {
+            filter: {
+              ...(column.filterFn !== undefined ? { fn: column.filterFn } : {}),
+              ...(column.filterValue ? { value: column.filterValue } : {}),
+              ...(column.globalFilter !== undefined ? { global: column.globalFilter } : {}),
+            },
+          }
+        : {}),
     });
 
     if (editable && hasEditor) {
@@ -227,6 +268,7 @@ export function resolveSimpleColumns<TRow, TRowId>(
       getValue,
       formatValue,
       ...(header !== undefined ? { header } : {}),
+      ...(column.sortable !== undefined ? { sortable: column.sortable } : {}),
       ...(column.width !== undefined ? { width: column.width } : {}),
       ...(column.minWidth !== undefined ? { minWidth: column.minWidth } : {}),
       ...(column.maxWidth !== undefined ? { maxWidth: column.maxWidth } : {}),

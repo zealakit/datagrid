@@ -219,3 +219,15 @@ describe("view pipeline", () => {
     expect(store.deriveRowOrder([1, 2, 3])).toEqual([3, 2]);
   });
 });
+
+describe("runViewPipeline defaults", () => {
+  it("gives stages empty column lookups when none are supplied", () => {
+    const stage: ViewStage<Row, number> = {
+      stage: "filter",
+      apply: (ids, ctx) =>
+        ctx.getColumn(undefined as never) === undefined && ctx.getColumns().length === 0 ? ids : [],
+    };
+
+    expect(runViewPipeline([1, 2], [stage], () => undefined)).toEqual([1, 2]);
+  });
+});

@@ -281,6 +281,8 @@ export type DataGridEditorComponent<TRow, TRowId, TColumnId> = ComponentType<
   DataGridEditorProps<TRow, TRowId, TColumnId>
 >;
 
+import type { DataGridColumnFilterOptions, DataGridColumnSortOptions } from "./row-model.js";
+
 export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly id: TColumnId;
   readonly getValue: (row: TRow) => DataGridCellValue;
@@ -295,6 +297,10 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly maxWidth?: number;
   /** Optional typed clipboard conversion for this column. */
   readonly clipboardCodec?: DataGridClipboardCodec;
+  /** Sorting options; read only when the sorting module is installed. */
+  readonly sort?: DataGridColumnSortOptions<TRow>;
+  /** Filtering options; read only when the filtering module is installed. */
+  readonly filter?: DataGridColumnFilterOptions<TRow>;
 };
 
 /**
