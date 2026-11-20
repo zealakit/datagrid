@@ -9,6 +9,7 @@ import type {
   DataGridCellResult,
   DataGridCellState,
   DataGridEditingSession,
+  DataGridResolvedCapabilities,
   DataGridResolvedRange,
   DataGridSelectionState,
   DataGridState,
@@ -24,6 +25,16 @@ export function useDataGridState<TRow, TRowId, TColumnId>(
 ): DataGridState<TRowId, TColumnId> {
   const subscribe = useCallback((listener: () => void) => grid.subscribe(listener), [grid]);
   const getSnapshot = useCallback(() => grid.getState(), [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Re-renders when `setCapabilities` changes the grid's interaction capabilities. */
+export function useDataGridCapabilities<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): DataGridResolvedCapabilities {
+  const subscribe = useCallback((listener: () => void) => grid.subscribe(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getCapabilities(), [grid]);
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

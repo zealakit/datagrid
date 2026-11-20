@@ -43,15 +43,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   { validateCellChange, commitCellChanges }: ClipboardOptions<TRow, TRowId, TColumnId>,
   { recordHistory }: ClipboardHooks<TRow, TRowId, TColumnId>,
 ) {
-  const {
-    rowsById,
-    columnsById,
-    capabilities,
-    ensureActive,
-    getCellModel,
-    canEditCell,
-    touchDataCells,
-  } = k;
+  const { rowsById, columnsById, ensureActive, getCellModel, canEditCell, touchDataCells } = k;
 
   const {
     markApplied: markClipboardPlanApplied,
@@ -64,7 +56,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   function copySelection(): ClipboardCopyResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.clipboard.copy) {
+    if (!k.capabilities.clipboard.copy) {
       return { status: "disabled" };
     }
 
@@ -94,11 +86,11 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   function createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.clipboard.cut) {
+    if (!k.capabilities.clipboard.cut) {
       return { status: "disabled" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return { status: "not-editable", cells: [] };
     }
 
@@ -155,11 +147,11 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   ): ClipboardPastePlanResult<TRow, TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.clipboard.paste) {
+    if (!k.capabilities.clipboard.paste) {
       return { status: "disabled" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return { status: "not-editable", cells: [] };
     }
 
@@ -334,11 +326,11 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "invalid-plan" };
     }
 
-    if (!capabilities.clipboard.cut) {
+    if (!k.capabilities.clipboard.cut) {
       return { status: "disabled" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return { status: "not-editable", cells: [] };
     }
 
@@ -403,11 +395,11 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "invalid-plan" };
     }
 
-    if (!capabilities.clipboard.paste) {
+    if (!k.capabilities.clipboard.paste) {
       return { status: "disabled" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return { status: "not-editable", cells: [] };
     }
 
@@ -505,7 +497,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "not-configured" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return { status: "not-editable", cells: [] };
     }
 

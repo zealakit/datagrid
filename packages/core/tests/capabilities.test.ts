@@ -508,3 +508,71 @@ describe("grid capabilities", () => {
     expect(store.isCellEditable(createCellAddress(1, "role"))).toBe(false);
   });
 });
+
+describe("runtime capabilities", () => {
+  it("keeps the instance and reports unchanged for equal capabilities", () => {
+    const { store } = createCapabilityStore();
+
+    expect(store.setCapabilities({})).toEqual({ status: "unchanged" });
+    expect(store.setCapabilities({ editable: false })).toEqual({ status: "updated" });
+    expect(store.getCapabilities().editable).toBe(false);
+    expect(store.setCapabilities({ editable: false })).toEqual({ status: "unchanged" });
+  });
+
+  it("notifies only observed cells whose editability flipped", () => {
+    const { store } = createCapabilityStore();
+    const a = vi.fn();
+    const b = vi.fn();
+
+    store.subscribeCell(cellA, a);
+    store.subscribeCell(cellB, b);
+    store.setCellEditabilityResolver(({ rowId }) => rowId !== 1);
+
+    expect(a).toHaveBeenCalledTimes(1);
+    expect(b).not.toHaveBeenCalled();
+    expect(store.isCellEditable(cellA)).toBe(false);
+    expect(store.isCellEditable(cellB)).toBe(true);
+    expect(store.setCellEditabilityResolver(null)).toEqual({ status: "updated" });
+    expect(store.isCellEditable(cellA)).toBe(true);
+  });
+
+  it("cancels an active edit when editing is disabled", () => {
+    const { store } = createCapabilityStore();
+    const started = store.beginEdit(cellA);
+
+    expect(started.status).toBe("started");
+
+    store.setCapabilities({ editable: false });
+
+    expect(store.getState().editing).toBeNull();
+    expect(store.beginEdit(cellA).status).toBe("not-editable");
+  });
+
+  it("collapses the range when range selection is disabled", () => {
+    const { store } = createCapabilityStore();
+
+    store.setRange(cellA, cellB);
+    expect(store.getState().range).not.toBeNull();
+
+    store.setCapabilities({ rangeSelectable: false });
+
+    expect(store.getState().range).toBeNull();
+    expect(store.getState().activeCell).toEqual(cellB);
+  });
+
+  it("rejects changes during notification", () => {
+    const { store } = createCapabilityStore();
+    let error: unknown;
+
+    store.subscribe(() => {
+      try {
+        store.setCapabilities({ editable: false });
+      } catch (caught) {
+        error = caught;
+      }
+    });
+    store.selectCell(cellA);
+
+    expect(error).toBeInstanceOf(Error);
+  });
+});

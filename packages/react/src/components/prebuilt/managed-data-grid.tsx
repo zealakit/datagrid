@@ -8,6 +8,7 @@ import { resolveSimpleColumns } from "./columns/columns.js";
 import { resolveSimpleFeatures } from "./features.js";
 import {
   createSimpleGrid,
+  toSimpleCapabilities,
   type LatestSimpleView,
   type PendingSimpleView,
   type SimpleCellChangeWriter,
@@ -174,6 +175,18 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
     setGrid(nextGrid);
     setActiveModel(latest.model);
   };
+
+  // Capabilities are applied in place: the instance keeps its selection, history and sizing.
+  useIsomorphicLayoutEffect(() => {
+    grid.setCapabilities(toSimpleCapabilities(resolvedFeatures));
+  }, [
+    grid,
+    resolvedFeatures.selection,
+    resolvedFeatures.editing,
+    resolvedFeatures.clipboard.copy,
+    resolvedFeatures.clipboard.cut,
+    resolvedFeatures.clipboard.paste,
+  ]);
 
   useIsomorphicLayoutEffect(() => {
     if (resolvedFeatures.signature === instanceSignatureRef.current) {

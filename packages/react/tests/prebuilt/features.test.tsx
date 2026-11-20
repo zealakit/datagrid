@@ -394,49 +394,38 @@ describe("Simple feature configuration", () => {
     expect(instance.getRowHeight(1)).toBe(66);
   });
 
-  it("recreates the managed instance only for capability configuration changes", async () => {
+  it("applies capability changes in place and keeps the instance", () => {
     const onReady = vi.fn();
     const { rerender } = render(
       <FeatureHarness features={{ selection: "cell" }} onReady={onReady} />,
     );
 
-    expect(onReady).toHaveBeenCalledTimes(1);
     const first = lastGrid(onReady);
 
+    first.selectCell({ rowId: 1, columnId: "name" });
     rerender(<FeatureHarness features={{ selection: "range" }} onReady={onReady} />);
 
-    await waitFor(() => {
-      expect(onReady).toHaveBeenCalledTimes(2);
-    });
-    expect(lastGrid(onReady)).not.toBe(first);
-    expect(lastGrid(onReady).getCapabilities().rangeSelectable).toBe(true);
-    await waitFor(() => {
-      expect(() => first.subscribe(() => {})).toThrow();
-    });
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(lastGrid(onReady)).toBe(first);
+    expect(first.getCapabilities().rangeSelectable).toBe(true);
+    expect(first.getState().activeCell).toEqual({ rowId: 1, columnId: "name" });
   });
 
-  it("defers a capability change while editing instead of discarding the active session", async () => {
+  it("cancels the active edit in place when editing is disabled", async () => {
     const onReady = vi.fn();
     const { rerender } = render(<FeatureHarness features={{ editing: true }} onReady={onReady} />);
 
     fireEvent.keyDown(grid(), { key: "F2" });
 
-    const editor = await screen.findByRole("textbox", { name: "Edit Name" });
-
-    fireEvent.change(editor, { target: { value: "Pending value" } });
+    await screen.findByRole("textbox", { name: "Edit Name" });
 
     rerender(<FeatureHarness features={{ editing: false }} onReady={onReady} />);
 
-    expect(onReady).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("textbox", { name: "Edit Name" })).toBe(editor);
-
-    fireEvent.keyDown(editor, { key: "Escape" });
-
     await waitFor(() => {
-      expect(onReady).toHaveBeenCalledTimes(2);
+      expect(screen.queryByRole("textbox", { name: "Edit Name" })).toBeNull();
     });
+    expect(onReady).toHaveBeenCalledTimes(1);
     expect(lastGrid(onReady).getCapabilities().editable).toBe(false);
-    expect(screen.queryByRole("textbox", { name: "Edit Name" })).toBeNull();
   });
 
   it("forwards feature-specific options and disables capability handlers when false", () => {

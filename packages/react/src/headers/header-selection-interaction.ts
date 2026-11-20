@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
 import { getInternal } from "../shared/internal.js";
@@ -21,7 +22,7 @@ export function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
   options: HeaderInteractionOptions<TRowId, TColumnId>,
 ): DataGridHeaderProps {
   const internal = getInternal(grid);
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const cleanupRef = useRef<(() => void) | null>(null);
   const { kind, id, index, selected } = options;
 

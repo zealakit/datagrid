@@ -25,8 +25,7 @@ describe("Simple feature resolution", () => {
     expect(features.columnResizing).toBe(false);
     expect(features.rowResizing).toBe(false);
     expect(features.rowHeaders).toBe(false);
-    expect(features.signature).toContain("selection:cell");
-    expect(features.signature).toContain("editing:on");
+    expect(features.signature).toContain("history:off");
   });
 
   it("disables editing without a writer or editable column", () => {
@@ -108,16 +107,21 @@ describe("Simple feature resolution", () => {
     expect(features.signature).not.toContain("rowResizing");
   });
 
-  it("changes the capability signature only when capability configuration changes", () => {
+  it("changes the instance signature only for creation-time options, not capabilities", () => {
     const base = resolveSimpleFeatures({ columnResizing: true }, editableContext);
     const same = resolveSimpleFeatures(
       { columnResizing: false, rowHeaders: true } satisfies DataGridFeatures,
       editableContext,
     );
-    const changed = resolveSimpleFeatures({ selection: "range" }, editableContext);
+    const capabilityOnly = resolveSimpleFeatures(
+      { selection: "range", editing: false },
+      editableContext,
+    );
+    const historyChanged = resolveSimpleFeatures({ history: true }, editableContext);
 
     expect(base.signature).toBe(same.signature);
-    expect(changed.signature).not.toBe(base.signature);
+    expect(capabilityOnly.signature).toBe(base.signature);
+    expect(historyChanged.signature).not.toBe(base.signature);
     expect(
       resolveSimpleFeatures({ history: true }, { ...editableContext, hasBatchWriter: false })
         .signature,

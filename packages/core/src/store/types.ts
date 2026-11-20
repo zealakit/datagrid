@@ -85,8 +85,8 @@ export type CellSubscriptions<TRowId, TColumnId> = Map<
 export type StoreKernelData<TRow, TRowId, TColumnId> = {
   readonly rowsById: Map<TRowId, TRow>;
   readonly columnsById: Map<TColumnId, GridColumn<TRow, TColumnId>>;
-  readonly capabilities: ResolvedGridCapabilities;
-  readonly editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
+  capabilities: ResolvedGridCapabilities;
+  editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
   rows: readonly TRow[];
   columns: readonly GridColumn<TRow, TColumnId>[];
   rowOrderIndex: Map<TRowId, number>;

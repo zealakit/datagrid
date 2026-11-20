@@ -19,7 +19,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
   historyOptions: HistoryOptions | undefined,
   commitCellChanges: CellChangeCommitHandler<TRow, TRowId, TColumnId> | undefined,
 ) {
-  const { capabilities, ensureActive, getCellModel, canEditCell, touchDataCells } = k;
+  const { ensureActive, getCellModel, canEditCell, touchDataCells } = k;
 
   const requestedHistory = historyOptions?.enabled !== false;
   const configuredHistoryLimit = historyOptions?.limit ?? 100;
@@ -221,7 +221,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
       return { status: "empty" };
     }
 
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return {
         status: "not-editable",
         operation,

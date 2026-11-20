@@ -5,6 +5,7 @@ import { createHistory } from "../history/index.js";
 import { createSelection } from "../selection/index.js";
 import { createSizing } from "../sizing/index.js";
 import { createStoreApi, createStoreKernel, disposeKernel } from "../store/index.js";
+import { createRuntimeConfig } from "./runtime-config.js";
 import { createUpdateView } from "./update-view.js";
 import type { GridOptions, GridStore } from "./types.js";
 
@@ -54,6 +55,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   return {
     ...createStoreApi(k),
     updateView,
+    ...createRuntimeConfig(k),
     ...headers,
     ...sizing.commands,
     ...editing,

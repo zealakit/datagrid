@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
 import { parseClipboardText } from "@zealakit/datagrid-core/clipboard";
@@ -57,7 +58,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
   options?: DataGridClipboardOptions<TRowId, TColumnId>,
 ): DataGridClipboardResult {
   const store = getInternal(grid).store;
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const cacheRef = useRef<CachedClipboard | null>(null);
   const onResult = options?.onResult;
   const pasteOverflow = options?.pasteOverflow ?? "reject";

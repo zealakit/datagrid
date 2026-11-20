@@ -5,15 +5,15 @@ import type { CellAddress } from "../foundation/index.js";
 export type CellModelSource<TRow, TRowId, TColumnId> = {
   readonly rowsById: ReadonlyMap<TRowId, TRow>;
   readonly columnsById: ReadonlyMap<TColumnId, GridColumn<TRow, TColumnId>>;
-  readonly capabilities: ResolvedGridCapabilities;
-  readonly editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
+  capabilities: ResolvedGridCapabilities;
+  editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
 };
 
 /** Cell lookup and editability decisions over the current row/column model. */
 export function createCellModel<TRow, TRowId, TColumnId>(
   k: CellModelSource<TRow, TRowId, TColumnId>,
 ) {
-  const { rowsById, columnsById, capabilities, editabilityResolver } = k;
+  const { rowsById, columnsById } = k;
 
   function assertCellExists(cell: CellAddress<TRowId, TColumnId>): void {
     if (!rowsById.has(cell.rowId) || !columnsById.has(cell.columnId)) {
@@ -38,16 +38,18 @@ export function createCellModel<TRow, TRowId, TColumnId>(
   }
 
   function canEditCellModel(rowId: TRowId, row: TRow, columnId: TColumnId): boolean {
-    if (!capabilities.editable) {
+    if (!k.capabilities.editable) {
       return false;
     }
 
-    if (!editabilityResolver) {
+    const resolver = k.editabilityResolver;
+
+    if (!resolver) {
       return true;
     }
 
     try {
-      return editabilityResolver({ row, rowId, columnId });
+      return resolver({ row, rowId, columnId });
     } catch {
       return false;
     }

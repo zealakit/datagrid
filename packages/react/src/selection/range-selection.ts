@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
@@ -53,7 +54,7 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridRangeSelectionResult {
   const internal = getInternal(grid);
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const cleanupRef = useRef<(() => void) | null>(null);
 
   const finish = useCallback((): void => {

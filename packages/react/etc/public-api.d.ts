@@ -41,6 +41,18 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
     getState(): DataGridState<TRowId, TColumnId>;
     getCapabilities(): DataGridResolvedCapabilities;
+    /**
+     * Replaces the interaction capabilities without recreating the instance. Selection, history and
+     * sizing survive. Disabling `editable` cancels an active edit; disabling `rangeSelectable`
+     * collapses the range. Throws during a notification pass.
+     */
+    setCapabilities(next: DataGridCapabilities | undefined): {
+        readonly status: "updated" | "unchanged";
+    };
+    /** Swaps (or removes with `null`) the per-cell editability resolver. */
+    setCellEditabilityResolver(resolver: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId> | null): {
+        readonly status: "updated" | "unchanged";
+    };
     getCellActivationMode(): CellActivationMode;
     isCellEditable(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
     subscribe(listener: () => void): () => void;

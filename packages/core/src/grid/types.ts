@@ -103,9 +103,8 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
   /** Optional spreadsheet-style row/column header configuration. */
   readonly headers?: GridHeaderOptions;
   /**
-   * Interaction capabilities. All default to enabled. Capabilities are fixed
-   * for the lifetime of the instance; per-cell editability is evaluated against
-   * the current data view on every check.
+   * Initial interaction capabilities. All default to enabled. Change them later with
+   * `setCapabilities`; per-cell editability is evaluated against the current view on every check.
    */
   readonly capabilities?: GridCapabilities;
   /**
@@ -136,8 +135,18 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * later sorting/filtering support can replace the order behind this method.
    */
   getNavigationOrder(): GridNavigationOrder<TRowId, TColumnId>;
-  /** Resolved, immutable interaction capabilities. */
+  /** Resolved interaction capabilities; a new frozen object after `setCapabilities`. */
   getCapabilities(): ResolvedGridCapabilities;
+  /**
+   * Replaces the interaction capabilities without recreating the store. Disabling `editable`
+   * cancels an active edit; disabling `rangeSelectable` collapses the range to the active cell.
+   * Only observed cells whose editability flipped are notified. Throws during notification.
+   */
+  setCapabilities(next: GridCapabilities | undefined): { readonly status: "updated" | "unchanged" };
+  /** Swaps (or removes with `null`) the per-cell editability resolver with targeted notification. */
+  setCellEditabilityResolver(resolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | null): {
+    readonly status: "updated" | "unchanged";
+  };
   /**
    * Authoritative editability decision for a cell in the current view.
    * Unknown cells are not editable.

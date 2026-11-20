@@ -6,7 +6,6 @@ import type { StoreKernel } from "./kernel.js";
 /** Store-level reads and subscriptions that every `GridStore` exposes. */
 export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRowId, TColumnId>) {
   const {
-    capabilities,
     stateListeners,
     rangeListeners,
     cellSubscriptions,
@@ -21,7 +20,7 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
       return k.state;
     },
     getCapabilities() {
-      return capabilities;
+      return k.capabilities;
     },
     isCellEditable(cell: CellAddress<TRowId, TColumnId>) {
       return canEditCell(cell);

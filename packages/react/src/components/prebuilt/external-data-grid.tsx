@@ -1,6 +1,6 @@
 import { useMemo, useRef } from "react";
 import type { ReactElement } from "react";
-import { useDataGridView } from "../../state/hooks.js";
+import { useDataGridView, useDataGridCapabilities } from "../../state/hooks.js";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
@@ -39,7 +39,7 @@ export function ExternalDataGrid<TRow, TRowId>(
 
   const view = useDataGridView(grid);
   const columns = useMemo(() => view.columns.map(toExternalColumn), [view.columns]);
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const selection = !capabilities.selectable
     ? false
     : capabilities.rangeSelectable

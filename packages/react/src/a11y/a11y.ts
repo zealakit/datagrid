@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import { getInternal } from "../shared/internal.js";
 import type {
@@ -57,7 +58,7 @@ export function useDataGridContainer<TRow, TRowId, TColumnId>(
   const rowCount = toAriaCount(options.rowCount);
   const columnCount = toAriaCount(options.columnCount);
   const hasActiveCell = useHasActiveCell(grid);
-  const readOnly = !grid.getCapabilities().editable;
+  const readOnly = !useDataGridCapabilities(grid).editable;
   const navigationOrder = internal.store.getNavigationOrder();
   const hasCells = navigationOrder.rowIds.length > 0 && navigationOrder.columnIds.length > 0;
   const gridProps = useMemo<DataGridContainerProps>(

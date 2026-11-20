@@ -121,6 +121,12 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     getCapabilities() {
       return store.getCapabilities();
     },
+    setCapabilities(next) {
+      return store.setCapabilities(next);
+    },
+    setCellEditabilityResolver(resolver) {
+      return store.setCellEditabilityResolver(resolver);
+    },
     getCellActivationMode() {
       return cellActivationMode;
     },

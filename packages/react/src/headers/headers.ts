@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
 import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/datagrid-core/headers";
@@ -134,7 +135,7 @@ export function useDataGridCornerHeader<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridCornerHeaderResult {
   const internal = getInternal(grid);
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const subscribe = useCallback(
     (listener: () => void) => internal.store.subscribeRange(listener),
     [internal],

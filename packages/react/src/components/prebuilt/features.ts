@@ -122,16 +122,9 @@ export function resolveSimpleFeatures(
     : undefined;
   const { columnResizing, rowResizing, rowHeaders } = resolveSimplePresentationFeatures(features);
   const historySignature = history ? `history:${history.limit ?? "default"}` : "history:off";
-  const writerSignature = `${context.hasSingleWriter ? "s" : ""}${
-    context.hasBatchWriter ? "b" : ""
-  }`;
-  const signature = [
-    `selection:${selection}`,
-    `editing:${editing ? "on" : "off"}`,
-    `clipboard:${clipboard.copy ? "c" : ""}${clipboard.cut ? "x" : ""}${clipboard.paste ? "v" : ""}`,
-    historySignature,
-    `writers:${writerSignature || "none"}`,
-  ].join("|");
+  // Selection, editing and clipboard are runtime capabilities (`grid.setCapabilities`) and never
+  // recreate the instance. Only creation-time options do: history and the batch-writer callbacks.
+  const signature = [historySignature, `batch:${context.hasBatchWriter ? "on" : "off"}`].join("|");
 
   return {
     selection,

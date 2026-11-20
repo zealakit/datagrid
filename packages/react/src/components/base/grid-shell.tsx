@@ -1,3 +1,4 @@
+import { useDataGridCapabilities } from "../../state/hooks.js";
 import { forwardRef, useCallback, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
 import { getDataGridRowProps, useDataGridContainer } from "../../a11y/a11y.js";
@@ -56,7 +57,7 @@ function GridInner<TRow, TRowId, TColumnId>(
   const grid = instance;
 
   const internal = getInternal(grid);
-  const capabilities = grid.getCapabilities();
+  const capabilities = useDataGridCapabilities(grid);
   const canUseKeyboard = capabilities.editable || capabilities.selectable;
   const canUsePointer = capabilities.selectable;
   const { gridProps } = useDataGridContainer(grid, {

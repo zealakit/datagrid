@@ -9,6 +9,7 @@ import type { SimpleColumnModel } from "./columns/columns.js";
 import type { ResolvedSimpleFeatures } from "./features.js";
 import type { DataGridColumns, DataGridResolvedColumn } from "./types.js";
 import type {
+  DataGridCapabilities,
   DataGrid as DataGridInstance,
   DataGridCellChange,
   DataGridColumn,
@@ -54,45 +55,41 @@ export function createSimpleGrid<TRow, TRowId>(
   cellWriterRef: { current: SimpleCellChangeWriter<TRow, TRowId> | undefined },
   cellsWriterRef: { current: SimpleCellsChangeWriter<TRow, TRowId> | undefined },
 ): DataGridInstance<TRow, TRowId, string> {
-  const editingEnabled = features.editing;
   const batchWriterAvailable = cellsWriterRef.current !== undefined;
 
   return createDataGrid<TRow, TRowId, string>({
     rows,
     columns: model.coreColumns,
     getRowId,
-    ...(editingEnabled
-      ? {
-          validateEdit: (context: DataGridEditContext<TRow, TRowId, string>) =>
-            validateSimpleEdit(modelRef.current, context),
-          isCellEditable: ({
-            row,
-            columnId,
-          }: {
-            readonly row: TRow;
-            readonly rowId: TRowId;
-            readonly columnId: string;
-          }) =>
-            (cellWriterRef.current !== undefined || cellsWriterRef.current !== undefined) &&
-            isSimpleColumnEditable(modelRef.current, columnId, row),
-          commitEdit: (context: DataGridEditContext<TRow, TRowId, string>) => {
-            const change = toCellChange(context);
-            const single = cellWriterRef.current;
+    // Always installed: whether editing is allowed is a runtime capability, not a creation option.
+    validateEdit: (context: DataGridEditContext<TRow, TRowId, string>) =>
+      validateSimpleEdit(modelRef.current, context),
+    isCellEditable: ({
+      row,
+      columnId,
+    }: {
+      readonly row: TRow;
+      readonly rowId: TRowId;
+      readonly columnId: string;
+    }) =>
+      (cellWriterRef.current !== undefined || cellsWriterRef.current !== undefined) &&
+      isSimpleColumnEditable(modelRef.current, columnId, row),
+    commitEdit: (context: DataGridEditContext<TRow, TRowId, string>) => {
+      const change = toCellChange(context);
+      const single = cellWriterRef.current;
 
-            if (single) {
-              return single(change);
-            }
+      if (single) {
+        return single(change);
+      }
 
-            const batch = cellsWriterRef.current;
+      const batch = cellsWriterRef.current;
 
-            if (batch) {
-              return batch([change]);
-            }
+      if (batch) {
+        return batch([change]);
+      }
 
-            throw new Error("Prebuilt DataGrid editing requires onCellChange or onCellsChange.");
-          },
-        }
-      : {}),
+      throw new Error("Prebuilt DataGrid editing requires onCellChange or onCellsChange.");
+    },
     ...(batchWriterAvailable
       ? {
           validateCellChange: (change: DataGridCellChange<TRow, TRowId, string>) =>
@@ -118,13 +115,18 @@ export function createSimpleGrid<TRow, TRowId>(
       maximumRowHeight: 160,
       columnWidths: model.columnWidths,
     },
-    capabilities: {
-      editable: editingEnabled,
-      selectable: features.selection !== false,
-      rangeSelectable: features.selection === "range",
-      clipboard: features.clipboard,
-    },
+    capabilities: toSimpleCapabilities(features),
   });
+}
+
+/** Runtime capabilities implied by the resolved Prebuilt features. */
+export function toSimpleCapabilities(features: ResolvedSimpleFeatures): DataGridCapabilities {
+  return {
+    editable: features.editing,
+    selectable: features.selection !== false,
+    rangeSelectable: features.selection === "range",
+    clipboard: features.clipboard,
+  };
 }
 
 export function toExternalColumn<TRow, TRowId>(

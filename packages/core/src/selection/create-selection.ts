@@ -14,7 +14,6 @@ const NOTIFYING_RANGE_ERROR = "Range commands cannot run during store notificati
 /** Active/selected cell, rectangular range, and whole row/column/all selection commands. */
 export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRowId, TColumnId>) {
   const {
-    capabilities,
     pendingUpdates,
     rowHeaderSelectionListeners,
     columnHeaderSelectionListeners,
@@ -61,7 +60,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   ): RangeChangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -98,7 +97,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   ): ExtendRangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -142,7 +141,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   function collapseRange(): CollapseRangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -161,7 +160,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   function clearRange(): ClearRangeResult {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -190,7 +189,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   ): RangeChangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -244,7 +243,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   ): RangeChangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -272,7 +271,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   ): RangeChangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -295,7 +294,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
   function selectAll(): RangeChangeResult<TRowId, TColumnId> {
     ensureActive();
 
-    if (!capabilities.selectable || !capabilities.rangeSelectable) {
+    if (!k.capabilities.selectable || !k.capabilities.rangeSelectable) {
       return { status: "disabled" };
     }
 
@@ -359,7 +358,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     setActiveCell(cell: CellAddress<TRowId, TColumnId> | null) {
       ensureActive();
 
-      if (!capabilities.selectable) {
+      if (!k.capabilities.selectable) {
         return;
       }
 
@@ -372,7 +371,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     setSelectedCell(cell: CellAddress<TRowId, TColumnId> | null) {
       ensureActive();
 
-      if (!capabilities.selectable) {
+      if (!k.capabilities.selectable) {
         return;
       }
 
@@ -385,7 +384,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     selectCell(cell: CellAddress<TRowId, TColumnId> | null) {
       ensureActive();
 
-      if (!capabilities.selectable) {
+      if (!k.capabilities.selectable) {
         return;
       }
 
@@ -396,7 +395,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     clearSelection() {
       ensureActive();
 
-      if (!capabilities.selectable) {
+      if (!k.capabilities.selectable) {
         return;
       }
 
