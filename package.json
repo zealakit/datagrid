@@ -27,6 +27,7 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "format:check": "biome format .",
+    "check:domains": "node --experimental-strip-types scripts/check-domains.ts",
     "validate:package": "node --experimental-strip-types scripts/validate-package.ts",
     "validate:tree-shaking": "node --experimental-strip-types scripts/validate-tree-shaking.ts",
     "test": "vitest run",
