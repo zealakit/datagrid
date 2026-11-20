@@ -728,3 +728,57 @@ describe("patchRows", () => {
     expect(store.getCellVersion({ rowId: 1, columnId: "name" })).toBe(0);
   });
 });
+
+describe("replacement fast path with rowSizing", () => {
+  type SRow = { id: number; tall: boolean };
+
+  function make(onHeights?: () => void) {
+    return createGridStore<SRow, number, string>({
+      rows: [
+        { id: 1, tall: false },
+        { id: 2, tall: false },
+      ],
+      columns: [{ id: "v", getValue: (r) => r.tall }],
+      getRowId: (r) => r.id,
+      sizing: {
+        defaultRowHeight: 40,
+        minimumRowHeight: 20,
+        maximumRowHeight: 200,
+        rowSizing: (row) => (row.tall ? { minHeight: 100 } : {}),
+        ...(onHeights ? { onRowHeightsChange: onHeights } : {}),
+      },
+    });
+  }
+
+  it("re-clamps only the replaced row's explicit height and notifies its size listeners", () => {
+    const onHeights = vi.fn();
+    const store = make(onHeights);
+    const sizeListener = vi.fn();
+    const otherListener = vi.fn();
+
+    store.setRowHeight(1, 50);
+    onHeights.mockClear();
+    store.subscribeRowSize(1, sizeListener);
+    store.subscribeRowSize(2, otherListener);
+
+    store.patchRows({ upsert: [{ id: 1, tall: true }] });
+
+    expect(store.getRowHeight(1)).toBe(100);
+    expect(sizeListener).toHaveBeenCalled();
+    expect(otherListener).not.toHaveBeenCalled();
+    expect(onHeights).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects an invalid constraint before changing anything", () => {
+    const store = createGridStore<SRow, number, string>({
+      rows: [{ id: 1, tall: false }],
+      columns: [{ id: "v", getValue: (r) => r.tall }],
+      getRowId: (r) => r.id,
+      sizing: { rowSizing: (row) => (row.tall ? { minHeight: 500, maxHeight: 10 } : {}) },
+    });
+    const before = store.getState().rows;
+
+    expect(() => store.patchRows({ upsert: [{ id: 1, tall: true }] })).toThrow();
+    expect(store.getState().rows).toBe(before);
+  });
+});

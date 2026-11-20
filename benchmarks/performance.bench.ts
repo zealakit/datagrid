@@ -40,7 +40,10 @@ function makeRows(count: number, columnCount: number): Row[] {
   });
 }
 
-function makeStore(rows: Row[], columns: GridColumn<Row, string>[]): GridStore<Row, number, string> {
+function makeStore(
+  rows: Row[],
+  columns: GridColumn<Row, string>[],
+): GridStore<Row, number, string> {
   return createGridStore<Row, number, string>({
     rows,
     columns,

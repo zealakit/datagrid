@@ -80,7 +80,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       k.ensureActive();
 
       return updateView({
-        rows: applyRowPatch(k.rows, k.rowOrderIndex, patch, options.getRowId),
+        rows: applyRowPatch(k.rows, (rowId) => k.rowOrderIndex.get(rowId), patch, options.getRowId),
       });
     },
     getModule: modules.getModule,

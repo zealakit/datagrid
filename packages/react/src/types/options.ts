@@ -104,6 +104,15 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
  * Partial view replacement. Omitted dimensions keep their current value.
  * Duplicate row/column IDs throw before any view state changes.
  */
+export type DataGridRowPatch<TRow, TRowId> = {
+  /** Rows to replace (same ID) or append (new ID). */
+  readonly upsert?: readonly TRow[];
+  /** IDs to remove. */
+  readonly remove?: readonly TRowId[];
+  /** Final order of the remaining row IDs; must list each exactly once. */
+  readonly order?: readonly TRowId[];
+};
+
 export type DataGridViewUpdate<TRow, TRowId, TColumnId> = {
   readonly rows?: readonly TRow[];
   readonly columns?: readonly DataGridColumn<TRow, TRowId, TColumnId>[];

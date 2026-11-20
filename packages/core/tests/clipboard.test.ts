@@ -432,6 +432,41 @@ describe("paste validation strategies", () => {
     expect(rows[0]?.name).toBe("Ada");
   });
 
+  it("reports a throwing batch validator against the first change", async () => {
+    const { store } = storeWith({
+      validateCellChanges: () => {
+        throw new Error("boom");
+      },
+    });
+
+    store.selectCell(cellA);
+    const planned = store.planPaste(data(grid.rows));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    const result = await store.applyPaste(planned.plan);
+
+    expect(result.status === "validation-failed" && result.errors).toHaveLength(1);
+  });
+
+  it("falls back to the default concurrency for invalid values", async () => {
+    const { store } = storeWith({
+      pasteValidationConcurrency: 0,
+      validateCellChange: () => ({ valid: true as const }),
+    });
+
+    store.selectCell(cellA);
+    const planned = store.planPaste(data(grid.rows));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    await expect(store.applyPaste(planned.plan)).resolves.toMatchObject({ status: "pasted" });
+  });
+
   it("runs per-cell validators concurrently up to the limit and keeps input order", async () => {
     let running = 0;
     let peak = 0;

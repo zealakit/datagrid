@@ -95,6 +95,7 @@ export type {
   DataGridFrozenRowLayout,
   DataGridOptions,
   DataGridResolvedCapabilities,
+  DataGridRowPatch,
   DataGridUpdateViewResult,
   DataGridView,
   DataGridViewUpdate,

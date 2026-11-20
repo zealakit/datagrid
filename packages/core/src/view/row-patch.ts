@@ -16,7 +16,7 @@ export type RowPatch<TRow, TRowId> = {
  */
 export function applyRowPatch<TRow, TRowId>(
   rows: readonly TRow[],
-  rowIndex: ReadonlyMap<TRowId, number>,
+  indexOf: (rowId: TRowId) => number | undefined,
   patch: RowPatch<TRow, TRowId>,
   getRowId: (row: TRow, index: number) => TRowId,
 ): TRow[] {
@@ -25,7 +25,7 @@ export function applyRowPatch<TRow, TRowId>(
   if (patch.upsert) {
     for (const row of patch.upsert) {
       const rowId = getRowId(row, next.length);
-      const index = rowIndex.get(rowId);
+      const index = indexOf(rowId);
 
       if (
         index !== undefined &&

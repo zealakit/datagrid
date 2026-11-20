@@ -46,6 +46,7 @@ import type {
   DataGridView,
   DataGridViewUpdate,
   DataGridCapabilities,
+  DataGridRowPatch,
   DataGridCellEditabilityResolver,
 } from "./options.js";
 import type { DataGridModuleHandle } from "./modules.js";
@@ -60,6 +61,11 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
   readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
   getState(): DataGridState<TRowId, TColumnId>;
   getCapabilities(): DataGridResolvedCapabilities;
+  /**
+   * Incremental row update: replace (`upsert` with an existing ID), append (new ID), `remove`, and
+   * optionally reorder. Replacing rows without changing IDs or order is O(replaced rows).
+   */
+  patchRows(patch: DataGridRowPatch<TRow, TRowId>): DataGridUpdateViewResult;
   /** Looks up a module registered through `DataGridOptions.modules`. */
   getModule<TApi = unknown, TState = unknown>(
     name: string,

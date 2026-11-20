@@ -175,6 +175,28 @@ snapshot includes that version:
 This was verified by DOM assertions in clipboard/history tests and by the benchmark render
 counts above.
 
+## Plan 04 scenarios (`benchmarks/performance.bench.ts`)
+
+Run with `pnpm bench:core` (add `--reporter=verbose --disableConsoleIntercept` to see the table).
+Baseline: `performance-baseline.log`; final: `performance-final.log`. Medians, ms.
+
+| Scenario                                  |       Before |        After | Change         |
+| ----------------------------------------- | -----------: | -----------: | -------------- |
+| B1 range extend, 1k observed cells        |        0.122 |        0.044 | 2.8x           |
+| B1 range extend, 5k observed cells        |        0.568 |        0.042 | 13.5x          |
+| B1 range extend, 20k observed cells       |        2.426 |        0.040 | 61x (now flat) |
+| B2 replace one row, 10k rows × 20 cols    |         8.89 |         0.31 | 29x            |
+| B2 replace one row, 100k rows × 20 cols   |        101.0 |         3.07 | 33x            |
+| B3 reorder, 100k rows                     |         72.9 |         33.2 | 2.2x           |
+| B4 paste 100×100 (sync / async validator) |  2.10 / 2.25 |  2.22 / 2.21 | unchanged      |
+| B5 copy selectAll, 100k / 1M cells        | 24.6 / 263.7 | 19.6 / 233.5 | 1.25x / 1.13x  |
+| B6 parse ~5 MB TSV, strict / lenient      |  92.9 / 93.7 |  18.1 / 18.5 | 5.1x           |
+
+B4 is a latency check on an immediate validator; the concurrent pool matters for real async
+validators. B9 (heap) is printed with the run; run Node with `--expose-gc` for stable numbers. An
+interleaved A/B of `core.bench.ts` against the pre-change commit showed no regression (all ratios
+0.79x-1.03x).
+
 ## Budgets and regression thresholds
 
 No CI job fails on wall-clock timing. The hard gates are correctness/render-count invariants:

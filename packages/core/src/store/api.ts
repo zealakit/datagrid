@@ -19,6 +19,10 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
     getState() {
       return k.state;
     },
+    /** Current row object for an ID (internal accessor; avoids adapters mirroring the row map). */
+    getRow(rowId: TRowId): TRow | undefined {
+      return k.rowsById.get(rowId);
+    },
     getCapabilities() {
       return k.capabilities;
     },

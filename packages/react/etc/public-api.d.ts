@@ -41,6 +41,11 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
     getState(): DataGridState<TRowId, TColumnId>;
     getCapabilities(): DataGridResolvedCapabilities;
+    /**
+     * Incremental row update: replace (`upsert` with an existing ID), append (new ID), `remove`, and
+     * optionally reorder. Replacing rows without changing IDs or order is O(replaced rows).
+     */
+    patchRows(patch: DataGridRowPatch<TRow, TRowId>): DataGridUpdateViewResult;
     /** Looks up a module registered through `DataGridOptions.modules`. */
     getModule<TApi = unknown, TState = unknown>(name: string): DataGridModuleHandle<TApi, TState> | undefined;
     /**
@@ -835,6 +840,11 @@ export declare type DataGridCopySelectionResult<TRowId, TColumnId> = {
     readonly status: "no-selection";
 } | {
     readonly status: "disabled";
+}
+/** The selection exceeds the copy limit (100 000 cells); `cells` is its size. */
+| {
+    readonly status: "too-large";
+    readonly cells: number;
 } | {
     readonly status: "failed";
     readonly reason: "codec-failed";
@@ -1500,6 +1510,13 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      */
     readonly validateCellChange?: DataGridCellChangeValidator<TRow, TRowId, TColumnId>;
     /**
+     * Validates a whole paste at once and returns one error per invalid cell. It replaces
+     * `validateCellChange` when both are set.
+     */
+    readonly validateCellChanges?: (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]) => readonly DataGridCellChangeError<TRowId, TColumnId>[] | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
+    /** Per-cell paste validations that run at once (default 16); errors stay in input order. */
+    readonly pasteValidationConcurrency?: number;
+    /**
      * Applies clipboard cut/paste changes to application-owned data. The
      * application is responsible for atomicity.
      */
@@ -1780,6 +1797,19 @@ export declare type DataGridRowOptions = {
     readonly rowIndex?: number;
 };
 
+/**
+ * Partial view replacement. Omitted dimensions keep their current value.
+ * Duplicate row/column IDs throw before any view state changes.
+ */
+export declare type DataGridRowPatch<TRow, TRowId> = {
+    /** Rows to replace (same ID) or append (new ID). */
+    readonly upsert?: readonly TRow[];
+    /** IDs to remove. */
+    readonly remove?: readonly TRowId[];
+    /** Final order of the remaining row IDs; must list each exactly once. */
+    readonly order?: readonly TRowId[];
+};
+
 export declare type DataGridRowProps = {
     readonly role: "row";
     readonly "aria-rowindex"?: number;
@@ -1976,10 +2006,6 @@ export declare type DataGridView<TRow, TRowId, TColumnId> = {
     readonly version: number;
 };
 
-/**
- * Partial view replacement. Omitted dimensions keep their current value.
- * Duplicate row/column IDs throw before any view state changes.
- */
 export declare type DataGridViewUpdate<TRow, TRowId, TColumnId> = {
     readonly rows?: readonly TRow[];
     readonly columns?: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
@@ -2228,6 +2254,9 @@ export declare function useDataGridClipboard<TRow, TRowId, TColumnId>(grid: Data
 
 export declare function useDataGridColumnHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnHeaderResult<TRow, TRowId, TColumnId>;
 
+/** Column IDs in display order, with the same identity guarantee as `useDataGridRowIds`. */
+export declare function useDataGridColumnIds<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): readonly TColumnId[];
+
 export declare function useDataGridColumnResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnResizeResult;
 
 export declare function useDataGridColumnSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnSizeResult;
@@ -2319,6 +2348,12 @@ export declare function useDataGridRangeSelection<TRow, TRowId, TColumnId>(grid:
 export declare function useDataGridResizeSession<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResizeSession<TRowId, TColumnId> | null;
 
 export declare function useDataGridRowHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowHeaderResult<TRow, TRowId>;
+
+/**
+ * Row IDs in display order. The array keeps its identity across data-only edits and row
+ * replacement, so row lists re-render only when rows are added, removed or reordered.
+ */
+export declare function useDataGridRowIds<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): readonly TRowId[];
 
 export declare function useDataGridRowResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowResizeResult;
 

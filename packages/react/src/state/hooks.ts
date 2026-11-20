@@ -79,6 +79,29 @@ export function useDataGridModule<TApi = unknown, TState = unknown>(
   return useMemo(() => (handle ? { api: handle.api, state } : undefined), [handle, state]);
 }
 
+/**
+ * Row IDs in display order. The array keeps its identity across data-only edits and row
+ * replacement, so row lists re-render only when rows are added, removed or reordered.
+ */
+export function useDataGridRowIds<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): readonly TRowId[] {
+  const subscribe = useCallback((listener: () => void) => grid.subscribeView(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getView().rowIds, [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+/** Column IDs in display order, with the same identity guarantee as `useDataGridRowIds`. */
+export function useDataGridColumnIds<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+): readonly TColumnId[] {
+  const subscribe = useCallback((listener: () => void) => grid.subscribeView(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getView().columnIds, [grid]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
 export function useDataGridView<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridView<TRow, TRowId, TColumnId> {

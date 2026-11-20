@@ -29,20 +29,20 @@ store.getState(); // immutable snapshot
 Core is organized by domain folders; each has an `index.ts` and is exposed as a private subpath
 (`@zealakit/datagrid-core/<domain>`). `pnpm check:domains` enforces the import direction.
 
-| Folder       | Responsibility                                                                              |
-| ------------ | ------------------------------------------------------------------------------------------- |
-| `foundation` | `CellAddress`, equality, listener guard, `GridError` / `GridRangeError` codes               |
-| `view`       | Column/range/capability types, navigation order, cell model, range geometry and edge flags  |
-| `store`      | Shared kernel: state, notification passes, commit-state transaction                         |
-| `headers`    | A/B/C column labels, header config normalisation                                            |
-| `sizing`     | Stable-ID dimensions, resize sessions, min/max guards                                       |
-| `selection`  | Active/selected cell, ranges, whole row/column/all selection                                |
-| `editing`    | Edit sessions, validation/commit orchestration, batch change types                          |
-| `history`    | Operation-based undo/redo                                                                   |
-| `clipboard`  | Tagged TSV codec, copy/cut/paste/clear planning                                             |
-| `keyboard`   | Normalized `KeyboardInput` → `KeyboardResult`, key bindings, `getKeyboardIntent` (no DOM)   |
-| `modules`    | Feature-module contract, restricted module kernel, row-model view-stage pipeline            |
-| `grid`       | Composition root (`createGridStore`), `updateView`, runtime capability changes              |
+| Folder       | Responsibility                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------ |
+| `foundation` | `CellAddress`, equality, listener guard, `GridError` / `GridRangeError` codes              |
+| `view`       | Column/range/capability types, navigation order, cell model, range geometry and edge flags |
+| `store`      | Shared kernel: state, notification passes, commit-state transaction                        |
+| `headers`    | A/B/C column labels, header config normalisation                                           |
+| `sizing`     | Stable-ID dimensions, resize sessions, min/max guards                                      |
+| `selection`  | Active/selected cell, ranges, whole row/column/all selection                               |
+| `editing`    | Edit sessions, validation/commit orchestration, batch change types                         |
+| `history`    | Operation-based undo/redo                                                                  |
+| `clipboard`  | Tagged TSV codec, copy/cut/paste/clear planning                                            |
+| `keyboard`   | Normalized `KeyboardInput` → `KeyboardResult`, key bindings, `getKeyboardIntent` (no DOM)  |
+| `modules`    | Feature-module contract, restricted module kernel, row-model view-stage pipeline           |
+| `grid`       | Composition root (`createGridStore`), `updateView`, runtime capability changes             |
 
 ## Invariants
 
@@ -232,24 +232,38 @@ viewport/DOM knowledge.
   yet reflected it in the store (for example, an immutable React state update). It defaults to
   `false`; the Simple React API opts in.
 
+## Complexity notes
+
+- Range changes notify only observed cells whose flags changed. The diff walks the symmetric
+  difference of the old and new rectangles plus their perimeters when that is smaller than the
+  number of observed cells, otherwise scans observed cells with integer bounds: O(min(observed,
+  changed region)).
+- `updateView({ rows })` and `patchRows` take an O(replaced rows) path when the length, IDs and
+  order are unchanged (rows with an unchanged object identity are not re-read through `getRowId`).
+  Anything else rebuilds the maps. `getRowId` must therefore be stable per row object.
+- `copySelection({ maxCells })` refuses selections over 100 000 cells by default (`too-large`).
+- Paste validation runs per-cell validators through a small pool (`pasteValidationConcurrency`,
+  default 16) or one `validateCellChanges` batch call, and stops with `stale` if data changes.
+- The TSV parser slices ordinary runs instead of appending characters.
+
 ## Errors and result vocabulary
 
 State/usage violations throw `GridError` (or `GridRangeError`, a `RangeError`, for bad numbers) with
 a stable `code` and `details`. Messages never embed row/column IDs; the values are in `details`.
 
-| Code     | Meaning                                              |
-| -------- | ---------------------------------------------------- |
-| `DG0001` | Duplicate row ID (`details.index`, `details.rowId`)  |
-| `DG0002` | Duplicate column ID                                  |
-| `DG0003` | Store disposed                                       |
-| `DG0004` | Command issued during a notification pass            |
-| `DG0005` | Selection change while an edit session is active     |
-| `DG0006` | Cell address does not exist                          |
-| `DG0007` | Unknown row/column/header ID                         |
-| `DG0008` | Invalid size or size constraint                      |
-| `DG0009` | Invalid header configuration                         |
-| `DG0010` | Duplicate module name                                |
-| `DG0011` | Two view stages of the same kind                     |
+| Code     | Meaning                                             |
+| -------- | --------------------------------------------------- |
+| `DG0001` | Duplicate row ID (`details.index`, `details.rowId`) |
+| `DG0002` | Duplicate column ID                                 |
+| `DG0003` | Store disposed                                      |
+| `DG0004` | Command issued during a notification pass           |
+| `DG0005` | Selection change while an edit session is active    |
+| `DG0006` | Cell address does not exist                         |
+| `DG0007` | Unknown row/column/header ID                        |
+| `DG0008` | Invalid size or size constraint                     |
+| `DG0009` | Invalid header configuration                        |
+| `DG0010` | Duplicate module name                               |
+| `DG0011` | Two view stages of the same kind                    |
 
 Command results use one status vocabulary: `disabled` (a capability is off), `not-configured` (a
 handler is missing), `invalid-*` (unknown ID/session/plan), `in-progress` (write lock held), `stale`

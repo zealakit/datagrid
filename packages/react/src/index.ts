@@ -23,7 +23,9 @@ export {
   useDataGridRange,
   useDataGridSelection,
   useDataGridState,
+  useDataGridColumnIds,
   useDataGridModule,
+  useDataGridRowIds,
   useDataGridView,
 } from "./state/index.js";
 export {
@@ -224,6 +226,7 @@ export type {
   DataGridStartEditingResult,
   DataGridState,
   DataGridUpdateDraftResult,
+  DataGridRowPatch,
   DataGridUpdateViewResult,
   DataGridValidator,
   DataGridView,

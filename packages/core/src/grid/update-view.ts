@@ -228,6 +228,17 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       rowOrderChanged = !sameIdentifierOrder(previousRowIds, nextRowIds);
       columnOrderChanged = !sameIdentifierOrder(previousColumnIds, nextColumnIds);
 
+      // Keep array/map identity when the order did not change so ID-based consumers skip work.
+      if (!rowOrderChanged) {
+        nextRowIds = previousRowIds;
+        nextRowOrderIndex = k.rowOrderIndex;
+      }
+
+      if (!columnOrderChanged) {
+        nextColumnIds = previousColumnIds;
+        nextColumnOrderIndex = k.columnOrderIndex;
+      }
+
       sizingPlan = sizing.planViewUpdate({
         columns: columnsProvided ? nextColumnsSource : undefined,
         rows: rowsProvided ? nextRowsSource : undefined,

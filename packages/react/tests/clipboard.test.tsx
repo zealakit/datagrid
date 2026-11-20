@@ -578,3 +578,28 @@ describe("React clipboard integration", () => {
     });
   });
 });
+
+describe("React copy limit", () => {
+  it("reports too-large instead of copying an oversized selection", async () => {
+    const rows = Array.from({ length: 10_001 }, (_, id) => ({ id: id + 1, name: "n", role: "r" }));
+    const { createDataGrid } = await import("../src/index.js");
+    const grid = createDataGrid<(typeof rows)[number], number, string>({
+      rows,
+      columns: [
+        { id: "name", getValue: (row) => row.name },
+        { id: "role", getValue: (row) => row.role },
+        ...Array.from({ length: 8 }, (_, index) => ({
+          id: `c${index}`,
+          getValue: (row: (typeof rows)[number]) => row.name,
+        })),
+      ],
+      getRowId: (row) => row.id,
+    });
+
+    grid.selectCell({ rowId: 1, columnId: "name" });
+    grid.selectAll();
+
+    expect(grid.copySelection()).toEqual({ status: "too-large", cells: 100_010 });
+    await expect(grid.cutSelection()).resolves.toBeDefined();
+  });
+});

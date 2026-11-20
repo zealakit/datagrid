@@ -1,5 +1,6 @@
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { createGridStore } from "@zealakit/datagrid-core/grid";
+import { applyRowPatch } from "@zealakit/datagrid-core/view";
 import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { toHistoryResult } from "../shared/commands.js";
@@ -38,10 +39,6 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     }
   }
 
-  const rowsById = new Map<TRowId, TRow>();
-  options.rows.forEach((row, index) => {
-    rowsById.set(options.getRowId(row, index), row);
-  });
   auditRowIds(options.rows);
 
   const columnsById = new Map<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>();
@@ -150,6 +147,13 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       : {}),
   });
 
+  // Read-through view of Core's row map: components only call `get`/`has`, so the adapter does not
+  // keep (and rebuild on every update) a second copy of every row.
+  const rowsById = {
+    get: (rowId: TRowId) => store.getRow(rowId),
+    has: (rowId: TRowId) => store.getRow(rowId) !== undefined,
+  } as unknown as ReadonlyMap<TRowId, TRow>;
+
   currentRows = store.getState().rows;
   const initialOrder = store.getNavigationOrder();
   currentView = Object.freeze({
@@ -186,6 +190,22 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     getCapabilities() {
       return store.getCapabilities();
     },
+    patchRows(patch) {
+      const order = store.getNavigationOrder();
+
+      return grid.updateView({
+        rows: applyRowPatch(
+          store.getState().rows,
+          (rowId) => {
+            const index = order.getRowIndex(rowId);
+
+            return index === -1 ? undefined : index;
+          },
+          patch,
+          options.getRowId,
+        ),
+      });
+    },
     getModule(name) {
       return store.getModule(name) as never;
     },
@@ -219,9 +239,6 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     updateView(update) {
       const previousActiveCell = store.getState().activeCell;
-      const nextRowsById = update.rows
-        ? new Map(update.rows.map((row, index) => [options.getRowId(row, index), row] as const))
-        : null;
       const nextColumnsById = update.columns
         ? new Map(update.columns.map((column) => [column.id, column] as const))
         : null;
@@ -246,13 +263,6 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
 
       if (update.rows) {
         auditRowIds(update.rows);
-      }
-
-      if (nextRowsById) {
-        rowsById.clear();
-        nextRowsById.forEach((row, rowId) => {
-          rowsById.set(rowId, row);
-        });
       }
 
       currentRows = nextRows;
