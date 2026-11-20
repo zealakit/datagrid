@@ -156,3 +156,77 @@ export type DataGridRowModelOptions = {
   /** Keep the row being edited in place until the edit ends. Defaults to `true`. */
   readonly deferReorderWhileEditing?: boolean;
 };
+
+export type DataGridPaginationModel = {
+  readonly pageIndex: number;
+  readonly pageSize: number;
+};
+
+export type DataGridPaginationState = DataGridPaginationModel & {
+  /** At least 1, even for an empty grid. */
+  readonly pageCount: number;
+  /** Rows across all pages (after filtering and tree flattening). */
+  readonly rowCount: number;
+  readonly canPreviousPage: boolean;
+  readonly canNextPage: boolean;
+};
+
+export type DataGridPaginationApi = {
+  setPageIndex(pageIndex: number): void;
+  /** Keeps the first visible row on screen where possible. */
+  setPageSize(pageSize: number): void;
+  nextPage(): void;
+  previousPage(): void;
+  getPageCount(): number;
+  getPaginationState(): DataGridPaginationState;
+  /** Manual mode only: the total number of rows on the server. */
+  setRowCount(rowCount: number): void;
+};
+
+export type DataGridPaginationOptions = {
+  readonly initial?: Partial<DataGridPaginationModel>;
+  /** The app (or server) supplies the page of rows; the grid stores the model only. */
+  readonly manual?: boolean;
+  /** Total rows in manual mode. */
+  readonly rowCount?: number;
+};
+
+export type DataGridTreeFilterMode = "keep-ancestors" | "leaf-only";
+
+export type DataGridTreeRowInfo<TRowId> = {
+  /** Zero-based nesting depth (roots are 0). */
+  readonly depth: number;
+  readonly parentId: TRowId | null;
+  readonly canExpand: boolean;
+  readonly expanded: boolean;
+  /** Visible siblings including this row (`aria-setsize`). */
+  readonly setSize: number;
+  /** One-based position among visible siblings (`aria-posinset`). */
+  readonly posInSet: number;
+};
+
+export type DataGridTreeState<TRowId> = {
+  readonly expanded: ReadonlySet<TRowId> | "all";
+  readonly filterMode: DataGridTreeFilterMode;
+};
+
+export type DataGridTreeApi<TRowId> = {
+  toggleExpanded(rowId: TRowId): void;
+  setExpanded(rowId: TRowId, expanded: boolean): void;
+  expandAll(): void;
+  collapseAll(): void;
+  isExpanded(rowId: TRowId): boolean;
+  /** Layout facts for a displayed row, or `undefined` when it is not displayed. */
+  getRowInfo(rowId: TRowId): DataGridTreeRowInfo<TRowId> | undefined;
+  getParentId(rowId: TRowId): TRowId | null;
+  getTreeState(): DataGridTreeState<TRowId>;
+};
+
+export type DataGridTreeOptions<TRow, TRowId> = {
+  /** Parent pointer of a row (`null`/`undefined` for roots) over a flat row list. */
+  readonly getParentId: (row: TRow) => TRowId | null | undefined;
+  /** `"all"`, specific row IDs, or nothing (default). */
+  readonly defaultExpanded?: "all" | readonly TRowId[];
+  /** `"keep-ancestors"` (default) also shows ancestors of filter matches; `"leaf-only"` does not. */
+  readonly filterMode?: DataGridTreeFilterMode;
+};

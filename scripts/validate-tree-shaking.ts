@@ -123,6 +123,9 @@ createRoot(document.getElementById("root")!).render(<App />);
       "useDataGridFilters",
       "useDataGridSearch",
       "compareText",
+      "pagination",
+      "tree",
+      "flattenSubRows",
     ],
     markers: {
       prebuilt: false,

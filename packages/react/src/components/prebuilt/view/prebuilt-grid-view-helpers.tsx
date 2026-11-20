@@ -1,3 +1,5 @@
+import { getDataGridTreeRowProps, useOptionalModuleState } from "../../../row-model/hooks.js";
+import { PrebuiltTreeToggle } from "./prebuilt-row-model-ui.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
   GridCell,
@@ -184,6 +186,7 @@ export function PrebuiltRow<TRow, TRowId>({
   getRowHeader,
   getCellLayout,
   getRowHeaderLayout,
+  toggleLabel,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -205,7 +208,12 @@ export function PrebuiltRow<TRow, TRowId>({
     readonly columnId: string;
   }) => DataGridFrozenCellLayout<TRowId, string> | undefined;
   readonly getRowHeaderLayout?: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
+  /** Present when tree data is enabled: label of the expand/collapse button. */
+  readonly toggleLabel?: (expanded: boolean) => string;
 }): ReactElement {
+  // Re-render this row when nodes expand or collapse; inert without the tree module.
+  useOptionalModuleState(grid, "tree");
+  const treeRow = toggleLabel ? getDataGridTreeRowProps(grid, rowId) : undefined;
   const { height } = useDataGridRowSize(grid, rowId);
   const rowHeaderLayout = getRowHeaderLayout?.(rowId);
   const rowKeyValue = String(rowId);
@@ -215,6 +223,10 @@ export function PrebuiltRow<TRow, TRowId>({
   };
 
   delete customRowProps.role;
+
+  if (treeRow) {
+    Object.assign(customRowProps, treeRow.rowProps);
+  }
   delete customRowProps["aria-rowindex"];
   delete customRowProps.children;
 
@@ -369,6 +381,15 @@ export function PrebuiltRow<TRow, TRowId>({
 
               return (
                 <>
+                  {treeRow && toggleLabel && columnIndex === 0 ? (
+                    <PrebuiltTreeToggle
+                      depth={treeRow.rowProps["data-tree-depth"]}
+                      canExpand={treeRow.rowProps["aria-expanded"] !== undefined}
+                      expanded={treeRow.rowProps["aria-expanded"] === true}
+                      label={toggleLabel(treeRow.rowProps["aria-expanded"] === true)}
+                      onToggle={treeRow.toggle}
+                    />
+                  ) : null}
                   {content}
                   {columnResizing ? (
                     <GridColumnResizeHandle

@@ -99,6 +99,10 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Copied text is formula-guarded (`formulaGuard`; Prebuilt defaults to `prefix-quote`), clipboard
   copy/cut/paste are bounded by `maxCells`, and validators/commit handlers receive an abort signal.
   No grid component accepts `dangerouslySetInnerHTML`.
+- Sorting, filtering, search, tree and pagination are modules over a row pipeline that owns the
+  source rows and applies only the displayed rows to Core (one selection model). Stages are
+  memoized by input identity, model version and the columns they read; the edited row is pinned
+  until the edit ends. Module APIs live in `modules`; no feature code in `createGridStore`.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

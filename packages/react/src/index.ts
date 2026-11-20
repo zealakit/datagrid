@@ -13,12 +13,17 @@ export {
   filtering,
   getDataGridFilterInputProps,
   getDataGridSortHeaderProps,
+  getDataGridTreeRowProps,
+  pagination,
   search,
   sorting,
+  tree,
   useDataGridColumnFilter,
   useDataGridFilters,
+  useDataGridPagination,
   useDataGridSearch,
   useDataGridSorting,
+  useDataGridTree,
 } from "./row-model/index.js";
 export type {
   DataGridBuiltinFilterName,
@@ -42,11 +47,25 @@ export type {
   DataGridSortingOptions,
 } from "./types/index.js";
 export type {
+  DataGridPaginationApi,
+  DataGridPaginationModel,
+  DataGridPaginationOptions,
+  DataGridPaginationState,
+  DataGridTreeApi,
+  DataGridTreeFilterMode,
+  DataGridTreeOptions,
+  DataGridTreeRowInfo,
+  DataGridTreeState,
+} from "./types/index.js";
+export type {
   DataGridFilterInputProps,
   DataGridFiltersResult,
+  DataGridPaginationResult,
   DataGridSearchResult,
   DataGridSortHeaderProps,
   DataGridSortingResult,
+  DataGridTreeResult,
+  DataGridTreeRowAttributes,
 } from "./row-model/index.js";
 export {
   between,
@@ -63,6 +82,7 @@ export {
   regex,
   startsWith,
 } from "./row-model/functions.js";
+export { flattenSubRows } from "./row-model/flatten.js";
 export { isDataGridError, isDataGridNoop, isDataGridSuccess } from "./results/index.js";
 export type { DataGridErrorInfo } from "./results/index.js";
 export { createDataGrid } from "./grid/index.js";

@@ -60,6 +60,36 @@ export type DataGridFeatures = {
   readonly sorting?: boolean | DataGridSortingFeatures;
   /** Quick filter and/or per-column filter inputs. Fixed when the instance is created. */
   readonly filtering?: boolean | DataGridFilteringFeatures;
+  /**
+   * Tree data over a flat list with parent pointers (use `flattenSubRows` for nested data). Rows
+   * are ordinary data rows; the container becomes a `treegrid`. Fixed when the instance is created.
+   */
+  readonly tree?: DataGridTreeFeatures;
+  /** Page the displayed rows and render a pager. Fixed when the instance is created. */
+  readonly pagination?: boolean | DataGridPaginationFeatures;
+};
+
+export type DataGridTreeFeatures = {
+  /** Parent pointer of a row (`null`/`undefined` for roots). */
+  readonly getParentId: (row: never) => unknown;
+  readonly defaultExpanded?: "all" | readonly unknown[];
+  readonly filterMode?: "keep-ancestors" | "leaf-only";
+  /** Accessible label of the expand/collapse button. Defaults to "Expand row" / "Collapse row". */
+  readonly toggleLabel?: (expanded: boolean) => string;
+};
+
+export type DataGridPaginationFeatures = {
+  readonly pageSize?: number;
+  readonly pageIndex?: number;
+  /** The app supplies the page of rows (server paging); pass `rowCount` too. */
+  readonly manual?: boolean;
+  readonly rowCount?: number;
+  /** Render the default pager. Defaults to `true`. */
+  readonly pager?: boolean;
+  /** Pager labels (app-owned text). */
+  readonly previousLabel?: string;
+  readonly nextLabel?: string;
+  readonly statusLabel?: (pageNumber: number, pageCount: number) => string;
 };
 
 export type DataGridSortingFeatures = {

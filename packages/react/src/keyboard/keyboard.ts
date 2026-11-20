@@ -68,6 +68,76 @@ function isGridEntryKey(key: string): boolean {
   );
 }
 
+type TreeHandle = {
+  getRowInfo(
+    rowId: unknown,
+  ): { canExpand: boolean; expanded: boolean; parentId: unknown } | undefined;
+  setExpanded(rowId: unknown, expanded: boolean): void;
+};
+
+/**
+ * Treegrid keys (WAI-ARIA): on a tree row's first cell, ArrowRight expands a collapsed node and
+ * ArrowLeft collapses an expanded one or moves to the parent. Everywhere else arrows navigate.
+ */
+function handleTreeKey<TRow, TRowId, TColumnId>(
+  grid: DataGrid<TRow, TRowId, TColumnId>,
+  internal: ReturnType<typeof getInternal<TRow, TRowId, TColumnId>>,
+  event: KeyboardEvent<HTMLElement>,
+  state: ReturnType<typeof internal.store.getState>,
+): boolean {
+  if (
+    (event.key !== "ArrowRight" && event.key !== "ArrowLeft") ||
+    event.shiftKey ||
+    event.ctrlKey ||
+    event.metaKey ||
+    event.altKey ||
+    event.defaultPrevented ||
+    state.editing !== null ||
+    state.activeCell === null
+  ) {
+    return false;
+  }
+
+  const tree = grid.getModule<TreeHandle>("tree")?.api;
+  const firstColumn = internal.store.getNavigationOrder().columnIds[0];
+
+  if (!tree || !Object.is(state.activeCell.columnId, firstColumn)) {
+    return false;
+  }
+
+  const rowId = state.activeCell.rowId;
+  const info = tree.getRowInfo(rowId);
+
+  if (!info) {
+    return false;
+  }
+
+  if (event.key === "ArrowRight" && info.canExpand && !info.expanded) {
+    event.preventDefault();
+    tree.setExpanded(rowId, true);
+    return true;
+  }
+
+  if (event.key === "ArrowLeft") {
+    if (info.canExpand && info.expanded) {
+      event.preventDefault();
+      tree.setExpanded(rowId, false);
+      return true;
+    }
+
+    if (info.parentId !== null && info.parentId !== undefined) {
+      const parent = { rowId: info.parentId as TRowId, columnId: state.activeCell.columnId };
+
+      event.preventDefault();
+      internal.store.selectCell(parent);
+      void internal.focus.requestFocus(parent, "navigation");
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function focusNavigation<TRowId, TColumnId>(
   navigation: KeyboardNavigation<TRowId, TColumnId>,
   focus: FocusManager<TRowId, TColumnId>,
@@ -223,6 +293,10 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
           void internal.focus.requestFocus(cell, "navigation");
           return;
         }
+      }
+
+      if (handleTreeKey(grid, internal, event, state)) {
+        return;
       }
 
       const intent = getKeyboardIntent(

@@ -1,7 +1,9 @@
 import {
   createFilteringModule,
+  createPaginationModule,
   createSearchModule,
   createSortingModule,
+  createTreeModule,
 } from "@zealakit/datagrid-core/row-model";
 import { CORE_MODULE } from "../shared/core-module.js";
 import type {
@@ -9,11 +11,17 @@ import type {
   DataGridFilteringApi,
   DataGridFilteringOptions,
   DataGridModule,
+  DataGridPaginationApi,
+  DataGridPaginationOptions,
+  DataGridPaginationState,
   DataGridSearchApi,
   DataGridSearchState,
   DataGridSortingApi,
   DataGridSortingModel,
   DataGridSortingOptions,
+  DataGridTreeApi,
+  DataGridTreeOptions,
+  DataGridTreeState,
 } from "../types/index.js";
 
 function builtIn<TModule>(name: string, core: unknown): TModule {
@@ -65,4 +73,21 @@ export function search<TRow = unknown, TRowId = unknown, TColumnId = string>(): 
   DataGridSearchState
 > {
   return builtIn("search", createSearchModule<TRow, TRowId, TColumnId>());
+}
+
+/** Pagination as the last pipeline stage: slices the filtered, sorted, flattened rows. */
+export function pagination<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridPaginationOptions,
+): DataGridModule<TRow, TRowId, TColumnId, DataGridPaginationApi, DataGridPaginationState> {
+  return builtIn("pagination", createPaginationModule<TRow, TRowId, TColumnId>(options));
+}
+
+/**
+ * Tree data over a flat row list with parent pointers. Tree rows are ordinary data rows. Use
+ * `flattenSubRows` first when your data is nested.
+ */
+export function tree<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options: DataGridTreeOptions<TRow, TRowId>,
+): DataGridModule<TRow, TRowId, TColumnId, DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>> {
+  return builtIn("tree", createTreeModule<TRow, TRowId, TColumnId>(options));
 }

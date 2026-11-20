@@ -280,6 +280,15 @@ container, background, border, shadow và visual state.
   danh tính mỗi lần render, thiếu `commitCellChanges` cho history/paste, hoặc focus ô chưa mount mà
   không có `scrollToCell`.
 
+### Sắp xếp, lọc, tìm kiếm, cây và phân trang
+
+Cài module một lần: `createDataGrid({ modules: [sorting(), filtering(), search(), tree({ getParentId }), pagination()] })`.
+Hook: `useDataGridSorting`, `useDataGridFilters`, `useDataGridColumnFilter`, `useDataGridSearch`,
+`useDataGridTree`, `useDataGridPagination`; prop getter `getDataGridSortHeaderProps`
+(`aria-sort`), `getDataGridFilterInputProps`, `getDataGridTreeRowProps` (`aria-level`,
+`aria-expanded`...). Với `DataGrid` dựng sẵn dùng `features={{ sorting, filtering, tree, pagination }}`.
+Dữ liệu `rows` không bao giờ bị thay đổi; hàng đang sửa được giữ nguyên vị trí cho đến khi kết thúc.
+
 ### Virtualization
 
 Thư viện không có virtualizer tích hợp. Render một window rows/cells và dùng

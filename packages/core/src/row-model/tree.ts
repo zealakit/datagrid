@@ -132,9 +132,13 @@ export function createTreeModule<TRow, TRowId, TColumnId>(
           const next = new Set<TRowId>();
 
           if (expanded === "all") {
-            kernel.getSourceRowIds().forEach((id) => next.add(id));
+            for (const id of kernel.getSourceRowIds()) {
+              next.add(id);
+            }
           } else {
-            expanded.forEach((id) => next.add(id));
+            for (const id of expanded) {
+              next.add(id);
+            }
           }
 
           if (open) {

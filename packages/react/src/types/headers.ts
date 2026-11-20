@@ -13,7 +13,8 @@ export type DataGridContainerOptions = {
 };
 
 export type DataGridContainerProps = {
-  readonly role: "grid";
+  /** `"treegrid"` when the tree module is installed. */
+  readonly role: "grid" | "treegrid";
   readonly ref: (element: HTMLElement | null) => void;
   /**
    * `0` only when the grid has no active cell yet, so keyboard users can tab

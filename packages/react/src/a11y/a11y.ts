@@ -59,11 +59,12 @@ export function useDataGridContainer<TRow, TRowId, TColumnId>(
   const columnCount = toAriaCount(options.columnCount);
   const hasActiveCell = useHasActiveCell(grid);
   const readOnly = !useDataGridCapabilities(grid).editable;
+  const isTree = grid.getModule("tree") !== undefined;
   const navigationOrder = internal.store.getNavigationOrder();
   const hasCells = navigationOrder.rowIds.length > 0 && navigationOrder.columnIds.length > 0;
   const gridProps = useMemo<DataGridContainerProps>(
     () => ({
-      role: "grid",
+      role: isTree ? "treegrid" : "grid",
       ref: registerContainer,
       tabIndex: hasActiveCell || !hasCells ? -1 : 0,
       "aria-multiselectable": true,
@@ -71,7 +72,7 @@ export function useDataGridContainer<TRow, TRowId, TColumnId>(
       ...(rowCount !== undefined ? { "aria-rowcount": rowCount } : {}),
       ...(columnCount !== undefined ? { "aria-colcount": columnCount } : {}),
     }),
-    [hasActiveCell, hasCells, readOnly, registerContainer, rowCount, columnCount],
+    [hasActiveCell, hasCells, isTree, readOnly, registerContainer, rowCount, columnCount],
   );
 
   return useMemo(() => ({ gridProps }), [gridProps]);

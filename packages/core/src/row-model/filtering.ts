@@ -167,7 +167,7 @@ export function createFilteringModule<TRow, TRowId, TColumnId>(
             continue;
           }
 
-          const valueOf = column.filter?.value ?? column.getValue;
+          const readValue = column.filter?.value ?? column.getValue;
 
           if (column.filter?.fn === "expression" && isFilterExpression(item.value)) {
             const expression = item.value as FilterExpression<TColumnId>;
@@ -179,7 +179,7 @@ export function createFilteringModule<TRow, TRowId, TColumnId>(
           const fn = resolveFn(column as GridColumn<TRow, unknown>);
           const filterValue = item.value;
 
-          parts.push((row) => fn(valueOf(row), filterValue, row));
+          parts.push((row) => fn(readValue(row), filterValue, row));
         }
 
         if (includeGlobal && !isBlank(model.global)) {
@@ -220,12 +220,12 @@ export function createFilteringModule<TRow, TRowId, TColumnId>(
           }
 
           const keep = matcher((id) => kernel.getColumn(id), kernel.getColumns(), columnId, false);
-          const valueOf = column.filter?.value ?? column.getValue;
+          const readValue = column.filter?.value ?? column.getValue;
           const counts = new Map<unknown, number>();
 
           for (const row of kernel.getSourceRows()) {
             if (keep(row)) {
-              const value = valueOf(row);
+              const value = readValue(row);
 
               counts.set(value, (counts.get(value) ?? 0) + 1);
             }

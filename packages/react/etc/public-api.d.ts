@@ -784,7 +784,8 @@ export declare type DataGridContainerOptions = {
 };
 
 export declare type DataGridContainerProps = {
-    readonly role: "grid";
+    /** `"treegrid"` when the tree module is installed. */
+    readonly role: "grid" | "treegrid";
     readonly ref: (element: HTMLElement | null) => void;
     /**
      * `0` only when the grid has no active cell yet, so keyboard users can tab
@@ -1212,6 +1213,13 @@ export declare type DataGridFeatures = {
     readonly sorting?: boolean | DataGridSortingFeatures;
     /** Quick filter and/or per-column filter inputs. Fixed when the instance is created. */
     readonly filtering?: boolean | DataGridFilteringFeatures;
+    /**
+     * Tree data over a flat list with parent pointers (use `flattenSubRows` for nested data). Rows
+     * are ordinary data rows; the container becomes a `treegrid`. Fixed when the instance is created.
+     */
+    readonly tree?: DataGridTreeFeatures;
+    /** Page the displayed rows and render a pager. Fixed when the instance is created. */
+    readonly pagination?: boolean | DataGridPaginationFeatures;
 };
 
 export declare type DataGridFilterExpression<TColumnId = unknown> = {
@@ -1733,6 +1741,62 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
     readonly cellActivationMode?: CellActivationMode;
 };
 
+export declare type DataGridPaginationApi = {
+    setPageIndex(pageIndex: number): void;
+    /** Keeps the first visible row on screen where possible. */
+    setPageSize(pageSize: number): void;
+    nextPage(): void;
+    previousPage(): void;
+    getPageCount(): number;
+    getPaginationState(): DataGridPaginationState;
+    /** Manual mode only: the total number of rows on the server. */
+    setRowCount(rowCount: number): void;
+};
+
+declare type DataGridPaginationFeatures = {
+    readonly pageSize?: number;
+    readonly pageIndex?: number;
+    /** The app supplies the page of rows (server paging); pass `rowCount` too. */
+    readonly manual?: boolean;
+    readonly rowCount?: number;
+    /** Render the default pager. Defaults to `true`. */
+    readonly pager?: boolean;
+    /** Pager labels (app-owned text). */
+    readonly previousLabel?: string;
+    readonly nextLabel?: string;
+    readonly statusLabel?: (pageNumber: number, pageCount: number) => string;
+};
+
+export declare type DataGridPaginationModel = {
+    readonly pageIndex: number;
+    readonly pageSize: number;
+};
+
+export declare type DataGridPaginationOptions = {
+    readonly initial?: Partial<DataGridPaginationModel>;
+    /** The app (or server) supplies the page of rows; the grid stores the model only. */
+    readonly manual?: boolean;
+    /** Total rows in manual mode. */
+    readonly rowCount?: number;
+};
+
+export declare type DataGridPaginationResult = DataGridPaginationState & {
+    readonly setPageIndex: DataGridPaginationApi["setPageIndex"];
+    readonly setPageSize: DataGridPaginationApi["setPageSize"];
+    readonly nextPage: DataGridPaginationApi["nextPage"];
+    readonly previousPage: DataGridPaginationApi["previousPage"];
+    readonly setRowCount: DataGridPaginationApi["setRowCount"];
+};
+
+export declare type DataGridPaginationState = DataGridPaginationModel & {
+    /** At least 1, even for an empty grid. */
+    readonly pageCount: number;
+    /** Rows across all pages (after filtering and tree flattening). */
+    readonly rowCount: number;
+    readonly canPreviousPage: boolean;
+    readonly canNextPage: boolean;
+};
+
 export declare type DataGridPasteTextResult<TRowId, TColumnId> = {
     readonly status: "pasted";
     readonly rows: number;
@@ -2246,6 +2310,74 @@ export declare type DataGridState<TRowId, TColumnId> = DataGridSelectionState<TR
     readonly version: number;
 };
 
+export declare type DataGridTreeApi<TRowId> = {
+    toggleExpanded(rowId: TRowId): void;
+    setExpanded(rowId: TRowId, expanded: boolean): void;
+    expandAll(): void;
+    collapseAll(): void;
+    isExpanded(rowId: TRowId): boolean;
+    /** Layout facts for a displayed row, or `undefined` when it is not displayed. */
+    getRowInfo(rowId: TRowId): DataGridTreeRowInfo<TRowId> | undefined;
+    getParentId(rowId: TRowId): TRowId | null;
+    getTreeState(): DataGridTreeState<TRowId>;
+};
+
+declare type DataGridTreeFeatures = {
+    /** Parent pointer of a row (`null`/`undefined` for roots). */
+    readonly getParentId: (row: never) => unknown;
+    readonly defaultExpanded?: "all" | readonly unknown[];
+    readonly filterMode?: "keep-ancestors" | "leaf-only";
+    /** Accessible label of the expand/collapse button. Defaults to "Expand row" / "Collapse row". */
+    readonly toggleLabel?: (expanded: boolean) => string;
+};
+
+export declare type DataGridTreeFilterMode = "keep-ancestors" | "leaf-only";
+
+export declare type DataGridTreeOptions<TRow, TRowId> = {
+    /** Parent pointer of a row (`null`/`undefined` for roots) over a flat row list. */
+    readonly getParentId: (row: TRow) => TRowId | null | undefined;
+    /** `"all"`, specific row IDs, or nothing (default). */
+    readonly defaultExpanded?: "all" | readonly TRowId[];
+    /** `"keep-ancestors"` (default) also shows ancestors of filter matches; `"leaf-only"` does not. */
+    readonly filterMode?: DataGridTreeFilterMode;
+};
+
+export declare type DataGridTreeResult<TRowId> = {
+    readonly expanded: DataGridTreeState<TRowId>["expanded"];
+    readonly toggleExpanded: DataGridTreeApi<TRowId>["toggleExpanded"];
+    readonly setExpanded: DataGridTreeApi<TRowId>["setExpanded"];
+    readonly expandAll: DataGridTreeApi<TRowId>["expandAll"];
+    readonly collapseAll: DataGridTreeApi<TRowId>["collapseAll"];
+    readonly isExpanded: DataGridTreeApi<TRowId>["isExpanded"];
+    readonly getRowInfo: DataGridTreeApi<TRowId>["getRowInfo"];
+};
+
+export declare type DataGridTreeRowAttributes = {
+    readonly "aria-level": number;
+    /** Present only for rows that can expand. */
+    readonly "aria-expanded"?: boolean;
+    readonly "aria-setsize": number;
+    readonly "aria-posinset": number;
+    readonly "data-tree-depth": number;
+};
+
+export declare type DataGridTreeRowInfo<TRowId> = {
+    /** Zero-based nesting depth (roots are 0). */
+    readonly depth: number;
+    readonly parentId: TRowId | null;
+    readonly canExpand: boolean;
+    readonly expanded: boolean;
+    /** Visible siblings including this row (`aria-setsize`). */
+    readonly setSize: number;
+    /** One-based position among visible siblings (`aria-posinset`). */
+    readonly posInSet: number;
+};
+
+export declare type DataGridTreeState<TRowId> = {
+    readonly expanded: ReadonlySet<TRowId> | "all";
+    readonly filterMode: DataGridTreeFilterMode;
+};
+
 export declare type DataGridUpdateDraftResult<TRowId, TColumnId> = {
     readonly status: "updated";
     readonly session: DataGridEditingSession<TRowId, TColumnId>;
@@ -2320,6 +2452,16 @@ export declare function equals(cellValue: unknown, filterValue: unknown): boolea
 export declare function filtering<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridFilteringOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridFilteringApi<TColumnId>, DataGridFilterModel<TColumnId>>;
 
 /**
+ * Flattens nested rows (`getSubRows`) into the flat list the tree module reads. Parents come
+ * before their children; `parentIds` maps each row ID to its parent ID (`null` for roots), so
+ * `tree({ getParentId })` can look it up. Cycles are cut.
+ */
+export declare function flattenSubRows<TRow, TRowId>(roots: readonly TRow[], getSubRows: (row: TRow) => readonly TRow[] | undefined, getRowId: (row: TRow, index: number) => TRowId): {
+    readonly rows: TRow[];
+    readonly parentIds: ReadonlyMap<TRowId, TRowId | null>;
+};
+
+/**
  * ARIA props for a column header. Column indices are one-based and should only
  * be supplied when the application knows the full column order.
  */
@@ -2348,6 +2490,15 @@ export declare function getDataGridRowProps(options?: DataGridRowOptions): DataG
  * (or a parent) to re-render when the model changes.
  */
 export declare function getDataGridSortHeaderProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): DataGridSortHeaderProps;
+
+/**
+ * ARIA attributes for a tree row (`treegrid` pattern), computed from the visible hierarchy, plus
+ * a `toggle` command. Returns `undefined` for a row that is not displayed.
+ */
+export declare function getDataGridTreeRowProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): {
+    readonly rowProps: DataGridTreeRowAttributes;
+    readonly toggle: () => void;
+} | undefined;
 
 export declare const Grid: <TRow, TRowId, TColumnId>(props: GridProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
 
@@ -2562,6 +2713,9 @@ export declare function isNotEmpty(cellValue: unknown): boolean;
 
 export declare function notEquals(cellValue: unknown, filterValue: unknown): boolean;
 
+/** Pagination as the last pipeline stage: slices the filtered, sorted, flattened rows. */
+export declare function pagination<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridPaginationOptions): DataGridModule<TRow, TRowId, TColumnId, DataGridPaginationApi, DataGridPaginationState>;
+
 /**
  * Case-insensitive regular expression match. The pattern is length-capped and a pattern that fails
  * to compile matches nothing. Prefer non-regex filters for user-typed values.
@@ -2578,6 +2732,12 @@ export declare function search<TRow = unknown, TRowId = unknown, TColumnId = str
 export declare function sorting<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridSortingOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridSortingApi<TColumnId>, DataGridSortingModel<TColumnId>>;
 
 export declare function startsWith(cellValue: unknown, filterValue: unknown): boolean;
+
+/**
+ * Tree data over a flat row list with parent pointers. Tree rows are ordinary data rows. Use
+ * `flattenSubRows` first when your data is nested.
+ */
+export declare function tree<TRow = unknown, TRowId = unknown, TColumnId = string>(options: DataGridTreeOptions<TRow, TRowId>): DataGridModule<TRow, TRowId, TColumnId, DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>>;
 
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
@@ -2673,6 +2833,9 @@ export declare function useDataGridModule<TApi = unknown, TState = unknown>(grid
     readonly state: TState | undefined;
 } | undefined;
 
+/** The page model, counts and navigation commands. */
+export declare function useDataGridPagination(grid: AnyGrid): DataGridPaginationResult;
+
 export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResolvedRange<TRowId, TColumnId> | null;
 
 /**
@@ -2716,6 +2879,9 @@ export declare function useDataGridSizing<TRow, TRowId, TColumnId>(grid: DataGri
 export declare function useDataGridSorting<TColumnId = string>(grid: AnyGrid): DataGridSortingResult<TColumnId>;
 
 export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridState<TRowId, TColumnId>;
+
+/** Expand state and commands for tree data. Re-renders when nodes expand or collapse. */
+export declare function useDataGridTree<TRowId = unknown>(grid: AnyGrid): DataGridTreeResult<TRowId>;
 
 export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridView<TRow, TRowId, TColumnId>;
 

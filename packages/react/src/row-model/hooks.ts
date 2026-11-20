@@ -7,12 +7,16 @@ import type {
   DataGridFilterModel,
   DataGridFilteringApi,
   DataGridModuleHandle,
+  DataGridPaginationApi,
+  DataGridPaginationState,
   DataGridSearchApi,
   DataGridSearchOptions,
   DataGridSearchState,
   DataGridSortDirection,
   DataGridSortingApi,
   DataGridSortingModel,
+  DataGridTreeApi,
+  DataGridTreeState,
 } from "../types/index.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: any grid instance; only getModule is used.
@@ -22,12 +26,14 @@ const HINT: Record<string, string> = {
   sorting: "sorting()",
   filtering: "filtering()",
   search: "search()",
+  pagination: "pagination()",
+  tree: "tree({ getParentId })",
 };
 
 /** Looks up an installed module or throws a message that says how to install it. */
 function requireModule<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
 ): DataGridModuleHandle<TApi, TState> {
   const handle = grid.getModule<TApi, TState>(name);
 
@@ -42,7 +48,7 @@ function requireModule<TApi, TState>(
 
 function useModuleState<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
 ): { handle: DataGridModuleHandle<TApi, TState>; state: TState } {
   const handle = requireModule<TApi, TState>(grid, name);
   const subscribe = useCallback((listener: () => void) => handle.subscribe(listener), [handle]);
@@ -58,7 +64,7 @@ function useModuleState<TApi, TState>(
  */
 export function useOptionalModuleState(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
 ): unknown {
   const handle = grid.getModule(name);
   const subscribe = useCallback(
@@ -261,4 +267,103 @@ export function useDataGridSearch<TRowId = unknown, TColumnId = string>(
     }),
     [api, go, state],
   );
+}
+
+// --- pagination ---------------------------------------------------------------------------------
+
+export type DataGridPaginationResult = DataGridPaginationState & {
+  readonly setPageIndex: DataGridPaginationApi["setPageIndex"];
+  readonly setPageSize: DataGridPaginationApi["setPageSize"];
+  readonly nextPage: DataGridPaginationApi["nextPage"];
+  readonly previousPage: DataGridPaginationApi["previousPage"];
+  readonly setRowCount: DataGridPaginationApi["setRowCount"];
+};
+
+/** The page model, counts and navigation commands. */
+export function useDataGridPagination(grid: AnyGrid): DataGridPaginationResult {
+  const { handle, state } = useModuleState<DataGridPaginationApi, DataGridPaginationState>(
+    grid,
+    "pagination",
+  );
+
+  return useMemo(
+    () => ({
+      ...state,
+      setPageIndex: handle.api.setPageIndex,
+      setPageSize: handle.api.setPageSize,
+      nextPage: handle.api.nextPage,
+      previousPage: handle.api.previousPage,
+      setRowCount: handle.api.setRowCount,
+    }),
+    [handle, state],
+  );
+}
+
+// --- tree ---------------------------------------------------------------------------------------
+
+export type DataGridTreeResult<TRowId> = {
+  readonly expanded: DataGridTreeState<TRowId>["expanded"];
+  readonly toggleExpanded: DataGridTreeApi<TRowId>["toggleExpanded"];
+  readonly setExpanded: DataGridTreeApi<TRowId>["setExpanded"];
+  readonly expandAll: DataGridTreeApi<TRowId>["expandAll"];
+  readonly collapseAll: DataGridTreeApi<TRowId>["collapseAll"];
+  readonly isExpanded: DataGridTreeApi<TRowId>["isExpanded"];
+  readonly getRowInfo: DataGridTreeApi<TRowId>["getRowInfo"];
+};
+
+/** Expand state and commands for tree data. Re-renders when nodes expand or collapse. */
+export function useDataGridTree<TRowId = unknown>(grid: AnyGrid): DataGridTreeResult<TRowId> {
+  const { handle, state } = useModuleState<DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>>(
+    grid,
+    "tree",
+  );
+
+  return useMemo(
+    () => ({
+      expanded: state.expanded,
+      toggleExpanded: handle.api.toggleExpanded,
+      setExpanded: handle.api.setExpanded,
+      expandAll: handle.api.expandAll,
+      collapseAll: handle.api.collapseAll,
+      isExpanded: handle.api.isExpanded,
+      getRowInfo: handle.api.getRowInfo,
+    }),
+    [handle, state],
+  );
+}
+
+export type DataGridTreeRowAttributes = {
+  readonly "aria-level": number;
+  /** Present only for rows that can expand. */
+  readonly "aria-expanded"?: boolean;
+  readonly "aria-setsize": number;
+  readonly "aria-posinset": number;
+  readonly "data-tree-depth": number;
+};
+
+/**
+ * ARIA attributes for a tree row (`treegrid` pattern), computed from the visible hierarchy, plus
+ * a `toggle` command. Returns `undefined` for a row that is not displayed.
+ */
+export function getDataGridTreeRowProps<TRowId = unknown>(
+  grid: AnyGrid,
+  rowId: TRowId,
+): { readonly rowProps: DataGridTreeRowAttributes; readonly toggle: () => void } | undefined {
+  const api = requireModule<DataGridTreeApi<TRowId>, unknown>(grid, "tree").api;
+  const info = api.getRowInfo(rowId);
+
+  if (!info) {
+    return undefined;
+  }
+
+  return {
+    rowProps: {
+      "aria-level": info.depth + 1,
+      ...(info.canExpand ? { "aria-expanded": info.expanded } : {}),
+      "aria-setsize": info.setSize,
+      "aria-posinset": info.posInSet,
+      "data-tree-depth": info.depth,
+    },
+    toggle: () => api.toggleExpanded(rowId),
+  };
 }

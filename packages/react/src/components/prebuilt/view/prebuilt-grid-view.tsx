@@ -31,9 +31,14 @@ import type {
   DataGridSortingApi,
 } from "../../../types/index.js";
 import { getDataGridSortHeaderProps, useOptionalModuleState } from "../../../row-model/hooks.js";
-import type { ResolvedFilteringFeatures } from "../features.js";
+import type {
+  ResolvedFilteringFeatures,
+  ResolvedPaginationFeatures,
+  ResolvedTreeFeatures,
+} from "../features.js";
 import {
   PrebuiltColumnFilter,
+  PrebuiltPager,
   PrebuiltQuickFilter,
   PrebuiltSortIndicator,
 } from "./prebuilt-row-model-ui.js";
@@ -74,6 +79,8 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly frozenLayout?: DataGridFrozenLayoutOptions;
   /** Presentation of the quick filter and column filter inputs (needs the filtering module). */
   readonly filtering?: ResolvedFilteringFeatures;
+  readonly pagination?: ResolvedPaginationFeatures;
+  readonly tree?: ResolvedTreeFeatures;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -110,6 +117,8 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     contextMenu,
     frozen,
     filtering,
+    pagination,
+    tree,
     tableProps,
   } = props;
   // Re-render when the sort model changes; inert when the module is not installed.
@@ -319,6 +328,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   showRowHeaders={rowHeaders}
                   columnResizing={columnResizing}
                   rowResizing={rowResizing}
+                  {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
                   {...(rowProps ? { rowProps } : {})}
                   {...(getRowHeader ? { getRowHeader } : {})}
                   {...(frozenEnabled
@@ -333,6 +343,14 @@ function PrebuiltGridViewBase<TRow, TRowId>(
           )}
         </GridBody>
       </Grid>
+      {pagination?.pager && grid.getModule("pagination") ? (
+        <PrebuiltPager
+          grid={grid}
+          previousLabel={pagination.previousLabel}
+          nextLabel={pagination.nextLabel}
+          statusLabel={pagination.statusLabel}
+        />
+      ) : null}
       {contextMenu && contextMenuEnabled ? (
         <PrebuiltContextMenu config={contextMenu} menu={contextMenuAdapter} />
       ) : null}

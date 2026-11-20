@@ -3,7 +3,8 @@
  * Text uses `Intl.Collator` (cached per locale) with `numeric: true`, so "item 2" < "item 10".
  */
 
-const NON_ASCII = /[^\u0000-\u007f]/;
+// Any character above U+007F (no control characters in the pattern).
+const NON_ASCII = /[\u0080-\uffff]/;
 
 const collators = new Map<string, Intl.Collator>();
 

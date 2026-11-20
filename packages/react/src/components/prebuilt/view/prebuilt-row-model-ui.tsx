@@ -1,5 +1,9 @@
 import type { ChangeEvent, ReactElement, SyntheticEvent } from "react";
-import { getDataGridFilterInputProps, useDataGridColumnFilter } from "../../../row-model/hooks.js";
+import {
+  getDataGridFilterInputProps,
+  useDataGridColumnFilter,
+  useDataGridPagination,
+} from "../../../row-model/hooks.js";
 import type { DataGrid } from "../../../types/index.js";
 
 // biome-ignore lint/suspicious/noExplicitAny: any grid instance; only module lookups are used.
@@ -76,5 +80,87 @@ export function PrebuiltSortIndicator({
       aria-hidden="true"
       {...(direction ? { "data-sort": direction } : {})}
     />
+  );
+}
+
+/** Indent + expand/collapse button rendered in a tree's first column. Class hooks only. */
+export function PrebuiltTreeToggle({
+  depth,
+  canExpand,
+  expanded,
+  label,
+  onToggle,
+}: {
+  readonly depth: number;
+  readonly canExpand: boolean;
+  readonly expanded: boolean;
+  readonly label: string;
+  readonly onToggle: () => void;
+}): ReactElement {
+  return (
+    <span
+      className="data-grid-simple__tree-indent"
+      data-depth={depth}
+      style={{ paddingInlineStart: `${depth * 1.25}em` }}
+    >
+      {canExpand ? (
+        <button
+          type="button"
+          className="data-grid-simple__tree-toggle"
+          aria-label={label}
+          aria-expanded={expanded}
+          tabIndex={-1}
+          onPointerDown={stop}
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggle();
+          }}
+        />
+      ) : (
+        <span className="data-grid-simple__tree-spacer" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
+/** Default pager: previous / status / next. Labels are app-owned (`features.pagination`). */
+export function PrebuiltPager({
+  grid,
+  previousLabel,
+  nextLabel,
+  statusLabel,
+}: {
+  readonly grid: AnyGrid;
+  readonly previousLabel: string;
+  readonly nextLabel: string;
+  readonly statusLabel: (pageNumber: number, pageCount: number) => string;
+}): ReactElement {
+  const page = useDataGridPagination(grid);
+
+  return (
+    <nav
+      className="data-grid-simple__pager"
+      aria-label={statusLabel(page.pageIndex + 1, page.pageCount)}
+    >
+      <button
+        type="button"
+        className="data-grid-simple__pager-previous"
+        disabled={!page.canPreviousPage}
+        onClick={page.previousPage}
+      >
+        {previousLabel}
+      </button>
+      <span className="data-grid-simple__pager-status" role="status">
+        {statusLabel(page.pageIndex + 1, page.pageCount)}
+      </span>
+      <button
+        type="button"
+        className="data-grid-simple__pager-next"
+        disabled={!page.canNextPage}
+        onClick={page.nextPage}
+      >
+        {nextLabel}
+      </button>
+    </nav>
   );
 }

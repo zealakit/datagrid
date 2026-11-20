@@ -148,7 +148,7 @@ export function createSortingModule<TRow, TRowId, TColumnId>(
                 continue;
               }
 
-              const valueOf = column.sort?.value ?? column.getValue;
+              const readValue = column.sort?.value ?? column.getValue;
 
               keys.push({
                 column,
@@ -156,7 +156,7 @@ export function createSortingModule<TRow, TRowId, TColumnId>(
                 values: ids.map((rowId) => {
                   const row = ctx.getRow(rowId) as TRow;
 
-                  return valueOf(row);
+                  return readValue(row);
                 }),
               });
             }

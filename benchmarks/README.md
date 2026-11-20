@@ -197,6 +197,18 @@ validators. B9 (heap) is printed with the run; run Node with `--expose-gc` for s
 interleaved A/B of `core.bench.ts` against the pre-change commit showed no regression (all ratios
 0.79x-1.03x).
 
+### Row model (B10 / B11)
+
+| Scenario                                                 | Median ms |
+| -------------------------------------------------------- | --------: |
+| B10 sort 100k rows (text column)                         |        76 |
+| B10 filter 100k rows (`includesText`, ASCII fast path)   |        31 |
+| B11 edit an unsorted column with sort active (100k rows) |      0.02 |
+| B11 edit the sorted column (re-sorts, 100k rows)         |        41 |
+
+Editing a column no stage reads never re-runs a stage (`row-model-sorting.test.ts` asserts it with
+a comparator spy). Log: `performance-row-model.log`.
+
 ## Budgets and regression thresholds
 
 No CI job fails on wall-clock timing. The hard gates are correctness/render-count invariants:

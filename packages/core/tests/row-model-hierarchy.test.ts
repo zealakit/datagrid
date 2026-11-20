@@ -145,8 +145,14 @@ describe("tree module", () => {
       ],
     });
 
-    store.getModule(TREE_MODULE_NAME)?.subscribe(listener);
-    (store.getModule(TREE_MODULE_NAME)?.api as TreeApi<number>).toggleExpanded(3);
+    const handle = store.getModule(TREE_MODULE_NAME);
+
+    if (!handle) {
+      throw new Error("tree module missing");
+    }
+
+    handle.subscribe(listener);
+    (handle.api as TreeApi<number>).toggleExpanded(3);
     expect(listener).toHaveBeenCalled();
     // The cycle has no root, so only the real root is displayed; nothing hangs.
     expect(ids(store as never)).toEqual([3]);
@@ -278,5 +284,37 @@ describe("pagination module", () => {
     expect([...store.getNavigationOrder().rowIds]).toEqual([1, 2, 3, 4]);
     page.nextPage();
     expect([...store.getNavigationOrder().rowIds]).toEqual([5, 6]);
+  });
+});
+
+describe("data edits with hierarchy stages installed", () => {
+  it("re-evaluates the tree stage and leaves pagination alone on a data change", async () => {
+    const store = createGridStore<Node, number, string>({
+      rows: flat.map((r) => ({ ...r })),
+      columns,
+      getRowId: (r) => r.id,
+      commitEdit: (context) => {
+        (context.row as Record<string, unknown>)[context.column.id] = context.value;
+      },
+      modules: [
+        createTreeModule<Node, number, string>({
+          getParentId: (r) => r.parent,
+          defaultExpanded: "all",
+        }),
+        createPaginationModule<Node, number, string>({ initial: { pageSize: 10 } }),
+      ],
+    });
+    const treeApi = store.getModule(TREE_MODULE_NAME)?.api as TreeApi<number>;
+    const started = store.beginEdit(createCellAddress(2, "name"));
+
+    if (started.status !== "started") {
+      throw new Error("edit");
+    }
+
+    store.updateDraft(started.session.id, "renamed");
+    await store.commitEdit(started.session.id);
+
+    expect(treeApi.getTreeState().filterMode).toBe("keep-ancestors");
+    expect([...store.getNavigationOrder().rowIds]).toEqual([1, 2, 3, 4, 5, 6]);
   });
 });

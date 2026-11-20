@@ -357,6 +357,8 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       columnResizing={resolvedFeatures.columnResizing}
       rowResizing={resolvedFeatures.rowResizing}
       {...(resolvedFeatures.filtering ? { filtering: resolvedFeatures.filtering } : {})}
+      {...(resolvedFeatures.pagination ? { pagination: resolvedFeatures.pagination } : {})}
+      {...(resolvedFeatures.tree ? { tree: resolvedFeatures.tree } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}

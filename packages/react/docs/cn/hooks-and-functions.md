@@ -275,6 +275,15 @@ container、background、border、shadow 和视觉状态。
   开发模式下，适配器会（仅一次）警告：`getRowId` 不稳定、`columns` 数组每次渲染都变更身份、
   history/粘贴缺少 `commitCellChanges`、聚焦未挂载单元格却没有 `scrollToCell`。
 
+### 排序、过滤、搜索、树形数据与分页
+
+只需安装一次模块：`createDataGrid({ modules: [sorting(), filtering(), search(), tree({ getParentId }), pagination()] })`。
+Hook：`useDataGridSorting`、`useDataGridFilters`、`useDataGridColumnFilter`、`useDataGridSearch`、
+`useDataGridTree`、`useDataGridPagination`；属性函数：`getDataGridSortHeaderProps`（`aria-sort`）、
+`getDataGridFilterInputProps`、`getDataGridTreeRowProps`（`aria-level`、`aria-expanded` 等）。
+预置 `DataGrid` 使用 `features={{ sorting, filtering, tree, pagination }}`。
+`rows` 永远不会被修改；正在编辑的行会保持原位直到编辑结束。
+
 ### 虚拟化
 
 库没有内置 virtualizer。渲染一个 rows/cells window，并对未挂载的 focus target 使用

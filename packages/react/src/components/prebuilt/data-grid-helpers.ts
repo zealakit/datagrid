@@ -1,5 +1,5 @@
 import { createDataGrid } from "../../grid/create-data-grid.js";
-import { filtering, sorting } from "../../row-model/modules.js";
+import { filtering, pagination, sorting, tree as treeModule } from "../../row-model/modules.js";
 import {
   humanizeColumnId,
   isSimpleColumnEditable,
@@ -72,6 +72,35 @@ export function createSimpleGrid<TRow, TRowId>(
 
   if (features.filtering) {
     modules.push(filtering<TRow, TRowId, string>() as never);
+  }
+
+  if (features.tree) {
+    const tree = features.tree;
+
+    modules.push(
+      treeModule<TRow, TRowId, string>({
+        getParentId: tree.getParentId as (row: TRow) => TRowId | null | undefined,
+        ...(tree.defaultExpanded
+          ? { defaultExpanded: tree.defaultExpanded as "all" | TRowId[] }
+          : {}),
+        ...(tree.filterMode ? { filterMode: tree.filterMode } : {}),
+      }) as never,
+    );
+  }
+
+  if (features.pagination) {
+    const page = features.pagination;
+
+    modules.push(
+      pagination<TRow, TRowId, string>({
+        initial: {
+          ...(page.pageSize !== undefined ? { pageSize: page.pageSize } : {}),
+          ...(page.pageIndex !== undefined ? { pageIndex: page.pageIndex } : {}),
+        },
+        manual: page.manual,
+        ...(page.rowCount !== undefined ? { rowCount: page.rowCount } : {}),
+      }) as never,
+    );
   }
 
   return createDataGrid<TRow, TRowId, string>({

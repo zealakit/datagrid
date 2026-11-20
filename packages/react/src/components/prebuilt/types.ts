@@ -32,4 +32,6 @@ export type {
   DataGridProps,
   DataGridSelectionMode,
   DataGridSortingFeatures,
+  DataGridPaginationFeatures,
+  DataGridTreeFeatures,
 } from "./props-types.js";

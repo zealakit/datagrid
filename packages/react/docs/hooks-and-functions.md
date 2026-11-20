@@ -219,6 +219,24 @@ editor contract documented in the [API Reference](https://github.com/zealakit/da
   `commitCellChanges`, paste without `commitCellChanges`, and focus on an unmounted cell without
   `scrollToCell`.
 
+### Sorting, filtering, search, tree and pagination
+
+Install modules once: `createDataGrid({ modules: [sorting(), filtering(), search(), tree({ getParentId }), pagination()] })`.
+
+- `useDataGridSorting(grid)`, `getDataGridSortHeaderProps(grid, columnId)` (`aria-sort`, click with
+  Shift for multi-sort, Enter/Space, `data-sort`, `data-sort-index`).
+- `useDataGridFilters(grid)`, `useDataGridColumnFilter(grid, columnId)`,
+  `getDataGridFilterInputProps(grid, columnId)`; filter helpers (`includesText`, `equals`,
+  `between`, ...) and comparators (`compareText`, ...) are named exports.
+- `useDataGridSearch(grid)`: `setQuery`, `next`/`previous` (focuses the match); cells expose
+  `searchMatch` / `searchCurrent` and `data-search-match`.
+- `useDataGridTree(grid)`, `getDataGridTreeRowProps(grid, rowId)` (`aria-level`, `aria-expanded`,
+  `aria-setsize`, `aria-posinset`), `flattenSubRows` for nested data; the container becomes a
+  `treegrid`, ArrowRight/ArrowLeft expand/collapse/move to the parent on the first column.
+- `useDataGridPagination(grid)`.
+- Prebuilt: `features={{ sorting, filtering, tree, pagination }}` with plain-markup defaults and
+  app-owned labels. Row data is never mutated; hidden rows are not rendered.
+
 ### Capabilities and read-only mode
 
 ```ts

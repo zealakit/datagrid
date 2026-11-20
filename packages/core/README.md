@@ -149,6 +149,51 @@ canonical order regardless of listing order (`store.deriveRowOrder(rowIds)`); tw
 kind are rejected (`DG0011`). The pipeline is defined here and is not yet wired into the
 navigation order; the row-model plan does that.
 
+## Row model: sorting, filtering, search, tree, pagination
+
+Row-model features are modules (`GridOptions.modules`). The pipeline owns the **source** rows and
+derives the **displayed** rows through stages in a fixed order: filter → sort → group (tree) →
+paginate. Selection, range, clipboard, history and virtualization only see the displayed rows, so
+there is no second selection model; the displayed order is applied through the same view update
+as `updateView`, which clamps selection and collapses an invalid range.
+
+```ts
+createGridStore({
+  rows,
+  columns,
+  getRowId,
+  modules: [createSortingModule(), createFilteringModule(), createPaginationModule()],
+});
+```
+
+- **Sorting** (`createSortingModule`): multi-column `SortingModel`, stable, one key computation per
+  row per run, comparators `compareText` (`Intl.Collator`, numeric), `compareNumber`, `compareDate`,
+  `compareBy`, and a mixed-type `autoCompare`. Column options live on `GridColumn.sort`
+  (`sortable`, `comparator`, `value`, `undefined`, `descFirst`). `toggleSort` cycles
+  asc → desc → none. `manual: true` only stores the model.
+- **Filtering** (`createFilteringModule`): AND across columns plus a quick filter; built-ins
+  `includesText` (case/diacritic-insensitive), `equals`, `notEquals`, `inSet`, `between`, `isEmpty`,
+  `isNotEmpty`, `startsWith`, `regex` (length-capped, a bad pattern matches nothing) and
+  `FilterExpression` trees (`filter.fn: "expression"`). `getColumnFacets` returns Excel-style
+  values and counts over rows passing every other filter. Column options: `GridColumn.filter`.
+- **Search** (`createSearchModule`): find-and-highlight, not filtering. Matches are cell addresses
+  in navigation order (capped at `maxMatches`); `next`/`previous` move the active cell.
+- **Tree** (`createTreeModule({ getParentId })`): tree rows are ordinary data rows. Siblings keep the
+  sort order; `filterMode` is `keep-ancestors` (default) or `leaf-only`. `flattenSubRows` turns nested
+  data into the flat list. `getRowInfo(rowId)` returns depth, `canExpand`, `expanded`, `setSize` and
+  `posInSet` for ARIA.
+- **Pagination** (`createPaginationModule`): slices the flattened order; `manual: true` + `rowCount`
+  for server paging. A range whose endpoints leave the page collapses to the active cell.
+  Crossing a page boundary with the keyboard clamps (it does not turn the page).
+
+Rules: sort/filter/expand commands never throw while editing; the edited row is **pinned in
+place** until the edit ends (`rowModel.deferReorderWhileEditing`, default `true`), then moves.
+`rowModel.selectionOnHide` is `"clamp"` (default) or `"clear"`. A data change re-runs only the
+stages that read the changed column (editing an unsorted column never re-sorts). Hidden rows are
+excluded from copy/paste and cannot be undone until visible again. `getRowSourceIndex(rowId)` and
+`getSourceRowCount()` expose source positions. Not implemented: grouping with synthetic group rows
+and aggregation (they need a synthetic row identity model).
+
 ## Dynamic data view
 
 `updateView({ rows?, columns? })` replaces the row and/or column model without recreating the

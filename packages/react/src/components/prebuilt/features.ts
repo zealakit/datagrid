@@ -26,6 +26,8 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
     readonly locale?: string;
   };
   readonly filtering?: ResolvedFilteringFeatures;
+  readonly tree?: ResolvedTreeFeatures;
+  readonly pagination?: ResolvedPaginationFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
   readonly rowResizing: boolean;
@@ -109,6 +111,65 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedTreeFeatures = {
+  readonly getParentId: (row: never) => unknown;
+  readonly defaultExpanded?: "all" | readonly unknown[];
+  readonly filterMode?: "keep-ancestors" | "leaf-only";
+  readonly toggleLabel: (expanded: boolean) => string;
+};
+
+export type ResolvedPaginationFeatures = {
+  readonly pageSize?: number;
+  readonly pageIndex?: number;
+  readonly manual: boolean;
+  readonly rowCount?: number;
+  readonly pager: boolean;
+  readonly previousLabel: string;
+  readonly nextLabel: string;
+  readonly statusLabel: (pageNumber: number, pageCount: number) => string;
+};
+
+function resolveTreeFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedTreeFeatures | undefined {
+  const request = features?.tree;
+
+  if (!request) {
+    return undefined;
+  }
+
+  return {
+    getParentId: request.getParentId,
+    ...(request.defaultExpanded !== undefined ? { defaultExpanded: request.defaultExpanded } : {}),
+    ...(request.filterMode ? { filterMode: request.filterMode } : {}),
+    toggleLabel: request.toggleLabel ?? ((expanded) => (expanded ? "Collapse row" : "Expand row")),
+  };
+}
+
+function resolvePaginationFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedPaginationFeatures | undefined {
+  const request = features?.pagination;
+
+  if (request === undefined || request === false) {
+    return undefined;
+  }
+
+  const options = request === true ? {} : request;
+
+  return {
+    ...(options.pageSize !== undefined ? { pageSize: options.pageSize } : {}),
+    ...(options.pageIndex !== undefined ? { pageIndex: options.pageIndex } : {}),
+    manual: options.manual === true,
+    ...(options.rowCount !== undefined ? { rowCount: options.rowCount } : {}),
+    pager: options.pager !== false,
+    previousLabel: options.previousLabel ?? "Previous page",
+    nextLabel: options.nextLabel ?? "Next page",
+    statusLabel:
+      options.statusLabel ?? ((pageNumber, pageCount) => `Page ${pageNumber} of ${pageCount}`),
+  };
+}
+
 export type ResolvedFilteringFeatures = {
   readonly quickFilter: boolean;
   readonly columnFilters: boolean;
@@ -181,12 +242,16 @@ export function resolveSimpleFeatures(
             : {}),
         };
   const filtering = resolveFilteringFeatures(features);
+  const tree = resolveTreeFeatures(features);
+  const pagination = resolvePaginationFeatures(features);
   const signature = [
     historySignature,
     `batch:${context.hasBatchWriter ? "on" : "off"}`,
     `guard:${requested.formulaGuard}`,
     `sorting:${sorting ? `${sorting.multi}:${sorting.locale ?? ""}:${JSON.stringify(sorting.initial ?? null)}` : "off"}`,
     `filtering:${filtering ? "on" : "off"}`,
+    `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
+    `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
   ].join("|");
 
   return {
@@ -196,6 +261,8 @@ export function resolveSimpleFeatures(
     formulaGuard: requested.formulaGuard,
     ...(sorting ? { sorting } : {}),
     ...(filtering ? { filtering } : {}),
+    ...(tree ? { tree } : {}),
+    ...(pagination ? { pagination } : {}),
     ...(history ? { history } : {}),
     columnResizing,
     rowResizing,

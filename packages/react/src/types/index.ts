@@ -212,3 +212,14 @@ export type {
   DataGridSortingModel,
   DataGridSortingOptions,
 } from "./row-model.js";
+export type {
+  DataGridPaginationApi,
+  DataGridPaginationModel,
+  DataGridPaginationOptions,
+  DataGridPaginationState,
+  DataGridTreeApi,
+  DataGridTreeFilterMode,
+  DataGridTreeOptions,
+  DataGridTreeRowInfo,
+  DataGridTreeState,
+} from "./row-model.js";

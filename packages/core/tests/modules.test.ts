@@ -225,7 +225,11 @@ describe("runViewPipeline defaults", () => {
     const stage: ViewStage<Row, number> = {
       stage: "filter",
       apply: (ids, ctx) =>
-        ctx.getColumn(undefined as never) === undefined && ctx.getColumns().length === 0 ? ids : [],
+        ctx.getColumn(undefined as never) === undefined &&
+        ctx.getColumns().length === 0 &&
+        ctx.getSourceIndex(1) === undefined
+          ? ids
+          : [],
     };
 
     expect(runViewPipeline([1, 2], [stage], () => undefined)).toEqual([1, 2]);
