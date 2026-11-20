@@ -5,7 +5,7 @@ import {
   serializeClipboardData,
 } from "../src/clipboard/index.js";
 import { createCellAddress } from "../src/foundation/index.js";
-import { createGridStore } from "../src/store.js";
+import { createGridStore } from "../src/grid/index.js";
 import type {
   CellChange,
   CellChangeValidationResult,

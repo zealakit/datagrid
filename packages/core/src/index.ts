@@ -42,7 +42,7 @@ export {
 } from "./clipboard/index.js";
 export { columnIndexToLabel, normalizeHeaderConfig } from "./headers/index.js";
 export type { GridHeaderConfig, GridHeaderOptions } from "./headers/index.js";
-export { createGridStore } from "./store.js";
+export { createGridStore } from "./grid/index.js";
 export {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,

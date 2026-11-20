@@ -1,64 +1,42 @@
+import { createIndexMap, createNavigationOrder } from "../view/index.js";
 import {
   cellAddressesEqual,
   createCellAddress,
   sameIdentifierOrder,
   valuesEqual,
-} from "./foundation/index.js";
-import { createIndexMap, createNavigationOrder } from "./view/index.js";
-import { createStoreKernel } from "./store/index.js";
-import { createSizing } from "./sizing/index.js";
-import { createHeaders } from "./headers/index.js";
-import { createSelection } from "./selection/index.js";
-import { createEditing } from "./editing/index.js";
-import { createHistory } from "./history/index.js";
-import { createClipboard } from "./clipboard/index.js";
-import type { CellAddress } from "./foundation/index.js";
+} from "../foundation/index.js";
+import type { CellAddress } from "../foundation/index.js";
 import type {
   DataViewEditingStatus,
   DataViewSelectionStatus,
   DataViewUpdate,
   DataViewUpdateResult,
   GridColumn,
-  GridOptions,
-  GridStore,
-} from "./types.js";
+} from "../view/index.js";
+import type { StoreKernel } from "../store/index.js";
+import type { createSizing } from "../sizing/index.js";
 
 const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.";
 
 /**
- * Creates an independent framework-agnostic grid store.
- *
- * Identity is validated at creation: duplicate row/column IDs are rejected,
- * and every selected/edited address must reference an existing row and
- * column. The store keeps immutable snapshots, defers re-entrant selection
- * commands until the current notification pass finishes, and notifies only
- * relevant cell subscribers.
+ * Replaces the row and/or column model atomically. Validation happens first (duplicate IDs and
+ * sizing constraints throw before any state changes); then selection, editing, sizing, and
+ * data versions are reconciled in one pass and listeners are notified once.
  */
-export function createGridStore<TRow, TRowId, TColumnId>(
-  options: GridOptions<TRow, TRowId, TColumnId>,
-): GridStore<TRow, TRowId, TColumnId> {
-  const k = createStoreKernel<TRow, TRowId, TColumnId>({
-    rows: options.rows,
-    columns: options.columns,
-    getRowId: options.getRowId,
-    capabilities: options.capabilities,
-    isCellEditable: options.isCellEditable,
-  });
+export function createUpdateView<TRow, TRowId, TColumnId>(
+  k: StoreKernel<TRow, TRowId, TColumnId>,
+  getRowId: (row: TRow, index: number) => TRowId,
+  sizing: ReturnType<typeof createSizing<TRow, TRowId, TColumnId>>,
+) {
   const {
     rowsById,
     columnsById,
-    capabilities,
-    stateListeners,
-    rangeListeners,
     cellSubscriptions,
     cellDataVersions,
-    pendingUpdates,
     rowHeaderSelectionListeners,
     columnHeaderSelectionListeners,
     ensureActive,
-    assertCellExists,
     canEditCellModel,
-    canEditCell,
     sameRange,
     sameResolvedRange,
     resolveRange,
@@ -66,24 +44,6 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     collectRangeMembershipChanges,
     notifyHeaderSelectionChanges,
   } = k;
-
-  const sizing = createSizing(k, options.sizing, options.getRowId);
-  const headers = createHeaders(k, options.headers);
-  const selection = createSelection(k);
-  const history = createHistory(k, options.history, options.commitCellChanges);
-  const editing = createEditing(
-    k,
-    { validateEdit: options.validateEdit, commitEdit: options.commitEdit },
-    { recordEdit: (change) => history.record("edit", [change]) },
-  );
-  const clipboard = createClipboard(
-    k,
-    {
-      validateCellChange: options.validateCellChange,
-      commitCellChanges: options.commitCellChanges,
-    },
-    { recordHistory: history.recordBatch },
-  );
 
   function updateView(update: DataViewUpdate<TRow, TColumnId>): DataViewUpdateResult {
     ensureActive();
@@ -112,7 +72,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     const nextRowsById = new Map<TRowId, TRow>();
     nextRowsSource.forEach((row, index) => {
-      const rowId = options.getRowId(row, index);
+      const rowId = getRowId(row, index);
 
       if (nextRowsById.has(rowId)) {
         throw new Error(`Duplicate row ID at index ${index}: ${String(rowId)}`);
@@ -478,143 +438,5 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     });
   }
 
-  return {
-    getState() {
-      return k.state;
-    },
-    getCapabilities() {
-      return capabilities;
-    },
-    isCellEditable(cell) {
-      return canEditCell(cell);
-    },
-    getSelectionState() {
-      return k.selectionState;
-    },
-    getRange() {
-      return k.cachedRange;
-    },
-    getNavigationOrder() {
-      return k.navigationOrder;
-    },
-    updateView,
-    ...headers,
-    ...sizing.commands,
-    ...editing,
-    ...selection,
-    getCellVersion(cell) {
-      return cellDataVersions.get(cell.rowId)?.get(cell.columnId) ?? 0;
-    },
-    ...clipboard,
-    ...history.commands,
-    subscribe(listener) {
-      ensureActive();
-      stateListeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        stateListeners.delete(listener);
-      };
-    },
-    subscribeCell(address, listener) {
-      ensureActive();
-      assertCellExists(address);
-
-      const rowId = address.rowId;
-      const columnId = address.columnId;
-      let rowSubscriptions = cellSubscriptions.get(rowId);
-
-      if (!rowSubscriptions) {
-        rowSubscriptions = new Map();
-        cellSubscriptions.set(rowId, rowSubscriptions);
-      }
-
-      let listeners = rowSubscriptions.get(columnId);
-
-      if (!listeners) {
-        listeners = new Set();
-        rowSubscriptions.set(columnId, listeners);
-      }
-
-      listeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-
-        const currentRowSubscriptions = cellSubscriptions.get(rowId);
-
-        if (!currentRowSubscriptions) {
-          return;
-        }
-
-        const currentListeners = currentRowSubscriptions.get(columnId);
-
-        if (!currentListeners) {
-          return;
-        }
-
-        currentListeners.delete(listener);
-
-        if (currentListeners.size === 0) {
-          currentRowSubscriptions.delete(columnId);
-
-          if (currentRowSubscriptions.size === 0) {
-            cellSubscriptions.delete(rowId);
-          }
-        }
-      };
-    },
-    subscribeRange(listener) {
-      ensureActive();
-      rangeListeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        rangeListeners.delete(listener);
-      };
-    },
-    dispose() {
-      if (k.disposed) {
-        return;
-      }
-
-      k.disposed = true;
-
-      if (k.state.editing) {
-        k.state = Object.freeze({
-          ...k.state,
-          editing: null,
-          version: k.state.version + 1,
-        });
-      }
-
-      stateListeners.clear();
-      rangeListeners.clear();
-      history.dispose();
-      sizing.dispose();
-      rowHeaderSelectionListeners.clear();
-      columnHeaderSelectionListeners.clear();
-      cellSubscriptions.clear();
-      cellDataVersions.clear();
-      pendingUpdates.length = 0;
-    },
-  };
+  return updateView;
 }

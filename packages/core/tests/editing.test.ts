@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createCellAddress } from "../src/foundation/index.js";
-import { createGridStore } from "../src/store.js";
+import { createGridStore } from "../src/grid/index.js";
 import type {
   CommitResult,
   EditCommitHandler,

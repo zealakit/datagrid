@@ -1,0 +1,125 @@
+import type { CellAddress } from "../foundation/index.js";
+import type { GridCellListener, GridRangeListener, GridStateListener } from "./types.js";
+import type { StoreKernel } from "./kernel.js";
+
+/** Store-level reads and subscriptions that every `GridStore` exposes. */
+export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRowId, TColumnId>) {
+  const {
+    capabilities,
+    stateListeners,
+    rangeListeners,
+    cellSubscriptions,
+    cellDataVersions,
+    ensureActive,
+    assertCellExists,
+    canEditCell,
+  } = k;
+
+  return {
+    getState() {
+      return k.state;
+    },
+    getCapabilities() {
+      return capabilities;
+    },
+    isCellEditable(cell: CellAddress<TRowId, TColumnId>) {
+      return canEditCell(cell);
+    },
+    getSelectionState() {
+      return k.selectionState;
+    },
+    getRange() {
+      return k.cachedRange;
+    },
+    getNavigationOrder() {
+      return k.navigationOrder;
+    },
+    getCellVersion(cell: CellAddress<TRowId, TColumnId>) {
+      return cellDataVersions.get(cell.rowId)?.get(cell.columnId) ?? 0;
+    },
+    subscribe(listener: GridStateListener<TRow, TRowId, TColumnId>) {
+      ensureActive();
+      stateListeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        stateListeners.delete(listener);
+      };
+    },
+    subscribeCell(address: CellAddress<TRowId, TColumnId>, listener: GridCellListener) {
+      ensureActive();
+      assertCellExists(address);
+
+      const rowId = address.rowId;
+      const columnId = address.columnId;
+      let rowSubscriptions = cellSubscriptions.get(rowId);
+
+      if (!rowSubscriptions) {
+        rowSubscriptions = new Map();
+        cellSubscriptions.set(rowId, rowSubscriptions);
+      }
+
+      let listeners = rowSubscriptions.get(columnId);
+
+      if (!listeners) {
+        listeners = new Set();
+        rowSubscriptions.set(columnId, listeners);
+      }
+
+      listeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+
+        const currentRowSubscriptions = cellSubscriptions.get(rowId);
+
+        if (!currentRowSubscriptions) {
+          return;
+        }
+
+        const currentListeners = currentRowSubscriptions.get(columnId);
+
+        if (!currentListeners) {
+          return;
+        }
+
+        currentListeners.delete(listener);
+
+        if (currentListeners.size === 0) {
+          currentRowSubscriptions.delete(columnId);
+
+          if (currentRowSubscriptions.size === 0) {
+            cellSubscriptions.delete(rowId);
+          }
+        }
+      };
+    },
+    subscribeRange(listener: GridRangeListener) {
+      ensureActive();
+      rangeListeners.add(listener);
+
+      let subscribed = true;
+
+      return () => {
+        if (!subscribed) {
+          return;
+        }
+
+        subscribed = false;
+        rangeListeners.delete(listener);
+      };
+    },
+  };
+}
