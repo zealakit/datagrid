@@ -97,7 +97,9 @@ describe("clipboard formula guard", () => {
       throw new Error("copy");
     }
 
-    expect((copied.data.rows[0]?.[0] as { value: unknown }).value).toBe("=SUM(A1)");
+    const first = copied.data.rows[0]?.[0];
+
+    expect(first && "value" in first ? first.value : undefined).toBe("=SUM(A1)");
 
     store.selectCell(createCellAddress(3, "text"));
     const planned = store.planPaste(copied.data);
