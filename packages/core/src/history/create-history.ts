@@ -263,7 +263,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
 
     try {
       try {
-        await commitCellChanges(resolved.changes);
+        await k.runCommit(commitCellChanges, resolved.changes);
       } catch (error) {
         return {
           status: "commit-failed",

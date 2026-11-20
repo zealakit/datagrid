@@ -57,6 +57,20 @@ export type DataGridEditContext<TRow, TRowId, TColumnId> = {
   readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
   readonly previousValue: DataGridCellValue;
   readonly value: DataGridCellValue;
+  /**
+   * Aborts when the draft is superseded, the session ends or the grid is disposed. Pass it to
+   * `fetch` to cancel network validation.
+   */
+  readonly signal: AbortSignal;
+};
+
+/** Passed to paste validators and batch commit handlers so apps can cancel in-flight work. */
+export type DataGridOperationContext = {
+  /**
+   * Aborts on dispose; for paste validation it also aborts when the data changed under the pending
+   * paste.
+   */
+  readonly signal: AbortSignal;
 };
 
 export type DataGridEditValidationResult =
@@ -86,10 +100,12 @@ export type DataGridCellChangeError<TRowId, TColumnId> = {
 
 export type DataGridCellChangeValidator<TRow, TRowId, TColumnId> = (
   change: DataGridCellChange<TRow, TRowId, TColumnId>,
+  context: DataGridOperationContext,
 ) => DataGridEditValidationResult | Promise<DataGridEditValidationResult>;
 
 export type DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId> = (
   changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[],
+  context: DataGridOperationContext,
 ) => void | Promise<void>;
 
 export type DataGridEditChange<TRowId, TColumnId> = {

@@ -69,7 +69,7 @@ export function createColumnMappers<TRow, TRowId, TColumnId>(
       throw new Error(`Column definition is missing for '${String(context.column.id)}'.`);
     }
 
-    return Object.freeze({ ...context, column });
+    return Object.freeze({ ...context, column, signal: context.signal as AbortSignal });
   }
 
   return { toCoreColumns, toCellChange, toEditContext };

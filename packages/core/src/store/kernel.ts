@@ -17,6 +17,8 @@ import type {
 import { createCommitState } from "./commit-state.js";
 import type { CommitStateApi } from "./commit-state.js";
 import { createNotifier } from "./notify.js";
+import { createOperationScopes } from "./operation.js";
+import type { OperationScopes } from "./operation.js";
 import type { NotifierApi } from "./notify.js";
 import type { KernelBasicsApi, StoreKernelData } from "./types.js";
 
@@ -37,7 +39,8 @@ export type StoreKernel<TRow, TRowId, TColumnId> = StoreKernelData<TRow, TRowId,
   CellModelApi<TRow, TRowId, TColumnId> &
   RangeGeometryApi<TRowId, TColumnId> &
   NotifierApi<TRow, TRowId, TColumnId> &
-  CommitStateApi<TRow, TRowId, TColumnId>;
+  CommitStateApi<TRow, TRowId, TColumnId> &
+  OperationScopes<TRow, TRowId, TColumnId>;
 
 /**
  * Validates identity (duplicate row/column IDs are rejected before anything else) and builds
@@ -107,6 +110,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     cellDataVersions: new Map(),
     pendingUpdates: [],
     observedCellCount: 0,
+    disposeCallbacks: new Set(),
     listenerGuard: createListenerGuard(init.onListenerError),
     rowHeaderSelectionListeners: new Map(),
     columnHeaderSelectionListeners: new Map(),
@@ -132,6 +136,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
   Object.assign(k, basics, createCellModel(k), createRangeGeometry(k));
   Object.assign(k, createNotifier(k));
   Object.assign(k, createCommitState(k));
+  Object.assign(k, createOperationScopes(k));
 
   return k;
 }

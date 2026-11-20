@@ -7,7 +7,7 @@ import {
   withStatus,
 } from "./session.js";
 import { createCellAddress, valuesEqual } from "../foundation/index.js";
-import type { CellAddress, CellValue } from "../foundation/index.js";
+import type { CellAddress, CellValue, GridAbortSignal } from "../foundation/index.js";
 import type { EditingSession, EditingSessionId } from "../store/index.js";
 import type {
   BeginEditOptions,
@@ -68,6 +68,7 @@ export function createEditing<TRow, TRowId, TColumnId>(
 
   function createEditContext(
     session: EditingSession<TRowId, TColumnId>,
+    signal: GridAbortSignal,
   ): EditContext<TRow, TRowId, TColumnId> | null {
     const model = getCellModel(session.cell);
 
@@ -82,6 +83,7 @@ export function createEditing<TRow, TRowId, TColumnId>(
       column: model.column,
       previousValue: session.initialValue,
       value: session.draftValue,
+      signal,
     });
   }
 
@@ -186,7 +188,34 @@ export function createEditing<TRow, TRowId, TColumnId>(
       return { status: "unchanged", sessionId, cell: session.cell };
     }
 
-    const context = createEditContext(session);
+    // One signal covers validation and commit. It aborts when the draft is superseded, the session
+    // ends (cancel, view update, capability change) or the grid is disposed.
+    const startRevision = session.revision;
+    let settled = false;
+    const scope = k.watch(() => {
+      const live = k.state.editing;
+
+      return (
+        !settled && (live === null || live.id !== sessionId || live.revision !== startRevision)
+      );
+    });
+
+    try {
+      return await commitWithScope(session, sessionId, scope.signal, () => {
+        settled = true;
+      });
+    } finally {
+      scope.end();
+    }
+  }
+
+  async function commitWithScope(
+    session: EditingSession<TRowId, TColumnId>,
+    sessionId: EditingSessionId,
+    signal: GridAbortSignal,
+    markSettled: () => void,
+  ): Promise<CommitResult<TRowId, TColumnId>> {
+    const context = createEditContext(session, signal);
 
     if (!context) {
       commitState(k.state.activeCell, k.state.selectedCell, null);
@@ -270,7 +299,7 @@ export function createEditing<TRow, TRowId, TColumnId>(
     }
 
     if (currentRow !== commitContext.row || currentColumn !== commitContext.column) {
-      const refreshedContext = createEditContext(workingSession);
+      const refreshedContext = createEditContext(workingSession, signal);
 
       if (!refreshedContext) {
         commitState(k.state.activeCell, k.state.selectedCell, null);
@@ -327,6 +356,9 @@ export function createEditing<TRow, TRowId, TColumnId>(
     }
 
     const change = createEditChange(liveSession);
+
+    // The session ends successfully here; closing it must not abort the finished operation.
+    markSettled();
     commitState(k.state.activeCell, k.state.selectedCell, null);
     recordEdit({
       cell: change.cell,

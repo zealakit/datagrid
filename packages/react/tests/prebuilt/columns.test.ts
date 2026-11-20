@@ -53,6 +53,7 @@ function editContext(
     column,
     previousValue: column.getValue(users[0]!),
     value,
+    signal: new AbortController().signal,
   };
 }
 

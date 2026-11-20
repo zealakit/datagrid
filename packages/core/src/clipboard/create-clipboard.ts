@@ -13,6 +13,7 @@ import type {
   ClearCellsResult,
   ClipboardCopyOptions,
   ClipboardCopyResult,
+  ClipboardCutOptions,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
   ClipboardCutPlanResult,
@@ -57,7 +58,15 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   }: ClipboardOptions<TRow, TRowId, TColumnId>,
   { recordHistory }: ClipboardHooks<TRow, TRowId, TColumnId>,
 ) {
-  const { rowsById, columnsById, ensureActive, getCellModel, canEditCell, touchDataCells } = k;
+  const {
+    rowsById,
+    columnsById,
+    ensureActive,
+    getCellModel,
+    canEditCell,
+    touchDataCells,
+    runCommit,
+  } = k;
 
   const {
     markApplied: markClipboardPlanApplied,
@@ -113,7 +122,9 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     return Math.max(0, rowEnd - rowStart + 1) * Math.max(0, columnEnd - columnStart + 1);
   }
 
-  function createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId> {
+  function createCutPlan(
+    options?: ClipboardCutOptions,
+  ): ClipboardCutPlanResult<TRow, TRowId, TColumnId> {
     ensureActive();
 
     if (!k.capabilities.clipboard.cut) {
@@ -136,6 +147,12 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (!range) {
       return { status: "no-selection" };
+    }
+
+    const cutCells = countRangeCells(range);
+
+    if (cutCells > (options?.maxCells ?? CLIPBOARD_MAX_CELLS)) {
+      return { status: "too-large", cells: cutCells };
     }
 
     const changes = collectCutChanges(range);
@@ -213,6 +230,13 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (fullWidth === 0) {
       return { status: "no-data" };
+    }
+
+    // Bound the work before iterating: internal payloads skip the parser's limits.
+    const payloadCells = data.rows.length * fullWidth;
+
+    if (payloadCells > (pasteOptions?.maxCells ?? CLIPBOARD_MAX_CELLS)) {
+      return { status: "too-large", cells: payloadCells };
     }
 
     const rowStart = k.rowOrderIndex.get(targetCell.rowId);
@@ -401,7 +425,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       }
 
       try {
-        await commitCellChanges(plan.changes);
+        await runCommit(commitCellChanges, plan.changes);
       } catch (error) {
         return { status: "commit-failed", error };
       }
@@ -465,11 +489,19 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     k.batchApplyInFlight = true;
 
     try {
-      const validation = await validatePasteChanges(
-        plan.changes,
-        { validateCellChange, validateCellChanges, concurrency: pasteValidationConcurrency },
-        () => k.disposed || k.state.dataVersion !== plan.version,
-      );
+      const validationScope = k.watch(() => k.state.dataVersion !== plan.version);
+      let validation: Awaited<ReturnType<typeof validatePasteChanges<TRow, TRowId, TColumnId>>>;
+
+      try {
+        validation = await validatePasteChanges(
+          plan.changes,
+          { validateCellChange, validateCellChanges, concurrency: pasteValidationConcurrency },
+          () => k.disposed || k.state.dataVersion !== plan.version,
+          { signal: validationScope.signal },
+        );
+      } finally {
+        validationScope.end();
+      }
 
       if (validation.status === "stale") {
         return { status: "stale" };
@@ -492,7 +524,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       }
 
       try {
-        await commitCellChanges(plan.changes);
+        await runCommit(commitCellChanges, plan.changes);
       } catch (error) {
         return { status: "commit-failed", error };
       }
@@ -550,7 +582,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     try {
       try {
-        await commitCellChanges(changes);
+        await runCommit(commitCellChanges, changes);
       } catch (error) {
         return { status: "commit-failed", error };
       }

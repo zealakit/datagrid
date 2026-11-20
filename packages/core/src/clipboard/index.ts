@@ -5,6 +5,7 @@ export type {
   ClipboardCell,
   ClipboardCopyOptions,
   ClipboardCopyResult,
+  ClipboardCutOptions,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
   ClipboardCutPlanResult,

@@ -173,6 +173,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
             : failure(
                 "cut",
                 planned.status === "no-selection" ||
+                  planned.status === "too-large" ||
                   planned.status === "not-configured" ||
                   planned.status === "editing-active" ||
                   planned.status === "disabled"
@@ -312,6 +313,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
             : failure(
                 "paste",
                 planned.status === "no-data" ||
+                  planned.status === "too-large" ||
                   planned.status === "no-target" ||
                   planned.status === "invalid-target" ||
                   planned.status === "not-configured" ||

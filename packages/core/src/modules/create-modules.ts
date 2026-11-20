@@ -56,7 +56,7 @@ export function createModules<TRow, TRowId, TColumnId>(
       k.batchApplyInFlight = true;
 
       try {
-        await hooks.commitCellChanges(changes);
+        await k.runCommit(hooks.commitCellChanges, changes);
       } catch (error) {
         return { status: "commit-failed", error };
       } finally {

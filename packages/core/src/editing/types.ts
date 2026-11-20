@@ -1,4 +1,9 @@
-import type { CellAddress, CellValue } from "../foundation/index.js";
+import type {
+  CellAddress,
+  CellValue,
+  GridAbortSignal,
+  GridOperationContext,
+} from "../foundation/index.js";
 import type { EditingSession, EditingSessionId } from "../store/index.js";
 import type { GridColumn } from "../view/index.js";
 
@@ -24,6 +29,11 @@ export type EditContext<TRow, TRowId, TColumnId> = {
   readonly column: GridColumn<TRow, TColumnId>;
   readonly previousValue: CellValue;
   readonly value: CellValue;
+  /**
+   * Aborts when the draft is superseded, the session ends (cancel, view update, capability
+   * change) or the grid is disposed. Pass it to `fetch` to cancel network validation.
+   */
+  readonly signal: GridAbortSignal;
 };
 
 export type EditValidationResult =
@@ -169,6 +179,7 @@ export type CellChangeValidationResult =
 
 export type CellChangeValidator<TRow, TRowId, TColumnId> = (
   change: CellChange<TRow, TRowId, TColumnId>,
+  context: GridOperationContext,
 ) => CellChangeValidationResult | Promise<CellChangeValidationResult>;
 
 /**
@@ -177,10 +188,12 @@ export type CellChangeValidator<TRow, TRowId, TColumnId> = (
  */
 export type CellChangesValidator<TRow, TRowId, TColumnId> = (
   changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+  context: GridOperationContext,
 ) =>
   | readonly CellChangeError<TRowId, TColumnId>[]
   | Promise<readonly CellChangeError<TRowId, TColumnId>[]>;
 
 export type CellChangeCommitHandler<TRow, TRowId, TColumnId> = (
   changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+  context: GridOperationContext,
 ) => void | Promise<void>;

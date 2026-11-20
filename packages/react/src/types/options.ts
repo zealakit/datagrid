@@ -4,6 +4,7 @@ import type {
   DataGridCellChange,
   DataGridCellChangeError,
   DataGridFormulaGuard,
+  DataGridOperationContext,
   DataGridCellChangeCommitHandler,
   DataGridCellChangeValidator,
   DataGridCommitHandler,
@@ -71,6 +72,7 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
   readonly formulaGuard?: DataGridFormulaGuard;
   readonly validateCellChanges?: (
     changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[],
+    context: DataGridOperationContext,
   ) =>
     | readonly DataGridCellChangeError<TRowId, TColumnId>[]
     | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;

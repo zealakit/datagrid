@@ -1,3 +1,4 @@
+import type { GridOperationContext } from "../foundation/index.js";
 import type {
   CellChange,
   CellChangeError,
@@ -34,12 +35,13 @@ export async function validatePasteChanges<TRow, TRowId, TColumnId>(
     readonly concurrency?: number | undefined;
   },
   isStale: () => boolean,
+  context: GridOperationContext,
 ): Promise<PasteValidation<TRowId, TColumnId>> {
   const { validateCellChange, validateCellChanges } = options;
 
   if (validateCellChanges) {
     try {
-      return { status: "done", errors: await validateCellChanges(changes) };
+      return { status: "done", errors: await validateCellChanges(changes, context) };
     } catch (error) {
       const first = changes[0];
 
@@ -76,7 +78,7 @@ export async function validatePasteChanges<TRow, TRowId, TColumnId>(
       const change = changes[index] as CellChange<TRow, TRowId, TColumnId>;
 
       try {
-        const pending = validateCellChange(change);
+        const pending = validateCellChange(change, context);
         const result = isThenable(pending) ? await pending : pending;
 
         if (!result.valid) {

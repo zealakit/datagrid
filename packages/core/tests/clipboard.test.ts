@@ -536,6 +536,153 @@ describe("paste validation strategies", () => {
   });
 });
 
+describe("bounded clipboard work", () => {
+  it("rejects an oversized paste before iterating", () => {
+    const { store } = createTestStore();
+
+    store.selectCell(cellA);
+
+    const tall = { rows: Array.from({ length: 6 }, () => [value("a"), value("b")]) };
+
+    expect(store.planPaste(tall, undefined, { maxCells: 11 })).toEqual({
+      status: "too-large",
+      cells: 12,
+    });
+    expect(store.planPaste(tall, undefined, { maxCells: 12 }).status).not.toBe("too-large");
+  });
+
+  it("limits cut planning like copy", () => {
+    const { store } = createTestStore();
+
+    store.setRange(cellA, cellD);
+
+    expect(store.createCutPlan({ maxCells: 5 })).toEqual({ status: "too-large", cells: 6 });
+    expect(store.createCutPlan({ maxCells: 6 }).status).toBe("ready");
+  });
+
+  it("refuses a 1M-cell copy, cut and paste quickly", () => {
+    const columnCount = 10;
+    const bigRows = Array.from({ length: 100_000 }, (_, id) => ({ id: id + 1 }));
+    const store = createGridStore<{ id: number }, number, string>({
+      rows: bigRows,
+      columns: Array.from({ length: columnCount }, (_, i) => ({
+        id: `c${i}`,
+        getValue: () => "x",
+      })),
+      getRowId: (r) => r.id,
+      commitCellChanges: () => {},
+    });
+
+    store.selectCell(createCellAddress(1, "c0"));
+    store.selectAll();
+
+    const payload = {
+      rows: Array.from({ length: 100_000 }, () =>
+        Array.from({ length: columnCount }, () => value("p")),
+      ),
+    };
+    const start = Date.now();
+
+    expect(store.copySelection().status).toBe("too-large");
+    expect(store.createCutPlan().status).toBe("too-large");
+    expect(store.planPaste(payload).status).toBe("too-large");
+    expect(Date.now() - start).toBeLessThan(50);
+  });
+
+  it("aborts paste validation when data changes or the grid is disposed", async () => {
+    const gate = deferred<void>();
+    const signals: { aborted: boolean }[] = [];
+    const { store, rows } = createTestStore({
+      validate: async (change) => {
+        void change;
+
+        await gate.promise;
+
+        return { valid: true };
+      },
+    });
+
+    // Capture the signal through a store configured with a signal-aware validator.
+    const withSignal = createGridStore<Person, number, string>({
+      rows: createRows(),
+      columns,
+      getRowId: (row) => row.id,
+      commitCellChanges: (changes) => applyChanges(changes),
+      validateCellChange: async (_change, context) => {
+        signals.push(context.signal);
+        await gate.promise;
+
+        return { valid: true };
+      },
+    });
+
+    withSignal.selectCell(cellA);
+    const planned = withSignal.planPaste(data([[value("x")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    const applying = withSignal.applyPaste(planned.plan);
+
+    expect(signals[0]?.aborted).toBe(false);
+    withSignal.updateView({
+      rows: [{ ...(rows[0] as Person), name: "Changed" }, rows[1] as Person],
+    });
+    expect(signals[0]?.aborted).toBe(true);
+    gate.resolve();
+    await expect(applying).resolves.toEqual({ status: "stale" });
+    void store;
+
+    const second = createGridStore<Person, number, string>({
+      rows: createRows(),
+      columns,
+      getRowId: (row) => row.id,
+      commitCellChanges: (changes) => applyChanges(changes),
+      validateCellChange: async (_change, context) => {
+        signals.push(context.signal);
+        await new Promise<void>(() => {});
+
+        return { valid: true };
+      },
+    });
+
+    second.selectCell(cellA);
+    const plan2 = second.planPaste(data([[value("y")]]));
+
+    if (plan2.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    void second.applyPaste(plan2.plan);
+    second.dispose();
+    expect(signals[1]?.aborted).toBe(true);
+  });
+
+  it("gives commit handlers a signal that aborts only on dispose", async () => {
+    const seen: { aborted: boolean }[] = [];
+    const store = createGridStore<Person, number, string>({
+      rows: createRows(),
+      columns,
+      getRowId: (row) => row.id,
+      commitCellChanges: (changes, context) => {
+        seen.push(context.signal);
+        applyChanges(changes);
+      },
+    });
+
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("x")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("plan");
+    }
+
+    await store.applyPaste(planned.plan);
+    expect(seen[0]?.aborted).toBe(false);
+  });
+});
+
 describe("clipboard copy limits", () => {
   it("refuses selections above maxCells and reports their size", () => {
     const { store } = createTestStore();

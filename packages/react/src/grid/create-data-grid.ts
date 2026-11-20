@@ -17,6 +17,7 @@ import {
   trackGridDisposed,
   warnOnce,
 } from "../diagnostics/diagnostics.js";
+import type { DataGridOperationContext } from "../types/index.js";
 import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "../types/index.js";
 
 export function createDataGrid<TRow, TRowId, TColumnId>(
@@ -91,14 +92,16 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       : {}),
     ...(validateCellChange
       ? {
-          validateCellChange: (change) => validateCellChange(toCellChange(change)),
+          validateCellChange: (change, context) =>
+            validateCellChange(toCellChange(change), context as DataGridOperationContext),
         }
       : {}),
     ...(options.validateCellChanges
       ? {
-          validateCellChanges: (changes) =>
+          validateCellChanges: (changes, context) =>
             (options.validateCellChanges as NonNullable<typeof options.validateCellChanges>)(
               changes.map((change) => toCellChange(change)),
+              context as DataGridOperationContext,
             ),
         }
       : {}),
@@ -108,8 +111,11 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       : {}),
     ...(commitCellChanges
       ? {
-          commitCellChanges: (changes) =>
-            commitCellChanges(changes.map((change) => toCellChange(change))),
+          commitCellChanges: (changes, context) =>
+            commitCellChanges(
+              changes.map((change) => toCellChange(change)),
+              context as DataGridOperationContext,
+            ),
         }
       : {}),
     ...(options.history ? { history: options.history } : {}),

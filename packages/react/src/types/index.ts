@@ -9,6 +9,7 @@ export type {
   DataGridCellValue,
   DataGridClipboardCodec,
   DataGridFormulaGuard,
+  DataGridOperationContext,
   DataGridColumn,
   DataGridCommitHandler,
   DataGridCommitResult,

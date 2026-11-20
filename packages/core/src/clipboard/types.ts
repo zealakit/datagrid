@@ -43,6 +43,11 @@ export type ClipboardCopyResult<TRowId, TColumnId> =
       readonly error: unknown;
     };
 
+export type ClipboardCutOptions = {
+  /** Largest selection `createCutPlan` will capture. Defaults to 100 000. */
+  readonly maxCells?: number;
+};
+
 export type ClipboardCopyOptions = {
   /** Largest selection (in cells) `copySelection` will serialize. Defaults to 100 000. */
   readonly maxCells?: number;
@@ -69,6 +74,7 @@ export type ClipboardCutPlanResult<TRow, TRowId, TColumnId> =
   | { readonly status: "not-configured" }
   | { readonly status: "editing-active" }
   | { readonly status: "disabled" }
+  | { readonly status: "too-large"; readonly cells: number }
   | {
       readonly status: "not-editable";
       readonly cells: readonly CellAddress<TRowId, TColumnId>[];
@@ -109,6 +115,8 @@ export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
 };
 
 export type ClipboardPasteOptions = {
+  /** Largest paste (rows × columns of the payload). Defaults to 100 000; checked before any work. */
+  readonly maxCells?: number;
   /**
    * What to do when the data does not fit below/right of the target: `"reject"` (default) returns
    * `invalid-target`; `"clip"` pastes the part that fits and reports the rest in `plan.clipped`.
@@ -135,6 +143,7 @@ export type ClipboardPastePlanResult<TRow, TRowId, TColumnId> =
   | { readonly status: "not-configured" }
   | { readonly status: "editing-active" }
   | { readonly status: "disabled" }
+  | { readonly status: "too-large"; readonly cells: number }
   | {
       readonly status: "not-editable";
       readonly cells: readonly CellAddress<TRowId, TColumnId>[];

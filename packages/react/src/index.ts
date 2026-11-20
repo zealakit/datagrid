@@ -171,6 +171,7 @@ export type {
   DataGridFrozenColumnRef,
   DataGridFrozenLayout,
   DataGridFormulaGuard,
+  DataGridOperationContext,
   DataGridFrozenLayoutOptions,
   DataGridFrozenRegion,
   DataGridFrozenRowHeaderLayout,

@@ -2,6 +2,7 @@ import type {
   ClearCellsResult,
   ClipboardCopyOptions,
   ClipboardCopyResult,
+  ClipboardCutOptions,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
   ClipboardCutPlanResult,
@@ -242,7 +243,8 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
   /** Serializes the selection; selections above `maxCells` (default 100 000) return `too-large`. */
   copySelection(options?: ClipboardCopyOptions): ClipboardCopyResult<TRowId, TColumnId>;
-  createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
+  /** Captures a cut; selections above `maxCells` (default 100 000) return `too-large`. */
+  createCutPlan(options?: ClipboardCutOptions): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
   applyCut(
     plan: ClipboardCutPlan<TRow, TRowId, TColumnId>,
   ): Promise<ClipboardCutApplyResult<TRow, TRowId, TColumnId>>;

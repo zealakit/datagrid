@@ -102,6 +102,8 @@ export type StoreKernelData<TRow, TRowId, TColumnId> = {
   readonly pendingUpdates: Array<() => void>;
   /** Number of distinct cells with at least one subscriber (range diffing picks a strategy by it). */
   observedCellCount: number;
+  /** Called by dispose; lets in-flight operations abort their signals. */
+  readonly disposeCallbacks: Set<() => void>;
   readonly listenerGuard: ListenerGuard;
   readonly rowHeaderSelectionListeners: Map<TRowId, Set<() => void>>;
   readonly columnHeaderSelectionListeners: Map<TColumnId, Set<() => void>>;

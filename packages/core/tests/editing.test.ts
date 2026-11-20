@@ -714,7 +714,7 @@ describe("commit lifecycle", () => {
     expect(contexts).toHaveLength(1);
     expect(commitContexts).toHaveLength(1);
     expect(contexts[0]).toBe(commitContexts[0]);
-    expect(contexts[0]).toEqual({
+    expect(contexts[0]).toMatchObject({
       sessionId: session.id,
       cell: cellA,
       row: rows[0],
@@ -722,6 +722,7 @@ describe("commit lifecycle", () => {
       previousValue: "Ada",
       value: "Ada Lovelace",
     });
+    expect(contexts[0]?.signal.aborted).toBe(false);
     expect(Object.isFrozen(contexts[0])).toBe(true);
   });
 
@@ -1003,5 +1004,83 @@ describe("falsy rows", () => {
     expect(store.copySelection().status).toBe("copied");
     expect(store.createCutPlan().status).toBe("ready");
     expect(store.planPaste({ rows: [[{ kind: "value", value: 5 }]] }).status).toBe("ready");
+  });
+});
+
+describe("abort signals", () => {
+  function gate() {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+
+    return { promise, release };
+  }
+
+  it("aborts validation when the draft is superseded", async () => {
+    const wait = gate();
+    const signals: EditContext<Person, number, string>["signal"][] = [];
+    const store = createTestStore({
+      validateEdit: async (context) => {
+        signals.push(context.signal);
+        await wait.promise;
+
+        return { valid: true };
+      },
+    });
+    const session = startEditing(store);
+
+    store.updateDraft(session.id, "First");
+    const committing = store.commitEdit(session.id);
+
+    expect(signals[0]?.aborted).toBe(false);
+    store.updateDraft(session.id, "Second");
+    expect(signals[0]?.aborted).toBe(true);
+
+    wait.release();
+    await expect(committing).resolves.toMatchObject({ status: "superseded" });
+  });
+
+  it("aborts validation on cancel and on dispose, and leaves a finished commit alone", async () => {
+    const wait = gate();
+    const signals: EditContext<Person, number, string>["signal"][] = [];
+    const store = createTestStore({
+      validateEdit: async (context) => {
+        signals.push(context.signal);
+        await wait.promise;
+
+        return { valid: true };
+      },
+    });
+    const first = startEditing(store);
+
+    store.updateDraft(first.id, "A");
+    const pending = store.commitEdit(first.id);
+
+    store.cancelEdit(first.id);
+    expect(signals[0]?.aborted).toBe(true);
+    wait.release();
+    await pending;
+
+    const second = createTestStore({
+      validateEdit: async (context) => {
+        signals.push(context.signal);
+        await new Promise<void>(() => {});
+
+        return { valid: true };
+      },
+    });
+    const session = startEditing(second);
+
+    second.updateDraft(session.id, "B");
+    void second.commitEdit(session.id);
+    second.dispose();
+    expect(signals[1]?.aborted).toBe(true);
+
+    const done = createTestStore();
+    const finished = startEditing(done);
+
+    done.updateDraft(finished.id, "C");
+    await done.commitEdit(finished.id);
   });
 });

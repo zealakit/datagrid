@@ -9,6 +9,8 @@ export type {
   ListenerErrorSource,
   ListenerGuard,
 } from "./listeners.js";
+export { createAbortScope } from "./abort.js";
+export type { AbortScope, GridAbortSignal, GridOperationContext } from "./abort.js";
 export { GridError, GridRangeError } from "./errors.js";
 export type {
   GridErrorCode,

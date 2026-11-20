@@ -9,6 +9,12 @@ export function disposeKernel<TRow, TRowId, TColumnId>(
 ): void {
   k.disposed = true;
 
+  for (const callback of [...k.disposeCallbacks]) {
+    callback();
+  }
+
+  k.disposeCallbacks.clear();
+
   if (k.state.editing) {
     k.state = Object.freeze({
       ...k.state,
