@@ -7,6 +7,9 @@ export {
 export type {
   CellAddress,
   CellValue,
+  ListenerErrorContext,
+  ListenerErrorHandler,
+  ListenerErrorSource,
 } from "./foundation/index.js";
 export type {
   CellEditabilityResolver,

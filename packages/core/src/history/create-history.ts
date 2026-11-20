@@ -61,11 +61,13 @@ export function createHistory<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener();
+        k.listenerGuard.run("history", listener);
       }
     } finally {
       isNotifyingHistory = false;
     }
+
+    k.listenerGuard.settle();
   }
 
   function sameHistoryChanges(

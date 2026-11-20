@@ -1,4 +1,4 @@
-import type { CellAddress, CellValue } from "../foundation/index.js";
+import type { CellAddress, CellValue, ListenerGuard } from "../foundation/index.js";
 import type {
   CellEditabilityResolver,
   CellRange,
@@ -94,6 +94,7 @@ export type StoreKernelData<TRow, TRowId, TColumnId> = {
   readonly cellSubscriptions: CellSubscriptions<TRowId, TColumnId>;
   readonly cellDataVersions: Map<TRowId, Map<TColumnId, number>>;
   readonly pendingUpdates: Array<() => void>;
+  readonly listenerGuard: ListenerGuard;
   readonly rowHeaderSelectionListeners: Map<TRowId, Set<() => void>>;
   readonly columnHeaderSelectionListeners: Map<TColumnId, Set<() => void>>;
   isNotifying: boolean;

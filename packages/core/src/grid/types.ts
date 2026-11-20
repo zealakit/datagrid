@@ -20,7 +20,7 @@ import type {
   StartEditingResult,
   UpdateDraftResult,
 } from "../editing/index.js";
-import type { CellAddress, CellValue } from "../foundation/index.js";
+import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
 import type {
@@ -112,6 +112,12 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * non-editable. Grid-level `editable: false` short-circuits this callback.
    */
   readonly isCellEditable?: CellEditabilityResolver<TRow, TRowId, TColumnId>;
+  /**
+   * Reports an error thrown by a listener. When set, errors are reported here and never
+   * rethrown; when unset, every listener still runs and the first error (or an `AggregateError`)
+   * is rethrown after the notification pass. Core never logs.
+   */
+  readonly onListenerError?: ListenerErrorHandler;
 };
 
 /**

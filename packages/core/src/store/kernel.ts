@@ -1,3 +1,5 @@
+import { createListenerGuard } from "../foundation/index.js";
+import type { ListenerErrorHandler } from "../foundation/index.js";
 import {
   createCellModel,
   createIndexMap,
@@ -26,6 +28,7 @@ export type StoreKernelInit<TRow, TRowId, TColumnId> = {
   readonly getRowId: (row: TRow, index: number) => TRowId;
   readonly capabilities?: GridCapabilities | undefined;
   readonly isCellEditable?: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
+  readonly onListenerError?: ListenerErrorHandler | undefined;
 };
 
 /** Shared state plus the bound helpers every domain uses. One kernel exists per store. */
@@ -100,6 +103,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     cellSubscriptions: new Map(),
     cellDataVersions: new Map(),
     pendingUpdates: [],
+    listenerGuard: createListenerGuard(init.onListenerError),
     rowHeaderSelectionListeners: new Map(),
     columnHeaderSelectionListeners: new Map(),
     isNotifying: false,

@@ -94,7 +94,10 @@ if (existsSync(prePath)) {
     (readJson(join(root, "package.json")).scripts as Record<string, string>)[`release:${tag}`],
   );
 
-  assert.ok(releaseScript.includes(`--tag ${tag}`), `release:${tag} must publish with --tag ${tag}`);
+  assert.ok(
+    releaseScript.includes(`--tag ${tag}`),
+    `release:${tag} must publish with --tag ${tag}`,
+  );
 }
 assert.deepEqual(reactPackage.files, ["dist"]);
 assert.equal((reactPackage.publishConfig as Record<string, unknown> | undefined)?.access, "public");

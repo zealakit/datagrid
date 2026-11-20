@@ -57,3 +57,62 @@ export function subscribeKeyed<TKey>(
     }
   };
 }
+
+/** Which notification path a listener ran on; passed to `onListenerError`. */
+export type ListenerErrorSource =
+  | "state"
+  | "range"
+  | "cell"
+  | "header-selection"
+  | "sizing"
+  | "history";
+
+export type ListenerErrorContext = { readonly source: ListenerErrorSource };
+
+export type ListenerErrorHandler = (error: unknown, context: ListenerErrorContext) => void;
+
+/**
+ * Isolates listener failures. `run` invokes one listener and captures its error so the rest of the
+ * notification pass still runs; `settle` ends a pass by rethrowing what was captured (the first
+ * error, or an `AggregateError`). With an `onListenerError` handler errors are reported to it and
+ * never rethrown. Core does not log.
+ */
+export type ListenerGuard = {
+  run(source: ListenerErrorSource, listener: () => void): void;
+  settle(): void;
+};
+
+export function createListenerGuard(onError?: ListenerErrorHandler | undefined): ListenerGuard {
+  const errors: unknown[] = [];
+
+  return {
+    run(source, listener) {
+      try {
+        listener();
+      } catch (error) {
+        if (onError) {
+          try {
+            onError(error, { source });
+          } catch {
+            // A failing error handler must not break the notification pass.
+          }
+        } else {
+          errors.push(error);
+        }
+      }
+    },
+    settle() {
+      if (errors.length === 0) {
+        return;
+      }
+
+      const captured = errors.splice(0);
+
+      if (captured.length === 1) {
+        throw captured[0];
+      }
+
+      throw new AggregateError(captured, "Multiple grid listeners threw.");
+    },
+  };
+}

@@ -29,6 +29,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     getRowId: options.getRowId,
     capabilities: options.capabilities,
     isCellEditable: options.isCellEditable,
+    onListenerError: options.onListenerError,
   });
 
   const sizing = createSizing(k, options.sizing, options.getRowId);

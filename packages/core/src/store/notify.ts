@@ -16,6 +16,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     cellSubscriptions,
     cellDataVersions,
     pendingUpdates,
+    listenerGuard: guard,
     rowHeaderSelectionListeners,
     columnHeaderSelectionListeners,
     getCellSubscriptions,
@@ -75,7 +76,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener(k.state);
+        guard.run("state", () => listener(k.state));
       }
 
       if (!k.disposed) {
@@ -84,7 +85,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
             break;
           }
 
-          listener();
+          guard.run("range", listener);
         }
       }
 
@@ -99,7 +100,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
               break;
             }
 
-            listener();
+            guard.run("cell", listener);
           }
         }
       }
@@ -107,17 +108,20 @@ export function createNotifier<TRow, TRowId, TColumnId>(
       k.isNotifying = false;
     }
 
-    if (k.disposed) {
-      return;
-    }
+    // Deferred commands always drain in this pass, even when a listener threw, so they can never
+    // leak into a later unrelated pass. An index cursor keeps the drain linear.
+    if (!k.disposed) {
+      for (let index = 0; index < pendingUpdates.length; index += 1) {
+        const update = pendingUpdates[index];
 
-    while (pendingUpdates.length > 0) {
-      const update = pendingUpdates.shift();
-
-      if (update) {
-        update();
+        if (update) {
+          guard.run("state", update);
+        }
       }
     }
+
+    pendingUpdates.length = 0;
+    guard.settle();
   }
 
   function collectRangeMembershipChanges(
@@ -181,7 +185,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener();
+        guard.run("header-selection", listener);
       }
     }
 
@@ -191,9 +195,11 @@ export function createNotifier<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener();
+        guard.run("header-selection", listener);
       }
     }
+
+    guard.settle();
   }
 
   function touchDataCells(

@@ -218,7 +218,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
         break;
       }
 
-      listener();
+      k.listenerGuard.run("sizing", listener);
     }
 
     if (!k.disposed) {
@@ -227,7 +227,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener();
+        k.listenerGuard.run("sizing", listener);
       }
     }
 
@@ -237,9 +237,11 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
           break;
         }
 
-        listener();
+        k.listenerGuard.run("sizing", listener);
       }
     }
+
+    k.listenerGuard.settle();
   }
 
   function publishSizingView(
@@ -275,7 +277,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
         break;
       }
 
-      listener();
+      k.listenerGuard.run("sizing", listener);
     }
 
     if (!k.disposed) {
@@ -285,7 +287,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
             break;
           }
 
-          listener();
+          k.listenerGuard.run("sizing", listener);
         }
       }
     }
@@ -297,10 +299,12 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
             break;
           }
 
-          listener();
+          k.listenerGuard.run("sizing", listener);
         }
       }
     }
+
+    k.listenerGuard.settle();
   }
 
   function getColumnConstraints(
