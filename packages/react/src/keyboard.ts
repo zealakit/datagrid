@@ -1,7 +1,11 @@
 import { useCallback } from "react";
 import type { KeyboardEvent } from "react";
-import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/datagrid-core";
-import type { KeyboardInput, KeyboardNavigation, KeyboardResult } from "@zealakit/datagrid-core";
+import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/datagrid-core/keyboard";
+import type {
+  KeyboardInput,
+  KeyboardNavigation,
+  KeyboardResult,
+} from "@zealakit/datagrid-core/keyboard";
 import { emitGridAnnouncement } from "./announcement-events.js";
 import { isEditorTarget } from "./editor-target.js";
 import { getInternal } from "./internal.js";

@@ -13,6 +13,50 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
+    },
+    "./foundation": {
+      "types": "./src/foundation/index.ts",
+      "import": "./src/foundation/index.ts"
+    },
+    "./view": {
+      "types": "./src/view/index.ts",
+      "import": "./src/view/index.ts"
+    },
+    "./store": {
+      "types": "./src/store/index.ts",
+      "import": "./src/store/index.ts"
+    },
+    "./headers": {
+      "types": "./src/headers/index.ts",
+      "import": "./src/headers/index.ts"
+    },
+    "./sizing": {
+      "types": "./src/sizing/index.ts",
+      "import": "./src/sizing/index.ts"
+    },
+    "./selection": {
+      "types": "./src/selection/index.ts",
+      "import": "./src/selection/index.ts"
+    },
+    "./editing": {
+      "types": "./src/editing/index.ts",
+      "import": "./src/editing/index.ts"
+    },
+    "./history": {
+      "types": "./src/history/index.ts",
+      "import": "./src/history/index.ts"
+    },
+    "./clipboard": {
+      "types": "./src/clipboard/index.ts",
+      "import": "./src/clipboard/index.ts"
+    },
+    "./keyboard": {
+      "types": "./src/keyboard/index.ts",
+      "import": "./src/keyboard/index.ts"
+    },
+    "./grid": {
+      "types": "./src/grid/index.ts",
+      "import": "./src/grid/index.ts"
     }
   },
   "scripts": {

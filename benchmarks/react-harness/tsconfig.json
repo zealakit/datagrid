@@ -5,6 +5,7 @@
     "types": ["node", "vite/client"],
     "paths": {
       "@zealakit/datagrid-core": ["../../packages/core/src/index.ts"],
+      "@zealakit/datagrid-core/*": ["../../packages/core/src/*/index.ts"],
       "@zealakit/datagrid-react": ["../../packages/react/src/index.ts"]
     }
   },

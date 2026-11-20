@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { cellAddressesEqual } from "@zealakit/datagrid-core";
+import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { subscribeGridAnnouncements } from "./announcement-events.js";
 import type {
   DataGrid,

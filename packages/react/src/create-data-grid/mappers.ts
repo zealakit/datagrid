@@ -1,9 +1,9 @@
+import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
+import type { GridState as CoreGridState } from "@zealakit/datagrid-core/store";
 import type {
   CellChange as CoreCellChange,
   EditContext as CoreEditContext,
-  GridColumn as CoreGridColumn,
-  GridState as CoreGridState,
-} from "@zealakit/datagrid-core";
+} from "@zealakit/datagrid-core/editing";
 import type {
   DataGridCellChange,
   DataGridColumn,

@@ -1,4 +1,4 @@
-import type { GridStore } from "@zealakit/datagrid-core";
+import type { GridStore } from "@zealakit/datagrid-core/grid";
 import type { DataGrid } from "../types/index.js";
 
 export function createSizingMethods<TRow, TRowId, TColumnId>(

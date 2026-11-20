@@ -1,5 +1,6 @@
-import { cellAddressesEqual, createGridStore } from "@zealakit/datagrid-core";
-import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core";
+import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { createGridStore } from "@zealakit/datagrid-core/grid";
+import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
 import { emitGridAnnouncement } from "./announcement-events.js";
 import { toHistoryResult } from "./commands.js";
 import { createClipboardMethods } from "./create-data-grid/clipboard-methods.js";

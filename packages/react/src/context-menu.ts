@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, MouseEvent as ReactMouseEvent } from "react";
-import { cellAddressesEqual } from "@zealakit/datagrid-core";
+import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { mergeActions } from "./context-menu-actions.js";
 import { getInternal } from "./internal.js";
 import type {

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
-import { parseClipboardText, type ClipboardData } from "@zealakit/datagrid-core";
+import { parseClipboardText } from "@zealakit/datagrid-core/clipboard";
+import type { ClipboardData } from "@zealakit/datagrid-core/clipboard";
 import { emitGridAnnouncement } from "./announcement-events.js";
 import { isEditorTarget } from "./editor-target.js";
 import { getInternal } from "./internal.js";

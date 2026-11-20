@@ -1,11 +1,13 @@
 import type {
-  ClipboardCopyResult,
-  ClipboardData,
-  ClearCellsResult,
   HistoryApplyResult,
   HistoryCellChange,
   HistoryOperation,
-} from "@zealakit/datagrid-core";
+} from "@zealakit/datagrid-core/history";
+import type {
+  ClearCellsResult,
+  ClipboardCopyResult,
+  ClipboardData,
+} from "@zealakit/datagrid-core/clipboard";
 import type {
   DataGridCellAddress,
   DataGridCellChangeError,

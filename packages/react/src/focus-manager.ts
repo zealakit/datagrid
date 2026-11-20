@@ -1,4 +1,4 @@
-import { cellAddressesEqual } from "@zealakit/datagrid-core";
+import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import type {
   DataGridCellAddress,
   DataGridFocusReason,

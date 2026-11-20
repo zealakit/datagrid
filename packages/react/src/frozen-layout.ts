@@ -76,10 +76,7 @@ function resolveFrozenColumnEdges<TColumnId>(
 
   let endCount = 0;
 
-  while (
-    endCount < columns.length - startCount &&
-    selected.has(columns.length - 1 - endCount)
-  ) {
+  while (endCount < columns.length - startCount && selected.has(columns.length - 1 - endCount)) {
     endCount += 1;
   }
 
