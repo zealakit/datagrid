@@ -3,6 +3,8 @@
  * Text uses `Intl.Collator` (cached per locale) with `numeric: true`, so "item 2" < "item 10".
  */
 
+const NON_ASCII = /[^\u0000-\u007f]/;
+
 const collators = new Map<string, Intl.Collator>();
 
 function collatorFor(locale: string | undefined, sensitivity: Intl.CollatorOptions["sensitivity"]) {
@@ -102,6 +104,11 @@ export function includesText(haystack: unknown, needle: unknown): boolean {
 
   if (text.length < query.length) {
     return false;
+  }
+
+  // Fast path: plain ASCII on both sides needs no collation.
+  if (!NON_ASCII.test(text) && !NON_ASCII.test(query)) {
+    return text.toLowerCase().includes(query.toLowerCase());
   }
 
   for (let start = 0; start + query.length <= text.length; start += 1) {

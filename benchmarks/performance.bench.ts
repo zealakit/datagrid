@@ -6,6 +6,13 @@ import {
   type GridColumn,
   type GridStore,
 } from "../packages/core/src/index";
+import {
+  FILTERING_MODULE_NAME,
+  SORTING_MODULE_NAME,
+  createFilteringModule,
+  createSortingModule,
+} from "../packages/core/src/row-model/index";
+import type { FilteringApi, SortingApi } from "../packages/core/src/row-model/index";
 
 /**
  * Plan 04 scenarios (B1-B6, B9). Timing is reported, not gated. Run with `pnpm bench:core`.
@@ -235,6 +242,76 @@ describe("plan 04 performance scenarios", () => {
       samples.push(
         await measure("B6 parse ~5 MB TSV (lenient)", 3, () => {
           parseClipboardText(text, { mode: "lenient" });
+        }),
+      );
+    }
+
+    // B10 / B11: sorting and filtering 100k rows; editing an unsorted column must not re-sort.
+    {
+      const columns = makeColumns(10);
+      const rows = makeRows(100_000, 10);
+      const store = createGridStore<Row, number, string>({
+        rows,
+        columns,
+        getRowId: (row) => row.id,
+        modules: [
+          createSortingModule<Row, number, string>(),
+          createFilteringModule<Row, number, string>(),
+        ],
+        commitEdit: (context) => {
+          context.row[String(context.column.id)] = context.value;
+        },
+      });
+      const sorting = store.getModule(SORTING_MODULE_NAME)?.api as SortingApi<string>;
+      const filters = store.getModule(FILTERING_MODULE_NAME)?.api as FilteringApi<string>;
+      let direction: "asc" | "desc" = "asc";
+
+      samples.push(
+        await measure("B10 sort 100k rows (text column)", 5, () => {
+          direction = direction === "asc" ? "desc" : "asc";
+          sorting.setSorting([{ columnId: "c0", direction }]);
+        }),
+      );
+
+      let needle = false;
+
+      samples.push(
+        await measure("B10 filter 100k rows (includesText)", 5, () => {
+          needle = !needle;
+          filters.setColumnFilter("c1", needle ? "r5" : "r6");
+        }),
+      );
+
+      filters.clearFilters();
+      sorting.setSorting([{ columnId: "c0", direction: "asc" }]);
+
+      let value = 0;
+
+      samples.push(
+        await measure("B11 edit unsorted column with sort active (100k rows)", 20, async () => {
+          const started = store.beginEdit({ rowId: 50_000, columnId: "c5" });
+
+          if (started.status !== "started") {
+            throw new Error("edit failed");
+          }
+
+          value += 1;
+          store.updateDraft(started.session.id, `v${value}`);
+          await store.commitEdit(started.session.id);
+        }),
+      );
+
+      samples.push(
+        await measure("B11 edit the sorted column (100k rows, re-sorts)", 5, async () => {
+          const started = store.beginEdit({ rowId: 50_000, columnId: "c0" });
+
+          if (started.status !== "started") {
+            throw new Error("edit failed");
+          }
+
+          value += 1;
+          store.updateDraft(started.session.id, `w${value}`);
+          await store.commitEdit(started.session.id);
         }),
       );
     }

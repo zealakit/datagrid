@@ -345,3 +345,112 @@ describe("updateView fast path", () => {
     );
   });
 });
+
+describe("row model properties", () => {
+  type PRow = { id: number; a: number; b: number; c: string };
+
+  const rowArb = fc.array(
+    fc.record({
+      a: fc.integer({ min: 0, max: 4 }),
+      b: fc.integer({ min: 0, max: 4 }),
+      c: fc.constantFrom("x", "y", "z"),
+    }),
+    { minLength: 1, maxLength: 25 },
+  );
+
+  async function modules() {
+    return import("../src/row-model/index.js");
+  }
+
+  it("multi-column sort equals a stable reference composite sort", async () => {
+    const { createSortingModule, SORTING_MODULE_NAME } = await modules();
+
+    fc.assert(
+      fc.property(
+        rowArb,
+        fc.array(fc.tuple(fc.constantFrom("a", "b", "c"), fc.constantFrom("asc", "desc")), {
+          minLength: 1,
+          maxLength: 3,
+        }),
+        (raw, keys) => {
+          const rows: PRow[] = raw.map((r, id) => ({ id, ...r }));
+          const store = createGridStore<PRow, number, string>({
+            rows,
+            columns: ["a", "b", "c"].map((id) => ({ id, getValue: (r: PRow) => (r as never)[id] })),
+            getRowId: (r) => r.id,
+            modules: [createSortingModule<PRow, number, string>()],
+          });
+          const api = store.getModule(SORTING_MODULE_NAME)?.api as {
+            setSorting(model: Array<{ columnId: string; direction: "asc" | "desc" }>): void;
+          };
+          const unique = keys.filter(([c], i) => keys.findIndex(([d]) => d === c) === i);
+
+          api.setSorting(unique.map(([columnId, direction]) => ({ columnId, direction })));
+
+          const expected = rows
+            .map((row, index) => ({ row, index }))
+            .sort((x, y) => {
+              for (const [column, direction] of unique) {
+                const left = (x.row as never)[column] as number | string;
+                const right = (y.row as never)[column] as number | string;
+
+                if (left !== right) {
+                  return (left < right ? -1 : 1) * (direction === "asc" ? 1 : -1);
+                }
+              }
+
+              return x.index - y.index;
+            })
+            .map((entry) => entry.row.id);
+
+          expect([...store.getNavigationOrder().rowIds]).toEqual(expected);
+        },
+      ),
+      { numRuns: 120 },
+    );
+  });
+
+  it("filtering equals Array.filter and sorting after filtering keeps only matches", async () => {
+    const { createFilteringModule, createSortingModule, FILTERING_MODULE_NAME } = await modules();
+
+    fc.assert(
+      fc.property(
+        rowArb,
+        fc.constantFrom("x", "y", "z"),
+        fc.integer({ min: 0, max: 4 }),
+        (raw, team, min) => {
+          const rows: PRow[] = raw.map((r, id) => ({ id, ...r }));
+          const store = createGridStore<PRow, number, string>({
+            rows,
+            columns: [
+              { id: "a", getValue: (r: PRow) => r.a, filter: { fn: "between" } },
+              { id: "c", getValue: (r: PRow) => r.c, filter: { fn: "equals" } },
+            ],
+            getRowId: (r) => r.id,
+            modules: [
+              createFilteringModule<PRow, number, string>(),
+              createSortingModule<PRow, number, string>({
+                initial: [{ columnId: "a", direction: "desc" }],
+              }),
+            ],
+          });
+          const api = store.getModule(FILTERING_MODULE_NAME)?.api as {
+            setColumnFilter(id: string, value: unknown): void;
+          };
+
+          api.setColumnFilter("c", team);
+          api.setColumnFilter("a", [min, null]);
+
+          const expected = rows
+            .filter((r) => r.c === team && r.a >= min)
+            .map((row, index) => ({ row, index }))
+            .sort((x, y) => y.row.a - x.row.a || x.index - y.index)
+            .map((entry) => entry.row.id);
+
+          expect([...store.getNavigationOrder().rowIds]).toEqual(expected);
+        },
+      ),
+      { numRuns: 120 },
+    );
+  });
+});
