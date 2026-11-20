@@ -48,6 +48,7 @@ import type {
   DataGridCapabilities,
   DataGridCellEditabilityResolver,
 } from "./options.js";
+import type { DataGridModuleHandle } from "./modules.js";
 import type { DataGridState } from "./state.js";
 
 /**
@@ -59,6 +60,10 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
   readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
   getState(): DataGridState<TRowId, TColumnId>;
   getCapabilities(): DataGridResolvedCapabilities;
+  /** Looks up a module registered through `DataGridOptions.modules`. */
+  getModule<TApi = unknown, TState = unknown>(
+    name: string,
+  ): DataGridModuleHandle<TApi, TState> | undefined;
   /**
    * Replaces the interaction capabilities without recreating the instance. Selection, history and
    * sizing survive. Disabling `editable` cancels an active edit; disabling `rangeSelectable`

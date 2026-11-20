@@ -114,6 +114,8 @@ createRoot(document.getElementById("root")!).render(<App />);
       "useDataGridContextMenu",
       "useDataGridFrozenLayout",
       "useDataGridAnnouncements",
+      // Modules are opt-in: createDataGrid alone must not pull the module hook.
+      "useDataGridModule",
     ],
     markers: {
       prebuilt: false,

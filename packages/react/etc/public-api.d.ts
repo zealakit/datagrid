@@ -41,6 +41,8 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
     getState(): DataGridState<TRowId, TColumnId>;
     getCapabilities(): DataGridResolvedCapabilities;
+    /** Looks up a module registered through `DataGridOptions.modules`. */
+    getModule<TApi = unknown, TState = unknown>(name: string): DataGridModuleHandle<TApi, TState> | undefined;
     /**
      * Replaces the interaction capabilities without recreating the instance. Selection, history and
      * sizing survive. Disabling `editable` cancels an active edit; disabling `rangeSelectable`
@@ -1424,6 +1426,62 @@ export declare type DataGridKeyChord = {
     readonly mod?: boolean;
 };
 
+/**
+ * A feature module composed at creation: `createDataGrid({ modules: [...] })`. Each module is a
+ * separate factory export, so unused modules tree-shake away. Names must be unique.
+ */
+export declare type DataGridModule<TRow, TRowId, TColumnId, TApi = unknown, TState = unknown> = {
+    readonly name: string;
+    readonly init: (kernel: DataGridModuleKernel<TRow, TRowId, TColumnId>) => DataGridModuleInstance<TApi, TState>;
+};
+
+export declare type DataGridModuleCommitResult = {
+    readonly status: "committed";
+} | {
+    readonly status: "in-progress";
+} | {
+    readonly status: "not-configured";
+} | {
+    readonly status: "commit-failed";
+    readonly error: unknown;
+};
+
+export declare type DataGridModuleHandle<TApi = unknown, TState = unknown> = {
+    readonly api: TApi;
+    getState(): TState | undefined;
+    subscribe(listener: () => void): () => void;
+};
+
+export declare type DataGridModuleInstance<TApi, TState> = {
+    /** Public API, read through `grid.getModule(name)` or `useDataGridModule`. */
+    readonly api: TApi;
+    /** Stable snapshot; return the same reference until the state changes. */
+    readonly getState?: () => TState;
+    readonly subscribe?: (listener: () => void) => () => void;
+    /** Called after `updateView` changed rows and/or columns. */
+    readonly onViewChange?: (change: {
+        readonly rowsChanged: boolean;
+        readonly columnsChanged: boolean;
+    }) => void;
+    readonly onDispose?: () => void;
+};
+
+/**
+ * The only primitives a module can use. Writes go through the application's `commitCellChanges`
+ * under the grid's write lock; raw store internals are never exposed.
+ */
+export declare type DataGridModuleKernel<TRow, TRowId, TColumnId> = {
+    getState(): DataGridState<TRowId, TColumnId>;
+    getView(): DataGridView<TRow, TRowId, TColumnId>;
+    getCapabilities(): DataGridResolvedCapabilities;
+    isCellEditable(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
+    /** Notifies subscribers of exactly these cells (no data change). */
+    notifyCells(cells: readonly DataGridCellAddress<TRowId, TColumnId>[]): void;
+    /** Marks cells as data-changed after the application data changed, and notifies them. */
+    touchDataCells(cells: readonly DataGridCellAddress<TRowId, TColumnId>[]): void;
+    commitCellChanges(changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]): Promise<DataGridModuleCommitResult>;
+};
+
 export declare type DataGridNavigationDirection = "edge-up" | "edge-down" | "edge-left" | "edge-right" | "up" | "down" | "left" | "right" | "next" | "previous" | "home" | "end" | "first" | "last" | "page-up" | "page-down";
 
 export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
@@ -1456,6 +1514,8 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      * callback. Thrown errors are treated as non-editable.
      */
     readonly isCellEditable?: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId>;
+    /** Feature modules composed at creation, in order. See `DataGridModule`. */
+    readonly modules?: readonly DataGridModule<TRow, TRowId, TColumnId, any, any>[];
     /**
      * Whether a cell becomes active on a single pointer click or on a native
      * double-click. Defaults to `"single-click"`. Keyboard activation is always
@@ -2213,6 +2273,15 @@ export declare function useDataGridHeaderConfig<TRow, TRowId, TColumnId>(grid: D
 export declare function useDataGridHistory<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHistoryState;
 
 export declare function useDataGridKeyboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridKeyboardOptions<TRowId, TColumnId>): DataGridKeyboardHandler;
+
+/**
+ * Reads a module registered through `createDataGrid({ modules })`. Returns `undefined` when no
+ * module has that name. The state re-renders on the module's own `subscribe`.
+ */
+export declare function useDataGridModule<TApi = unknown, TState = unknown>(grid: DataGrid_2<any, any, any>, name: string): {
+    readonly api: TApi;
+    readonly state: TState | undefined;
+} | undefined;
 
 export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResolvedRange<TRowId, TColumnId> | null;
 

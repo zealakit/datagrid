@@ -8,6 +8,7 @@ import type {
   DataGridValidator,
   DataGridVirtualizationOptions,
 } from "./editing.js";
+import type { DataGridModule } from "./modules.js";
 import type { DataGridHeaderOptions } from "./headers.js";
 import type { DataGridHistoryOptions } from "./history.js";
 import type { DataGridSizingOptions } from "./sizing.js";
@@ -76,6 +77,8 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    * callback. Thrown errors are treated as non-editable.
    */
   readonly isCellEditable?: DataGridCellEditabilityResolver<TRow, TRowId, TColumnId>;
+  /** Feature modules composed at creation, in order. See `DataGridModule`. */
+  readonly modules?: readonly DataGridModule<TRow, TRowId, TColumnId, any, any>[];
   /**
    * Whether a cell becomes active on a single pointer click or on a native
    * double-click. Defaults to `"single-click"`. Keyboard activation is always

@@ -181,3 +181,10 @@ export type {
   DataGridAnnouncementsOptions,
   DataGridAnnouncementsResult,
 } from "./announcements.js";
+export type {
+  DataGridModule,
+  DataGridModuleCommitResult,
+  DataGridModuleHandle,
+  DataGridModuleInstance,
+  DataGridModuleKernel,
+} from "./modules.js";

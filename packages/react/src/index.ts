@@ -21,6 +21,7 @@ export {
   useDataGridRange,
   useDataGridSelection,
   useDataGridState,
+  useDataGridModule,
   useDataGridView,
 } from "./state/index.js";
 export {
@@ -98,6 +99,11 @@ export type {
   DataGridCellProps,
   DataGridCellResult,
   DataGridCellState,
+  DataGridModule,
+  DataGridModuleCommitResult,
+  DataGridModuleHandle,
+  DataGridModuleInstance,
+  DataGridModuleKernel,
   DataGridRangeEdges,
   DataGridCellValue,
   CellActivationMode,

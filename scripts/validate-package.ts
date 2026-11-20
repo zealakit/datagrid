@@ -37,6 +37,7 @@ const expectedRuntimeExports = [
   "useDataGridHeaderConfig",
   "useDataGridHistory",
   "useDataGridKeyboard",
+  "useDataGridModule",
   "useDataGridRange",
   "useDataGridRangeSelection",
   "useDataGridResizeSession",

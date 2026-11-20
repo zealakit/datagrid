@@ -59,6 +59,26 @@ export function useDataGridCapabilities<TRow, TRowId, TColumnId>(
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
+/**
+ * Reads a module registered through `createDataGrid({ modules })`. Returns `undefined` when no
+ * module has that name. The state re-renders on the module's own `subscribe`.
+ */
+export function useDataGridModule<TApi = unknown, TState = unknown>(
+  // biome-ignore lint/suspicious/noExplicitAny: any grid instance; only getModule is used.
+  grid: DataGrid<any, any, any>,
+  name: string,
+): { readonly api: TApi; readonly state: TState | undefined } | undefined {
+  const handle = grid.getModule<TApi, TState>(name);
+  const subscribe = useCallback(
+    (listener: () => void) => handle?.subscribe(listener) ?? (() => {}),
+    [handle],
+  );
+  const getSnapshot = useCallback(() => handle?.getState(), [handle]);
+  const state = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+  return useMemo(() => (handle ? { api: handle.api, state } : undefined), [handle, state]);
+}
+
 export function useDataGridView<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): DataGridView<TRow, TRowId, TColumnId> {

@@ -83,6 +83,35 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     ...(options.headers ? { headers: options.headers } : {}),
     ...(options.capabilities ? { capabilities: options.capabilities } : {}),
     ...(options.isCellEditable ? { isCellEditable: options.isCellEditable } : {}),
+    ...(options.modules && options.modules.length > 0
+      ? {
+          modules: options.modules.map((module) => ({
+            name: module.name,
+            init: (coreKernel) =>
+              module.init({
+                getState: () => toPublicState(coreKernel.getState()),
+                getView: () => currentView,
+                getCapabilities: () => coreKernel.getCapabilities(),
+                isCellEditable: (cell) => coreKernel.isCellEditable(cell),
+                notifyCells: (cells) => coreKernel.notifyCells(cells),
+                touchDataCells: (cells) =>
+                  coreKernel.touchDataCells(cells.map((cell) => ({ cell }))),
+                commitCellChanges: (changes) =>
+                  coreKernel.commitCellChanges(
+                    changes.map((change) => {
+                      const column = coreColumnsById.get(change.column.id);
+
+                      if (!column) {
+                        throw new Error("Column definition is missing for a module write.");
+                      }
+
+                      return { ...change, column };
+                    }),
+                  ),
+              }),
+          })),
+        }
+      : {}),
   });
 
   currentRows = store.getState().rows;
@@ -120,6 +149,9 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     },
     getCapabilities() {
       return store.getCapabilities();
+    },
+    getModule(name) {
+      return store.getModule(name) as never;
     },
     setCapabilities(next) {
       return store.setCapabilities(next);
