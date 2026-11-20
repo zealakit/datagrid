@@ -28,7 +28,9 @@ function lockedRows(): GridModule<Row, number, string, LockApi, ReadonlySet<numb
           lock(rowId) {
             locked = new Set([...locked, rowId]);
             kernel.notifyCells([createCellAddress(rowId, "name")]);
-            listeners.forEach((listener) => listener());
+            for (const listener of listeners) {
+              listener();
+            }
           },
           isLocked: (rowId) => locked.has(rowId),
         },
@@ -44,7 +46,7 @@ function lockedRows(): GridModule<Row, number, string, LockApi, ReadonlySet<numb
 }
 
 function create(
-  modules: readonly GridModule<Row, number, string, any, any>[],
+  modules: readonly GridModule<Row, number, string, unknown, unknown>[],
   commit?: () => void,
 ) {
   return createGridStore<Row, number, string>({
@@ -60,16 +62,20 @@ describe("grid modules", () => {
   it("exposes a typed API, state and subscription per module", () => {
     const store = create([lockedRows()]);
     const handle = store.getModule("locked-rows");
+
+    if (!handle) {
+      throw new Error("module missing");
+    }
+
     const listener = vi.fn();
     const cellListener = vi.fn();
 
-    handle?.subscribe(listener);
+    handle.subscribe(listener);
     store.subscribeCell(createCellAddress(1, "name"), cellListener);
-    (handle?.api as LockApi).lock(1);
-
+    (handle.api as LockApi).lock(1);
     expect(listener).toHaveBeenCalledTimes(1);
     expect(cellListener).toHaveBeenCalledTimes(1);
-    expect((handle?.getState() as ReadonlySet<number>).has(1)).toBe(true);
+    expect((handle.getState() as ReadonlySet<number>).has(1)).toBe(true);
     expect(store.getModule("missing")).toBeUndefined();
   });
 
@@ -124,10 +130,56 @@ describe("grid modules", () => {
     expect(touched).toHaveBeenCalledTimes(1);
   });
 
+  it("lets a module read snapshots and touch or notify cells", () => {
+    let kernelRef: Parameters<GridModule<Row, number, string>["init"]>[0] | undefined;
+    const store = create([
+      {
+        name: "reader",
+        init: (kernel) => {
+          kernelRef = kernel;
+
+          return { api: {} };
+        },
+      },
+    ]);
+    const cellListener = vi.fn();
+
+    store.subscribeCell(createCellAddress(2, "name"), cellListener);
+
+    expect(kernelRef?.getState().rows).toHaveLength(3);
+    expect(kernelRef?.getNavigationOrder().rowIds).toEqual([1, 2, 3]);
+    expect(kernelRef?.getCapabilities().editable).toBe(true);
+    expect(kernelRef?.isCellEditable(createCellAddress(2, "name"))).toBe(true);
+
+    kernelRef?.notifyCells([createCellAddress(2, "name")]);
+    kernelRef?.touchDataCells([{ cell: createCellAddress(2, "name") }]);
+
+    expect(cellListener).toHaveBeenCalledTimes(2);
+    expect(store.getCellVersion(createCellAddress(2, "name"))).toBeGreaterThan(0);
+  });
+
+  it("returns a no-op subscription for modules without subscribe", () => {
+    const store = create([{ name: "plain", init: () => ({ api: { x: 1 } }) }]);
+    const unsubscribe = store.getModule("plain")?.subscribe(() => {});
+
+    expect(typeof unsubscribe).toBe("function");
+    unsubscribe?.();
+    expect(store.getModule("plain")?.getState()).toBeUndefined();
+  });
+
   it("reports not-configured without a commit callback", async () => {
     let kernelRef: Parameters<GridModule<Row, number, string>["init"]>[0] | undefined;
 
-    create([{ name: "w", init: (kernel) => ((kernelRef = kernel), { api: {} }) }]);
+    create([
+      {
+        name: "w",
+        init: (kernel) => {
+          kernelRef = kernel;
+
+          return { api: {} };
+        },
+      },
+    ]);
 
     await expect(kernelRef?.commitCellChanges([])).resolves.toEqual({ status: "not-configured" });
   });
@@ -140,7 +192,7 @@ describe("view pipeline", () => {
   };
   const dropOne: ViewStage<Row, number> = {
     stage: "filter",
-    apply: (ids) => ids.filter((id) => id !== 1),
+    apply: (ids, ctx) => ids.filter((id) => ctx.getRow(id)?.name !== "Ada"),
   };
   const getRow = (id: number) => rows.find((r) => r.id === id);
 

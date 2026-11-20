@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDataGrid, useDataGridModule } from "../src/index.js";
 import type { DataGridModule } from "../src/index.js";
 
@@ -27,7 +27,9 @@ function counter(): DataGridModule<Row, number, string, CounterApi, number> {
           increment() {
             value += 1;
             kernel.notifyCells([{ rowId: 1, columnId: "name" }]);
-            listeners.forEach((listener) => listener());
+            for (const listener of listeners) {
+              listener();
+            }
           },
         },
         getState: () => value,
@@ -41,7 +43,7 @@ function counter(): DataGridModule<Row, number, string, CounterApi, number> {
   };
 }
 
-function createGrid(modules: readonly DataGridModule<Row, number, string, any, any>[]) {
+function createGrid(modules: readonly DataGridModule<Row, number, string, unknown, unknown>[]) {
   return createDataGrid<Row, number, string>({
     rows,
     columns: [{ id: "name", getValue: (row) => row.name }],
@@ -72,13 +74,63 @@ describe("createDataGrid modules", () => {
     expect(seen?.editable).toBe(true);
   });
 
+  it("exposes snapshots and cell notification through the public kernel", () => {
+    let kernelRef: Parameters<DataGridModule<Row, number, string>["init"]>[0] | undefined;
+    const grid = createGrid([
+      {
+        name: "k",
+        init: (kernel) => {
+          kernelRef = kernel;
+
+          return { api: {} };
+        },
+      },
+    ]);
+    const listener = vi.fn();
+
+    grid.subscribeCell({ rowId: 1, columnId: "name" }, listener);
+
+    expect(kernelRef?.getState().activeCell).toBeNull();
+    expect(kernelRef?.isCellEditable({ rowId: 1, columnId: "name" })).toBe(true);
+    expect(kernelRef?.getCapabilities().selectable).toBe(true);
+
+    kernelRef?.notifyCells([{ rowId: 1, columnId: "name" }]);
+    kernelRef?.touchDataCells([{ rowId: 1, columnId: "name" }]);
+
+    expect(listener).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns undefined from the hook for an unknown module", () => {
+    const grid = createGrid([]);
+
+    function View() {
+      return <span>{String(useDataGridModule(grid, "nope"))}</span>;
+    }
+
+    render(<View />);
+    expect(screen.getByText("undefined")).toBeTruthy();
+  });
+
+  it("swaps the editability resolver through the grid wrapper", () => {
+    const grid = createGrid([]);
+
+    grid.setCellEditabilityResolver(() => false);
+    expect(grid.isCellEditable({ rowId: 1, columnId: "name" })).toBe(false);
+    grid.setCellEditabilityResolver(null);
+    expect(grid.isCellEditable({ rowId: 1, columnId: "name" })).toBe(true);
+  });
+
   it("re-renders a component when the module state changes", () => {
     const grid = createGrid([counter()]);
 
     function View() {
       const module = useDataGridModule<CounterApi, number>(grid, "counter");
 
-      return <button onClick={() => module?.api.increment()}>{String(module?.state)}</button>;
+      return (
+        <button type="button" onClick={() => module?.api.increment()}>
+          {String(module?.state)}
+        </button>
+      );
     }
 
     render(<View />);
