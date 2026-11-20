@@ -107,7 +107,7 @@ export type DataGridRowContext<TRow, TRowId> = {
 
 export type DataGridRowCustomProps = Omit<
   HTMLAttributes<HTMLTableRowElement>,
-  "children" | "role" | "aria-rowindex"
+  "children" | "role" | "aria-rowindex" | "dangerouslySetInnerHTML"
 > & {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
 };

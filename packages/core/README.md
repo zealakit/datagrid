@@ -232,6 +232,21 @@ viewport/DOM knowledge.
   yet reflected it in the store (for example, an immutable React state update). It defaults to
   `false`; the Simple React API opts in.
 
+## Security notes
+
+- `formulaGuard` (`off` default, `prefix-quote`, `strip`) rewrites copied/cut **text** that starts
+  with `=`, `+`, `-`, `@`, tab or CR (spreadsheet formula injection). Numbers are never guarded and
+  the typed value stays in the payload, so internal copy→paste round-trips. Per-column override:
+  `clipboardCodec.formulaGuard`; per call: `copySelection({ formulaGuard })`.
+- `copySelection`, `createCutPlan` and `planPaste` all refuse more than `maxCells` (default
+  100 000) with `too-large`, before doing the work. A refused 1M-cell copy/cut/paste takes well
+  under 50 ms.
+- Validators and commit handlers get a second argument `{ signal }` (edit validators get
+  `context.signal`). The signal aborts on dispose; edit signals also abort when the draft is
+  superseded or the session ends; paste validation also aborts when data changes (the paste then
+  returns `stale`).
+- Error messages never embed row/column IDs (see the error-code table).
+
 ## Complexity notes
 
 - Range changes notify only observed cells whose flags changed. The diff walks the symmetric

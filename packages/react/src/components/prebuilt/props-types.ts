@@ -57,6 +57,7 @@ export type DataGridFeatures = {
 export type DataGridProps<TRow, TRowId> = Omit<
   HTMLAttributes<HTMLTableElement>,
   | "children"
+  | "dangerouslySetInnerHTML"
   | "role"
   | "tabIndex"
   | "aria-rowcount"
@@ -148,6 +149,7 @@ type DataGridExternalInstanceProps<TRow, TRowId> = {
 export type DataGridExternalProps<TRow, TRowId> = Omit<
   HTMLAttributes<HTMLTableElement>,
   | "children"
+  | "dangerouslySetInnerHTML"
   | "role"
   | "tabIndex"
   | "aria-rowcount"

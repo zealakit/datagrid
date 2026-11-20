@@ -16,7 +16,14 @@ import type {
  * Attributes shared by all component primitives. `as` controls the rendered
  * element; the adapter never hardcodes visual styling.
  */
-export type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
+/**
+ * `dangerouslySetInnerHTML` is intentionally not accepted by any grid component: cell values are
+ * untrusted data and are always rendered as text.
+ */
+export type DataGridElementProps = Omit<
+  HTMLAttributes<HTMLElement>,
+  "children" | "dangerouslySetInnerHTML"
+> & {
   readonly [key: `data-${string}`]: string | number | boolean | undefined;
   readonly as?: ElementType;
 };

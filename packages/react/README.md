@@ -64,6 +64,26 @@ Related:
 - [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
 - [Contributing](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
 
+## Rendering untrusted data
+
+Cell values and headers are treated as untrusted. Built-in renderers and editors output them as
+text (React escapes text by default), and no grid component accepts `dangerouslySetInnerHTML`
+(it is omitted from every custom prop type). The adapter never builds `href`, `src`, `action` or
+`style` values from cell data.
+
+Custom renderers (`cell`, `header`, editors) are your code, so keep it that way: render values as
+React children, validate any URL you build from data (allow `https:`/`mailto:` and reject
+`javascript:`), and never inject HTML from cell values.
+
+Copied text can be pasted into spreadsheets, which may run cells that start with `=`, `+`, `-` or
+`@` as formulas. The Prebuilt `DataGrid` prefix-quotes such text by default
+(`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`); hooks and Base
+Components default to `off` (`createDataGrid({ formulaGuard })`). Numbers are never altered and the
+typed value survives an internal copy and paste. Validators and commit handlers receive an
+`AbortSignal` (`context.signal`) that aborts when the draft is superseded, the session ends or the
+grid is disposed, so network calls can be cancelled. Copy, cut and paste are bounded (100 000 cells
+by default) and report `too-large`.
+
 ## A note on data ownership
 
 The grid never mutates your rows. Supply `rows` and `columns`, commit changes through

@@ -305,14 +305,14 @@ export declare type DataGridCellChange<TRow, TRowId, TColumnId> = {
     readonly value: DataGridCellValue;
 };
 
-export declare type DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId> = (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]) => void | Promise<void>;
+export declare type DataGridCellChangeCommitHandler<TRow, TRowId, TColumnId> = (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[], context: DataGridOperationContext) => void | Promise<void>;
 
 export declare type DataGridCellChangeError<TRowId, TColumnId> = {
     readonly cell: DataGridCellAddress<TRowId, TColumnId>;
     readonly error: unknown;
 };
 
-export declare type DataGridCellChangeValidator<TRow, TRowId, TColumnId> = (change: DataGridCellChange<TRow, TRowId, TColumnId>) => DataGridEditValidationResult | Promise<DataGridEditValidationResult>;
+export declare type DataGridCellChangeValidator<TRow, TRowId, TColumnId> = (change: DataGridCellChange<TRow, TRowId, TColumnId>, context: DataGridOperationContext) => DataGridEditValidationResult | Promise<DataGridEditValidationResult>;
 
 /**
  * Safe cell attributes. Grid-managed identity, focus, and selection props are
@@ -899,6 +899,11 @@ export declare type DataGridEditContext<TRow, TRowId, TColumnId> = {
     readonly column: DataGridColumn<TRow, TRowId, TColumnId>;
     readonly previousValue: DataGridCellValue;
     readonly value: DataGridCellValue;
+    /**
+     * Aborts when the draft is superseded, the session ends or the grid is disposed. Pass it to
+     * `fetch` to cancel network validation.
+     */
+    readonly signal: AbortSignal;
 };
 
 /**
@@ -1044,7 +1049,11 @@ export declare type DataGridEditValidationResult = {
  * Attributes shared by all component primitives. `as` controls the rendered
  * element; the adapter never hardcodes visual styling.
  */
-export declare type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children"> & {
+/**
+ * `dangerouslySetInnerHTML` is intentionally not accepted by any grid component: cell values are
+ * untrusted data and are always rendered as text.
+ */
+export declare type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
     readonly [key: `data-${string}`]: string | number | boolean | undefined;
     readonly as?: ElementType;
 };
@@ -1075,7 +1084,7 @@ declare type DataGridExternalInstanceProps<TRow, TRowId> = {
  * capabilities, editing, history, and disposal; Prebuilt Components only render
  * its current view and presentation features.
  */
-export declare type DataGridExternalProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & DataGridExternalInstanceProps<TRow, TRowId> & {
+export declare type DataGridExternalProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & DataGridExternalInstanceProps<TRow, TRowId> & {
     readonly rows?: never;
     readonly columns?: never;
     readonly getRowId?: never;
@@ -1510,6 +1519,15 @@ export declare type DataGridModuleKernel<TRow, TRowId, TColumnId> = {
 
 export declare type DataGridNavigationDirection = "edge-up" | "edge-down" | "edge-left" | "edge-right" | "up" | "down" | "left" | "right" | "next" | "previous" | "home" | "end" | "first" | "last" | "page-up" | "page-down";
 
+/** Passed to paste validators and batch commit handlers so apps can cancel in-flight work. */
+export declare type DataGridOperationContext = {
+    /**
+     * Aborts on dispose; for paste validation it also aborts when the data changed under the pending
+     * paste.
+     */
+    readonly signal: AbortSignal;
+};
+
 export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
     readonly rows: readonly TRow[];
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
@@ -1529,7 +1547,7 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      * Components; the Prebuilt `DataGrid` defaults to `prefix-quote`.
      */
     readonly formulaGuard?: DataGridFormulaGuard;
-    readonly validateCellChanges?: (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[]) => readonly DataGridCellChangeError<TRowId, TColumnId>[] | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
+    readonly validateCellChanges?: (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[], context: DataGridOperationContext) => readonly DataGridCellChangeError<TRowId, TColumnId>[] | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
     /** Per-cell paste validations that run at once (default 16); errors stay in input order. */
     readonly pasteValidationConcurrency?: number;
     /**
@@ -1580,7 +1598,7 @@ export declare type DataGridPasteTextResult<TRowId, TColumnId> = {
     readonly error?: unknown;
 };
 
-export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
+export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
     /** Not allowed in managed mode; use the external-instance variant instead. */
     readonly instance?: never;
     readonly rows: readonly TRow[];
@@ -1782,7 +1800,7 @@ export declare type DataGridRowContext<TRow, TRowId> = {
     readonly rowIndex: number;
 };
 
-export declare type DataGridRowCustomProps = Omit<HTMLAttributes<HTMLTableRowElement>, "children" | "role" | "aria-rowindex"> & {
+export declare type DataGridRowCustomProps = Omit<HTMLAttributes<HTMLTableRowElement>, "children" | "role" | "aria-rowindex" | "dangerouslySetInnerHTML"> & {
     readonly [key: `data-${string}`]: string | number | boolean | undefined;
 };
 
@@ -2058,7 +2076,7 @@ export declare function getDataGridRowProps(options?: DataGridRowOptions): DataG
 
 export declare const Grid: <TRow, TRowId, TColumnId>(props: GridProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
 
-export declare const GridBody: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+export declare const GridBody: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
 readonly [key: `data-${string}`]: string | number | boolean | undefined;
 readonly as?: ElementType;
 } & {
@@ -2137,7 +2155,7 @@ export declare type GridColumnResizeHandleProps<TColumnId = unknown> = DataGridE
     readonly children?: ReactNode;
 };
 
-export declare const GridCornerHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+export declare const GridCornerHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
 readonly [key: `data-${string}`]: string | number | boolean | undefined;
 readonly as?: ElementType;
 } & {
@@ -2162,7 +2180,7 @@ export declare type GridEditorProps<TRowId = unknown, TColumnId = unknown> = {
     readonly cell?: DataGridCellAddress<TRowId, TColumnId>;
 };
 
-export declare const GridHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+export declare const GridHeader: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
 readonly [key: `data-${string}`]: string | number | boolean | undefined;
 readonly as?: ElementType;
 } & {
@@ -2173,7 +2191,7 @@ export declare type GridHeaderProps = DataGridElementProps & {
     readonly children?: ReactNode;
 };
 
-export declare const GridHeaderRow: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+export declare const GridHeaderRow: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
 readonly [key: `data-${string}`]: string | number | boolean | undefined;
 readonly as?: ElementType;
 } & {
@@ -2233,7 +2251,7 @@ export declare type GridRowRenderState<TRow, TRowId> = {
     readonly resizing: boolean;
 };
 
-export declare const GridRowResizeHandle: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children"> & {
+export declare const GridRowResizeHandle: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
 readonly [key: `data-${string}`]: string | number | boolean | undefined;
 readonly as?: ElementType;
 } & {

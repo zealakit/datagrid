@@ -96,6 +96,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Core throws `GridError` / `GridRangeError` with stable `DG####` codes; IDs live in `details`, not
   in messages. Feature modules use the restricted `ModuleKernel`; stage order is canonical.
 - Cell range state is a bit-flag diff (membership, anchor, edges) over observed cells.
+- Copied text is formula-guarded (`formulaGuard`; Prebuilt defaults to `prefix-quote`), clipboard
+  copy/cut/paste are bounded by `maxCells`, and validators/commit handlers receive an abort signal.
+  No grid component accepts `dangerouslySetInnerHTML`.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional
