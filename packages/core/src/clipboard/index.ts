@@ -1,0 +1,18 @@
+export type {
+  CellChange,
+  CellChangeCommitHandler,
+  CellChangeError,
+  CellChangeValidationResult,
+  CellChangeValidator,
+  ClearCellsResult,
+  ClipboardCell,
+  ClipboardCopyResult,
+  ClipboardCutApplyResult,
+  ClipboardCutPlan,
+  ClipboardCutPlanResult,
+  ClipboardData,
+  ClipboardParseResult,
+  ClipboardPasteApplyResult,
+  ClipboardPastePlan,
+  ClipboardPastePlanResult,
+} from "./types.js";

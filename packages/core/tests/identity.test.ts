@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
-import type { CellAddress } from "../src/identity.js";
-import { cellAddressesEqual, createCellAddress } from "../src/identity.js";
+import type { CellAddress } from "../src/foundation/index.js";
+import { cellAddressesEqual, createCellAddress } from "../src/foundation/index.js";
 
 describe("cell identity", () => {
   it("creates an immutable address from row and column IDs", () => {

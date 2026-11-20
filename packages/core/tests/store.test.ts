@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
-import { createCellAddress } from "../src/identity.js";
+import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/store.js";
 import type { GridColumn, GridStore } from "../src/types.js";
 

@@ -2,13 +2,19 @@ import {
   createEditChange,
   createEditingSession,
   createEditingSessionId,
-  valuesEqual,
   withDraft,
   withError,
   withStatus,
 } from "./editing.js";
 import { CLIPBOARD_APPLIED_PLAN_LIMIT, serializeClipboardData } from "./clipboard.js";
-import { cellAddressesEqual, createCellAddress } from "./identity.js";
+import {
+  cellAddressesEqual,
+  createCellAddress,
+  sameIdentifier,
+  sameIdentifierOrder,
+  valuesEqual,
+} from "./foundation/index.js";
+import { createIndexMap, createNavigationOrder, resolveCapabilities } from "./view/index.js";
 import { columnIndexToLabel, normalizeHeaderConfig } from "./headers.js";
 import {
   DEFAULT_COLUMN_WIDTH,
@@ -22,7 +28,7 @@ import {
   validateConstraintRange,
   validatePositiveSize,
 } from "./sizing.js";
-import type { CellAddress } from "./identity.js";
+import type { CellAddress } from "./foundation/index.js";
 import type {
   BeginEditOptions,
   CancelEditResult,
@@ -48,15 +54,12 @@ import type {
   DataViewUpdate,
   DataViewUpdateResult,
   EditContext,
-  GridCapabilities,
-  ResolvedGridCapabilities,
   EditValidationResult,
   EditingSession,
   EditingSessionId,
   ExtendRangeResult,
   GridCellListener,
   GridColumn,
-  GridNavigationOrder,
   GridOptions,
   GridRangeListener,
   GridSelectionState,
@@ -99,65 +102,6 @@ const DISPOSED_ERROR = "Grid store has been disposed.";
 const NOTIFYING_EDIT_ERROR = "Editing commands cannot run during store notification.";
 const NOTIFYING_RANGE_ERROR = "Range commands cannot run during store notification.";
 const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.";
-
-function resolveCapabilities(input: GridCapabilities | undefined): ResolvedGridCapabilities {
-  return Object.freeze({
-    editable: input?.editable ?? true,
-    selectable: input?.selectable ?? true,
-    rangeSelectable: input?.rangeSelectable ?? true,
-    clipboard: Object.freeze({
-      copy: input?.clipboard?.copy ?? true,
-      cut: input?.clipboard?.cut ?? true,
-      paste: input?.clipboard?.paste ?? true,
-    }),
-  });
-}
-
-function createIndexMap<T>(ids: readonly T[]): Map<T, number> {
-  const index = new Map<T, number>();
-
-  ids.forEach((id, position) => {
-    index.set(id, position);
-  });
-
-  return index;
-}
-
-function createNavigationOrder<TRowId, TColumnId>(
-  rowIds: readonly TRowId[],
-  columnIds: readonly TColumnId[],
-  rowOrderIndex: Map<TRowId, number>,
-  columnOrderIndex: Map<TColumnId, number>,
-): GridNavigationOrder<TRowId, TColumnId> {
-  return Object.freeze({
-    rowIds,
-    columnIds,
-    getRowIndex: (rowId: TRowId) => rowOrderIndex.get(rowId) ?? -1,
-    getColumnIndex: (columnId: TColumnId) => columnOrderIndex.get(columnId) ?? -1,
-  });
-}
-
-function isNaNIdentifier(value: unknown): boolean {
-  return typeof value === "number" && Number.isNaN(value);
-}
-
-function sameIdentifier<T>(left: T, right: T): boolean {
-  return left === right || (isNaNIdentifier(left) && isNaNIdentifier(right));
-}
-
-function sameIdentifierOrder<T>(left: readonly T[], right: readonly T[]): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  for (let index = 0; index < left.length; index += 1) {
-    if (!sameIdentifier(left[index] as T, right[index] as T)) {
-      return false;
-    }
-  }
-
-  return true;
-}
 
 /**
  * Creates an independent framework-agnostic grid store.

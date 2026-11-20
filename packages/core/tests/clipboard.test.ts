@@ -4,7 +4,7 @@ import {
   parseClipboardText,
   serializeClipboardData,
 } from "../src/clipboard.js";
-import { createCellAddress } from "../src/identity.js";
+import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/store.js";
 import type {
   CellChange,

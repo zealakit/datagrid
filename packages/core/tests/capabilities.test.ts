@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createCellAddress } from "../src/identity.js";
+import { createCellAddress } from "../src/foundation/index.js";
 import { handleKeyboardInput, type KeyboardInput } from "../src/keyboard.js";
 import { createGridStore } from "../src/store.js";
 import type {

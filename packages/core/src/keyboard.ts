@@ -1,5 +1,5 @@
-import { createCellAddress } from "./identity.js";
-import type { CellAddress } from "./identity.js";
+import { createCellAddress } from "./foundation/index.js";
+import type { CellAddress } from "./foundation/index.js";
 import type {
   CommitResult,
   EditingSession,

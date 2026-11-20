@@ -15,8 +15,8 @@ export function formatAdapterIdentity(adapterPackageName: string): string {
   return `${adapterPackageName} (core: ${CORE_PACKAGE_NAME})`;
 }
 
-export { cellAddressesEqual, createCellAddress } from "./identity.js";
-export type { CellAddress } from "./identity.js";
+export { cellAddressesEqual, createCellAddress } from "./foundation/index.js";
+export type { CellAddress } from "./foundation/index.js";
 export {
   DEFAULT_KEYBOARD_PAGE_ROW_COUNT,
   getKeyboardIntent,
