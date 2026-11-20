@@ -115,6 +115,10 @@ export function toCopySelectionResult<TRowId, TColumnId>(
     };
   }
 
+  if (result.status === "too-large") {
+    return { status: "too-large", cells: result.cells };
+  }
+
   if (result.status !== "copied") {
     return { status: "no-selection" };
   }

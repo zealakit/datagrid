@@ -1,6 +1,7 @@
 export type {
   ClearCellsResult,
   ClipboardCell,
+  ClipboardCopyOptions,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
   ClipboardCutPlan,

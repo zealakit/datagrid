@@ -11,6 +11,7 @@ import type {
 import type { CellAddress } from "../foundation/index.js";
 import type {
   ClearCellsResult,
+  ClipboardCopyOptions,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
@@ -21,7 +22,9 @@ import type {
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "./types.js";
+import { CLIPBOARD_MAX_CELLS } from "./codec.js";
 import { createCellChange } from "../editing/index.js";
+import type { ResolvedCellRange } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
 
 export type ClipboardOptions<TRow, TRowId, TColumnId> = {
@@ -53,7 +56,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
   const { getClipboardRange, collectClipboardData, collectCutChanges } =
     createClipboardCollector(k);
 
-  function copySelection(): ClipboardCopyResult<TRowId, TColumnId> {
+  function copySelection(options?: ClipboardCopyOptions): ClipboardCopyResult<TRowId, TColumnId> {
     ensureActive();
 
     if (!k.capabilities.clipboard.copy) {
@@ -64,6 +67,13 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (!range) {
       return { status: "no-selection" };
+    }
+
+    const maxCells = options?.maxCells ?? CLIPBOARD_MAX_CELLS;
+    const cellCount = countRangeCells(range);
+
+    if (cellCount > maxCells) {
+      return { status: "too-large", cells: cellCount };
     }
 
     const collected = collectClipboardData(range);
@@ -81,6 +91,15 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       data: collected.data,
       text: serializeClipboardData(collected.data),
     };
+  }
+
+  function countRangeCells(range: ResolvedCellRange<TRowId, TColumnId>): number {
+    const rowStart = k.rowOrderIndex.get(range.rowStart) ?? 0;
+    const rowEnd = k.rowOrderIndex.get(range.rowEnd) ?? -1;
+    const columnStart = k.columnOrderIndex.get(range.columnStart) ?? 0;
+    const columnEnd = k.columnOrderIndex.get(range.columnEnd) ?? -1;
+
+    return Math.max(0, rowEnd - rowStart + 1) * Math.max(0, columnEnd - columnStart + 1);
   }
 
   function createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId> {

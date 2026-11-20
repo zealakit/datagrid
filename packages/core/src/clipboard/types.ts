@@ -33,10 +33,20 @@ export type ClipboardCopyResult<TRowId, TColumnId> =
   | { readonly status: "no-selection" }
   | { readonly status: "disabled" }
   | {
+      /** The selection holds more cells than `maxCells`; `cells` is its size. */
+      readonly status: "too-large";
+      readonly cells: number;
+    }
+  | {
       readonly status: "codec-failed";
       readonly cell: CellAddress<TRowId, TColumnId>;
       readonly error: unknown;
     };
+
+export type ClipboardCopyOptions = {
+  /** Largest selection (in cells) `copySelection` will serialize. Defaults to 100 000. */
+  readonly maxCells?: number;
+};
 
 export type ClipboardCutPlan<TRow, TRowId, TColumnId> = {
   readonly type: "cut";

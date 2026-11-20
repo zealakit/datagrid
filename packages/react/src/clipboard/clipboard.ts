@@ -113,6 +113,11 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      if (result.status === "too-large") {
+        emit(failure("copy", "too-large"));
+        return;
+      }
+
       if (result.status !== "copied") {
         emit(failure("copy", result.status === "disabled" ? "disabled" : "no-selection"));
         return;

@@ -86,6 +86,8 @@ export type DataGridCopySelectionResult<TRowId, TColumnId> =
     }
   | { readonly status: "no-selection" }
   | { readonly status: "disabled" }
+  /** The selection exceeds the copy limit (100 000 cells); `cells` is its size. */
+  | { readonly status: "too-large"; readonly cells: number }
   | {
       readonly status: "failed";
       readonly reason: "codec-failed";

@@ -43,7 +43,9 @@ export function createClipboardMethods<TRow, TRowId, TColumnId>(
               ? "codec-failed"
               : result.status === "disabled"
                 ? "disabled"
-                : "no-selection",
+                : result.status === "too-large"
+                  ? "too-large"
+                  : "no-selection",
         });
       }
 

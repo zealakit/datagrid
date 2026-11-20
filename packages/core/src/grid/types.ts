@@ -1,5 +1,6 @@
 import type {
   ClearCellsResult,
+  ClipboardCopyOptions,
   ClipboardCopyResult,
   ClipboardCutApplyResult,
   ClipboardCutPlan,
@@ -212,7 +213,8 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   isAllSelected(): boolean;
   subscribeRowSelection(rowId: TRowId, listener: () => void): () => void;
   subscribeColumnSelection(columnId: TColumnId, listener: () => void): () => void;
-  copySelection(): ClipboardCopyResult<TRowId, TColumnId>;
+  /** Serializes the selection; selections above `maxCells` (default 100 000) return `too-large`. */
+  copySelection(options?: ClipboardCopyOptions): ClipboardCopyResult<TRowId, TColumnId>;
   createCutPlan(): ClipboardCutPlanResult<TRow, TRowId, TColumnId>;
   applyCut(
     plan: ClipboardCutPlan<TRow, TRowId, TColumnId>,

@@ -1,0 +1,27 @@
+
+ RUN  v5.1.0 /Users/huynguyen/Workplace/starup-projects/datagrid
+
+B9 heap MB before=35.2 after=298.8
+┌─────────┬──────────────────────────────────────────────────────────┬────────────┬──────────┬──────────┐
+│ (index) │ name                                                     │ iterations │ medianMs │ p95Ms    │
+├─────────┼──────────────────────────────────────────────────────────┼────────────┼──────────┼──────────┤
+│ 0       │ 'B1 range extend by one row, 1000 observed cells'        │ 200        │ 0.0418   │ 0.0726   │
+│ 1       │ 'B1 range extend by one row, 5000 observed cells'        │ 200        │ 0.0391   │ 0.0686   │
+│ 2       │ 'B1 range extend by one row, 20000 observed cells'       │ 200        │ 0.0383   │ 0.0655   │
+│ 3       │ 'B2 updateView replacing one row, 10000 rows × 20 cols'  │ 15         │ 7.958    │ 10.8152  │
+│ 4       │ 'B2 updateView replacing one row, 100000 rows × 20 cols' │ 15         │ 98.9162  │ 124.6539 │
+│ 5       │ 'B3 updateView reorder, 100k rows'                       │ 10         │ 62.8273  │ 69.7804  │
+│ 6       │ 'B4 paste 100×100 (sync validator)'                      │ 5          │ 2.0703   │ 2.1115   │
+│ 7       │ 'B4 paste 100×100 (async validator)'                     │ 5          │ 2.2071   │ 2.3768   │
+│ 8       │ 'B5 copy selectAll, 100000 cells'                        │ 3          │ 19.4405  │ 19.7379  │
+│ 9       │ 'B5 copy selectAll, 1000000 cells'                       │ 3          │ 222.5133 │ 242.8613 │
+│ 10      │ 'B6 parse ~5 MB TSV (strict)'                            │ 3          │ 18.8565  │ 21.0951  │
+│ 11      │ 'B6 parse ~5 MB TSV (lenient)'                           │ 3          │ 18.495   │ 19.2335  │
+└─────────┴──────────────────────────────────────────────────────────┴────────────┴──────────┴──────────┘
+ ✓ benchmarks/performance.bench.ts > plan 04 performance scenarios > measures B1-B6 and B9 6036ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:49:56
+   Duration  6.19s (tests 99%, transform 1%)
+

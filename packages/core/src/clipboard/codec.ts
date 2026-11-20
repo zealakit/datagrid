@@ -14,6 +14,11 @@ export const CLIPBOARD_MAX_CELLS = 100_000;
  */
 export const CLIPBOARD_APPLIED_PLAN_LIMIT = 256;
 
+const TAB = 9;
+const LF = 10;
+const CR = 13;
+const QUOTE = 34;
+
 const EMPTY_CELL: ClipboardCell = Object.freeze({ kind: "empty" });
 
 function createValueCell(value: string): ClipboardCell {
@@ -48,9 +53,20 @@ export function serializeClipboardData(data: ClipboardData): string {
     return "";
   }
 
-  return data.rows
-    .map((row) => Array.from({ length: width }, (_, index) => serializeCell(row[index])).join("\t"))
-    .join("\n");
+  const lines = new Array<string>(data.rows.length);
+
+  for (let rowIndex = 0; rowIndex < data.rows.length; rowIndex += 1) {
+    const row = data.rows[rowIndex] as readonly ClipboardCell[];
+    let line = "";
+
+    for (let column = 0; column < width; column += 1) {
+      line += column === 0 ? serializeCell(row[column]) : `\t${serializeCell(row[column])}`;
+    }
+
+    lines[rowIndex] = line;
+  }
+
+  return lines.join("\n");
 }
 
 function finishField(row: ClipboardCell[], field: string, quoted: boolean): ClipboardCell {
@@ -114,39 +130,72 @@ export function parseClipboardText(
     return true;
   };
 
-  for (let index = 0; index < text.length; index += 1) {
-    const character = text[index] as string;
+  // Fields are copied with `slice` per run of ordinary characters, never one character at a time.
+  const length = text.length;
+  let index = 0;
 
+  while (index < length) {
     if (inQuotes) {
-      if (character === '"') {
-        if (text[index + 1] === '"') {
-          field += '"';
-          index += 1;
-          continue;
-        }
+      const quote = text.indexOf('"', index);
 
-        inQuotes = false;
+      if (quote === -1) {
+        field += text.slice(index);
+        index = length;
+        break;
+      }
 
-        const next = text[index + 1];
+      field += text.slice(index, quote);
 
-        if (!lenient && next !== undefined && next !== "\t" && next !== "\n" && next !== "\r") {
-          return {
-            status: "invalid",
-            reason: "Unexpected character after closing quote.",
-          };
-        }
-
+      if (text.charCodeAt(quote + 1) === QUOTE) {
+        field += '"';
+        index = quote + 2;
         continue;
       }
 
-      field += character;
+      inQuotes = false;
+      index = quote + 1;
+
+      const next = text[index];
+
+      if (!lenient && next !== undefined && next !== "\t" && next !== "\n" && next !== "\r") {
+        return {
+          status: "invalid",
+          reason: "Unexpected character after closing quote.",
+        };
+      }
+
       continue;
     }
 
-    if (character === '"') {
+    let end = index;
+
+    while (end < length) {
+      const code = text.charCodeAt(end);
+
+      if (code === TAB || code === LF || code === CR || code === QUOTE) {
+        break;
+      }
+
+      end += 1;
+    }
+
+    if (end > index) {
+      field += text.slice(index, end);
+      endedWithNewline = false;
+      index = end;
+
+      if (index >= length) {
+        break;
+      }
+    }
+
+    const code = text.charCodeAt(index);
+
+    if (code === QUOTE) {
       if (lenient && (field.length > 0 || quoted)) {
-        field += character;
+        field += '"';
         endedWithNewline = false;
+        index += 1;
         continue;
       }
 
@@ -160,32 +209,30 @@ export function parseClipboardText(
       inQuotes = true;
       quoted = true;
       endedWithNewline = false;
+      index += 1;
       continue;
     }
 
-    if (character === "\t") {
+    if (code === TAB) {
       if (!endField()) {
         return { status: "too-large" };
       }
 
+      index += 1;
       continue;
     }
 
-    if (character === "\r" || character === "\n") {
-      if (!endRow()) {
-        return { status: "too-large" };
-      }
-
-      if (character === "\r" && text[index + 1] === "\n") {
-        index += 1;
-      }
-
-      endedWithNewline = true;
-      continue;
+    // CR or LF
+    if (!endRow()) {
+      return { status: "too-large" };
     }
 
-    field += character;
-    endedWithNewline = false;
+    if (code === CR && text.charCodeAt(index + 1) === LF) {
+      index += 1;
+    }
+
+    endedWithNewline = true;
+    index += 1;
   }
 
   if (inQuotes && !lenient) {

@@ -387,6 +387,20 @@ describe("clipboard cut", () => {
   });
 });
 
+describe("clipboard copy limits", () => {
+  it("refuses selections above maxCells and reports their size", () => {
+    const { store } = createTestStore();
+
+    store.setRange(cellA, cellD);
+
+    const cells = store.getRange() ? 6 : 0;
+
+    expect(store.copySelection({ maxCells: cells - 1 })).toEqual({ status: "too-large", cells });
+    expect(store.copySelection({ maxCells: cells }).status).toBe("copied");
+    expect(store.copySelection().status).toBe("copied");
+  });
+});
+
 describe("clipboard paste", () => {
   it("pastes a single value into the active cell", async () => {
     const { store, rows } = createTestStore();

@@ -212,7 +212,7 @@ describe("plan 04 performance scenarios", () => {
 
       samples.push(
         await measure(`B5 copy selectAll, ${rowCount * columnCount} cells`, 3, () => {
-          store.copySelection();
+          store.copySelection({ maxCells: Number.POSITIVE_INFINITY });
         }),
       );
     }
