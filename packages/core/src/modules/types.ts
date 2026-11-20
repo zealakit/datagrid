@@ -1,6 +1,6 @@
 import type { CellChange } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
-import type { GridNavigationOrder, ResolvedGridCapabilities } from "../view/index.js";
+import type { GridColumn, GridNavigationOrder, ResolvedGridCapabilities } from "../view/index.js";
 import type { GridState } from "../store/index.js";
 
 export type ViewStageName = "filter" | "sort" | "group" | "paginate";
@@ -10,12 +10,27 @@ export type ViewStageName = "filter" | "sort" | "group" | "paginate";
  * previous stage and return the IDs that survive, in display order. They may read row data
  * through `ctx.getRow`.
  */
-export type ViewStage<TRow, TRowId> = {
+export type ViewStage<TRow, TRowId, TColumnId = unknown> = {
   readonly stage: ViewStageName;
   readonly apply: (
     rowIds: readonly TRowId[],
-    ctx: { readonly getRow: (rowId: TRowId) => TRow | undefined },
+    ctx: ViewStageContext<TRow, TRowId, TColumnId>,
   ) => readonly TRowId[];
+  /**
+   * Changes whenever the stage's model changes. The pipeline reuses the cached output while the
+   * input identity and this version are both unchanged.
+   */
+  readonly version?: () => number;
+  /**
+   * Columns whose values this stage reads, or `"all"`. A data change in other columns does not
+   * re-run the stage. Defaults to `"all"`.
+   */
+  readonly readsColumns?: () => ReadonlySet<TColumnId> | "all";
+};
+
+export type ViewStageContext<TRow, TRowId, TColumnId> = {
+  readonly getRow: (rowId: TRowId) => TRow | undefined;
+  readonly getColumn: (columnId: TColumnId) => GridColumn<TRow, TColumnId> | undefined;
 };
 
 export type ViewChange = {
@@ -37,6 +52,16 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   getState(): GridState<TRow, TRowId, TColumnId>;
   getNavigationOrder(): GridNavigationOrder<TRowId, TColumnId>;
   getCapabilities(): ResolvedGridCapabilities;
+  /** Every source row in source order (before filtering, sorting, grouping or paging). */
+  getSourceRows(): readonly TRow[];
+  /** Position of a row in the source data, or `undefined` for an unknown row. */
+  getRowSourceIndex(rowId: TRowId): number | undefined;
+  /** A column definition by ID. */
+  getColumn(columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined;
+  /** Re-runs the row pipeline after the module's model changed. */
+  invalidateView(): void;
+  /** Moves the active cell (rejected while editing, like any selection change). */
+  selectCell(cell: CellAddress<TRowId, TColumnId> | null): void;
   isCellEditable(cell: CellAddress<TRowId, TColumnId>): boolean;
   /** Notifies subscribers of exactly these cells (no data version change). */
   notifyCells(cells: readonly CellAddress<TRowId, TColumnId>[]): void;
@@ -55,7 +80,7 @@ export type ModuleInstance<TRow, TRowId, TApi, TState> = {
   readonly getState?: () => TState;
   readonly subscribe?: (listener: () => void) => () => void;
   /** Row-model stage (plan 06). Defined here; not yet wired into the navigation order. */
-  readonly deriveView?: ViewStage<TRow, TRowId>;
+  readonly deriveView?: ViewStage<TRow, TRowId, unknown>;
   /** Called after `updateView` changed rows and/or columns. */
   readonly onViewChange?: (change: ViewChange) => void;
   readonly onDispose?: () => void;

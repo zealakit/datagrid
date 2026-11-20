@@ -55,14 +55,16 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     },
     { recordHistory: history.recordBatch },
   );
+  const applyView = createUpdateView(k, options.getRowId, sizing);
   const modules = createModules(
     k,
-    { commitCellChanges: options.commitCellChanges },
+    { commitCellChanges: options.commitCellChanges, selectCell: selection.selectCell },
     options.modules,
+    { getRowId: options.getRowId, applyView, options: options.rowModel },
   );
-  const applyView = createUpdateView(k, options.getRowId, sizing);
+  const pipeline = modules.pipeline;
   const updateView: typeof applyView = (update) => {
-    const result = applyView(update);
+    const result = pipeline.active ? pipeline.updateView(update) : applyView(update);
 
     if (result.status === "updated") {
       modules.notifyViewChange({
@@ -74,6 +76,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     return result;
   };
 
+  // Stages from modules (sorting, filtering, ...) compute the first displayed order now.
+  pipeline.initialize();
+
   return {
     ...createStoreApi(k),
     updateView,
@@ -81,10 +86,20 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       k.ensureActive();
 
       return updateView({
-        rows: applyRowPatch(k.rows, (rowId) => k.rowOrderIndex.get(rowId), patch, options.getRowId),
+        // Patches apply to the source rows; the pipeline then derives what is displayed.
+        rows: applyRowPatch(
+          pipeline.active ? pipeline.getSourceRows() : k.rows,
+          (rowId) =>
+            pipeline.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
+          patch,
+          options.getRowId,
+        ),
       });
     },
     getModule: modules.getModule,
+    getRowSourceIndex: (rowId) =>
+      pipeline.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
+    getSourceRowCount: () => (pipeline.active ? pipeline.getSourceRows().length : k.rows.length),
     deriveRowOrder: modules.deriveRowOrder,
     ...createRuntimeConfig(k),
     ...headers,

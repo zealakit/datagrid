@@ -365,6 +365,8 @@ export function createEditing<TRow, TRowId, TColumnId>(
       previousValue: change.previousValue,
       value: change.value,
     });
+    k.emitDataChanged([change.cell]);
+    k.emitEditEnded();
 
     return { status: "committed", change };
   }
@@ -387,6 +389,7 @@ export function createEditing<TRow, TRowId, TColumnId>(
     }
 
     commitState(k.state.activeCell, k.state.selectedCell, null);
+    k.emitEditEnded();
 
     return {
       status: "cancelled",

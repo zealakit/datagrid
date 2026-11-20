@@ -2,6 +2,8 @@ export type {
   CellEditabilityResolver,
   CellRange,
   CellRangeInfo,
+  ColumnFilterOptions,
+  ColumnSortOptions,
   ClipboardCodec,
   DataViewEditingStatus,
   DataViewSelectionStatus,

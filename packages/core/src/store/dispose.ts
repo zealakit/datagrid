@@ -14,6 +14,8 @@ export function disposeKernel<TRow, TRowId, TColumnId>(
   }
 
   k.disposeCallbacks.clear();
+  k.dataChangeHooks.clear();
+  k.editEndHooks.clear();
 
   if (k.state.editing) {
     k.state = Object.freeze({

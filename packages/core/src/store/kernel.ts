@@ -111,6 +111,8 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     pendingUpdates: [],
     observedCellCount: 0,
     disposeCallbacks: new Set(),
+    dataChangeHooks: new Set(),
+    editEndHooks: new Set(),
     listenerGuard: createListenerGuard(init.onListenerError),
     rowHeaderSelectionListeners: new Map(),
     columnHeaderSelectionListeners: new Map(),

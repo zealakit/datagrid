@@ -104,6 +104,10 @@ export type StoreKernelData<TRow, TRowId, TColumnId> = {
   observedCellCount: number;
   /** Called by dispose; lets in-flight operations abort their signals. */
   readonly disposeCallbacks: Set<() => void>;
+  /** Observers of committed data changes (clipboard, history, edits, module writes). */
+  readonly dataChangeHooks: Set<(cells: readonly CellAddress<TRowId, TColumnId>[]) => void>;
+  /** Observers notified after an edit session finished (commit or cancel), outside notification. */
+  readonly editEndHooks: Set<() => void>;
   readonly listenerGuard: ListenerGuard;
   readonly rowHeaderSelectionListeners: Map<TRowId, Set<() => void>>;
   readonly columnHeaderSelectionListeners: Map<TColumnId, Set<() => void>>;

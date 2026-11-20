@@ -25,7 +25,7 @@ import type {
   UpdateDraftResult,
 } from "../editing/index.js";
 import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
-import type { GridModule, GridModuleHandle } from "../modules/index.js";
+import type { GridModule, GridModuleHandle, RowPipelineOptions } from "../modules/index.js";
 import type { RowPatch } from "../view/index.js";
 import type { FormulaGuardMode } from "../clipboard/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
@@ -145,6 +145,8 @@ export type GridOptions<TRow, TRowId, TColumnId> = {
    * Feature modules composed at creation, in order. Each gets a restricted kernel and exposes a typed
    * API through `getModule(name)`. Names must be unique.
    */
+  /** Row pipeline behavior when modules provide filter/sort/group/paginate stages. */
+  readonly rowModel?: RowPipelineOptions;
   readonly modules?: readonly GridModule<TRow, TRowId, TColumnId, unknown, unknown>[];
 };
 
@@ -173,6 +175,10 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * Only observed cells whose editability flipped are notified. Throws during notification.
    */
   setCapabilities(next: GridCapabilities | undefined): { readonly status: "updated" | "unchanged" };
+  /** Position of a row in the source data (before filtering/sorting), or `undefined`. */
+  getRowSourceIndex(rowId: TRowId): number | undefined;
+  /** Number of source rows (before filtering/paging); equals the displayed count without modules. */
+  getSourceRowCount(): number;
   /** Looks up a module registered through `GridOptions.modules`. */
   getModule(name: string): GridModuleHandle | undefined;
   /**

@@ -16,6 +16,34 @@ export type GridColumn<TRow, TColumnId> = {
   readonly maxWidth?: number;
   /** Optional typed clipboard conversion for this column. */
   readonly clipboardCodec?: ClipboardCodec;
+  /** Sorting options; read only when a sorting module is installed. */
+  readonly sort?: ColumnSortOptions<TRow>;
+  /** Filtering options; read only when a filtering module is installed. */
+  readonly filter?: ColumnFilterOptions<TRow>;
+};
+
+/** Per-column sorting options (all optional). */
+export type ColumnSortOptions<TRow> = {
+  /** Defaults to `true` when sorting is installed. */
+  readonly sortable?: boolean;
+  /** Returns a negative, zero or positive number like `Array.prototype.sort`. */
+  readonly comparator?: (a: unknown, b: unknown, rowA: TRow, rowB: TRow) => number;
+  /** Value to sort by; defaults to `getValue`. */
+  readonly value?: (row: TRow) => unknown;
+  /** Where `null` / `undefined` go regardless of direction. Defaults to `"last"`. */
+  readonly undefined?: "first" | "last";
+  /** First click sorts descending instead of ascending. */
+  readonly descFirst?: boolean;
+};
+
+/** Per-column filtering options (all optional). */
+export type ColumnFilterOptions<TRow> = {
+  /** A built-in filter name or a custom `(cellValue, filterValue, row) => boolean`. */
+  readonly fn?: string | ((cellValue: unknown, filterValue: unknown, row: TRow) => boolean);
+  /** Value to filter on; defaults to `getValue`. */
+  readonly value?: (row: TRow) => unknown;
+  /** Include the column in the quick (global) filter. Defaults to `true`. */
+  readonly global?: boolean;
 };
 
 /**

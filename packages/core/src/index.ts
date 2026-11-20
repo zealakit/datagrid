@@ -35,6 +35,8 @@ export type {
   GridColumn,
   GridNavigationOrder,
   CellRangeInfo,
+  ColumnFilterOptions,
+  ColumnSortOptions,
   RowPatch,
   RangeDirection,
   ResolvedCellRange,

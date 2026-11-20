@@ -348,13 +348,41 @@ export function createNotifier<TRow, TRowId, TColumnId>(
       columns.set(change.cell.columnId, k.state.version);
     }
 
-    notify(
-      changes.map((change) => change.cell),
-      false,
-    );
+    const cells = changes.map((change) => change.cell);
+
+    notify(cells, false);
+    emitDataChanged(cells);
   }
 
-  return { notify, collectRangeMembershipChanges, notifyHeaderSelectionChanges, touchDataCells };
+  /** Tells observers (the row pipeline) which cells' values changed. */
+  function emitDataChanged(cells: readonly CellAddress<TRowId, TColumnId>[]): void {
+    if (k.disposed || cells.length === 0) {
+      return;
+    }
+
+    for (const hook of [...k.dataChangeHooks]) {
+      hook(cells);
+    }
+  }
+
+  function emitEditEnded(): void {
+    if (k.disposed) {
+      return;
+    }
+
+    for (const hook of [...k.editEndHooks]) {
+      hook();
+    }
+  }
+
+  return {
+    notify,
+    collectRangeMembershipChanges,
+    notifyHeaderSelectionChanges,
+    touchDataCells,
+    emitDataChanged,
+    emitEditEnded,
+  };
 }
 
 export type NotifierApi<TRow, TRowId, TColumnId> = ReturnType<

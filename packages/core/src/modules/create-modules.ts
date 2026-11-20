@@ -1,5 +1,9 @@
 import { GridError } from "../foundation/index.js";
 import type { CellChange, CellChangeCommitHandler } from "../editing/index.js";
+import type { CellAddress } from "../foundation/index.js";
+import type { DataViewUpdate, DataViewUpdateResult } from "../view/index.js";
+import { createRowPipeline } from "./row-pipeline.js";
+import type { RowPipeline, RowPipelineOptions } from "./row-pipeline.js";
 import type { StoreKernel } from "../store/index.js";
 import type {
   GridModule,
@@ -14,6 +18,7 @@ import { runViewPipeline } from "./view-pipeline.js";
 
 export type ModuleHooks<TRow, TRowId, TColumnId> = {
   readonly commitCellChanges?: CellChangeCommitHandler<TRow, TRowId, TColumnId> | undefined;
+  readonly selectCell: (cell: CellAddress<TRowId, TColumnId> | null) => void;
 };
 
 /**
@@ -24,13 +29,25 @@ export function createModules<TRow, TRowId, TColumnId>(
   k: StoreKernel<TRow, TRowId, TColumnId>,
   hooks: ModuleHooks<TRow, TRowId, TColumnId>,
   modules: readonly GridModule<TRow, TRowId, TColumnId, unknown, unknown>[] | undefined,
+  pipelineDeps: {
+    readonly getRowId: (row: TRow, index: number) => TRowId;
+    readonly applyView: (update: DataViewUpdate<TRow, TColumnId>) => DataViewUpdateResult;
+    readonly options?: RowPipelineOptions | undefined;
+  },
 ) {
+  let pipeline: RowPipeline<TRow, TRowId, TColumnId> | null = null;
   const instances = new Map<string, ModuleInstance<TRow, TRowId, unknown, unknown>>();
 
   const kernel: ModuleKernel<TRow, TRowId, TColumnId> = {
     getState: () => k.state,
     getNavigationOrder: () => k.navigationOrder,
     getCapabilities: () => k.capabilities,
+    getSourceRows: () => (pipeline?.active ? pipeline.getSourceRows() : k.rows),
+    getRowSourceIndex: (rowId) =>
+      pipeline?.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
+    getColumn: (columnId) => k.columnsById.get(columnId),
+    invalidateView: () => pipeline?.invalidate(),
+    selectCell: (cell) => hooks.selectCell(cell),
     isCellEditable: (cell) => k.canEditCell(cell),
     notifyCells: (cells) => {
       k.ensureActive();
@@ -77,13 +94,21 @@ export function createModules<TRow, TRowId, TColumnId>(
     instances.set(module.name, module.init(kernel));
   }
 
-  const stages: ViewStage<TRow, TRowId>[] = [];
+  const stages: ViewStage<TRow, TRowId, unknown>[] = [];
 
   for (const instance of instances.values()) {
     if (instance.deriveView) {
       stages.push(instance.deriveView);
     }
   }
+
+  pipeline = createRowPipeline(
+    k,
+    pipelineDeps.getRowId,
+    stages,
+    pipelineDeps.applyView,
+    pipelineDeps.options,
+  );
 
   return {
     getModule(name: string): GridModuleHandle | undefined {
@@ -99,10 +124,17 @@ export function createModules<TRow, TRowId, TColumnId>(
         subscribe: (listener) => instance.subscribe?.(listener) ?? (() => {}),
       };
     },
-    /** Row IDs after every module stage, in canonical stage order (plan 06 wires this in). */
+    /** Row IDs after every module stage, in canonical stage order. */
     deriveRowOrder(rowIds: readonly TRowId[]): readonly TRowId[] {
-      return runViewPipeline(rowIds, stages, (rowId) => k.rowsById.get(rowId));
+      return runViewPipeline(
+        rowIds,
+        stages,
+        (rowId) => (pipeline?.active ? pipeline.getSourceRow(rowId) : k.rowsById.get(rowId)),
+        (columnId) => k.columnsById.get(columnId as TColumnId),
+      );
     },
+    /** The row pipeline host; inactive (a pass-through) when no module contributes a stage. */
+    pipeline: pipeline as RowPipeline<TRow, TRowId, TColumnId>,
     notifyViewChange(change: ViewChange): void {
       for (const instance of instances.values()) {
         instance.onViewChange?.(change);
