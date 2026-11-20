@@ -7,7 +7,22 @@ import type {
   ExtendRangeResult,
   RangeChangeResult,
 } from "./types.js";
+import {
+  RANGE_ANCHOR,
+  RANGE_EDGE_BOTTOM,
+  RANGE_EDGE_LEFT,
+  RANGE_EDGE_RIGHT,
+  RANGE_EDGE_TOP,
+  RANGE_IN,
+} from "../view/index.js";
+import type { CellRangeInfo } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
+
+const OUTSIDE_RANGE: CellRangeInfo = Object.freeze({
+  inRange: false,
+  isAnchor: false,
+  edges: null,
+});
 
 const NOTIFYING_RANGE_ERROR = "Range commands cannot run during store notification.";
 
@@ -177,6 +192,25 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
 
   function isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean {
     return isWithinRange(cell, k.cachedRange);
+  }
+
+  function getCellRangeInfo(cell: CellAddress<TRowId, TColumnId>): CellRangeInfo {
+    const flags = k.rangeFlagsWithOrder(cell, k.cachedRange, k.rowOrderIndex, k.columnOrderIndex);
+
+    if ((flags & RANGE_IN) === 0) {
+      return OUTSIDE_RANGE;
+    }
+
+    return Object.freeze({
+      inRange: true,
+      isAnchor: (flags & RANGE_ANCHOR) !== 0,
+      edges: Object.freeze({
+        top: (flags & RANGE_EDGE_TOP) !== 0,
+        right: (flags & RANGE_EDGE_RIGHT) !== 0,
+        bottom: (flags & RANGE_EDGE_BOTTOM) !== 0,
+        left: (flags & RANGE_EDGE_LEFT) !== 0,
+      }),
+    });
   }
 
   function createWholeRange(
@@ -407,5 +441,6 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     collapseRange,
     clearRange,
     isCellInRange,
+    getCellRangeInfo,
   };
 }

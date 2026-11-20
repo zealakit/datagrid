@@ -104,6 +104,7 @@ export type {
   DataGridCellProps,
   DataGridCellResult,
   DataGridCellState,
+  DataGridRangeEdges,
   DataGridSelectionState,
   DataGridState,
 } from "./state.js";

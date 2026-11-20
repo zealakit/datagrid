@@ -1,6 +1,7 @@
 export type {
   CellEditabilityResolver,
   CellRange,
+  CellRangeInfo,
   ClipboardCodec,
   DataViewEditingStatus,
   DataViewSelectionStatus,
@@ -18,5 +19,13 @@ export { resolveCapabilities } from "./capabilities.js";
 export { createIndexMap, createNavigationOrder } from "./navigation-order.js";
 export { createCellModel } from "./cell-model.js";
 export type { CellModelApi, CellModelSource } from "./cell-model.js";
-export { createRangeGeometry } from "./range-geometry.js";
+export {
+  RANGE_ANCHOR,
+  RANGE_EDGE_BOTTOM,
+  RANGE_EDGE_LEFT,
+  RANGE_EDGE_RIGHT,
+  RANGE_EDGE_TOP,
+  RANGE_IN,
+  createRangeGeometry,
+} from "./range-geometry.js";
 export type { RangeGeometryApi, RangeGeometrySource } from "./range-geometry.js";

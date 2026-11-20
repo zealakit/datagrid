@@ -108,6 +108,18 @@ export type RangeDirection = "forward" | "backward" | "none";
  * A range resolved against the current navigation order. Boundaries are stable
  * cell IDs; indexes are intentionally not exposed as persistent state.
  */
+/** One cell's relation to the current range; `edges` marks the sides on the range perimeter. */
+export type CellRangeInfo = {
+  readonly inRange: boolean;
+  readonly isAnchor: boolean;
+  readonly edges: {
+    readonly top: boolean;
+    readonly right: boolean;
+    readonly bottom: boolean;
+    readonly left: boolean;
+  } | null;
+};
+
 export type ResolvedCellRange<TRowId, TColumnId> = {
   readonly anchor: CellAddress<TRowId, TColumnId>;
   readonly focus: CellAddress<TRowId, TColumnId>;

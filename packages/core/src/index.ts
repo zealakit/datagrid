@@ -23,6 +23,7 @@ export type {
   GridCellEditabilityContext,
   GridColumn,
   GridNavigationOrder,
+  CellRangeInfo,
   RangeDirection,
   ResolvedCellRange,
   ResolvedGridCapabilities,

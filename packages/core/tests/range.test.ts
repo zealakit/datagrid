@@ -263,7 +263,7 @@ describe("range selection model", () => {
     expect(rangeListener).not.toHaveBeenCalled();
   });
 
-  it("notifies only cells whose range membership changed", () => {
+  it("notifies only cells whose range membership or edges changed", () => {
     const store = createRangeStore();
     const rangeListener = vi.fn();
     const stateListener = vi.fn();
@@ -296,7 +296,8 @@ describe("range selection model", () => {
     store.extendRange(row2Name);
 
     expect(rangeListener).toHaveBeenCalledTimes(1);
-    expect(cellAListener).not.toHaveBeenCalled();
+    // The anchor stays a member but its bottom/right edges flipped, so it is notified too.
+    expect(cellAListener).toHaveBeenCalledTimes(1);
     expect(cellBListener).toHaveBeenCalled();
     expect(cellCListener).toHaveBeenCalled();
     expect(store.isCellInRange(row2Name)).toBe(true);
@@ -424,5 +425,69 @@ describe("range selection model", () => {
     expect(result.status).toBe("navigated");
     expect(store.getState().range).toBeNull();
     expect(store.getState().activeCell).toEqual(row2Score);
+  });
+});
+
+describe("range edges", () => {
+  it("reports anchor and perimeter edges", () => {
+    const store = createRangeStore();
+
+    store.setRange(row1Name, row2Score);
+
+    expect(store.getCellRangeInfo(row1Name)).toEqual({
+      inRange: true,
+      isAnchor: true,
+      edges: { top: true, right: false, bottom: false, left: true },
+    });
+    expect(store.getCellRangeInfo(row2Score)).toEqual({
+      inRange: true,
+      isAnchor: false,
+      edges: { top: false, right: true, bottom: true, left: false },
+    });
+    expect(store.getCellRangeInfo(row3Name)).toEqual({
+      inRange: false,
+      isAnchor: false,
+      edges: null,
+    });
+  });
+
+  it("notifies only members and the old perimeter when a 3x3 range grows by one row", () => {
+    const rows9 = Array.from({ length: 5 }, (_, index) => ({
+      id: index,
+      name: "n",
+      score: index,
+      role: "r",
+    }));
+    const store = createGridStore<Person, number, string>({
+      rows: rows9,
+      columns,
+      getRowId: (row) => row.id,
+    });
+    const listeners = new Map<string, ReturnType<typeof vi.fn>>();
+
+    for (let rowId = 0; rowId < 5; rowId += 1) {
+      for (const columnId of ["name", "score", "role"]) {
+        const listener = vi.fn();
+
+        listeners.set(`${rowId}:${columnId}`, listener);
+        store.subscribeCell(createCellAddress(rowId, columnId), listener);
+      }
+    }
+
+    store.setRange(createCellAddress(0, "name"), createCellAddress(2, "role"));
+    for (const listener of listeners.values()) {
+      listener.mockClear();
+    }
+
+    store.extendRange(createCellAddress(3, "role"));
+
+    const notified = [...listeners.entries()]
+      .filter(([, l]) => l.mock.calls.length > 0)
+      .map(([k]) => k);
+
+    // New row 3 (3 cells) plus the former bottom row 2 (3 cells); the interior is untouched.
+    expect(notified.sort()).toEqual(
+      ["2:name", "2:score", "2:role", "3:name", "3:score", "3:role"].sort(),
+    );
   });
 });

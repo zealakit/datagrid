@@ -20,8 +20,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     rowHeaderSelectionListeners,
     columnHeaderSelectionListeners,
     getCellSubscriptions,
-    isWithinRange,
-    isWithinRangeWithOrder,
+    rangeFlagsWithOrder,
     isFullRowInRange,
     isFullColumnInRange,
   } = k;
@@ -135,15 +134,17 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     for (const [rowId, columns] of cellSubscriptions) {
       for (const columnId of columns.keys()) {
         const cell = createCellAddress(rowId, columnId);
-        const wasInRange = isWithinRangeWithOrder(
+        // Membership, anchor and perimeter edges all flip a cell's range state, so compare the
+        // whole flag set: extending a range touches only new members and the old perimeter.
+        const before = rangeFlagsWithOrder(
           cell,
           previousRange,
           previousRowIndexMap,
           previousColumnIndexMap,
         );
-        const isInRange = isWithinRange(cell, nextRange);
+        const after = rangeFlagsWithOrder(cell, nextRange, k.rowOrderIndex, k.columnOrderIndex);
 
-        if (wasInRange !== isInRange) {
+        if (before !== after) {
           changed.push(cell);
         }
       }

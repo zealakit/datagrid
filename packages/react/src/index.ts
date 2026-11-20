@@ -98,6 +98,7 @@ export type {
   DataGridCellProps,
   DataGridCellResult,
   DataGridCellState,
+  DataGridRangeEdges,
   DataGridCellValue,
   CellActivationMode,
   DataGridClearCellsResult,

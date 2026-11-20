@@ -2,6 +2,14 @@ import { cellAddressesEqual, sameIdentifier } from "../foundation/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { CellRange, GridNavigationOrder, RangeDirection, ResolvedCellRange } from "./types.js";
 
+/** Bit flags describing one cell relative to a range; compared as integers on the hot path. */
+export const RANGE_IN = 1;
+export const RANGE_ANCHOR = 2;
+export const RANGE_EDGE_TOP = 4;
+export const RANGE_EDGE_RIGHT = 8;
+export const RANGE_EDGE_BOTTOM = 16;
+export const RANGE_EDGE_LEFT = 32;
+
 export type RangeGeometrySource<TRowId, TColumnId> = {
   rowOrderIndex: Map<TRowId, number>;
   columnOrderIndex: Map<TColumnId, number>;
@@ -128,6 +136,67 @@ export function createRangeGeometry<TRowId, TColumnId>(k: RangeGeometrySource<TR
     );
   }
 
+  /**
+   * Membership, anchor and perimeter edges of `cell` in `range`, resolved from integer bounds in
+   * the given order maps (so a previous order can be diffed against the next one).
+   */
+  function rangeFlagsWithOrder(
+    cell: CellAddress<TRowId, TColumnId>,
+    range: ResolvedCellRange<TRowId, TColumnId> | null,
+    rowIndexMap: Map<TRowId, number>,
+    columnIndexMap: Map<TColumnId, number>,
+  ): number {
+    if (!range) {
+      return 0;
+    }
+
+    const rowIndex = rowIndexMap.get(cell.rowId);
+    const columnIndex = columnIndexMap.get(cell.columnId);
+    const rowStart = rowIndexMap.get(range.rowStart);
+    const rowEnd = rowIndexMap.get(range.rowEnd);
+    const columnStart = columnIndexMap.get(range.columnStart);
+    const columnEnd = columnIndexMap.get(range.columnEnd);
+
+    if (
+      rowIndex === undefined ||
+      columnIndex === undefined ||
+      rowStart === undefined ||
+      rowEnd === undefined ||
+      columnStart === undefined ||
+      columnEnd === undefined ||
+      rowIndex < rowStart ||
+      rowIndex > rowEnd ||
+      columnIndex < columnStart ||
+      columnIndex > columnEnd
+    ) {
+      return 0;
+    }
+
+    let flags = RANGE_IN;
+
+    if (cellAddressesEqual(cell, range.anchor)) {
+      flags |= RANGE_ANCHOR;
+    }
+
+    if (rowIndex === rowStart) {
+      flags |= RANGE_EDGE_TOP;
+    }
+
+    if (columnIndex === columnEnd) {
+      flags |= RANGE_EDGE_RIGHT;
+    }
+
+    if (rowIndex === rowEnd) {
+      flags |= RANGE_EDGE_BOTTOM;
+    }
+
+    if (columnIndex === columnStart) {
+      flags |= RANGE_EDGE_LEFT;
+    }
+
+    return flags;
+  }
+
   function isWithinRange(
     cell: CellAddress<TRowId, TColumnId>,
     range: ResolvedCellRange<TRowId, TColumnId> | null,
@@ -208,6 +277,7 @@ export function createRangeGeometry<TRowId, TColumnId>(k: RangeGeometrySource<TR
     sameResolvedRange,
     resolveRange,
     isWithinRangeWithOrder,
+    rangeFlagsWithOrder,
     isWithinRange,
     isFullRowInRange,
     isFullColumnInRange,

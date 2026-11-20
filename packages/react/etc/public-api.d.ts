@@ -333,6 +333,10 @@ export declare type DataGridCellProps = {
     readonly role: "gridcell";
     readonly "aria-selected": boolean;
     readonly "aria-readonly"?: true;
+    /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
+    readonly "data-range-edge"?: string;
+    /** Present on the range anchor cell. */
+    readonly "data-range-anchor"?: "";
     readonly tabIndex: number;
 };
 
@@ -359,6 +363,14 @@ export declare type DataGridCellState = {
      * True when this cell is `selectedCell` or inside the current range.
      */
     readonly selected: boolean;
+    /** True only when this is the single selected cell (not merely inside a range). */
+    readonly isSelectedCell: boolean;
+    /** True when this cell is inside the current range. */
+    readonly inRange: boolean;
+    /** True when this cell is the range anchor. */
+    readonly isRangeAnchor: boolean;
+    /** Sides of this cell on the range perimeter; `null` outside a range. */
+    readonly rangeEdges: DataGridRangeEdges | null;
     readonly editing: boolean;
     /**
      * Authoritative editability for this cell in the current view. False for a
@@ -1522,6 +1534,13 @@ export declare type DataGridRangeChangeResult<TRowId, TColumnId> = {
 };
 
 export declare type DataGridRangeDirection = "forward" | "backward" | "none";
+
+export declare type DataGridRangeEdges = {
+    readonly top: boolean;
+    readonly right: boolean;
+    readonly bottom: boolean;
+    readonly left: boolean;
+};
 
 export declare type DataGridRangeSelectionProps = {
     readonly onPointerDown: PointerEventHandler<HTMLElement>;

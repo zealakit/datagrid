@@ -54,6 +54,7 @@ import type {
 import type {
   CellEditabilityResolver,
   CellRange,
+  CellRangeInfo,
   DataViewUpdate,
   DataViewUpdateResult,
   GridCapabilities,
@@ -179,6 +180,8 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   collapseRange(): CollapseRangeResult<TRowId, TColumnId>;
   clearRange(): ClearRangeResult;
   isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean;
+  /** Membership, anchor and perimeter edges of a cell in the current range. */
+  getCellRangeInfo(cell: CellAddress<TRowId, TColumnId>): CellRangeInfo;
   getCellVersion(cell: CellAddress<TRowId, TColumnId>): number;
   getHeaderConfig(): GridHeaderConfig;
   getRowHeaderLabel(rowId: TRowId): string | null;

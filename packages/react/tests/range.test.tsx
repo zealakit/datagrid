@@ -193,10 +193,46 @@ describe("React range selection", () => {
       grid.extendRange(cellD);
     });
 
-    expect(renders.get("range-a")).toBe(2);
+    // The anchor stays selected but its bottom edge flipped, so it rerenders once more.
+    expect(renders.get("range-a")).toBe(3);
     expect(renders.get("range-b")).toBe(3);
     expect(renders.get("range-c")).toBe(2);
     expect(renders.get("range-d")).toBe(2);
+  });
+
+  it("exposes range edges, anchor and CSS data attributes", () => {
+    const { grid } = createTestGrid();
+
+    function Probe({ cell, label }: { cell: DataGridCellAddress<number, string>; label: string }) {
+      const state = useDataGridCell(grid, cell);
+
+      return (
+        <div
+          {...state.cellProps}
+          data-testid={label}
+          data-in-range={String(state.inRange)}
+          data-selected-cell={String(state.isSelectedCell)}
+        />
+      );
+    }
+
+    render(
+      <>
+        <Probe cell={cellA} label="e-a" />
+        <Probe cell={cellB} label="e-b" />
+        <Probe cell={cellC} label="e-c" />
+      </>,
+    );
+    act(() => {
+      grid.setRange(cellA, cellB);
+    });
+
+    expect(screen.getByTestId("e-a").getAttribute("data-range-edge")).toBe("top bottom left");
+    expect(screen.getByTestId("e-a").hasAttribute("data-range-anchor")).toBe(true);
+    expect(screen.getByTestId("e-b").getAttribute("data-range-edge")).toBe("top right bottom");
+    expect(screen.getByTestId("e-b").hasAttribute("data-range-anchor")).toBe(false);
+    expect(screen.getByTestId("e-c").hasAttribute("data-range-edge")).toBe(false);
+    expect(screen.getByTestId("e-c").getAttribute("data-in-range")).toBe("false");
   });
 
   it("ends a pointer drag when the window loses focus", () => {

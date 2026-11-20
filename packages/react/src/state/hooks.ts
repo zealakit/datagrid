@@ -9,6 +9,7 @@ import type {
   DataGridCellResult,
   DataGridCellState,
   DataGridEditingSession,
+  DataGridRangeEdges,
   DataGridResolvedCapabilities,
   DataGridResolvedRange,
   DataGridSelectionState,
@@ -19,6 +20,25 @@ import type {
 type CellSnapshot = DataGridCellState & {
   readonly dataVersion: number;
 };
+
+function sameEdges(a: DataGridRangeEdges | null, b: DataGridRangeEdges | null): boolean {
+  if (a === null || b === null) {
+    return a === b;
+  }
+
+  return a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
+}
+
+function formatEdges(edges: DataGridRangeEdges): string | undefined {
+  const sides: string[] = [];
+
+  if (edges.top) sides.push("top");
+  if (edges.right) sides.push("right");
+  if (edges.bottom) sides.push("bottom");
+  if (edges.left) sides.push("left");
+
+  return sides.length > 0 ? sides.join(" ") : undefined;
+}
 
 export function useDataGridState<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
@@ -105,8 +125,9 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     const dataVersion = internal.store.getCellVersion(address);
     const state = internal.store.getState();
     const active = cellAddressesEqual(state.activeCell, address);
-    const selected =
-      cellAddressesEqual(state.selectedCell, address) || internal.store.isCellInRange(address);
+    const isSelectedCell = cellAddressesEqual(state.selectedCell, address);
+    const rangeInfo = internal.store.getCellRangeInfo(address);
+    const selected = isSelectedCell || rangeInfo.inRange;
     const editing = state.editing !== null && cellAddressesEqual(state.editing.cell, address);
     const editable = internal.store.isCellEditable(address);
     const cached = snapshotRef.current;
@@ -116,6 +137,10 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cached.dataVersion === dataVersion &&
       cached.active === active &&
       cached.selected === selected &&
+      cached.isSelectedCell === isSelectedCell &&
+      cached.inRange === rangeInfo.inRange &&
+      cached.isRangeAnchor === rangeInfo.isAnchor &&
+      sameEdges(cached.rangeEdges, rangeInfo.edges) &&
       cached.editing === editing &&
       cached.editable === editable
     ) {
@@ -125,6 +150,10 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     const next = Object.freeze({
       active,
       selected,
+      isSelectedCell,
+      inRange: rangeInfo.inRange,
+      isRangeAnchor: rangeInfo.isAnchor,
+      rangeEdges: rangeInfo.edges,
       editing,
       editable,
       dataVersion,
@@ -173,6 +202,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     [internal, rowId, columnId],
   );
 
+  const edgeAttribute = cellState.rangeEdges ? formatEdges(cellState.rangeEdges) : undefined;
   const cellProps = useMemo<DataGridCellProps>(
     () => ({
       id,
@@ -181,15 +211,29 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       role: "gridcell",
       "aria-selected": cellState.selected,
       ...(cellState.editable ? {} : { "aria-readonly": true as const }),
+      ...(edgeAttribute ? { "data-range-edge": edgeAttribute } : {}),
+      ...(cellState.isRangeAnchor ? { "data-range-anchor": "" as const } : {}),
       tabIndex: cellState.active ? 0 : -1,
     }),
-    [id, registerCell, cellState.active, cellState.editable, cellState.selected],
+    [
+      id,
+      registerCell,
+      cellState.active,
+      cellState.editable,
+      cellState.selected,
+      cellState.isRangeAnchor,
+      edgeAttribute,
+    ],
   );
 
   return useMemo(
     () => ({
       active: cellState.active,
       selected: cellState.selected,
+      isSelectedCell: cellState.isSelectedCell,
+      inRange: cellState.inRange,
+      isRangeAnchor: cellState.isRangeAnchor,
+      rangeEdges: cellState.rangeEdges,
       editing: cellState.editing,
       editable: cellState.editable,
       cellProps,
