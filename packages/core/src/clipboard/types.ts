@@ -41,6 +41,7 @@ export type ClipboardCopyResult<TRowId, TColumnId> =
 export type ClipboardCutPlan<TRow, TRowId, TColumnId> = {
   readonly type: "cut";
   readonly id: number;
+  /** `GridState.dataVersion` when planned; a data change makes the plan stale. */
   readonly version: number;
   readonly data: ClipboardData;
   readonly text: string;
@@ -86,6 +87,7 @@ export type ClipboardCutApplyResult<TRow, TRowId, TColumnId> =
 export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
   readonly type: "paste";
   readonly id: number;
+  /** `GridState.dataVersion` when planned; a data change makes the plan stale. */
   readonly version: number;
   readonly data: ClipboardData;
   readonly target: CellAddress<TRowId, TColumnId>;

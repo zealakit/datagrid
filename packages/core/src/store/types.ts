@@ -56,7 +56,13 @@ export type GridState<TRow, TRowId, TColumnId> = {
   readonly selectedCell: CellAddress<TRowId, TColumnId> | null;
   readonly range: CellRange<TRowId, TColumnId> | null;
   readonly editing: EditingSession<TRowId, TColumnId> | null;
+  /** Increases on any snapshot change, including selection and editing. */
   readonly version: number;
+  /**
+   * Increases only when row/column data or the view changes (cell commits, clipboard batches,
+   * `updateView`), never on a selection-only change. Clipboard plans are validated against it.
+   */
+  readonly dataVersion: number;
 };
 
 export type GridStateListener<TRow, TRowId, TColumnId> = (

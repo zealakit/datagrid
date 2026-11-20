@@ -217,6 +217,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
       range: k.state.range,
       editing: k.state.editing,
       version: k.state.version + 1,
+      dataVersion: k.state.dataVersion + 1,
     });
 
     for (const change of changes) {

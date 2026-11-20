@@ -53,6 +53,7 @@ export function createCommitState<TRow, TRowId, TColumnId>(
       range: nextRange,
       editing: nextEditing,
       version: k.state.version + 1,
+      dataVersion: k.state.dataVersion,
     });
 
     if (activeChanged || selectedChanged || rangeChanged) {

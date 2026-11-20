@@ -496,7 +496,25 @@ describe("clipboard paste", () => {
     expect(rows[0]?.name).toBe("Async");
   });
 
-  it("rejects stale plans after state changes", async () => {
+  it("keeps a plan valid across selection-only changes", async () => {
+    const { store, rows } = createTestStore();
+    store.selectCell(cellA);
+    const planned = store.planPaste(data([[value("Still valid")]]));
+
+    if (planned.status !== "ready") {
+      throw new Error("expected paste plan");
+    }
+
+    const dataVersion = store.getState().dataVersion;
+
+    store.selectCell(cellC);
+
+    expect(store.getState().dataVersion).toBe(dataVersion);
+    await expect(store.applyPaste(planned.plan)).resolves.toMatchObject({ status: "pasted" });
+    expect(rows[0]?.name).toBe("Still valid");
+  });
+
+  it("rejects plans made stale by a data change", async () => {
     const { store, rows } = createTestStore();
     store.selectCell(cellA);
     const planned = store.planPaste(data([[value("Stale")]]));
@@ -505,12 +523,12 @@ describe("clipboard paste", () => {
       throw new Error("expected paste plan");
     }
 
-    store.selectCell(cellC);
+    store.updateView({ rows: [{ ...rows[0]!, name: "Changed" }, rows[1]!] });
 
     await expect(store.applyPaste(planned.plan)).resolves.toEqual({
       status: "stale",
     });
-    expect(rows[0]?.name).toBe("Ada");
+    expect(store.getState().dataVersion).toBeGreaterThan(0);
   });
 
   it("does not commit or notify unchanged values", async () => {

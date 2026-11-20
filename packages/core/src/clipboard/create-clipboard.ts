@@ -138,7 +138,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     const plan: ClipboardCutPlan<TRow, TRowId, TColumnId> = Object.freeze({
       type: "cut",
       id: nextClipboardPlanId(),
-      version: k.state.version,
+      version: k.state.dataVersion,
       data,
       text: serializeClipboardData(data),
       changes: Object.freeze(changes),
@@ -308,7 +308,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     const plan: ClipboardPastePlan<TRow, TRowId, TColumnId> = Object.freeze({
       type: "paste",
       id: nextClipboardPlanId(),
-      version: k.state.version,
+      version: k.state.dataVersion,
       data,
       target: createCellAddress(targetCell.rowId, targetCell.columnId),
       changes: Object.freeze(changes),
@@ -348,7 +348,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "duplicate" };
     }
 
-    if (k.state.version !== plan.version) {
+    if (k.state.dataVersion !== plan.version) {
       return { status: "stale" };
     }
 
@@ -365,7 +365,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     markClipboardPlanApplied(plan.id);
 
     try {
-      if (k.disposed || k.state.version !== plan.version) {
+      if (k.disposed || k.state.dataVersion !== plan.version) {
         return { status: "stale" };
       }
 
@@ -415,7 +415,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "duplicate" };
     }
 
-    if (k.state.version !== plan.version) {
+    if (k.state.dataVersion !== plan.version) {
       return { status: "stale" };
     }
 
@@ -462,7 +462,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
         return { status: "not-editable", cells: Object.freeze(revokedCells) };
       }
 
-      if (k.disposed || k.state.version !== plan.version) {
+      if (k.disposed || k.state.dataVersion !== plan.version) {
         return { status: "stale" };
       }
 

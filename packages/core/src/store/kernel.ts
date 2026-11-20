@@ -95,6 +95,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
       range: null,
       editing: null,
       version: 0,
+      dataVersion: 0,
     }),
     selectionState: Object.freeze({ activeCell: null, selectedCell: null, range: null }),
     cachedRange: null,

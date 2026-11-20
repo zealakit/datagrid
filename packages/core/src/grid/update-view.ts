@@ -331,6 +331,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       range: nextRange,
       editing: nextEditing,
       version: nextVersion,
+      dataVersion: k.state.dataVersion + 1,
     });
 
     if (selectionStateChanged) {
