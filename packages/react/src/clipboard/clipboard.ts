@@ -358,7 +358,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
           emit(failure("paste", "commit-failed", undefined, error));
         });
     },
-    [capabilities, emit, pasteOverflow, store],
+    [capabilities, emit, grid, pasteOverflow, store],
   );
 
   const clipboardProps = useMemo(
