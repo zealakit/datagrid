@@ -264,6 +264,22 @@ trả về sticky style helper và metadata: `getCellLayout`, `getHeaderCellLayo
 nhiều cột leading, resize, reorder, cột bị ẩn và giao header/row-header. Ứng dụng sở hữu scroll
 container, background, border, shadow và visual state.
 
+### Capability lúc chạy, trạng thái ô và module
+
+- `grid.setCapabilities(next)` và `grid.setCellEditabilityResolver(fn | null)` đổi hành vi mà không
+  tạo lại instance; selection, history và sizing được giữ nguyên. `DataGrid` dựng sẵn áp dụng
+  `features` theo cách này.
+- `useDataGridCell` trả thêm `isSelectedCell`, `inRange`, `isRangeAnchor`, `rangeEdges`; `cellProps`
+  thêm `data-range-edge="top right"` / `data-range-anchor` để tạo kiểu vùng chọn chỉ bằng CSS.
+- `createDataGrid({ modules })` ghép các module tính năng; đọc bằng `grid.getModule(name)` hoặc
+  `useDataGridModule(grid, name)`.
+- `useDataGridKeyboard(grid, { bindings })` gán lại hoặc tắt phím. Mặc định bật: Delete/Backspace,
+  Ctrl/Cmd+mũi tên, Shift+Space, Ctrl/Cmd+Space, Ctrl/Cmd+A.
+- `isDataGridSuccess`, `isDataGridNoop`, `isDataGridError` phân loại kết quả lệnh và lỗi `DG####`.
+  Ở chế độ development adapter cảnh báo (một lần) khi `getRowId` không ổn định, mảng `columns` đổi
+  danh tính mỗi lần render, thiếu `commitCellChanges` cho history/paste, hoặc focus ô chưa mount mà
+  không có `scrollToCell`.
+
 ### Virtualization
 
 Thư viện không có virtualizer tích hợp. Render một window rows/cells và dùng

@@ -262,6 +262,19 @@ Enter commit，Escape cancel；自定义 `onKeyDown` 可用 `preventDefault` opt
 支持多个前导列、resize、reorder、隐藏列以及 header/row-header 交叉区域。应用拥有 scroll
 container、background、border、shadow 和视觉状态。
 
+### 运行时能力、单元格状态与模块
+
+- `grid.setCapabilities(next)` 与 `grid.setCellEditabilityResolver(fn | null)` 无需重建实例即可改变行为；
+  选择、历史与尺寸都会保留。预置 `DataGrid` 以这种方式应用 `features`。
+- `useDataGridCell` 还返回 `isSelectedCell`、`inRange`、`isRangeAnchor`、`rangeEdges`；`cellProps`
+  增加 `data-range-edge="top right"` / `data-range-anchor`，可仅用 CSS 设置选区样式。
+- `createDataGrid({ modules })` 组合功能模块；通过 `grid.getModule(name)` 或 `useDataGridModule(grid, name)` 读取。
+- `useDataGridKeyboard(grid, { bindings })` 可重新绑定或禁用按键。默认启用 Delete/Backspace、
+  Ctrl/Cmd+方向键、Shift+Space、Ctrl/Cmd+Space、Ctrl/Cmd+A。
+- `isDataGridSuccess`、`isDataGridNoop`、`isDataGridError` 用于分类命令结果与 `DG####` 错误。
+  开发模式下，适配器会（仅一次）警告：`getRowId` 不稳定、`columns` 数组每次渲染都变更身份、
+  history/粘贴缺少 `commitCellChanges`、聚焦未挂载单元格却没有 `scrollToCell`。
+
 ### 虚拟化
 
 库没有内置 virtualizer。渲染一个 rows/cells window，并对未挂载的 focus target 使用

@@ -202,6 +202,23 @@ your application batch callback finishes.
 are explicit; the grid never commits on blur, unmount, or scroll. Custom editors receive the
 editor contract documented in the [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md#editor-contract).
 
+### Runtime capabilities, cell state and modules
+
+- `grid.setCapabilities(next)` and `grid.setCellEditabilityResolver(fn | null)` change behavior
+  without recreating the instance; selection, history and sizing survive. The Prebuilt `DataGrid`
+  applies its `features` this way.
+- `useDataGridCell` also returns `isSelectedCell`, `inRange`, `isRangeAnchor` and `rangeEdges`, and
+  its `cellProps` add `data-range-edge="top right"` / `data-range-anchor` for CSS-only range styling.
+- `createDataGrid({ modules })` composes feature modules; read one with `grid.getModule(name)` or
+  `useDataGridModule(grid, name)`.
+- `useDataGridKeyboard(grid, { bindings })` rebinds or disables key chords. Delete/Backspace,
+  Ctrl/Cmd+arrows, Shift+Space, Ctrl/Cmd+Space and Ctrl/Cmd+A are on by default.
+- `isDataGridSuccess(result)`, `isDataGridNoop(result)` and `isDataGridError(error)` classify
+  command results and thrown `DG####` errors. In development, the adapter warns (once) about an
+  unstable `getRowId`, a columns array that changes identity every render, history without
+  `commitCellChanges`, paste without `commitCellChanges`, and focus on an unmounted cell without
+  `scrollToCell`.
+
 ### Capabilities and read-only mode
 
 ```ts

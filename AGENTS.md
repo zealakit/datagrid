@@ -89,6 +89,13 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Listener errors are isolated per listener (`onListenerError` option); clipboard plans validate
   against `GridState.dataVersion` (selection-only changes never invalidate them) and are marked
   applied only after a successful commit.
+- Capabilities and the editability resolver change at runtime through `setCapabilities` /
+  `setCellEditabilityResolver` (kernel fields are read as `k.capabilities`, never destructured). The
+  Prebuilt grid applies `features` that way and recreates the instance only for history or the
+  batch-writer callbacks.
+- Core throws `GridError` / `GridRangeError` with stable `DG####` codes; IDs live in `details`, not
+  in messages. Feature modules use the restricted `ModuleKernel`; stage order is canonical.
+- Cell range state is a bit-flag diff (membership, anchor, edges) over observed cells.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

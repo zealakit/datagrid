@@ -26,16 +26,23 @@ store.getState(); // immutable snapshot
 
 ## Modules
 
-| File           | Responsibility                                                                                 |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `identity.ts`  | `CellAddress`, `createCellAddress`, equality                                                   |
-| `types.ts`     | Options, state, store, editing session, clipboard and history contracts                        |
-| `editing.ts`   | Immutable session transitions, `Object.is` value equality                                      |
-| `keyboard.ts`  | Normalized `KeyboardInput` → `KeyboardResult`; shared `getKeyboardIntent` (no DOM)             |
-| `clipboard.ts` | Tagged clipboard cells, quoted TSV codec, input limits                                         |
-| `headers.ts`   | A/B/C column labels, header config normalisation                                               |
-| `sizing.ts`    | Stable-ID dimensions, resize sessions, min/max guards                                          |
-| `store.ts`     | The store: selection, editing orchestration, ranges, clipboard, history, sizing, subscriptions |
+Core is organized by domain folders; each has an `index.ts` and is exposed as a private subpath
+(`@zealakit/datagrid-core/<domain>`). `pnpm check:domains` enforces the import direction.
+
+| Folder       | Responsibility                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| `foundation` | `CellAddress`, equality, listener guard, `GridError` / `GridRangeError` codes               |
+| `view`       | Column/range/capability types, navigation order, cell model, range geometry and edge flags  |
+| `store`      | Shared kernel: state, notification passes, commit-state transaction                         |
+| `headers`    | A/B/C column labels, header config normalisation                                            |
+| `sizing`     | Stable-ID dimensions, resize sessions, min/max guards                                       |
+| `selection`  | Active/selected cell, ranges, whole row/column/all selection                                |
+| `editing`    | Edit sessions, validation/commit orchestration, batch change types                          |
+| `history`    | Operation-based undo/redo                                                                   |
+| `clipboard`  | Tagged TSV codec, copy/cut/paste/clear planning                                             |
+| `keyboard`   | Normalized `KeyboardInput` → `KeyboardResult`, key bindings, `getKeyboardIntent` (no DOM)   |
+| `modules`    | Feature-module contract, restricted module kernel, row-model view-stage pipeline            |
+| `grid`       | Composition root (`createGridStore`), `updateView`, runtime capability changes              |
 
 ## Invariants
 
@@ -98,9 +105,49 @@ Resolved capabilities are available from `getCapabilities()`; editability is que
 Blocked mutations return explicit results (`not-editable` with affected cells, `disabled`).
 Cut/paste/clear checks all target cells before the batch callback, so mixed permissions never
 partially write. Undo/redo are blocked when the grid is read-only or a target cell is not
-editable; history stacks are left unchanged. Capabilities themselves are immutable for the
-instance lifetime; per-cell permissions follow `updateView`, and an editing session is cancelled
-if its cell loses editability.
+editable; history stacks are left unchanged. Capabilities can change at runtime without recreating
+the instance:
+
+```ts
+store.setCapabilities({ editable: false }); // { status: "updated" | "unchanged" }
+store.setCellEditabilityResolver(({ row }) => !row.locked); // or null to remove
+```
+
+Disabling `editable` cancels an active edit; disabling `rangeSelectable` collapses the range.
+Only observed cells whose editability flipped are notified, and state subscribers get a new
+`version`. Both throw while a notification pass is running. Per-cell permissions also follow
+`updateView`, and an editing session is cancelled if its cell loses editability.
+
+## Cell range state
+
+`getCellRangeInfo(cell)` returns `{ inRange, isAnchor, edges }`; `edges` marks the sides of the
+cell that lie on the range perimeter (`null` outside a range). Cell subscribers are notified when
+any of membership, anchor or edges flip, so extending a range touches only the new members and the
+old perimeter, never the interior.
+
+## Keyboard
+
+Default chords (normalized, no DOM): arrows, Shift+arrows (extend), Ctrl/Cmd+arrows (jump to the
+grid edge; Shift extends), Home/End and Ctrl/Cmd+Home/End (row/grid start and end; Shift extends),
+PageUp/PageDown (Shift extends), Delete/Backspace (`clear-requested`; the adapter runs
+`clearSelectedCells`), Shift+Space (select row), Ctrl/Cmd+Space (select column), Ctrl/Cmd+A (select
+all). Plain Space still starts type-to-edit. Tab, Enter, Escape, F2 and type-to-edit are fixed.
+
+`KeyboardOptions.bindings` overrides chords per intent (`DEFAULT_KEYBOARD_BINDINGS` lists the
+names). A listed intent is bound to exactly the given chords; `null` disables it. Data-aware "jump
+to the next non-empty cell" is not implemented; edge moves go to the grid boundary.
+
+## Feature modules
+
+`GridOptions.modules` composes feature modules at creation. A module gets a restricted kernel
+(read snapshots, `notifyCells`, `touchDataCells`, and `commitCellChanges` under the write lock; no
+raw mutable maps) and returns `{ api, getState?, subscribe?, deriveView?, onViewChange?, onDispose? }`.
+Look one up with `store.getModule(name)`. Names must be unique (`DG0010`).
+
+Row-model stages (`deriveView`) have a kind: `filter | sort | group | paginate`. They run in that
+canonical order regardless of listing order (`store.deriveRowOrder(rowIds)`); two stages of one
+kind are rejected (`DG0011`). The pipeline is defined here and is not yet wired into the
+navigation order; the row-model plan does that.
 
 ## Dynamic data view
 
@@ -184,6 +231,29 @@ viewport/DOM knowledge.
 - `history.recordCommittedValues` records the committed target value when the application has not
   yet reflected it in the store (for example, an immutable React state update). It defaults to
   `false`; the Simple React API opts in.
+
+## Errors and result vocabulary
+
+State/usage violations throw `GridError` (or `GridRangeError`, a `RangeError`, for bad numbers) with
+a stable `code` and `details`. Messages never embed row/column IDs; the values are in `details`.
+
+| Code     | Meaning                                              |
+| -------- | ---------------------------------------------------- |
+| `DG0001` | Duplicate row ID (`details.index`, `details.rowId`)  |
+| `DG0002` | Duplicate column ID                                  |
+| `DG0003` | Store disposed                                       |
+| `DG0004` | Command issued during a notification pass            |
+| `DG0005` | Selection change while an edit session is active     |
+| `DG0006` | Cell address does not exist                          |
+| `DG0007` | Unknown row/column/header ID                         |
+| `DG0008` | Invalid size or size constraint                      |
+| `DG0009` | Invalid header configuration                         |
+| `DG0010` | Duplicate module name                                |
+| `DG0011` | Two view stages of the same kind                     |
+
+Command results use one status vocabulary: `disabled` (a capability is off), `not-configured` (a
+handler is missing), `invalid-*` (unknown ID/session/plan), `in-progress` (write lock held), `stale`
+(data changed) and `unchanged` (no-op).
 
 ## What core does not do
 
