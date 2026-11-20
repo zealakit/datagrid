@@ -31,6 +31,7 @@ export type ViewStage<TRow, TRowId, TColumnId = unknown> = {
 export type ViewStageContext<TRow, TRowId, TColumnId> = {
   readonly getRow: (rowId: TRowId) => TRow | undefined;
   readonly getColumn: (columnId: TColumnId) => GridColumn<TRow, TColumnId> | undefined;
+  readonly getColumns: () => readonly GridColumn<TRow, TColumnId>[];
 };
 
 export type ViewChange = {
@@ -58,6 +59,8 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   getRowSourceIndex(rowId: TRowId): number | undefined;
   /** A column definition by ID. */
   getColumn(columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined;
+  /** Every column in order. */
+  getColumns(): readonly GridColumn<TRow, TColumnId>[];
   /** Re-runs the row pipeline after the module's model changed. */
   invalidateView(): void;
   /** Moves the active cell (rejected while editing, like any selection change). */

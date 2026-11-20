@@ -69,6 +69,7 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
   let pinned = false;
   let columnLookup = (columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined =>
     k.columnsById.get(columnId);
+  let columnList: () => readonly GridColumn<TRow, TColumnId>[] = () => k.columns;
 
   function indexSource(rows: readonly TRow[]): {
     ids: TRowId[];
@@ -177,6 +178,7 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     const ctx = {
       getRow: (rowId: TRowId) => sourceById.get(rowId),
       getColumn: (columnId: unknown) => columnLookup(columnId as TColumnId),
+      getColumns: () => columnList(),
     };
     let ids: readonly TRowId[] = sourceIds;
 
@@ -281,12 +283,14 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     }
 
     const previousLookup = columnLookup;
+    const previousList = columnList;
 
     try {
       if (update.columns) {
         const next = new Map(update.columns.map((column) => [column.id, column] as const));
 
         columnLookup = (columnId) => next.get(columnId);
+        columnList = () => update.columns as readonly GridColumn<TRow, TColumnId>[];
         markDirty(() => true);
       }
 
@@ -297,6 +301,7 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
       return commit(update.columns);
     } finally {
       columnLookup = previousLookup;
+      columnList = previousList;
     }
   }
 

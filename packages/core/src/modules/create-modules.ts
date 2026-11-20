@@ -46,6 +46,7 @@ export function createModules<TRow, TRowId, TColumnId>(
     getRowSourceIndex: (rowId) =>
       pipeline?.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
     getColumn: (columnId) => k.columnsById.get(columnId),
+    getColumns: () => k.columns,
     invalidateView: () => pipeline?.invalidate(),
     selectCell: (cell) => hooks.selectCell(cell),
     isCellEditable: (cell) => k.canEditCell(cell),
@@ -131,6 +132,7 @@ export function createModules<TRow, TRowId, TColumnId>(
         stages,
         (rowId) => (pipeline?.active ? pipeline.getSourceRow(rowId) : k.rowsById.get(rowId)),
         (columnId) => k.columnsById.get(columnId as TColumnId),
+        () => k.columns,
       );
     },
     /** The row pipeline host; inactive (a pass-through) when no module contributes a stage. */
