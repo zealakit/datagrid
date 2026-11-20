@@ -1,3 +1,4 @@
+import { subscribeKeyed, subscribeSet } from "../foundation/index.js";
 import {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,
@@ -835,18 +836,7 @@ export function createSizing<TRow, TRowId, TColumnId>(
       resetRowHeight,
       subscribeSizing(listener: () => void) {
         ensureActive();
-        sizingListeners.add(listener);
-
-        let subscribed = true;
-
-        return () => {
-          if (!subscribed) {
-            return;
-          }
-
-          subscribed = false;
-          sizingListeners.delete(listener);
-        };
+        return subscribeSet(sizingListeners, listener);
       },
       subscribeColumnSize(columnId: TColumnId, listener: () => void) {
         ensureActive();
@@ -855,35 +845,7 @@ export function createSizing<TRow, TRowId, TColumnId>(
           throw new Error(`Unknown column for sizing: ${String(columnId)}.`);
         }
 
-        let listeners = columnSizeListeners.get(columnId);
-
-        if (!listeners) {
-          listeners = new Set();
-          columnSizeListeners.set(columnId, listeners);
-        }
-
-        listeners.add(listener);
-
-        let subscribed = true;
-
-        return () => {
-          if (!subscribed) {
-            return;
-          }
-
-          subscribed = false;
-          const current = columnSizeListeners.get(columnId);
-
-          if (!current) {
-            return;
-          }
-
-          current.delete(listener);
-
-          if (current.size === 0) {
-            columnSizeListeners.delete(columnId);
-          }
-        };
+        return subscribeKeyed(columnSizeListeners, columnId, listener);
       },
       subscribeRowSize(rowId: TRowId, listener: () => void) {
         ensureActive();
@@ -892,35 +854,7 @@ export function createSizing<TRow, TRowId, TColumnId>(
           throw new Error(`Unknown row for sizing: ${String(rowId)}.`);
         }
 
-        let listeners = rowSizeListeners.get(rowId);
-
-        if (!listeners) {
-          listeners = new Set();
-          rowSizeListeners.set(rowId, listeners);
-        }
-
-        listeners.add(listener);
-
-        let subscribed = true;
-
-        return () => {
-          if (!subscribed) {
-            return;
-          }
-
-          subscribed = false;
-          const current = rowSizeListeners.get(rowId);
-
-          if (!current) {
-            return;
-          }
-
-          current.delete(listener);
-
-          if (current.size === 0) {
-            rowSizeListeners.delete(rowId);
-          }
-        };
+        return subscribeKeyed(rowSizeListeners, rowId, listener);
       },
     },
     planViewUpdate,

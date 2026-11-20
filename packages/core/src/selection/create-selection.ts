@@ -1,4 +1,4 @@
-import { createCellAddress } from "../foundation/index.js";
+import { createCellAddress, subscribeKeyed } from "../foundation/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { CellRange } from "../view/index.js";
 import type {
@@ -345,35 +345,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
         throw new Error(`Unknown row header: ${String(rowId)}.`);
       }
 
-      let listeners = rowHeaderSelectionListeners.get(rowId);
-
-      if (!listeners) {
-        listeners = new Set();
-        rowHeaderSelectionListeners.set(rowId, listeners);
-      }
-
-      listeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        const current = rowHeaderSelectionListeners.get(rowId);
-
-        if (!current) {
-          return;
-        }
-
-        current.delete(listener);
-
-        if (current.size === 0) {
-          rowHeaderSelectionListeners.delete(rowId);
-        }
-      };
+      return subscribeKeyed(rowHeaderSelectionListeners, rowId, listener);
     },
     subscribeColumnSelection(columnId: TColumnId, listener: () => void) {
       ensureActive();
@@ -382,35 +354,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
         throw new Error(`Unknown column header: ${String(columnId)}.`);
       }
 
-      let listeners = columnHeaderSelectionListeners.get(columnId);
-
-      if (!listeners) {
-        listeners = new Set();
-        columnHeaderSelectionListeners.set(columnId, listeners);
-      }
-
-      listeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        const current = columnHeaderSelectionListeners.get(columnId);
-
-        if (!current) {
-          return;
-        }
-
-        current.delete(listener);
-
-        if (current.size === 0) {
-          columnHeaderSelectionListeners.delete(columnId);
-        }
-      };
+      return subscribeKeyed(columnHeaderSelectionListeners, columnId, listener);
     },
     setActiveCell(cell: CellAddress<TRowId, TColumnId> | null) {
       ensureActive();

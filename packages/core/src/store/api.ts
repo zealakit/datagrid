@@ -1,3 +1,4 @@
+import { subscribeSet } from "../foundation/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { GridCellListener, GridRangeListener, GridStateListener } from "./types.js";
 import type { StoreKernel } from "./kernel.js";
@@ -39,18 +40,7 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
     },
     subscribe(listener: GridStateListener<TRow, TRowId, TColumnId>) {
       ensureActive();
-      stateListeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        stateListeners.delete(listener);
-      };
+      return subscribeSet(stateListeners, listener);
     },
     subscribeCell(address: CellAddress<TRowId, TColumnId>, listener: GridCellListener) {
       ensureActive();
@@ -108,18 +98,7 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
     },
     subscribeRange(listener: GridRangeListener) {
       ensureActive();
-      rangeListeners.add(listener);
-
-      let subscribed = true;
-
-      return () => {
-        if (!subscribed) {
-          return;
-        }
-
-        subscribed = false;
-        rangeListeners.delete(listener);
-      };
+      return subscribeSet(rangeListeners, listener);
     },
   };
 }

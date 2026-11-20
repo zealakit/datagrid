@@ -1,4 +1,9 @@
-import { cellAddressesEqual, createCellAddress, valuesEqual } from "../foundation/index.js";
+import {
+  cellAddressesEqual,
+  createCellAddress,
+  subscribeSet,
+  valuesEqual,
+} from "../foundation/index.js";
 import type { CellChange, CellChangeCommitHandler } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type {
@@ -371,18 +376,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
       },
       subscribeHistory(listener: () => void) {
         ensureActive();
-        historyListeners.add(listener);
-
-        let subscribed = true;
-
-        return () => {
-          if (!subscribed) {
-            return;
-          }
-
-          subscribed = false;
-          historyListeners.delete(listener);
-        };
+        return subscribeSet(historyListeners, listener);
       },
       undo,
       redo,
