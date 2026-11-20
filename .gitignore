@@ -28,3 +28,5 @@ benchmark-results/
 .DS_Store
 
 .pnpm-store/
+# Local plans
+/plans
