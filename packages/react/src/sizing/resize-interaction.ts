@@ -112,6 +112,7 @@ export function useResizeInteraction<TRowId, TColumnId>(
       }
 
       const cleanup = (): void => {
+        window.removeEventListener("blur", handleBlur);
         window.removeEventListener("pointermove", handleMove);
         window.removeEventListener("pointerup", handleUp);
         window.removeEventListener("pointercancel", handleCancel);
@@ -204,9 +205,21 @@ export function useResizeInteraction<TRowId, TColumnId>(
         }
       };
 
+      // A pointerup outside the window or in another frame never reaches us; losing focus cancels.
+      const handleBlur = (): void => {
+        cleanup();
+        cleanupRef.current = null;
+        activeSessionRef.current = null;
+
+        if (sessionId) {
+          cancel(sessionId);
+        }
+      };
+
       window.addEventListener("pointermove", handleMove, { passive: true });
       window.addEventListener("pointerup", handleUp);
       window.addEventListener("pointercancel", handleCancel);
+      window.addEventListener("blur", handleBlur);
       cleanupRef.current = cleanup;
     },
     [axis, cancel, commit, start, update],

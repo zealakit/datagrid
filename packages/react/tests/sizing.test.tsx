@@ -291,6 +291,22 @@ describe("React sizing", () => {
     expect(grid.getSizingState().resize).toBeNull();
   });
 
+  it("cancels a resize when the window loses focus", () => {
+    const grid = createGrid();
+    render(<ResizableGrid grid={grid} />);
+
+    const handle = screen.getByRole("separator", { name: "Resize name column" });
+
+    act(() => {
+      fireEvent.pointerDown(handle, { button: 0, isPrimary: true, pointerId: 5, clientX: 100 });
+      fireEvent.pointerMove(window, { pointerId: 5, clientX: 140, buttons: 1 });
+      fireEvent.blur(window);
+    });
+
+    expect(grid.getColumnWidth("name")).toBe(160);
+    expect(grid.getSizingState().resize).toBeNull();
+  });
+
   it("cancels an active resize when the handle unmounts", () => {
     const grid = createGrid();
     const view = render(<ResizableGrid grid={grid} />);

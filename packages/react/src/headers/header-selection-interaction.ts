@@ -122,7 +122,13 @@ export function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
         }
       };
 
+      // A pointerup outside the window or in another frame never reaches us; losing focus ends the drag.
+      const handleBlur = (): void => {
+        cleanup();
+      };
+
       const cleanup = (): void => {
+        window.removeEventListener("blur", handleBlur);
         window.removeEventListener("pointermove", handleMove);
         window.removeEventListener("pointerup", handleUp);
         window.removeEventListener("pointercancel", handleCancel);
@@ -132,6 +138,7 @@ export function useHeaderSelectionInteraction<TRow, TRowId, TColumnId>(
       window.addEventListener("pointermove", handleMove);
       window.addEventListener("pointerup", handleUp);
       window.addEventListener("pointercancel", handleCancel);
+      window.addEventListener("blur", handleBlur);
       cleanupRef.current = cleanup;
     },
     [capabilities, grid, id, internal, kind, selectCurrent],

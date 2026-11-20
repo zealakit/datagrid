@@ -157,14 +157,21 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
           }
         };
 
+        // A pointerup outside the window or in another frame never reaches us; losing focus ends the drag.
+        const handleBlur = (): void => {
+          finish();
+        };
+
         window.addEventListener("pointermove", handleMove, { passive: false });
         window.addEventListener("pointerup", handleUp);
         window.addEventListener("pointercancel", handleCancel);
+        window.addEventListener("blur", handleBlur);
 
         cleanupRef.current = () => {
           window.removeEventListener("pointermove", handleMove);
           window.removeEventListener("pointerup", handleUp);
           window.removeEventListener("pointercancel", handleCancel);
+          window.removeEventListener("blur", handleBlur);
         };
 
         return;
@@ -249,14 +256,21 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
         }
       };
 
+      // A pointerup outside the window or in another frame never reaches us; losing focus ends the drag.
+      const handleBlur = (): void => {
+        finish();
+      };
+
       window.addEventListener("pointermove", handleMove, { passive: false });
       window.addEventListener("pointerup", handleUp);
       window.addEventListener("pointercancel", handleCancel);
+      window.addEventListener("blur", handleBlur);
 
       cleanupRef.current = () => {
         window.removeEventListener("pointermove", handleMove);
         window.removeEventListener("pointerup", handleUp);
         window.removeEventListener("pointercancel", handleCancel);
+        window.removeEventListener("blur", handleBlur);
       };
 
       void internal.focus.requestFocus(cell, "navigation");

@@ -38,6 +38,10 @@ function GridRowInner<TRow = unknown, TRowId = unknown>(
   const Component = elementType(as, "div");
   const rowProps = getDataGridRowProps(rowIndex !== undefined ? { rowIndex } : {});
   const rowSize = useDataGridRowSize(context.grid, rowId);
+  const rowContextValue = useMemo(
+    () => ({ row, rowId, ...(rowIndex !== undefined ? { rowIndex } : {}) }),
+    [row, rowId, rowIndex],
+  );
   const elementProps = mergeManagedProps(rowProps, rest, ROW_MANAGED_KEYS);
   const renderState: GridRowRenderState<TRow, TRowId> = {
     row,
@@ -49,13 +53,7 @@ function GridRowInner<TRow = unknown, TRowId = unknown>(
   };
 
   return (
-    <GridRowContext.Provider
-      value={{
-        row,
-        rowId,
-        ...(rowIndex !== undefined ? { rowIndex } : {}),
-      }}
-    >
+    <GridRowContext.Provider value={rowContextValue}>
       <Component ref={ref} {...elementProps}>
         {isRenderFunction<GridRowRenderState<TRow, TRowId>>(children)
           ? children(renderState)

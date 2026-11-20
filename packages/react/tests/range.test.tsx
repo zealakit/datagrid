@@ -199,6 +199,25 @@ describe("React range selection", () => {
     expect(renders.get("range-d")).toBe(2);
   });
 
+  it("ends a pointer drag when the window loses focus", () => {
+    const { grid } = createTestGrid();
+
+    render(<PointerHarness grid={grid} />);
+
+    const first = screen.getByTestId("pointer-cell-1-name");
+    const third = screen.getByTestId("pointer-cell-2-name");
+
+    fireEvent.pointerDown(first, { pointerId: 1, button: 0, buttons: 1, isPrimary: true });
+    fireEvent.pointerMove(third, { pointerId: 1, buttons: 1 });
+
+    const extended = grid.getState().range;
+
+    fireEvent.blur(window);
+    fireEvent.pointerMove(screen.getByTestId("pointer-cell-2-role"), { pointerId: 1, buttons: 1 });
+
+    expect(grid.getState().range).toEqual(extended);
+  });
+
   it("supports pointer drag selection and cleans up the drag", () => {
     const { grid } = createTestGrid();
 
