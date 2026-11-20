@@ -106,6 +106,10 @@ function toDataGridKeyboardResult<TRowId, TColumnId>(
   result: KeyboardResult<TRowId, TColumnId>,
 ): DataGridKeyboardResult<TRowId, TColumnId> {
   switch (result.status) {
+    case "clear-requested":
+      return { status: "clear-requested" };
+    case "selection-changed":
+      return { status: "selection-changed", scope: result.scope, range: result.range };
     case "ignored":
       return { status: "ignored", reason: result.reason };
     case "noop":
@@ -149,6 +153,7 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
   const onResult = options.onResult;
   const onCommitBlocked = options.onCommitBlocked;
   const pageRowCount = options.pageRowCount;
+  const bindings = options.bindings;
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -220,10 +225,14 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
         }
       }
 
-      const intent = getKeyboardIntent(input, {
-        editing: state.editing !== null,
-        hasActiveCell: state.activeCell !== null,
-      });
+      const intent = getKeyboardIntent(
+        input,
+        {
+          editing: state.editing !== null,
+          hasActiveCell: state.activeCell !== null,
+        },
+        bindings ? { bindings } : undefined,
+      );
 
       if (intent.preventDefault) {
         event.preventDefault();
@@ -232,10 +241,21 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
       void handleKeyboardInput(
         internal.store,
         input,
-        pageRowCount === undefined ? undefined : { pageRowCount },
+        pageRowCount === undefined && bindings === undefined
+          ? undefined
+          : {
+              ...(pageRowCount === undefined ? {} : { pageRowCount }),
+              ...(bindings === undefined ? {} : { bindings }),
+            },
       )
         .then((result) => {
           applyFocus(result, internal.focus);
+
+          if (result.status === "clear-requested") {
+            void internal.store.clearSelectedCells().catch(() => {
+              // Clear failures surface through Core results and application data callbacks.
+            });
+          }
 
           const publicResult = toDataGridKeyboardResult(result);
 
@@ -250,6 +270,6 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
           // user-facing error channel for keyboard dispatch.
         });
     },
-    [grid, internal, onCommitBlocked, onResult, pageRowCount],
+    [bindings, grid, internal, onCommitBlocked, onResult, pageRowCount],
   );
 }

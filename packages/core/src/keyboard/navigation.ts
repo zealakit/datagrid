@@ -30,6 +30,18 @@ export function getNavigationTarget<TRowId, TColumnId>(
   let nextColumnIndex = columnIndex;
 
   switch (direction) {
+    case "edge-up":
+      nextRowIndex = 0;
+      break;
+    case "edge-down":
+      nextRowIndex = lastRowIndex;
+      break;
+    case "edge-left":
+      nextColumnIndex = 0;
+      break;
+    case "edge-right":
+      nextColumnIndex = lastColumnIndex;
+      break;
     case "up":
       nextRowIndex -= 1;
       break;

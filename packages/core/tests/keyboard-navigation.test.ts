@@ -211,7 +211,7 @@ describe("advanced keyboard navigation", () => {
     store.selectCell(createCellAddress(2, "b"));
 
     await expect(
-      handleKeyboardInput(store, keyInput("ArrowRight", { ctrlKey: true })),
+      handleKeyboardInput(store, keyInput("PageUp", { ctrlKey: true })),
     ).resolves.toEqual({ status: "ignored", reason: "modifier" });
     await expect(handleKeyboardInput(store, keyInput("Home", { altKey: true }))).resolves.toEqual({
       status: "ignored",

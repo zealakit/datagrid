@@ -7,7 +7,8 @@ import type {
   StartEditingResult,
 } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
-import type { ExtendRangeResult } from "../selection/index.js";
+import type { KeyboardBindings } from "./bindings.js";
+import type { ExtendRangeResult, RangeChangeResult } from "../selection/index.js";
 import type {
   GridNavigationOrder,
   ResolvedCellRange,
@@ -75,6 +76,10 @@ export type KeyboardIntent = {
 };
 
 export type NavigationDirection =
+  | "edge-up"
+  | "edge-down"
+  | "edge-left"
+  | "edge-right"
   | "up"
   | "down"
   | "left"
@@ -89,6 +94,8 @@ export type NavigationDirection =
   | "page-down";
 
 export type KeyboardOptions = {
+  /** Overrides for the default key bindings; see `KeyboardBindings`. */
+  readonly bindings?: KeyboardBindings;
   /**
    * Rows moved by PageUp/PageDown. Missing, non-finite, or non-positive values
    * fall back to `DEFAULT_KEYBOARD_PAGE_ROW_COUNT`.
@@ -115,6 +122,15 @@ export type KeyboardNavigation<TRowId, TColumnId> =
     };
 
 export type KeyboardResult<TRowId, TColumnId> =
+  | {
+      /** Delete/Backspace on the selection; the adapter runs `clearSelectedCells`. */
+      readonly status: "clear-requested";
+    }
+  | {
+      readonly status: "selection-changed";
+      readonly scope: "row" | "column" | "all";
+      readonly range: ResolvedCellRange<TRowId, TColumnId> | null;
+    }
   | {
       readonly status: "ignored";
       readonly reason: KeyboardIgnoreReason;
@@ -177,4 +193,10 @@ export type KeyboardStore<TRowId, TColumnId> = {
     readonly editing: EditingSession<TRowId, TColumnId> | null;
   };
   selectCell(cell: CellAddress<TRowId, TColumnId> | null): void;
+  selectRows(anchorRowId: TRowId, focusRowId: TRowId): RangeChangeResult<TRowId, TColumnId>;
+  selectColumns(
+    anchorColumnId: TColumnId,
+    focusColumnId: TColumnId,
+  ): RangeChangeResult<TRowId, TColumnId>;
+  selectAll(): RangeChangeResult<TRowId, TColumnId>;
 };

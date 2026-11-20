@@ -41,6 +41,55 @@ describe("React keyboard bridge", () => {
     });
   });
 
+  it("selects everything with Ctrl+A and edge-moves with Ctrl+Arrow", async () => {
+    const { grid } = createTestGrid();
+
+    render(<GridHarness grid={grid} />);
+
+    const first = clickCell("cell-1-name");
+
+    expect(fireEvent.keyDown(first, { key: "ArrowRight", ctrlKey: true })).toBe(false);
+    await waitFor(() => {
+      expect(grid.getState().activeCell?.columnId).toBe(grid.columns.at(-1)?.id);
+    });
+
+    expect(fireEvent.keyDown(first, { key: "a", ctrlKey: true })).toBe(false);
+    await waitFor(() => {
+      expect(grid.getState().range).not.toBeNull();
+    });
+  });
+
+  it("reports Delete as a clear request and honors bindings", async () => {
+    const { grid } = createTestGrid();
+    const results: DataGridKeyboardResult<number, string>[] = [];
+
+    function Harness() {
+      const onKeyDown = useDataGridKeyboard(grid, {
+        onResult: (result) => results.push(result),
+        bindings: { "move-down": [{ key: "j" }] },
+      });
+
+      return <div role="grid" tabIndex={0} data-testid="bound" onKeyDown={onKeyDown} />;
+    }
+
+    act(() => {
+      grid.selectCell(cellA);
+    });
+    render(<Harness />);
+
+    const target = screen.getByTestId("bound");
+
+    fireEvent.keyDown(target, { key: "Delete" });
+    await waitFor(() => {
+      expect(results.at(-1)).toEqual({ status: "clear-requested" });
+    });
+
+    fireEvent.keyDown(target, { key: "j" });
+    await waitFor(() => {
+      expect(grid.getState().activeCell?.rowId).toBe(2);
+    });
+  });
+
   it("handles Tab and Shift+Tab", async () => {
     const { grid } = createTestGrid();
 
@@ -253,7 +302,7 @@ describe("React keyboard bridge", () => {
 
     expect(fireEvent.keyDown(cell, { key: "ArrowRight" })).toBe(false);
     expect(fireEvent.keyDown(cell, { key: "Tab" })).toBe(false);
-    expect(fireEvent.keyDown(cell, { key: "a", ctrlKey: true })).toBe(true);
+    expect(fireEvent.keyDown(cell, { key: "c", ctrlKey: true })).toBe(true);
     expect(fireEvent.keyDown(cell, { key: "ArrowRight", shiftKey: true })).toBe(false);
 
     act(() => {

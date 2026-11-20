@@ -22,7 +22,60 @@ export type DataGridKeyboardNoopReason =
   | "selection-disabled"
   | "range-disabled";
 
+export type DataGridKeyChord = {
+  readonly key: string;
+  readonly shift?: boolean;
+  /** Ctrl or Cmd. */
+  readonly mod?: boolean;
+};
+
+export type DataGridKeyboardIntentName =
+  | "move-up"
+  | "move-down"
+  | "move-left"
+  | "move-right"
+  | "extend-up"
+  | "extend-down"
+  | "extend-left"
+  | "extend-right"
+  | "edge-up"
+  | "edge-down"
+  | "edge-left"
+  | "edge-right"
+  | "extend-edge-up"
+  | "extend-edge-down"
+  | "extend-edge-left"
+  | "extend-edge-right"
+  | "page-up"
+  | "page-down"
+  | "extend-page-up"
+  | "extend-page-down"
+  | "home"
+  | "end"
+  | "extend-home"
+  | "extend-end"
+  | "grid-start"
+  | "grid-end"
+  | "extend-grid-start"
+  | "extend-grid-end"
+  | "clear"
+  | "select-row"
+  | "select-column"
+  | "select-all";
+
+/**
+ * Key binding overrides. A listed intent is bound to exactly the given chords (`null` or an empty
+ * list disables it); unlisted intents keep their defaults.
+ */
+export type DataGridKeyboardBindings = Partial<
+  Record<DataGridKeyboardIntentName, readonly DataGridKeyChord[] | null>
+>;
+
 export type DataGridNavigationDirection =
+  | "edge-up"
+  | "edge-down"
+  | "edge-left"
+  | "edge-right"
   | "up"
   | "down"
   | "left"
@@ -59,6 +112,15 @@ export type DataGridKeyboardNavigation<TRowId, TColumnId> =
  * `noop`/`ignored`, and a blocked commit never appears as navigation.
  */
 export type DataGridKeyboardResult<TRowId, TColumnId> =
+  | {
+      /** Delete/Backspace was pressed; the adapter started `clearSelectedCells`. */
+      readonly status: "clear-requested";
+    }
+  | {
+      readonly status: "selection-changed";
+      readonly scope: "row" | "column" | "all";
+      readonly range: DataGridResolvedRange<TRowId, TColumnId> | null;
+    }
   | { readonly status: "ignored"; readonly reason: DataGridKeyboardIgnoreReason }
   | { readonly status: "noop"; readonly reason: DataGridKeyboardNoopReason }
   | {
@@ -91,6 +153,8 @@ export type DataGridKeyboardResult<TRowId, TColumnId> =
     };
 
 export type DataGridKeyboardOptions<TRowId, TColumnId> = {
+  /** Overrides for the default key bindings. */
+  readonly bindings?: DataGridKeyboardBindings;
   /**
    * Rows moved by PageUp/PageDown. Defaults to 10 when omitted or invalid.
    * A virtualized grid can pass its viewport row count.

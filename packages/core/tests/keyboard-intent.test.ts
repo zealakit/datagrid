@@ -60,10 +60,28 @@ const CASES: readonly IntentCase[] = [
     expected: false,
   },
   {
-    name: "ctrl modifier",
-    input: keyInput("ArrowRight", { ctrlKey: true }),
+    name: "ctrl modifier on a key without a grid chord",
+    input: keyInput("PageUp", { ctrlKey: true }),
     select: true,
     expected: false,
+  },
+  {
+    name: "ctrl+arrow moves to the edge",
+    input: keyInput("ArrowRight", { ctrlKey: true }),
+    select: true,
+    expected: true,
+  },
+  {
+    name: "ctrl+a selects all",
+    input: keyInput("a", { ctrlKey: true, isPrintable: true }),
+    select: true,
+    expected: true,
+  },
+  {
+    name: "delete clears the selection",
+    input: keyInput("Delete"),
+    select: true,
+    expected: true,
   },
   {
     name: "alt modifier",
@@ -72,8 +90,8 @@ const CASES: readonly IntentCase[] = [
     expected: false,
   },
   {
-    name: "meta modifier",
-    input: keyInput("ArrowRight", { metaKey: true }),
+    name: "meta modifier on a key without a grid chord",
+    input: keyInput("PageDown", { metaKey: true }),
     select: true,
     expected: false,
   },

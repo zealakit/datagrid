@@ -3,6 +3,7 @@ import {
   resolveKeyboardPageRowCount,
   getNavigationTarget,
 } from "./navigation.js";
+import { isDefaultChord, resolveKeyboardBindings } from "./bindings.js";
 import type { EditingSession } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type {
@@ -99,22 +100,28 @@ function startOrEdit<TRowId, TColumnId>(
  */
 export async function handleKeyboardInput<TRowId, TColumnId>(
   store: KeyboardStore<TRowId, TColumnId>,
-  input: KeyboardInput,
+  rawInput: KeyboardInput,
   options?: KeyboardOptions,
 ): Promise<KeyboardResult<TRowId, TColumnId>> {
-  if (input.isComposing) {
+  if (rawInput.isComposing) {
     return { status: "ignored", reason: "composing" };
   }
 
-  if (input.editorClaimsKey) {
+  if (rawInput.editorClaimsKey) {
     return { status: "ignored", reason: "editor-owned" };
   }
 
-  if (input.altKey) {
+  if (rawInput.altKey) {
     return { status: "ignored", reason: "modifier" };
   }
 
-  if ((input.ctrlKey || input.metaKey) && input.key !== "Home" && input.key !== "End") {
+  const input = resolveKeyboardBindings(rawInput, options?.bindings);
+
+  if (input === null) {
+    return { status: "ignored", reason: "unsupported" };
+  }
+
+  if ((input.ctrlKey || input.metaKey) && !isDefaultChord(input)) {
     return { status: "ignored", reason: "modifier" };
   }
 
@@ -211,14 +218,23 @@ export async function handleKeyboardInput<TRowId, TColumnId>(
         return { status: "noop", reason: "range-disabled" };
       }
 
+      const edge = input.ctrlKey || input.metaKey;
       const direction: NavigationDirection =
         input.key === "ArrowUp"
-          ? "up"
+          ? edge
+            ? "edge-up"
+            : "up"
           : input.key === "ArrowDown"
-            ? "down"
+            ? edge
+              ? "edge-down"
+              : "down"
             : input.key === "ArrowLeft"
-              ? "left"
-              : "right";
+              ? edge
+                ? "edge-left"
+                : "left"
+              : edge
+                ? "edge-right"
+                : "right";
 
       if (input.shiftKey) {
         const navigation = getNavigationTarget(store, activeCell, direction, pageRowCount);
@@ -301,6 +317,23 @@ export async function handleKeyboardInput<TRowId, TColumnId>(
       return { status: "noop", reason: "no-active-session" };
     }
 
+    case "Delete":
+    case "Backspace": {
+      if (editing) {
+        return { status: "noop", reason: "editing-active" };
+      }
+
+      if (!activeCell) {
+        return { status: "noop", reason: "no-active-cell" };
+      }
+
+      if (!capabilities.editable) {
+        return { status: "noop", reason: "read-only" };
+      }
+
+      return { status: "clear-requested" };
+    }
+
     case "F2": {
       if (editing) {
         return { status: "noop", reason: "editing-active" };
@@ -312,6 +345,45 @@ export async function handleKeyboardInput<TRowId, TColumnId>(
 
       return startOrEdit(store);
     }
+  }
+
+  const command = input.ctrlKey || input.metaKey;
+  const lowerKey = input.key.toLowerCase();
+
+  if ((input.key === " " && (input.shiftKey || command)) || (command && lowerKey === "a")) {
+    if (editing) {
+      return { status: "noop", reason: "editing-active" };
+    }
+
+    if (!capabilities.selectable) {
+      return { status: "noop", reason: "selection-disabled" };
+    }
+
+    if (!capabilities.rangeSelectable) {
+      return { status: "noop", reason: "range-disabled" };
+    }
+
+    if (!activeCell) {
+      return { status: "noop", reason: "no-active-cell" };
+    }
+
+    const scope = command && lowerKey === "a" ? "all" : command ? "column" : "row";
+    const result =
+      scope === "all"
+        ? store.selectAll()
+        : scope === "column"
+          ? store.selectColumns(activeCell.columnId, activeCell.columnId)
+          : store.selectRows(activeCell.rowId, activeCell.rowId);
+
+    if (result.status === "disabled") {
+      return { status: "noop", reason: "range-disabled" };
+    }
+
+    if (result.status === "invalid-cell") {
+      return { status: "noop", reason: "invalid-cell" };
+    }
+
+    return { status: "selection-changed", scope, range: store.getRange() };
   }
 
   if (!input.isPrintable) {

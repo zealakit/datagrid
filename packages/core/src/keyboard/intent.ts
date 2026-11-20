@@ -1,3 +1,5 @@
+import { isDefaultChord, resolveKeyboardBindings } from "./bindings.js";
+import type { KeyboardBindings } from "./bindings.js";
 import type { KeyboardInput, KeyboardIntent, KeyboardIntentState } from "./types.js";
 
 export const NO_INTENT: KeyboardIntent = Object.freeze({ preventDefault: false });
@@ -9,14 +11,21 @@ export const CLAIM_INTENT: KeyboardIntent = Object.freeze({ preventDefault: true
  * modifiers, and missing active cells are never claimed.
  */
 export function getKeyboardIntent(
-  input: KeyboardInput,
+  rawInput: KeyboardInput,
   state: KeyboardIntentState,
+  options?: { readonly bindings?: KeyboardBindings },
 ): KeyboardIntent {
-  if (input.isComposing || input.editorClaimsKey || input.altKey) {
+  if (rawInput.isComposing || rawInput.editorClaimsKey || rawInput.altKey) {
     return NO_INTENT;
   }
 
-  if ((input.ctrlKey || input.metaKey) && input.key !== "Home" && input.key !== "End") {
+  const input = resolveKeyboardBindings(rawInput, options?.bindings);
+
+  if (input === null) {
+    return NO_INTENT;
+  }
+
+  if ((input.ctrlKey || input.metaKey) && !isDefaultChord(input)) {
     return NO_INTENT;
   }
 
@@ -41,8 +50,18 @@ export function getKeyboardIntent(
     input.key === "Home" ||
     input.key === "End" ||
     input.key === "PageUp" ||
-    input.key === "PageDown"
+    input.key === "PageDown" ||
+    input.key === "Delete" ||
+    input.key === "Backspace"
   ) {
+    return CLAIM_INTENT;
+  }
+
+  if (input.key === " " ? input.shiftKey || input.ctrlKey || input.metaKey : false) {
+    return CLAIM_INTENT;
+  }
+
+  if ((input.ctrlKey || input.metaKey) && input.key.toLowerCase() === "a") {
     return CLAIM_INTENT;
   }
 

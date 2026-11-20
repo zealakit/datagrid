@@ -497,7 +497,7 @@ describe("keyboard editing commands", () => {
 
       store.selectCell(cellA);
 
-      expect(await handleKeyboardInput(store, printableInput("A", modifiers))).toEqual({
+      expect(await handleKeyboardInput(store, printableInput("B", modifiers))).toEqual({
         status: "ignored",
         reason: "modifier",
       });

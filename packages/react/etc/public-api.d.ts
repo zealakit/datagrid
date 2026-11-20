@@ -1327,9 +1327,17 @@ export declare type DataGridHistoryState = {
     readonly redoDepth: number;
 };
 
+/**
+ * Key binding overrides. A listed intent is bound to exactly the given chords (`null` or an empty
+ * list disables it); unlisted intents keep their defaults.
+ */
+export declare type DataGridKeyboardBindings = Partial<Record<DataGridKeyboardIntentName, readonly DataGridKeyChord[] | null>>;
+
 export declare type DataGridKeyboardHandler = (event: KeyboardEvent_2<HTMLElement>) => void;
 
 export declare type DataGridKeyboardIgnoreReason = "composing" | "editor-owned" | "modifier" | "unsupported";
+
+export declare type DataGridKeyboardIntentName = "move-up" | "move-down" | "move-left" | "move-right" | "extend-up" | "extend-down" | "extend-left" | "extend-right" | "edge-up" | "edge-down" | "edge-left" | "edge-right" | "extend-edge-up" | "extend-edge-down" | "extend-edge-left" | "extend-edge-right" | "page-up" | "page-down" | "extend-page-up" | "extend-page-down" | "home" | "end" | "extend-home" | "extend-end" | "grid-start" | "grid-end" | "extend-grid-start" | "extend-grid-end" | "clear" | "select-row" | "select-column" | "select-all";
 
 export declare type DataGridKeyboardNavigation<TRowId, TColumnId> = {
     readonly status: "moved";
@@ -1349,6 +1357,8 @@ export declare type DataGridKeyboardNavigation<TRowId, TColumnId> = {
 export declare type DataGridKeyboardNoopReason = "no-active-cell" | "editing-active" | "no-active-session" | "invalid-cell" | "commit-in-progress" | "read-only" | "selection-disabled" | "range-disabled";
 
 export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
+    /** Overrides for the default key bindings. */
+    readonly bindings?: DataGridKeyboardBindings;
     /**
      * Rows moved by PageUp/PageDown. Defaults to 10 when omitted or invalid.
      * A virtualized grid can pass its viewport row count.
@@ -1371,6 +1381,13 @@ export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
  * `noop`/`ignored`, and a blocked commit never appears as navigation.
  */
 export declare type DataGridKeyboardResult<TRowId, TColumnId> = {
+    /** Delete/Backspace was pressed; the adapter started `clearSelectedCells`. */
+    readonly status: "clear-requested";
+} | {
+    readonly status: "selection-changed";
+    readonly scope: "row" | "column" | "all";
+    readonly range: DataGridResolvedRange<TRowId, TColumnId> | null;
+} | {
     readonly status: "ignored";
     readonly reason: DataGridKeyboardIgnoreReason;
 } | {
@@ -1400,7 +1417,14 @@ export declare type DataGridKeyboardResult<TRowId, TColumnId> = {
     readonly commit: DataGridCommitResult<TRowId, TColumnId>;
 };
 
-export declare type DataGridNavigationDirection = "up" | "down" | "left" | "right" | "next" | "previous" | "home" | "end" | "first" | "last" | "page-up" | "page-down";
+export declare type DataGridKeyChord = {
+    readonly key: string;
+    readonly shift?: boolean;
+    /** Ctrl or Cmd. */
+    readonly mod?: boolean;
+};
+
+export declare type DataGridNavigationDirection = "edge-up" | "edge-down" | "edge-left" | "edge-right" | "up" | "down" | "left" | "right" | "next" | "previous" | "home" | "end" | "first" | "last" | "page-up" | "page-down";
 
 export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
     readonly rows: readonly TRow[];
