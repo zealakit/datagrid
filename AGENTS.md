@@ -39,9 +39,13 @@ implemented. Do not begin them without an explicit request.
 - **TypeScript only** — no new `.js` / `.mjs` source. Scripts are `.ts`.
 - **`type` aliases**, not `interface` (except ambient declaration merging).
 - Use `import type` for type-only imports.
-- Package entry points are `src/index.ts`; core tests are `*.test.ts`; React tests use
-  `*.test.tsx` with the jsdom docblock.
+- Package entry points are `src/index.ts`. Tests live in `packages/<pkg>/tests/`: core `*.test.ts`,
+  React `*.test.tsx` with the jsdom docblock, shared helpers in `tests/support/`.
 - Core stays private, framework-agnostic, and DOM-free; adapters may depend on it.
+- Core is organized by domain folders (`foundation`, `view`, `store`, `headers`, `sizing`, `selection`,
+  `editing`, `history`, `clipboard`, `keyboard`, `grid`), each with an `index.ts`. Core exposes them as
+  private subpaths (`@zealakit/datagrid-core/<domain>`); the React adapter imports core only through
+  those. `pnpm check:domains` enforces the per-folder import direction in both packages.
 - Keep React external in the React build.
 - Public React declarations must not reference the private core.
 - Use logical cell identity, never array indices, for persistent state.
@@ -187,6 +191,7 @@ pnpm build
 pnpm build:docs
 pnpm validate:package
 pnpm validate:tree-shaking
+pnpm check:domains
 pnpm bench
 pnpm clean
 ```
@@ -195,7 +200,7 @@ Install Playwright Chromium once before browser benchmarks: `pnpm exec playwrigh
 
 ## Before finishing
 
-1. Run `pnpm typecheck`, `pnpm test`, and `pnpm build`.
+1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm check:domains`.
 2. Run `pnpm build:docs` when docs demos or guides change.
 3. Confirm `packages/react/dist/index.d.ts` does not reference
    `@zealakit/datagrid-core` and that only the bundled declaration is published.

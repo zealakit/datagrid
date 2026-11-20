@@ -69,18 +69,18 @@ data-grid/
 
 Keep established entry and tooling names: `index.ts`, `index.tsx`, `main.tsx`, dotfiles,
 `<tool>.config.ts`, `tsconfig.*.json`, `package.json`, and `index.html`. Package entry
-points are `src/index.ts`; core tests are `*.test.ts`, React tests are `*.test.tsx`, and
-both live beside the code they cover.
+points are `src/index.ts`; core tests are `*.test.ts` in `packages/core/tests/`, and React tests
+are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 
 ## Package roles
 
-| Package                               | Role                                               | Publish |
-| ------------------------------------- | -------------------------------------------------- | ------- |
-| `@zealakit/datagrid-core`             | Framework-independent logic, bundled into adapters | No      |
-| `@zealakit/datagrid-react`            | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealakit/datagrid-vue`              | Future Vue adapter skeleton                        | No      |
-| `@zealakit/datagrid-svelte`           | Future Svelte adapter skeleton                     | No      |
-| `@zealakit/datagrid-docs`             | Astro Starlight documentation website + demos      | No      |
+| Package                     | Role                                               | Publish |
+| --------------------------- | -------------------------------------------------- | ------- |
+| `@zealakit/datagrid-core`   | Framework-independent logic, bundled into adapters | No      |
+| `@zealakit/datagrid-react`  | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
+| `@zealakit/datagrid-vue`    | Future Vue adapter skeleton                        | No      |
+| `@zealakit/datagrid-svelte` | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/datagrid-docs`   | Astro Starlight documentation website + demos      | No      |
 
 ### Core packaging rules
 
@@ -134,7 +134,7 @@ The public API has three conceptual layers under one root entry:
   the same instance. Root `Grid` receives `instance` (deprecated `grid` alias); managed
   role/ARIA/ref props win, user `className`/`style`/events compose. No dependency on Prebuilt
   Components.
-- **Prebuilt Components** — `components/prebuilt/` (`simple-*`, now the `DataGrid` layer).
+- **Prebuilt Components** — `components/prebuilt/` (`columns/`, `editors/`, `view/`, now the `DataGrid` layer).
   Composes Base Components and hooks; reuses the same instance/engine and does not duplicate
   state or interaction behavior. Managed mode uses `features` plus `editable`/`clipboard`/
   `history` aliases (explicit `features` wins); external mode takes `instance` (`grid` is a
@@ -173,13 +173,14 @@ range selection, clipboard, history, and spreadsheet-style sheets.
 
 `packages/core` currently contains:
 
-- `identity.ts` — `CellAddress`, `createCellAddress`, `cellAddressesEqual`.
-- `types.ts` — grid options/state/store contracts, editing sessions, validation, commit
-  results, and the change event.
-- `editing.ts` — `Object.is` value semantics and immutable editing-session transitions.
-- `keyboard.ts` — normalized keyboard input/result contracts and command resolution.
-- `store.ts` — `createGridStore` with selection, editing lifecycle, validation/commit
-  orchestration, navigation order, subscriptions, re-entrancy, and `dispose`.
+- `foundation/` — `CellAddress`, identity/equality helpers, listener helpers.
+- `view/` — columns, navigation order, capabilities, cell model, range geometry, view types.
+- `store/` — the shared kernel: state, notification, `commitState`, per-cell subscriptions.
+- `headers/`, `sizing/` — header config/labels; row/column sizing and resize sessions.
+- `selection/`, `editing/` — cell/range selection; editing sessions, validation/commit, batch changes.
+- `history/`, `clipboard/` — operation-based undo/redo; TSV codec and copy/cut/paste/clear planning.
+- `keyboard/` — normalized input, intent, navigation, and command handling.
+- `grid/` — `createGridStore` composition root and `updateView`.
 
 Editing behavior:
 
@@ -267,7 +268,7 @@ containing the bundled core implementation.
 2. Add `package.json` with an explicit name, version `0.0.0`, license, `type: module`,
    and `private: true` unless it is intentionally publishable.
 3. Add `tsconfig.json` extending `../../tsconfig.base.json`.
-4. Add `src/index.ts` and colocated tests.
+4. Add `src/index.ts` and tests under `tests/`.
 5. Add a build script only if the package ships its own output; workspace adapters bundle
    core instead of publishing it.
 6. Add the package to Changesets only when it becomes publishable.

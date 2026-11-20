@@ -20,27 +20,27 @@ exists. Read `packages/core/README.md` and `packages/react/README.md` first.
 Phase 13 is v1.0.0-beta.1 release validation. The test surface is frozen except for release-blocking
 fixes. Current core tests live in:
 
-- `packages/core/src/identity.test.ts`
-- `packages/core/src/store.test.ts`
-- `packages/core/src/editing.test.ts`
-- `packages/core/src/keyboard.test.ts`
-- `packages/core/src/range.test.ts`
-- `packages/core/src/clipboard.test.ts`
-- `packages/core/src/history.test.ts`
-- `packages/core/src/stress.test.ts`
-- `packages/core/src/index.test.ts`
+- `packages/core/tests/identity.test.ts`
+- `packages/core/tests/store.test.ts`
+- `packages/core/tests/editing.test.ts`
+- `packages/core/tests/keyboard.test.ts`
+- `packages/core/tests/range.test.ts`
+- `packages/core/tests/clipboard.test.ts`
+- `packages/core/tests/history.test.ts`
+- `packages/core/tests/stress.test.ts`
+- `packages/core/tests/index.test.ts`
 
 The React adapter tests live in:
 
-- `packages/react/src/hooks.test.tsx`
-- `packages/react/src/editor.test.tsx`
-- `packages/react/src/keyboard.test.tsx`
-- `packages/react/src/focus-manager.test.ts`
-- `packages/react/src/virtualized.test.tsx`
-- `packages/react/src/a11y.test.tsx`
-- `packages/react/src/range.test.tsx`
-- `packages/react/src/clipboard.test.tsx`
-- `packages/react/src/history.test.tsx`
+- `packages/react/tests/hooks/hooks.test.tsx`
+- `packages/react/tests/editor.test.tsx`
+- `packages/react/tests/keyboard.test.tsx`
+- `packages/react/tests/focus-manager.test.ts`
+- `packages/react/tests/virtualized.test.tsx`
+- `packages/react/tests/a11y.test.tsx`
+- `packages/react/tests/range.test.tsx`
+- `packages/react/tests/clipboard.test.tsx`
+- `packages/react/tests/history.test.tsx`
 
 Core tests cover identity, selection, store transactions, subscription isolation, editing
 sessions, draft equality, validation, async races, commit/cancel, keyboard navigation,
@@ -58,11 +58,11 @@ Vue/Svelte tests until those adapters exist.
 
 ## Test layers
 
-| Layer        | Tool                     | Environment  | Scope                                                        |
-| ------------ | ------------------------ | ------------ | ------------------------------------------------------------ |
-| Core unit    | Vitest                   | Node, no DOM | Identity, selection, store, subscriptions, editing, keyboard |
-| Adapter unit | Vitest + Testing Library | jsdom        | Hooks/components, focus, editing, keyboard normalization     |
-| Browser bench | Playwright             | Chromium     | Render-count harness in `benchmarks/react-harness`           |
+| Layer         | Tool                     | Environment  | Scope                                                        |
+| ------------- | ------------------------ | ------------ | ------------------------------------------------------------ |
+| Core unit     | Vitest                   | Node, no DOM | Identity, selection, store, subscriptions, editing, keyboard |
+| Adapter unit  | Vitest + Testing Library | jsdom        | Hooks/components, focus, editing, keyboard normalization     |
+| Browser bench | Playwright               | Chromium     | Render-count harness in `benchmarks/react-harness`           |
 
 Commands:
 
@@ -80,11 +80,11 @@ pnpm exec playwright install chromium
 
 ## Placement and naming
 
-- Unit tests live beside the source: `packages/<package>/src/<module>.test.ts`.
+- Unit tests live in `packages/<package>/tests/<module>.test.ts`, outside `src`.
 - Use kebab-case and `.test.ts`; React component/hook tests use `.test.tsx`.
 - React test files start with `// @vitest-environment jsdom`; core tests stay in Node.
-- Shared React fixtures live in `packages/react/src/test-utils.tsx` and are excluded from
-  the package build.
+- Shared React fixtures live in `packages/react/tests/support/` and are never part of the package
+  build.
 - Browser benchmark specs live in `benchmarks/react/`.
 - Keep core tests framework-free; no React/Vue/Svelte imports.
 - Prefer behavior-level assertions over internal implementation details.

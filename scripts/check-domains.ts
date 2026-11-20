@@ -1,8 +1,7 @@
 /**
  * Domain import-direction checker (plan 00 §4.4).
  *
- * Report mode (default) prints violations and exits 0 so the rules can be adopted while the
- * source tree is still being split into domain folders. `--strict` exits 1 on any violation.
+ * Blocking by default: any violation exits 1. `--report` prints violations and exits 0.
  * `--verbose` prints every violation instead of the first few per rule.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -23,7 +22,7 @@ type PackageRules = {
 };
 
 const repoRoot = resolve(import.meta.dirname, "..");
-const strict = process.argv.includes("--strict");
+const strict = !process.argv.includes("--report");
 const verbose = process.argv.includes("--verbose");
 const SAMPLE = 8;
 
@@ -354,7 +353,7 @@ if (violations.size === 0) {
 
   console.log("");
   console.log(
-    `${total} violation(s) in ${violations.size} rule(s). ${strict ? "Strict mode: failing." : "Report mode: exit 0."}`,
+    `${total} violation(s) in ${violations.size} rule(s). ${strict ? "Failing." : "Report mode: exit 0."}`,
   );
 }
 

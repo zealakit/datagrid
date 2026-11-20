@@ -256,9 +256,9 @@ Do not hardcode application labels or render a table structure inside the adapte
 
 ## Testing
 
-React tests live beside source as `*.test.tsx`. Use a `// @vitest-environment jsdom` docblock
+React tests live in `packages/react/tests/` as `*.test.tsx`. Use a `// @vitest-environment jsdom` docblock
 and Testing Library (`render`, `renderHook`, `fireEvent`, `waitFor`, `cleanup`). The shared
-fixture is `src/test-utils.tsx`.
+fixture is `tests/support/render.tsx`.
 
 Required coverage when changing the adapter:
 

@@ -82,7 +82,7 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
   `registerFocusTarget`; portals/popovers use the same registration.
 - Editor key ownership is explicit (`preventDefault`/`stopPropagation`), not inferred from
   DOM focus. IME uses `isComposing` + legacy `keyCode === 229`.
-- Verify with `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm build:docs`,
+- Verify with `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm check:domains`, `pnpm build:docs`,
   and `pnpm validate:package` when runtime UI or docs demos change. Verify no virtualization
   dependency was added and accessibility/focus-fallback, range/pointer, clipboard, history,
   and performance render invariants pass. Run benchmarks when hot paths change.

@@ -267,31 +267,24 @@ Input is normalized (`key`, modifiers, `isPrintable`, `isComposing`,
 
 ## Module layout
 
-The core stays flat:
+The core is organized by domain folders. Each folder has an `index.ts`; cross-folder imports go
+through it, and `pnpm check:domains` enforces the direction:
 
 ```text
 packages/core/src/
-├── index.ts        # Only package entry; re-exports internal core surface
-├── identity.ts     # CellAddress, createCellAddress, cellAddressesEqual
-├── types.ts        # Options/state/store, editing, validation, result contracts
-├── editing.ts      # Object.is equality, session creation/transitions, change event
-├── keyboard.ts     # Normalized input/results and command resolution
-├── clipboard.ts    # Tagged clipboard model and bounded TSV codec
-├── store.ts        # createGridStore, selection, clipboard planning, editing, navigation order
-├── identity.test.ts
-├── store.test.ts
-├── editing.test.ts
-├── keyboard.test.ts
-├── range.test.ts
-├── clipboard.test.ts
-├── history.test.ts
-└── index.test.ts
+├── index.ts        # Re-exports each domain's index; nothing else
+├── foundation/     # identity, equality, listener helpers
+├── view/           # columns, navigation order, capabilities, cell model, range geometry
+├── store/          # shared kernel: state, notification, commitState, subscriptions
+├── headers/  sizing/  selection/  editing/  history/  clipboard/  keyboard/
+└── grid/           # createGridStore composition root, updateView
 ```
 
-Do not create empty `grid/`, `model/`, or `events/` directories in advance. Split modules
-only when real code warrants a new boundary.
+Tests live in `packages/core/tests/`, outside `src`.
 
-Keep `src/index.ts` as the only package entry. Do not add package subpath exports.
+`src/index.ts` is the package entry. Each domain folder is also exposed as a private subpath
+(`@zealakit/datagrid-core/<domain>`) so adapters import only the domains they use; core stays
+private and these subpaths are internal wiring, not public API.
 
 ## TypeScript
 
