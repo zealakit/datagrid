@@ -10,11 +10,11 @@ import { CLIPBOARD_APPLIED_PLAN_LIMIT, serializeClipboardData } from "./clipboar
 import {
   cellAddressesEqual,
   createCellAddress,
-  sameIdentifier,
   sameIdentifierOrder,
   valuesEqual,
 } from "./foundation/index.js";
-import { createIndexMap, createNavigationOrder, resolveCapabilities } from "./view/index.js";
+import { createIndexMap, createNavigationOrder } from "./view/index.js";
+import { createStoreKernel } from "./store/index.js";
 import { columnIndexToLabel, normalizeHeaderConfig } from "./headers.js";
 import {
   DEFAULT_COLUMN_WIDTH,
@@ -58,13 +58,8 @@ import type {
   EditingSession,
   EditingSessionId,
   ExtendRangeResult,
-  GridCellListener,
   GridColumn,
   GridOptions,
-  GridRangeListener,
-  GridSelectionState,
-  GridState,
-  GridStateListener,
   GridStore,
   HistoryApplyResult,
   HistoryCellChange,
@@ -73,7 +68,6 @@ import type {
   HistoryOperationType,
   HistoryState,
   RangeChangeResult,
-  RangeDirection,
   ResolvedCellRange,
   StartEditingResult,
   UpdateDraftResult,
@@ -96,9 +90,6 @@ import type {
   SetRowHeightResult,
 } from "./sizing.js";
 
-type CellSubscriptions<TRowId, TColumnId> = Map<TRowId, Map<TColumnId, Set<GridCellListener>>>;
-
-const DISPOSED_ERROR = "Grid store has been disposed.";
 const NOTIFYING_EDIT_ERROR = "Editing commands cannot run during store notification.";
 const NOTIFYING_RANGE_ERROR = "Range commands cannot run during store notification.";
 const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.";
@@ -115,28 +106,44 @@ const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.
 export function createGridStore<TRow, TRowId, TColumnId>(
   options: GridOptions<TRow, TRowId, TColumnId>,
 ): GridStore<TRow, TRowId, TColumnId> {
-  const rowsById = new Map<TRowId, TRow>();
-  options.rows.forEach((row, index) => {
-    const rowId = options.getRowId(row, index);
-
-    if (rowsById.has(rowId)) {
-      throw new Error(`Duplicate row ID at index ${index}: ${String(rowId)}`);
-    }
-
-    rowsById.set(rowId, row);
+  const k = createStoreKernel<TRow, TRowId, TColumnId>({
+    rows: options.rows,
+    columns: options.columns,
+    getRowId: options.getRowId,
+    capabilities: options.capabilities,
+    isCellEditable: options.isCellEditable,
   });
+  const {
+    rowsById,
+    columnsById,
+    capabilities,
+    stateListeners,
+    rangeListeners,
+    cellSubscriptions,
+    cellDataVersions,
+    pendingUpdates,
+    rowHeaderSelectionListeners,
+    columnHeaderSelectionListeners,
+    ensureActive,
+    assertCellExists,
+    getCellModel,
+    canEditCellModel,
+    canEditCell,
+    normalizeCell,
+    sameRange,
+    sameResolvedRange,
+    resolveRange,
+    isWithinRange,
+    isFullRowInRange,
+    isFullColumnInRange,
+    isAllInRange,
+    notify,
+    collectRangeMembershipChanges,
+    notifyHeaderSelectionChanges,
+    commitState,
+    touchDataCells,
+  } = k;
 
-  const columnsById = new Map<TColumnId, GridColumn<TRow, TColumnId>>();
-  options.columns.forEach((column, index) => {
-    if (columnsById.has(column.id)) {
-      throw new Error(`Duplicate column ID at index ${index}: ${String(column.id)}`);
-    }
-
-    columnsById.set(column.id, column);
-  });
-
-  const capabilities = resolveCapabilities(options.capabilities);
-  const editabilityResolver = options.isCellEditable;
   const validateEdit = options.validateEdit;
   const commitEditHandler = options.commitEdit;
   const validateCellChange = options.validateCellChange;
@@ -149,16 +156,6 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     : 100;
   const historyEnabled = requestedHistory && historyLimit > 0;
   const recordCommittedValues = historyOptions?.recordCommittedValues === true;
-  let rows = Object.freeze([...options.rows]);
-  let columns = Object.freeze([...options.columns]);
-  let rowOrderIndex = createIndexMap([...rowsById.keys()]);
-  let columnOrderIndex = createIndexMap([...columnsById.keys()]);
-  let navigationOrder = createNavigationOrder(
-    Object.freeze([...rowsById.keys()]),
-    Object.freeze([...columnsById.keys()]),
-    rowOrderIndex,
-    columnOrderIndex,
-  );
 
   const sizingOptions = options.sizing;
   const rowSizing = sizingOptions?.rowSizing;
@@ -252,53 +249,22 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   const onColumnWidthsChange = sizingOptions?.onColumnWidthsChange;
   const onRowHeightsChange = sizingOptions?.onRowHeightsChange;
   const headerConfig = normalizeHeaderConfig(options.headers);
-  const rowHeaderSelectionListeners = new Map<TRowId, Set<() => void>>();
-  const columnHeaderSelectionListeners = new Map<TColumnId, Set<() => void>>();
 
-  let state: GridState<TRow, TRowId, TColumnId> = Object.freeze({
-    rows,
-    columns,
-    activeCell: null,
-    selectedCell: null,
-    range: null,
-    editing: null,
-    version: 0,
-  });
-  let selectionState: GridSelectionState<TRowId, TColumnId> = Object.freeze({
-    activeCell: null,
-    selectedCell: null,
-    range: null,
-  });
-  let cachedRange: ResolvedCellRange<TRowId, TColumnId> | null = null;
   let historyOperationSequence = 0;
   let undoStack: HistoryOperation<TRowId, TColumnId>[] = [];
   let redoStack: HistoryOperation<TRowId, TColumnId>[] = [];
   const historyListeners = new Set<() => void>();
   let historyState = createHistoryState();
 
-  const stateListeners = new Set<GridStateListener<TRow, TRowId, TColumnId>>();
-  const rangeListeners = new Set<GridRangeListener>();
-  const cellSubscriptions: CellSubscriptions<TRowId, TColumnId> = new Map();
-  const cellDataVersions = new Map<TRowId, Map<TColumnId, number>>();
-  const pendingUpdates: Array<() => void> = [];
   let sessionSequence = 0;
   let clipboardPlanSequence = 0;
-  let batchApplyInFlight = false;
   const appliedClipboardPlans = new Set<number>();
-  let isNotifying = false;
   let isNotifyingHistory = false;
-  let disposed = false;
-
-  function ensureActive(): void {
-    if (disposed) {
-      throw new Error(DISPOSED_ERROR);
-    }
-  }
 
   function ensureEditingMutable(): void {
     ensureActive();
 
-    if (isNotifying) {
+    if (k.isNotifying) {
       throw new Error(NOTIFYING_EDIT_ERROR);
     }
   }
@@ -371,16 +337,16 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const rowSnapshot = rowId !== undefined ? [...(rowSizeListeners.get(rowId) ?? [])] : [];
 
     for (const listener of sizingSnapshot) {
-      if (disposed) {
+      if (k.disposed) {
         break;
       }
 
       listener();
     }
 
-    if (!disposed) {
+    if (!k.disposed) {
       for (const listener of columnSnapshot) {
-        if (disposed) {
+        if (k.disposed) {
           break;
         }
 
@@ -388,9 +354,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
     }
 
-    if (!disposed) {
+    if (!k.disposed) {
       for (const listener of rowSnapshot) {
-        if (disposed) {
+        if (k.disposed) {
           break;
         }
 
@@ -428,17 +394,17 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     );
 
     for (const listener of sizingSnapshot) {
-      if (disposed) {
+      if (k.disposed) {
         break;
       }
 
       listener();
     }
 
-    if (!disposed) {
+    if (!k.disposed) {
       for (const listeners of columnSnapshots) {
         for (const listener of listeners) {
-          if (disposed) {
+          if (k.disposed) {
             break;
           }
 
@@ -447,10 +413,10 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
     }
 
-    if (!disposed) {
+    if (!k.disposed) {
       for (const listeners of rowSnapshots) {
         for (const listener of listeners) {
-          if (disposed) {
+          if (k.disposed) {
             break;
           }
 
@@ -788,512 +754,12 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     };
   }
 
-  function assertCellExists(cell: CellAddress<TRowId, TColumnId>): void {
-    if (!rowsById.has(cell.rowId) || !columnsById.has(cell.columnId)) {
-      throw new Error(
-        `Cell address does not exist in this grid: ${String(cell.rowId)} / ${String(cell.columnId)}`,
-      );
-    }
-  }
-
-  function getCellModel(cell: CellAddress<TRowId, TColumnId>): {
-    row: TRow;
-    column: GridColumn<TRow, TColumnId>;
-  } | null {
-    if (!rowsById.has(cell.rowId) || !columnsById.has(cell.columnId)) {
-      return null;
-    }
-
-    return {
-      row: rowsById.get(cell.rowId) as TRow,
-      column: columnsById.get(cell.columnId) as GridColumn<TRow, TColumnId>,
-    };
-  }
-
-  function canEditCellModel(rowId: TRowId, row: TRow, columnId: TColumnId): boolean {
-    if (!capabilities.editable) {
-      return false;
-    }
-
-    if (!editabilityResolver) {
-      return true;
-    }
-
-    try {
-      return editabilityResolver({ row, rowId, columnId });
-    } catch {
-      return false;
-    }
-  }
-
-  function canEditCell(cell: CellAddress<TRowId, TColumnId>): boolean {
-    const model = getCellModel(cell);
-
-    return model ? canEditCellModel(cell.rowId, model.row, cell.columnId) : false;
-  }
-
-  function normalizeCell(
-    cell: CellAddress<TRowId, TColumnId> | null,
-  ): CellAddress<TRowId, TColumnId> | null {
-    if (cell === null) {
-      return null;
-    }
-
-    assertCellExists(cell);
-
-    // Copy the address so later mutation of a caller-owned object cannot
-    // silently mutate store state.
-    return createCellAddress(cell.rowId, cell.columnId);
-  }
-
   function getSession(sessionId: EditingSessionId): EditingSession<TRowId, TColumnId> | null {
-    return state.editing?.id === sessionId ? state.editing : null;
-  }
-
-  function getCellSubscriptions(
-    address: CellAddress<TRowId, TColumnId>,
-  ): Set<GridCellListener> | undefined {
-    return cellSubscriptions.get(address.rowId)?.get(address.columnId);
-  }
-
-  function sameRange(
-    left: CellRange<TRowId, TColumnId> | null,
-    right: CellRange<TRowId, TColumnId> | null,
-  ): boolean {
-    if (left === null || right === null) {
-      return left === right;
-    }
-
-    return (
-      cellAddressesEqual(left.anchor, right.anchor) && cellAddressesEqual(left.focus, right.focus)
-    );
-  }
-
-  function sameResolvedRange(
-    left: ResolvedCellRange<TRowId, TColumnId> | null,
-    right: ResolvedCellRange<TRowId, TColumnId> | null,
-  ): boolean {
-    if (left === right) {
-      return true;
-    }
-
-    if (!left || !right) {
-      return false;
-    }
-
-    return (
-      cellAddressesEqual(left.anchor, right.anchor) &&
-      cellAddressesEqual(left.focus, right.focus) &&
-      sameIdentifier(left.rowStart, right.rowStart) &&
-      sameIdentifier(left.rowEnd, right.rowEnd) &&
-      sameIdentifier(left.columnStart, right.columnStart) &&
-      sameIdentifier(left.columnEnd, right.columnEnd) &&
-      left.rowDirection === right.rowDirection &&
-      left.columnDirection === right.columnDirection
-    );
-  }
-
-  function resolveRange(
-    range: CellRange<TRowId, TColumnId> | null,
-  ): ResolvedCellRange<TRowId, TColumnId> | null {
-    if (!range) {
-      return null;
-    }
-
-    const anchorRowIndex = rowOrderIndex.get(range.anchor.rowId);
-    const anchorColumnIndex = columnOrderIndex.get(range.anchor.columnId);
-    const focusRowIndex = rowOrderIndex.get(range.focus.rowId);
-    const focusColumnIndex = columnOrderIndex.get(range.focus.columnId);
-
-    if (
-      anchorRowIndex === undefined ||
-      anchorColumnIndex === undefined ||
-      focusRowIndex === undefined ||
-      focusColumnIndex === undefined
-    ) {
-      return null;
-    }
-
-    const rowStartIndex = Math.min(anchorRowIndex, focusRowIndex);
-    const rowEndIndex = Math.max(anchorRowIndex, focusRowIndex);
-    const columnStartIndex = Math.min(anchorColumnIndex, focusColumnIndex);
-    const columnEndIndex = Math.max(anchorColumnIndex, focusColumnIndex);
-    const rowDirection: RangeDirection =
-      focusRowIndex > anchorRowIndex
-        ? "forward"
-        : focusRowIndex < anchorRowIndex
-          ? "backward"
-          : "none";
-    const columnDirection: RangeDirection =
-      focusColumnIndex > anchorColumnIndex
-        ? "forward"
-        : focusColumnIndex < anchorColumnIndex
-          ? "backward"
-          : "none";
-
-    return Object.freeze({
-      anchor: range.anchor,
-      focus: range.focus,
-      rowStart: navigationOrder.rowIds[rowStartIndex] as TRowId,
-      rowEnd: navigationOrder.rowIds[rowEndIndex] as TRowId,
-      columnStart: navigationOrder.columnIds[columnStartIndex] as TColumnId,
-      columnEnd: navigationOrder.columnIds[columnEndIndex] as TColumnId,
-      rowDirection,
-      columnDirection,
-    });
-  }
-
-  function isWithinRangeWithOrder(
-    cell: CellAddress<TRowId, TColumnId>,
-    range: ResolvedCellRange<TRowId, TColumnId> | null,
-    rowIndexMap: Map<TRowId, number>,
-    columnIndexMap: Map<TColumnId, number>,
-  ): boolean {
-    if (!range) {
-      return false;
-    }
-
-    const rowIndex = rowIndexMap.get(cell.rowId);
-    const columnIndex = columnIndexMap.get(cell.columnId);
-    const rowStart = rowIndexMap.get(range.rowStart);
-    const rowEnd = rowIndexMap.get(range.rowEnd);
-    const columnStart = columnIndexMap.get(range.columnStart);
-    const columnEnd = columnIndexMap.get(range.columnEnd);
-
-    return (
-      rowIndex !== undefined &&
-      columnIndex !== undefined &&
-      rowStart !== undefined &&
-      rowEnd !== undefined &&
-      columnStart !== undefined &&
-      columnEnd !== undefined &&
-      rowIndex >= rowStart &&
-      rowIndex <= rowEnd &&
-      columnIndex >= columnStart &&
-      columnIndex <= columnEnd
-    );
-  }
-
-  function isWithinRange(
-    cell: CellAddress<TRowId, TColumnId>,
-    range: ResolvedCellRange<TRowId, TColumnId> | null,
-  ): boolean {
-    return isWithinRangeWithOrder(cell, range, rowOrderIndex, columnOrderIndex);
-  }
-
-  function isFullRowInRange(
-    range: ResolvedCellRange<TRowId, TColumnId> | null,
-    rowId: TRowId,
-  ): boolean {
-    if (!range || navigationOrder.columnIds.length === 0) {
-      return false;
-    }
-
-    const rowIndex = rowOrderIndex.get(rowId);
-    const rowStart = rowOrderIndex.get(range.rowStart);
-    const rowEnd = rowOrderIndex.get(range.rowEnd);
-    const columnStart = columnOrderIndex.get(range.columnStart);
-    const columnEnd = columnOrderIndex.get(range.columnEnd);
-
-    return (
-      rowIndex !== undefined &&
-      rowStart !== undefined &&
-      rowEnd !== undefined &&
-      columnStart === 0 &&
-      columnEnd === navigationOrder.columnIds.length - 1 &&
-      rowIndex >= rowStart &&
-      rowIndex <= rowEnd
-    );
-  }
-
-  function isFullColumnInRange(
-    range: ResolvedCellRange<TRowId, TColumnId> | null,
-    columnId: TColumnId,
-  ): boolean {
-    if (!range || navigationOrder.rowIds.length === 0) {
-      return false;
-    }
-
-    const columnIndex = columnOrderIndex.get(columnId);
-    const columnStart = columnOrderIndex.get(range.columnStart);
-    const columnEnd = columnOrderIndex.get(range.columnEnd);
-    const rowStart = rowOrderIndex.get(range.rowStart);
-    const rowEnd = rowOrderIndex.get(range.rowEnd);
-
-    return (
-      columnIndex !== undefined &&
-      columnStart !== undefined &&
-      columnEnd !== undefined &&
-      rowStart === 0 &&
-      rowEnd === navigationOrder.rowIds.length - 1 &&
-      columnIndex >= columnStart &&
-      columnIndex <= columnEnd
-    );
-  }
-
-  function isAllInRange(range: ResolvedCellRange<TRowId, TColumnId> | null): boolean {
-    if (!range) {
-      return false;
-    }
-
-    const rowStart = rowOrderIndex.get(range.rowStart);
-    const rowEnd = rowOrderIndex.get(range.rowEnd);
-    const columnStart = columnOrderIndex.get(range.columnStart);
-    const columnEnd = columnOrderIndex.get(range.columnEnd);
-
-    return (
-      rowStart === 0 &&
-      rowEnd === navigationOrder.rowIds.length - 1 &&
-      columnStart === 0 &&
-      columnEnd === navigationOrder.columnIds.length - 1
-    );
-  }
-
-  function notifyHeaderSelectionChanges(
-    previousRange: ResolvedCellRange<TRowId, TColumnId> | null,
-    nextRange: ResolvedCellRange<TRowId, TColumnId> | null,
-    rowOrderChanged = false,
-    columnOrderChanged = false,
-  ): void {
-    const rowChanges: Array<[TRowId, Set<() => void>]> = [];
-    const columnChanges: Array<[TColumnId, Set<() => void>]> = [];
-
-    for (const [rowId, listeners] of rowHeaderSelectionListeners) {
-      if (
-        rowOrderChanged ||
-        isFullRowInRange(previousRange, rowId) !== isFullRowInRange(nextRange, rowId)
-      ) {
-        rowChanges.push([rowId, new Set(listeners)]);
-      }
-    }
-
-    for (const [columnId, listeners] of columnHeaderSelectionListeners) {
-      if (
-        columnOrderChanged ||
-        isFullColumnInRange(previousRange, columnId) !== isFullColumnInRange(nextRange, columnId)
-      ) {
-        columnChanges.push([columnId, new Set(listeners)]);
-      }
-    }
-
-    for (const [, listeners] of rowChanges) {
-      for (const listener of listeners) {
-        if (disposed) {
-          break;
-        }
-
-        listener();
-      }
-    }
-
-    for (const [, listeners] of columnChanges) {
-      for (const listener of listeners) {
-        if (disposed) {
-          break;
-        }
-
-        listener();
-      }
-    }
-  }
-
-  function collectRangeMembershipChanges(
-    previousRange: ResolvedCellRange<TRowId, TColumnId> | null,
-    nextRange: ResolvedCellRange<TRowId, TColumnId> | null,
-    previousRowIndexMap: Map<TRowId, number> = rowOrderIndex,
-    previousColumnIndexMap: Map<TColumnId, number> = columnOrderIndex,
-  ): CellAddress<TRowId, TColumnId>[] {
-    const changed: CellAddress<TRowId, TColumnId>[] = [];
-
-    for (const [rowId, columns] of cellSubscriptions) {
-      for (const columnId of columns.keys()) {
-        const cell = createCellAddress(rowId, columnId);
-        const wasInRange = isWithinRangeWithOrder(
-          cell,
-          previousRange,
-          previousRowIndexMap,
-          previousColumnIndexMap,
-        );
-        const isInRange = isWithinRange(cell, nextRange);
-
-        if (wasInRange !== isInRange) {
-          changed.push(cell);
-        }
-      }
-    }
-
-    return changed;
-  }
-
-  function getAffectedCells(
-    cells: readonly (CellAddress<TRowId, TColumnId> | null)[],
-  ): CellAddress<TRowId, TColumnId>[] {
-    const affected: CellAddress<TRowId, TColumnId>[] = [];
-    const seen = new Map<TRowId, Set<TColumnId>>();
-
-    for (const cell of cells) {
-      if (cell === null) {
-        continue;
-      }
-
-      let columns = seen.get(cell.rowId);
-
-      if (!columns) {
-        columns = new Set();
-        seen.set(cell.rowId, columns);
-      }
-
-      if (columns.has(cell.columnId)) {
-        continue;
-      }
-
-      columns.add(cell.columnId);
-      affected.push(cell);
-    }
-
-    return affected;
-  }
-
-  function notify(
-    cells: readonly (CellAddress<TRowId, TColumnId> | null)[],
-    rangeChanged = false,
-  ): void {
-    const affectedCells = getAffectedCells(cells);
-
-    // Snapshot the listeners before notifying anyone. A listener that
-    // subscribes during this transaction must not receive it.
-    const cellListenerSnapshots = affectedCells.map((cell) => [
-      ...(getCellSubscriptions(cell) ?? []),
-    ]);
-    const rangeListenerSnapshot = rangeChanged ? [...rangeListeners] : [];
-
-    isNotifying = true;
-
-    try {
-      for (const listener of [...stateListeners]) {
-        if (disposed) {
-          break;
-        }
-
-        listener(state);
-      }
-
-      if (!disposed) {
-        for (const listener of rangeListenerSnapshot) {
-          if (disposed) {
-            break;
-          }
-
-          listener();
-        }
-      }
-
-      if (!disposed) {
-        for (const listeners of cellListenerSnapshots) {
-          if (disposed) {
-            break;
-          }
-
-          for (const listener of listeners) {
-            if (disposed) {
-              break;
-            }
-
-            listener();
-          }
-        }
-      }
-    } finally {
-      isNotifying = false;
-    }
-
-    if (disposed) {
-      return;
-    }
-
-    while (pendingUpdates.length > 0) {
-      const update = pendingUpdates.shift();
-
-      if (update) {
-        update();
-      }
-    }
-  }
-
-  /**
-   * Commits one store transaction. Active/selected/editing changes are
-   * evaluated together so callers cannot produce inconsistent snapshots.
-   */
-  function commitState(
-    nextActiveCell: CellAddress<TRowId, TColumnId> | null,
-    nextSelectedCell: CellAddress<TRowId, TColumnId> | null,
-    nextEditing: EditingSession<TRowId, TColumnId> | null,
-    nextRange: CellRange<TRowId, TColumnId> | null = state.range,
-  ): boolean {
-    const activeChanged = !cellAddressesEqual(state.activeCell, nextActiveCell);
-    const selectedChanged = !cellAddressesEqual(state.selectedCell, nextSelectedCell);
-    const editingChanged = state.editing !== nextEditing;
-    const rangeChanged = !sameRange(state.range, nextRange);
-
-    if (!activeChanged && !selectedChanged && !editingChanged && !rangeChanged) {
-      return false;
-    }
-
-    const previousActiveCell = state.activeCell;
-    const previousSelectedCell = state.selectedCell;
-    const previousEditing = state.editing;
-    const previousRange = cachedRange;
-    const nextRangeResolved = resolveRange(nextRange);
-
-    state = Object.freeze({
-      rows: state.rows,
-      columns: state.columns,
-      activeCell: nextActiveCell,
-      selectedCell: nextSelectedCell,
-      range: nextRange,
-      editing: nextEditing,
-      version: state.version + 1,
-    });
-
-    if (activeChanged || selectedChanged || rangeChanged) {
-      selectionState = Object.freeze({
-        activeCell: nextActiveCell,
-        selectedCell: nextSelectedCell,
-        range: nextRange,
-      });
-    }
-
-    cachedRange = nextRangeResolved;
-
-    const affectedCells: Array<CellAddress<TRowId, TColumnId> | null> = [];
-
-    if (activeChanged) {
-      affectedCells.push(previousActiveCell, nextActiveCell);
-    }
-
-    if (selectedChanged) {
-      affectedCells.push(previousSelectedCell, nextSelectedCell);
-    }
-
-    if (editingChanged) {
-      affectedCells.push(previousEditing?.cell ?? null, nextEditing?.cell ?? null);
-    }
-
-    if (rangeChanged) {
-      affectedCells.push(...collectRangeMembershipChanges(previousRange, nextRangeResolved));
-    }
-
-    notify(affectedCells, rangeChanged);
-
-    if (rangeChanged) {
-      notifyHeaderSelectionChanges(previousRange, nextRangeResolved);
-    }
-
-    return true;
+    return k.state.editing?.id === sessionId ? k.state.editing : null;
   }
 
   function ensureSelectionMutable(): void {
-    if (state.editing !== null) {
+    if (k.state.editing !== null) {
       throw new Error("Cannot change selection while editing. Commit or cancel the session first.");
     }
   }
@@ -1302,7 +768,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     ensureActive();
     ensureSelectionMutable();
 
-    if (isNotifying) {
+    if (k.isNotifying) {
       pendingUpdates.push(command);
       return;
     }
@@ -1314,7 +780,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     ensureActive();
     ensureSelectionMutable();
 
-    if (isNotifying) {
+    if (k.isNotifying) {
       throw new Error(NOTIFYING_RANGE_ERROR);
     }
   }
@@ -1364,15 +830,15 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       anchor: normalizedAnchor,
       focus: normalizedFocus,
     });
-    const changed = commitState(normalizedFocus, normalizedFocus, state.editing, nextRange);
+    const changed = commitState(normalizedFocus, normalizedFocus, k.state.editing, nextRange);
 
-    if (!cachedRange) {
+    if (!k.cachedRange) {
       return { status: "invalid-cell", cell: focus };
     }
 
     return {
       status: changed ? "set" : "unchanged",
-      range: cachedRange,
+      range: k.cachedRange,
     };
   }
 
@@ -1391,7 +857,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "invalid-cell", cell: focus };
     }
 
-    const anchor = state.range?.anchor ?? state.activeCell ?? state.selectedCell;
+    const anchor = k.state.range?.anchor ?? k.state.activeCell ?? k.state.selectedCell;
 
     if (!anchor) {
       return { status: "no-anchor" };
@@ -1406,15 +872,15 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       anchor,
       focus: normalizedFocus,
     });
-    const changed = commitState(normalizedFocus, normalizedFocus, state.editing, nextRange);
+    const changed = commitState(normalizedFocus, normalizedFocus, k.state.editing, nextRange);
 
-    if (!cachedRange) {
+    if (!k.cachedRange) {
       return { status: "invalid-cell", cell: focus };
     }
 
     return {
       status: changed ? "set" : "unchanged",
-      range: cachedRange,
+      range: k.cachedRange,
     };
   }
 
@@ -1431,12 +897,12 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     ensureRangeMutable();
 
-    if (!state.range) {
+    if (!k.state.range) {
       return { status: "no-range" };
     }
 
-    const cell = state.activeCell ?? state.range.focus;
-    commitState(cell, cell, state.editing, null);
+    const cell = k.state.activeCell ?? k.state.range.focus;
+    commitState(cell, cell, k.state.editing, null);
 
     return { status: "collapsed", cell };
   }
@@ -1450,17 +916,17 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     ensureRangeMutable();
 
-    if (!state.range) {
+    if (!k.state.range) {
       return { status: "no-range" };
     }
 
-    commitState(state.activeCell, null, state.editing, null);
+    commitState(k.state.activeCell, null, k.state.editing, null);
 
     return { status: "cleared" };
   }
 
   function isCellInRange(cell: CellAddress<TRowId, TColumnId>): boolean {
-    return isWithinRange(cell, cachedRange);
+    return isWithinRange(cell, k.cachedRange);
   }
 
   function createWholeRange(
@@ -1479,10 +945,10 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     ensureRangeMutable();
 
-    const anchorRowIndex = rowOrderIndex.get(anchorRowId);
-    const focusRowIndex = rowOrderIndex.get(focusRowId);
-    const anchorColumnIndex = columnOrderIndex.get(anchorColumnId);
-    const focusColumnIndex = columnOrderIndex.get(focusColumnId);
+    const anchorRowIndex = k.rowOrderIndex.get(anchorRowId);
+    const focusRowIndex = k.rowOrderIndex.get(focusRowId);
+    const anchorColumnIndex = k.columnOrderIndex.get(anchorColumnId);
+    const focusColumnIndex = k.columnOrderIndex.get(focusColumnId);
 
     if (anchorRowIndex === undefined || focusRowIndex === undefined) {
       return {
@@ -1502,22 +968,22 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const rowEndIndex = Math.max(anchorRowIndex, focusRowIndex);
     const columnStartIndex = Math.min(anchorColumnIndex, focusColumnIndex);
     const columnEndIndex = Math.max(anchorColumnIndex, focusColumnIndex);
-    const rowStartId = navigationOrder.rowIds[rowStartIndex] as TRowId;
-    const rowEndId = navigationOrder.rowIds[rowEndIndex] as TRowId;
-    const columnStartId = navigationOrder.columnIds[columnStartIndex] as TColumnId;
-    const columnEndId = navigationOrder.columnIds[columnEndIndex] as TColumnId;
+    const rowStartId = k.navigationOrder.rowIds[rowStartIndex] as TRowId;
+    const rowEndId = k.navigationOrder.rowIds[rowEndIndex] as TRowId;
+    const columnStartId = k.navigationOrder.columnIds[columnStartIndex] as TColumnId;
+    const columnEndId = k.navigationOrder.columnIds[columnEndIndex] as TColumnId;
     const anchor = createCellAddress(rowStartId, columnStartId);
     const focus = createCellAddress(rowEndId, columnEndId);
     const active = createCellAddress(activeRowId, activeColumnId);
-    const changed = commitState(active, active, state.editing, { anchor, focus });
+    const changed = commitState(active, active, k.state.editing, { anchor, focus });
 
-    if (!cachedRange) {
+    if (!k.cachedRange) {
       return { status: "invalid-cell", cell: focus };
     }
 
     return {
       status: changed ? "set" : "unchanged",
-      range: cachedRange,
+      range: k.cachedRange,
     };
   }
 
@@ -1531,13 +997,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "disabled" };
     }
 
-    if (navigationOrder.columnIds.length === 0) {
+    if (k.navigationOrder.columnIds.length === 0) {
       return { status: "invalid-cell", cell: createCellAddress(anchorRowId, "" as TColumnId) };
     }
 
-    const firstColumnId = navigationOrder.columnIds[0] as TColumnId;
-    const lastColumnId = navigationOrder.columnIds[
-      navigationOrder.columnIds.length - 1
+    const firstColumnId = k.navigationOrder.columnIds[0] as TColumnId;
+    const lastColumnId = k.navigationOrder.columnIds[
+      k.navigationOrder.columnIds.length - 1
     ] as TColumnId;
     return createWholeRange(
       anchorRowId,
@@ -1559,12 +1025,12 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "disabled" };
     }
 
-    if (navigationOrder.rowIds.length === 0) {
+    if (k.navigationOrder.rowIds.length === 0) {
       return { status: "invalid-cell", cell: createCellAddress("" as TRowId, anchorColumnId) };
     }
 
-    const firstRowId = navigationOrder.rowIds[0] as TRowId;
-    const lastRowId = navigationOrder.rowIds[navigationOrder.rowIds.length - 1] as TRowId;
+    const firstRowId = k.navigationOrder.rowIds[0] as TRowId;
+    const lastRowId = k.navigationOrder.rowIds[k.navigationOrder.rowIds.length - 1] as TRowId;
     return createWholeRange(
       firstRowId,
       lastRowId,
@@ -1582,15 +1048,15 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "disabled" };
     }
 
-    if (navigationOrder.rowIds.length === 0 || navigationOrder.columnIds.length === 0) {
+    if (k.navigationOrder.rowIds.length === 0 || k.navigationOrder.columnIds.length === 0) {
       return { status: "invalid-cell", cell: createCellAddress("" as TRowId, "" as TColumnId) };
     }
 
-    const firstRowId = navigationOrder.rowIds[0] as TRowId;
-    const lastRowId = navigationOrder.rowIds[navigationOrder.rowIds.length - 1] as TRowId;
-    const firstColumnId = navigationOrder.columnIds[0] as TColumnId;
-    const lastColumnId = navigationOrder.columnIds[
-      navigationOrder.columnIds.length - 1
+    const firstRowId = k.navigationOrder.rowIds[0] as TRowId;
+    const lastRowId = k.navigationOrder.rowIds[k.navigationOrder.rowIds.length - 1] as TRowId;
+    const firstColumnId = k.navigationOrder.columnIds[0] as TColumnId;
+    const lastColumnId = k.navigationOrder.columnIds[
+      k.navigationOrder.columnIds.length - 1
     ] as TColumnId;
     return createWholeRange(
       firstRowId,
@@ -1608,8 +1074,8 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   ): StartEditingResult<TRowId, TColumnId> {
     ensureEditingMutable();
 
-    if (state.editing) {
-      return { status: "session-active", session: state.editing };
+    if (k.state.editing) {
+      return { status: "session-active", session: k.state.editing };
     }
 
     const model = getCellModel(cell);
@@ -1663,7 +1129,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     }
 
     const nextSession = withDraft(session, value);
-    commitState(state.activeCell, state.selectedCell, nextSession);
+    commitState(k.state.activeCell, k.state.selectedCell, nextSession);
 
     return { status: "updated", session: nextSession };
   }
@@ -1693,14 +1159,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     }
 
     if (valuesEqual(session.draftValue, session.initialValue)) {
-      commitState(state.activeCell, state.selectedCell, null);
+      commitState(k.state.activeCell, k.state.selectedCell, null);
       return { status: "unchanged", sessionId, cell: session.cell };
     }
 
     const context = createEditContext(session);
 
     if (!context) {
-      commitState(state.activeCell, state.selectedCell, null);
+      commitState(k.state.activeCell, k.state.selectedCell, null);
       return { status: "invalid-session", sessionId };
     }
 
@@ -1709,7 +1175,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     if (validateEdit) {
       workingSession = withStatus(session, "validating");
-      commitState(state.activeCell, state.selectedCell, workingSession);
+      commitState(k.state.activeCell, k.state.selectedCell, workingSession);
       const validationRevision = workingSession.revision;
 
       let validation: EditValidationResult;
@@ -1720,7 +1186,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         validation = { valid: false, error };
       }
 
-      if (disposed) {
+      if (k.disposed) {
         return { status: "invalid-session", sessionId };
       }
 
@@ -1747,7 +1213,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
           phase: "validation",
           cause: validation.error,
         });
-        commitState(state.activeCell, state.selectedCell, failedSession);
+        commitState(k.state.activeCell, k.state.selectedCell, failedSession);
 
         return {
           status: "validation-failed",
@@ -1760,7 +1226,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       workingSession = liveSession;
     }
 
-    if (disposed) {
+    if (k.disposed) {
       return { status: "invalid-session", sessionId };
     }
 
@@ -1771,12 +1237,12 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const currentColumn = columnsById.get(workingSession.cell.columnId);
 
     if (currentRow === undefined || currentColumn === undefined) {
-      commitState(state.activeCell, state.selectedCell, null);
+      commitState(k.state.activeCell, k.state.selectedCell, null);
       return { status: "invalid-session", sessionId };
     }
 
     if (!canEditCellModel(workingSession.cell.rowId, currentRow, workingSession.cell.columnId)) {
-      commitState(state.activeCell, state.selectedCell, null);
+      commitState(k.state.activeCell, k.state.selectedCell, null);
       return { status: "not-editable", sessionId, cell: workingSession.cell };
     }
 
@@ -1784,7 +1250,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       const refreshedContext = createEditContext(workingSession);
 
       if (!refreshedContext) {
-        commitState(state.activeCell, state.selectedCell, null);
+        commitState(k.state.activeCell, k.state.selectedCell, null);
         return { status: "invalid-session", sessionId };
       }
 
@@ -1792,9 +1258,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     }
 
     const committingSession = withStatus(workingSession, "committing");
-    commitState(state.activeCell, state.selectedCell, committingSession);
+    commitState(k.state.activeCell, k.state.selectedCell, committingSession);
 
-    if (disposed) {
+    if (k.disposed) {
       return { status: "invalid-session", sessionId };
     }
 
@@ -1802,7 +1268,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       try {
         await commitEditHandler(commitContext);
       } catch (error) {
-        if (disposed) {
+        if (k.disposed) {
           return { status: "invalid-session", sessionId };
         }
 
@@ -1816,7 +1282,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
           phase: "commit",
           cause: error,
         });
-        commitState(state.activeCell, state.selectedCell, failedSession);
+        commitState(k.state.activeCell, k.state.selectedCell, failedSession);
 
         return {
           status: "commit-failed",
@@ -1827,7 +1293,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
     }
 
-    if (disposed) {
+    if (k.disposed) {
       return { status: "invalid-session", sessionId };
     }
 
@@ -1838,7 +1304,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     }
 
     const change = createEditChange(liveSession);
-    commitState(state.activeCell, state.selectedCell, null);
+    commitState(k.state.activeCell, k.state.selectedCell, null);
     recordHistory("edit", [
       {
         cell: change.cell,
@@ -1867,7 +1333,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       };
     }
 
-    commitState(state.activeCell, state.selectedCell, null);
+    commitState(k.state.activeCell, k.state.selectedCell, null);
 
     return {
       status: "cancelled",
@@ -1877,11 +1343,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   }
 
   function getClipboardRange(): ResolvedCellRange<TRowId, TColumnId> | null {
-    if (state.range !== null) {
-      return cachedRange;
+    if (k.state.range !== null) {
+      return k.cachedRange;
     }
 
-    const cell = state.selectedCell ?? state.activeCell;
+    const cell = k.state.selectedCell ?? k.state.activeCell;
 
     if (!cell) {
       return null;
@@ -1939,10 +1405,10 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   function collectClipboardData(
     range: ResolvedCellRange<TRowId, TColumnId>,
   ): ClipboardCollection | null {
-    const rowStart = rowOrderIndex.get(range.rowStart);
-    const rowEnd = rowOrderIndex.get(range.rowEnd);
-    const columnStart = columnOrderIndex.get(range.columnStart);
-    const columnEnd = columnOrderIndex.get(range.columnEnd);
+    const rowStart = k.rowOrderIndex.get(range.rowStart);
+    const rowEnd = k.rowOrderIndex.get(range.rowEnd);
+    const columnStart = k.columnOrderIndex.get(range.columnStart);
+    const columnEnd = k.columnOrderIndex.get(range.columnEnd);
 
     if (
       rowStart === undefined ||
@@ -1956,7 +1422,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const clipboardRows: (readonly ClipboardCell[])[] = [];
 
     for (let rowIndex = rowStart; rowIndex <= rowEnd; rowIndex += 1) {
-      const rowId = navigationOrder.rowIds[rowIndex];
+      const rowId = k.navigationOrder.rowIds[rowIndex];
 
       if (rowId === undefined) {
         return null;
@@ -1971,7 +1437,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       const clipboardRow: ClipboardCell[] = [];
 
       for (let columnIndex = columnStart; columnIndex <= columnEnd; columnIndex += 1) {
-        const columnId = navigationOrder.columnIds[columnIndex];
+        const columnId = k.navigationOrder.columnIds[columnIndex];
 
         if (columnId === undefined) {
           return null;
@@ -2023,10 +1489,10 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   function collectCutChanges(
     range: ResolvedCellRange<TRowId, TColumnId>,
   ): CellChange<TRow, TRowId, TColumnId>[] {
-    const rowStart = rowOrderIndex.get(range.rowStart);
-    const rowEnd = rowOrderIndex.get(range.rowEnd);
-    const columnStart = columnOrderIndex.get(range.columnStart);
-    const columnEnd = columnOrderIndex.get(range.columnEnd);
+    const rowStart = k.rowOrderIndex.get(range.rowStart);
+    const rowEnd = k.rowOrderIndex.get(range.rowEnd);
+    const columnStart = k.columnOrderIndex.get(range.columnStart);
+    const columnEnd = k.columnOrderIndex.get(range.columnEnd);
 
     if (
       rowStart === undefined ||
@@ -2040,7 +1506,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const changes: CellChange<TRow, TRowId, TColumnId>[] = [];
 
     for (let rowIndex = rowStart; rowIndex <= rowEnd; rowIndex += 1) {
-      const rowId = navigationOrder.rowIds[rowIndex];
+      const rowId = k.navigationOrder.rowIds[rowIndex];
 
       if (rowId === undefined) {
         continue;
@@ -2053,7 +1519,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
 
       for (let columnIndex = columnStart; columnIndex <= columnEnd; columnIndex += 1) {
-        const columnId = navigationOrder.columnIds[columnIndex];
+        const columnId = k.navigationOrder.columnIds[columnIndex];
 
         if (columnId === undefined) {
           continue;
@@ -2103,7 +1569,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
     try {
       for (const listener of [...historyListeners]) {
-        if (disposed) {
+        if (k.disposed) {
           break;
         }
 
@@ -2285,7 +1751,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "disabled" };
     }
 
-    if (state.editing !== null) {
+    if (k.state.editing !== null) {
       return { status: "editing-active" };
     }
 
@@ -2293,7 +1759,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-configured" };
     }
 
-    if (batchApplyInFlight || isNotifyingHistory) {
+    if (k.batchApplyInFlight || isNotifyingHistory) {
       return { status: "in-progress" };
     }
 
@@ -2342,7 +1808,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       };
     }
 
-    batchApplyInFlight = true;
+    k.batchApplyInFlight = true;
 
     try {
       try {
@@ -2375,7 +1841,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         operation,
       };
     } finally {
-      batchApplyInFlight = false;
+      k.batchApplyInFlight = false;
     }
   }
 
@@ -2416,38 +1882,6 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   function nextClipboardPlanId(): number {
     clipboardPlanSequence += 1;
     return clipboardPlanSequence;
-  }
-
-  function touchDataCells(changes: readonly CellChange<TRow, TRowId, TColumnId>[]): void {
-    if (disposed || changes.length === 0) {
-      return;
-    }
-
-    state = Object.freeze({
-      rows: state.rows,
-      columns: state.columns,
-      activeCell: state.activeCell,
-      selectedCell: state.selectedCell,
-      range: state.range,
-      editing: state.editing,
-      version: state.version + 1,
-    });
-
-    for (const change of changes) {
-      let columns = cellDataVersions.get(change.cell.rowId);
-
-      if (!columns) {
-        columns = new Map();
-        cellDataVersions.set(change.cell.rowId, columns);
-      }
-
-      columns.set(change.cell.columnId, state.version);
-    }
-
-    notify(
-      changes.map((change) => change.cell),
-      false,
-    );
   }
 
   function copySelection(): ClipboardCopyResult<TRowId, TColumnId> {
@@ -2491,7 +1925,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: [] };
     }
 
-    if (state.editing !== null) {
+    if (k.state.editing !== null) {
       return { status: "editing-active" };
     }
 
@@ -2528,7 +1962,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const plan: ClipboardCutPlan<TRow, TRowId, TColumnId> = Object.freeze({
       type: "cut",
       id: nextClipboardPlanId(),
-      version: state.version,
+      version: k.state.version,
       data,
       text: serializeClipboardData(data),
       changes: Object.freeze(changes),
@@ -2551,7 +1985,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: [] };
     }
 
-    if (state.editing !== null) {
+    if (k.state.editing !== null) {
       return { status: "editing-active" };
     }
 
@@ -2559,7 +1993,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-configured" };
     }
 
-    const targetCell = target ?? state.activeCell ?? state.selectedCell;
+    const targetCell = target ?? k.state.activeCell ?? k.state.selectedCell;
 
     if (!targetCell) {
       return { status: "no-target" };
@@ -2581,16 +2015,16 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "no-data" };
     }
 
-    const rowStart = rowOrderIndex.get(targetCell.rowId);
-    const columnStart = columnOrderIndex.get(targetCell.columnId);
+    const rowStart = k.rowOrderIndex.get(targetCell.rowId);
+    const columnStart = k.columnOrderIndex.get(targetCell.columnId);
 
     if (rowStart === undefined || columnStart === undefined) {
       return { status: "invalid-target" };
     }
 
     if (
-      rowStart + data.rows.length > navigationOrder.rowIds.length ||
-      columnStart + width > navigationOrder.columnIds.length
+      rowStart + data.rows.length > k.navigationOrder.rowIds.length ||
+      columnStart + width > k.navigationOrder.columnIds.length
     ) {
       return { status: "invalid-target" };
     }
@@ -2598,14 +2032,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const blockedTargets: CellAddress<TRowId, TColumnId>[] = [];
 
     for (let rowOffset = 0; rowOffset < data.rows.length; rowOffset += 1) {
-      const rowId = navigationOrder.rowIds[rowStart + rowOffset];
+      const rowId = k.navigationOrder.rowIds[rowStart + rowOffset];
 
       if (rowId === undefined) {
         return { status: "invalid-target" };
       }
 
       for (let columnOffset = 0; columnOffset < width; columnOffset += 1) {
-        const columnId = navigationOrder.columnIds[columnStart + columnOffset];
+        const columnId = k.navigationOrder.columnIds[columnStart + columnOffset];
 
         if (columnId === undefined) {
           return { status: "invalid-target" };
@@ -2626,7 +2060,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const changes: CellChange<TRow, TRowId, TColumnId>[] = [];
 
     for (let rowOffset = 0; rowOffset < data.rows.length; rowOffset += 1) {
-      const rowId = navigationOrder.rowIds[rowStart + rowOffset];
+      const rowId = k.navigationOrder.rowIds[rowStart + rowOffset];
 
       if (rowId === undefined) {
         return { status: "invalid-target" };
@@ -2645,7 +2079,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
 
       for (let columnOffset = 0; columnOffset < width; columnOffset += 1) {
-        const columnId = navigationOrder.columnIds[columnStart + columnOffset];
+        const columnId = k.navigationOrder.columnIds[columnStart + columnOffset];
 
         if (columnId === undefined) {
           return { status: "invalid-target" };
@@ -2698,7 +2132,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const plan: ClipboardPastePlan<TRow, TRowId, TColumnId> = Object.freeze({
       type: "paste",
       id: nextClipboardPlanId(),
-      version: state.version,
+      version: k.state.version,
       data,
       target: createCellAddress(targetCell.rowId, targetCell.columnId),
       changes: Object.freeze(changes),
@@ -2710,7 +2144,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   async function applyCut(
     plan: ClipboardCutPlan<TRow, TRowId, TColumnId>,
   ): Promise<ClipboardCutApplyResult<TRow, TRowId, TColumnId>> {
-    if (disposed || plan.type !== "cut") {
+    if (k.disposed || plan.type !== "cut") {
       return { status: "invalid-plan" };
     }
 
@@ -2730,7 +2164,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
     }
 
-    if (batchApplyInFlight) {
+    if (k.batchApplyInFlight) {
       return { status: "in-progress" };
     }
 
@@ -2738,7 +2172,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "duplicate" };
     }
 
-    if (state.version !== plan.version) {
+    if (k.state.version !== plan.version) {
       return { status: "stale" };
     }
 
@@ -2751,11 +2185,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "unchanged" };
     }
 
-    batchApplyInFlight = true;
+    k.batchApplyInFlight = true;
     markClipboardPlanApplied(plan.id);
 
     try {
-      if (disposed || state.version !== plan.version) {
+      if (k.disposed || k.state.version !== plan.version) {
         return { status: "stale" };
       }
 
@@ -2770,14 +2204,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
       return { status: "cut", changes: plan.changes };
     } finally {
-      batchApplyInFlight = false;
+      k.batchApplyInFlight = false;
     }
   }
 
   async function applyPaste(
     plan: ClipboardPastePlan<TRow, TRowId, TColumnId>,
   ): Promise<ClipboardPasteApplyResult<TRow, TRowId, TColumnId>> {
-    if (disposed || plan.type !== "paste") {
+    if (k.disposed || plan.type !== "paste") {
       return { status: "invalid-plan" };
     }
 
@@ -2797,7 +2231,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
     }
 
-    if (batchApplyInFlight) {
+    if (k.batchApplyInFlight) {
       return { status: "in-progress" };
     }
 
@@ -2805,7 +2239,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "duplicate" };
     }
 
-    if (state.version !== plan.version) {
+    if (k.state.version !== plan.version) {
       return { status: "stale" };
     }
 
@@ -2818,7 +2252,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "unchanged" };
     }
 
-    batchApplyInFlight = true;
+    k.batchApplyInFlight = true;
 
     try {
       const errors: CellChangeError<TRowId, TColumnId>[] = [];
@@ -2852,7 +2286,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         return { status: "not-editable", cells: Object.freeze(revokedCells) };
       }
 
-      if (disposed || state.version !== plan.version) {
+      if (k.disposed || k.state.version !== plan.version) {
         return { status: "stale" };
       }
 
@@ -2869,14 +2303,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
       return { status: "pasted", changes: plan.changes };
     } finally {
-      batchApplyInFlight = false;
+      k.batchApplyInFlight = false;
     }
   }
 
   async function clearSelectedCells(): Promise<ClearCellsResult<TRow, TRowId, TColumnId>> {
     ensureActive();
 
-    if (state.editing !== null) {
+    if (k.state.editing !== null) {
       return { status: "editing-active" };
     }
 
@@ -2888,7 +2322,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: [] };
     }
 
-    if (batchApplyInFlight) {
+    if (k.batchApplyInFlight) {
       return { status: "in-progress" };
     }
 
@@ -2912,7 +2346,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
     }
 
-    batchApplyInFlight = true;
+    k.batchApplyInFlight = true;
 
     try {
       try {
@@ -2926,14 +2360,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
       return { status: "cleared", changes };
     } finally {
-      batchApplyInFlight = false;
+      k.batchApplyInFlight = false;
     }
   }
 
   function updateView(update: DataViewUpdate<TRow, TColumnId>): DataViewUpdateResult {
     ensureActive();
 
-    if (isNotifying) {
+    if (k.isNotifying) {
       throw new Error(NOTIFYING_VIEW_ERROR);
     }
 
@@ -2941,19 +2375,19 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const columnsProvided = update.columns !== undefined;
 
     if (
-      (!rowsProvided || update.rows === rows) &&
-      (!columnsProvided || update.columns === columns)
+      (!rowsProvided || update.rows === k.rows) &&
+      (!columnsProvided || update.columns === k.columns)
     ) {
       return Object.freeze({
         status: "unchanged",
         selection: "preserved",
         editing: "preserved",
-        version: state.version,
+        version: k.state.version,
       });
     }
 
-    const nextRowsSource = update.rows ?? rows;
-    const nextColumnsSource = update.columns ?? columns;
+    const nextRowsSource = update.rows ?? k.rows;
+    const nextColumnsSource = update.columns ?? k.columns;
 
     const nextRowsById = new Map<TRowId, TRow>();
     nextRowsSource.forEach((row, index) => {
@@ -2983,18 +2417,18 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const nextRowConstraints = rowsProvided ? buildRowConstraints(nextRowsSource) : rowConstraints;
 
     const nextRows =
-      rowsProvided && update.rows !== rows ? Object.freeze([...nextRowsSource]) : rows;
+      rowsProvided && update.rows !== k.rows ? Object.freeze([...nextRowsSource]) : k.rows;
     const nextColumns =
-      columnsProvided && update.columns !== columns
+      columnsProvided && update.columns !== k.columns
         ? Object.freeze([...nextColumnsSource])
-        : columns;
+        : k.columns;
     const nextRowIds = Object.freeze([...nextRowsById.keys()]);
     const nextColumnIds = Object.freeze([...nextColumnsById.keys()]);
     const nextRowOrderIndex = createIndexMap(nextRowIds);
     const nextColumnOrderIndex = createIndexMap(nextColumnIds);
 
-    const previousRowIds = navigationOrder.rowIds;
-    const previousColumnIds = navigationOrder.columnIds;
+    const previousRowIds = k.navigationOrder.rowIds;
+    const previousColumnIds = k.navigationOrder.columnIds;
     const rowOrderChanged = !sameIdentifierOrder(previousRowIds, nextRowIds);
     const columnOrderChanged = !sameIdentifierOrder(previousColumnIds, nextColumnIds);
 
@@ -3148,13 +2582,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
     }
 
-    const previousActiveCell = state.activeCell;
-    const previousSelectedCell = state.selectedCell;
-    const previousEditing = state.editing;
-    const previousRange = state.range;
-    const previousRangeResolved = cachedRange;
-    const previousRowOrderIndex = rowOrderIndex;
-    const previousColumnOrderIndex = columnOrderIndex;
+    const previousActiveCell = k.state.activeCell;
+    const previousSelectedCell = k.state.selectedCell;
+    const previousEditing = k.state.editing;
+    const previousRange = k.state.range;
+    const previousRangeResolved = k.cachedRange;
+    const previousRowOrderIndex = k.rowOrderIndex;
+    const previousColumnOrderIndex = k.columnOrderIndex;
 
     const clampCell = (
       cell: CellAddress<TRowId, TColumnId> | null,
@@ -3171,8 +2605,8 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         return null;
       }
 
-      const previousRowIndex = rowOrderIndex.get(cell.rowId);
-      const previousColumnIndex = columnOrderIndex.get(cell.columnId);
+      const previousRowIndex = k.rowOrderIndex.get(cell.rowId);
+      const previousColumnIndex = k.columnOrderIndex.get(cell.columnId);
       const rowIndex =
         previousRowIndex === undefined
           ? 0
@@ -3259,7 +2693,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       selectionStatus = "clamped";
     }
 
-    const nextVersion = state.version + 1;
+    const nextVersion = k.state.version + 1;
 
     rowsById.clear();
     nextRowsById.forEach((row, rowId) => {
@@ -3269,11 +2703,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     nextColumnsById.forEach((column, columnId) => {
       columnsById.set(columnId, column);
     });
-    rows = nextRows;
-    columns = nextColumns;
-    rowOrderIndex = nextRowOrderIndex;
-    columnOrderIndex = nextColumnOrderIndex;
-    navigationOrder = createNavigationOrder(
+    k.rows = nextRows;
+    k.columns = nextColumns;
+    k.rowOrderIndex = nextRowOrderIndex;
+    k.columnOrderIndex = nextColumnOrderIndex;
+    k.navigationOrder = createNavigationOrder(
       nextRowIds,
       nextColumnIds,
       nextRowOrderIndex,
@@ -3315,7 +2749,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const selectionStateChanged =
       activeChanged || selectedChanged || !sameRange(previousRange, nextRange);
 
-    state = Object.freeze({
+    k.state = Object.freeze({
       rows: nextRows,
       columns: nextColumns,
       activeCell: nextActiveCell,
@@ -3326,14 +2760,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     });
 
     if (selectionStateChanged) {
-      selectionState = Object.freeze({
+      k.selectionState = Object.freeze({
         activeCell: nextActiveCell,
         selectedCell: nextSelectedCell,
         range: nextRange,
       });
     }
 
-    cachedRange = nextRangeResolved;
+    k.cachedRange = nextRangeResolved;
 
     for (const cell of changedCells) {
       let columnVersions = cellDataVersions.get(cell.rowId);
@@ -3447,7 +2881,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
   return {
     getState() {
-      return state;
+      return k.state;
     },
     getCapabilities() {
       return capabilities;
@@ -3456,24 +2890,24 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       return canEditCell(cell);
     },
     getSelectionState() {
-      return selectionState;
+      return k.selectionState;
     },
     getRange() {
-      return cachedRange;
+      return k.cachedRange;
     },
     getNavigationOrder() {
-      return navigationOrder;
+      return k.navigationOrder;
     },
     updateView,
     getHeaderConfig() {
       return headerConfig;
     },
     getRowHeaderLabel(rowId) {
-      const index = rowOrderIndex.get(rowId);
+      const index = k.rowOrderIndex.get(rowId);
       return index === undefined ? null : String(index + 1);
     },
     getColumnHeaderLabel(columnId) {
-      const index = columnOrderIndex.get(columnId);
+      const index = k.columnOrderIndex.get(columnId);
       return index === undefined ? null : columnIndexToLabel(index + 1);
     },
     selectRow(rowId) {
@@ -3486,18 +2920,18 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     selectColumns,
     selectAll,
     isRowSelected(rowId) {
-      return isFullRowInRange(cachedRange, rowId);
+      return isFullRowInRange(k.cachedRange, rowId);
     },
     isColumnSelected(columnId) {
-      return isFullColumnInRange(cachedRange, columnId);
+      return isFullColumnInRange(k.cachedRange, columnId);
     },
     isAllSelected() {
-      return isAllInRange(cachedRange);
+      return isAllInRange(k.cachedRange);
     },
     subscribeRowSelection(rowId, listener) {
       ensureActive();
 
-      if (!rowOrderIndex.has(rowId)) {
+      if (!k.rowOrderIndex.has(rowId)) {
         throw new Error(`Unknown row header: ${String(rowId)}.`);
       }
 
@@ -3541,7 +2975,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       const nextActiveCell = normalizeCell(cell);
 
       runSelectionCommand(() =>
-        commitState(nextActiveCell, state.selectedCell, state.editing, null),
+        commitState(nextActiveCell, k.state.selectedCell, k.state.editing, null),
       );
     },
     setSelectedCell(cell) {
@@ -3554,7 +2988,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       const nextSelectedCell = normalizeCell(cell);
 
       runSelectionCommand(() =>
-        commitState(state.activeCell, nextSelectedCell, state.editing, null),
+        commitState(k.state.activeCell, nextSelectedCell, k.state.editing, null),
       );
     },
     selectCell(cell) {
@@ -3566,7 +3000,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
 
       const nextCell = normalizeCell(cell);
 
-      runSelectionCommand(() => commitState(nextCell, nextCell, state.editing, null));
+      runSelectionCommand(() => commitState(nextCell, nextCell, k.state.editing, null));
     },
     clearSelection() {
       ensureActive();
@@ -3575,7 +3009,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         return;
       }
 
-      runSelectionCommand(() => commitState(null, null, state.editing, null));
+      runSelectionCommand(() => commitState(null, null, k.state.editing, null));
     },
     setRange,
     extendRange,
@@ -3740,7 +3174,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     subscribeColumnSelection(columnId, listener) {
       ensureActive();
 
-      if (!columnOrderIndex.has(columnId)) {
+      if (!k.columnOrderIndex.has(columnId)) {
         throw new Error(`Unknown column header: ${String(columnId)}.`);
       }
 
@@ -3863,17 +3297,17 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       };
     },
     dispose() {
-      if (disposed) {
+      if (k.disposed) {
         return;
       }
 
-      disposed = true;
+      k.disposed = true;
 
-      if (state.editing) {
-        state = Object.freeze({
-          ...state,
+      if (k.state.editing) {
+        k.state = Object.freeze({
+          ...k.state,
           editing: null,
-          version: state.version + 1,
+          version: k.state.version + 1,
         });
       }
 

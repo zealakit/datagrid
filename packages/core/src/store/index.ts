@@ -9,3 +9,6 @@ export type {
   GridState,
   GridStateListener,
 } from "./types.js";
+export { createStoreKernel } from "./kernel.js";
+export type { StoreKernel, StoreKernelInit } from "./kernel.js";
+export type { CellSubscriptions, KernelBasicsApi, StoreKernelData } from "./types.js";

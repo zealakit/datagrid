@@ -1,5 +1,12 @@
 import type { CellAddress, CellValue } from "../foundation/index.js";
-import type { CellRange, GridColumn } from "../view/index.js";
+import type {
+  CellEditabilityResolver,
+  CellRange,
+  GridColumn,
+  GridNavigationOrder,
+  ResolvedCellRange,
+  ResolvedGridCapabilities,
+} from "../view/index.js";
 
 /**
  * Identifies one editing session within a grid instance.
@@ -59,3 +66,43 @@ export type GridStateListener<TRow, TRowId, TColumnId> = (
 export type GridCellListener = () => void;
 
 export type GridRangeListener = () => void;
+
+export type CellSubscriptions<TRowId, TColumnId> = Map<
+  TRowId,
+  Map<TColumnId, Set<GridCellListener>>
+>;
+
+/**
+ * Shared mutable store context. Reassigned fields are read as `k.field`; fields declared
+ * `readonly` keep their identity for the life of the store and may be destructured.
+ */
+export type StoreKernelData<TRow, TRowId, TColumnId> = {
+  readonly rowsById: Map<TRowId, TRow>;
+  readonly columnsById: Map<TColumnId, GridColumn<TRow, TColumnId>>;
+  readonly capabilities: ResolvedGridCapabilities;
+  readonly editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
+  rows: readonly TRow[];
+  columns: readonly GridColumn<TRow, TColumnId>[];
+  rowOrderIndex: Map<TRowId, number>;
+  columnOrderIndex: Map<TColumnId, number>;
+  navigationOrder: GridNavigationOrder<TRowId, TColumnId>;
+  state: GridState<TRow, TRowId, TColumnId>;
+  selectionState: GridSelectionState<TRowId, TColumnId>;
+  cachedRange: ResolvedCellRange<TRowId, TColumnId> | null;
+  readonly stateListeners: Set<GridStateListener<TRow, TRowId, TColumnId>>;
+  readonly rangeListeners: Set<GridRangeListener>;
+  readonly cellSubscriptions: CellSubscriptions<TRowId, TColumnId>;
+  readonly cellDataVersions: Map<TRowId, Map<TColumnId, number>>;
+  readonly pendingUpdates: Array<() => void>;
+  readonly rowHeaderSelectionListeners: Map<TRowId, Set<() => void>>;
+  readonly columnHeaderSelectionListeners: Map<TColumnId, Set<() => void>>;
+  isNotifying: boolean;
+  disposed: boolean;
+  /** Write lock shared by clipboard batches, clear, and history apply. */
+  batchApplyInFlight: boolean;
+};
+
+export type KernelBasicsApi<TRowId, TColumnId> = {
+  ensureActive(): void;
+  getCellSubscriptions(address: CellAddress<TRowId, TColumnId>): Set<GridCellListener> | undefined;
+};
