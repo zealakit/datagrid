@@ -15,6 +15,7 @@ import type {
 } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
 import type { createSizing } from "../sizing/index.js";
+import { GridError } from "../foundation/index.js";
 
 const NOTIFYING_VIEW_ERROR = "View updates cannot run during store notification.";
 
@@ -49,7 +50,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
     ensureActive();
 
     if (k.isNotifying) {
-      throw new Error(NOTIFYING_VIEW_ERROR);
+      throw new GridError("DG0004", NOTIFYING_VIEW_ERROR);
     }
 
     const rowsProvided = update.rows !== undefined;
@@ -75,7 +76,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       const rowId = getRowId(row, index);
 
       if (nextRowsById.has(rowId)) {
-        throw new Error(`Duplicate row ID at index ${index}: ${String(rowId)}`);
+        throw new GridError("DG0001", "Duplicate row ID.", { details: { index, rowId } });
       }
 
       nextRowsById.set(rowId, row);
@@ -84,7 +85,9 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
     const nextColumnsById = new Map<TColumnId, GridColumn<TRow, TColumnId>>();
     nextColumnsSource.forEach((column, index) => {
       if (nextColumnsById.has(column.id)) {
-        throw new Error(`Duplicate column ID at index ${index}: ${String(column.id)}`);
+        throw new GridError("DG0002", "Duplicate column ID.", {
+          details: { index, columnId: column.id },
+        });
       }
 
       nextColumnsById.set(column.id, column);

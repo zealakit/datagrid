@@ -9,3 +9,9 @@ export type {
   ListenerErrorSource,
   ListenerGuard,
 } from "./listeners.js";
+export { GridError, GridRangeError } from "./errors.js";
+export type {
+  GridErrorCode,
+  GridErrorInfo,
+  GridErrorOptions,
+} from "./errors.js";

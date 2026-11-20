@@ -1,12 +1,15 @@
 // Public entry. Re-exports each domain's index; nothing else lives here.
 
 export {
+  GridError,
+  GridRangeError,
   cellAddressesEqual,
   createCellAddress,
 } from "./foundation/index.js";
 export type {
   CellAddress,
   CellValue,
+  GridErrorCode,
   ListenerErrorContext,
   ListenerErrorHandler,
   ListenerErrorSource,

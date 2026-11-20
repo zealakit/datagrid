@@ -17,6 +17,7 @@ import {
 } from "../view/index.js";
 import type { CellRangeInfo } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
+import { GridError } from "../foundation/index.js";
 
 const OUTSIDE_RANGE: CellRangeInfo = Object.freeze({
   inRange: false,
@@ -44,7 +45,10 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
 
   function ensureSelectionMutable(): void {
     if (k.state.editing !== null) {
-      throw new Error("Cannot change selection while editing. Commit or cancel the session first.");
+      throw new GridError(
+        "DG0005",
+        "Cannot change selection while editing. Commit or cancel the session first.",
+      );
     }
   }
 
@@ -65,7 +69,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
     ensureSelectionMutable();
 
     if (k.isNotifying) {
-      throw new Error(NOTIFYING_RANGE_ERROR);
+      throw new GridError("DG0004", NOTIFYING_RANGE_ERROR);
     }
   }
 
@@ -375,7 +379,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
       ensureActive();
 
       if (!k.rowOrderIndex.has(rowId)) {
-        throw new Error(`Unknown row header: ${String(rowId)}.`);
+        throw new GridError("DG0007", "Unknown row header.", { details: { rowId } });
       }
 
       return subscribeKeyed(rowHeaderSelectionListeners, rowId, listener);
@@ -384,7 +388,7 @@ export function createSelection<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TR
       ensureActive();
 
       if (!k.columnOrderIndex.has(columnId)) {
-        throw new Error(`Unknown column header: ${String(columnId)}.`);
+        throw new GridError("DG0007", "Unknown column header.", { details: { columnId } });
       }
 
       return subscribeKeyed(columnHeaderSelectionListeners, columnId, listener);

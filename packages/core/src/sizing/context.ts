@@ -20,6 +20,7 @@ import type {
   SizingChangeHandler,
 } from "./types.js";
 import type { StoreKernel } from "../store/index.js";
+import { GridRangeError } from "../foundation/index.js";
 
 export type SizingContext<TRow, TRowId, TColumnId> = {
   readonly rowSizing: GridSizingOptions<TRow, TRowId, TColumnId>["rowSizing"];
@@ -108,11 +109,17 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
   validateConstraintRange(minimumRowHeight, maximumRowHeight, "Row height");
 
   if (defaultColumnWidth < minimumColumnWidth || defaultColumnWidth > maximumColumnWidth) {
-    throw new RangeError("defaultColumnWidth must be within the configured column width range.");
+    throw new GridRangeError(
+      "DG0008",
+      "defaultColumnWidth must be within the configured column width range.",
+    );
   }
 
   if (defaultRowHeight < minimumRowHeight || defaultRowHeight > maximumRowHeight) {
-    throw new RangeError("defaultRowHeight must be within the configured row height range.");
+    throw new GridRangeError(
+      "DG0008",
+      "defaultRowHeight must be within the configured row height range.",
+    );
   }
 
   const columnWidths = new Map<TColumnId, number>();
@@ -400,7 +407,9 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     }
 
     if (!isFiniteSize(width) || width <= 0) {
-      throw new RangeError(`Column width must be a finite positive number: ${String(columnId)}.`);
+      throw new GridRangeError("DG0008", "Column width must be a finite positive number.", {
+        details: { columnId },
+      });
     }
 
     const constraints = z.columnConstraints.get(columnId);
@@ -416,7 +425,9 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     }
 
     if (!isFiniteSize(height) || height <= 0) {
-      throw new RangeError(`Row height must be a finite positive number: ${String(rowId)}.`);
+      throw new GridRangeError("DG0008", "Row height must be a finite positive number.", {
+        details: { rowId },
+      });
     }
 
     const constraints = z.rowConstraints.get(rowId);

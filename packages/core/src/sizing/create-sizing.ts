@@ -5,6 +5,7 @@ import { createDimensions } from "./dimensions.js";
 import { createResizeSession } from "./resize-session.js";
 import type { GridSizingOptions } from "./types.js";
 import { createSizingViewUpdate } from "./view-update.js";
+import { GridError } from "../foundation/index.js";
 
 /**
  * Core-owned row/column sizing: constraints, user sizes, resize sessions, and listeners.
@@ -41,7 +42,7 @@ export function createSizing<TRow, TRowId, TColumnId>(
         ensureActive();
 
         if (!z.columnConstraints.has(columnId)) {
-          throw new Error(`Unknown column for sizing: ${String(columnId)}.`);
+          throw new GridError("DG0007", "Unknown column for sizing.", { details: { columnId } });
         }
 
         return subscribeKeyed(columnSizeListeners, columnId, listener);
@@ -50,7 +51,7 @@ export function createSizing<TRow, TRowId, TColumnId>(
         ensureActive();
 
         if (!z.rowConstraints.has(rowId)) {
-          throw new Error(`Unknown row for sizing: ${String(rowId)}.`);
+          throw new GridError("DG0007", "Unknown row for sizing.", { details: { rowId } });
         }
 
         return subscribeKeyed(rowSizeListeners, rowId, listener);

@@ -64,7 +64,7 @@ store.getState(); // immutable snapshot
     nothing is rethrown. Core never logs.
 13. **Two versions.** `version` changes on any snapshot change; `dataVersion` changes only when
     data or the view changes, never on a selection-only change.
-12. **Capabilities gate mutations.** Every capability defaults to enabled. Grid-level
+14. **Capabilities gate mutations.** Every capability defaults to enabled. Grid-level
     read-only and per-cell editability are checked by the store before any mutation path.
 
 ## Capabilities

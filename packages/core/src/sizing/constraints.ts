@@ -1,3 +1,5 @@
+import { GridRangeError } from "../foundation/index.js";
+
 /**
  * Framework-agnostic sizing contracts and numeric guards.
  *
@@ -30,7 +32,7 @@ export function validatePositiveSize(
   }
 
   if (!isFiniteSize(value) || value <= 0) {
-    throw new RangeError(`${name} must be a finite positive number.`);
+    throw new GridRangeError("DG0008", `${name} must be a finite positive number.`);
   }
 
   return value;
@@ -38,14 +40,14 @@ export function validatePositiveSize(
 
 export function validateConstraintRange(minSize: number, maxSize: number, name: string): void {
   if (!isFiniteSize(minSize) || minSize <= 0) {
-    throw new RangeError(`${name} minimum must be a finite positive number.`);
+    throw new GridRangeError("DG0008", `${name} minimum must be a finite positive number.`);
   }
 
   if (!isFiniteSize(maxSize) || maxSize <= 0) {
-    throw new RangeError(`${name} maximum must be a finite positive number.`);
+    throw new GridRangeError("DG0008", `${name} maximum must be a finite positive number.`);
   }
 
   if (minSize > maxSize) {
-    throw new RangeError(`${name} minimum cannot exceed maximum.`);
+    throw new GridRangeError("DG0008", `${name} minimum cannot exceed maximum.`);
   }
 }

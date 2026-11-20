@@ -21,6 +21,7 @@ import type {
   UpdateDraftResult,
 } from "./types.js";
 import type { StoreKernel } from "../store/index.js";
+import { GridError } from "../foundation/index.js";
 
 const NOTIFYING_EDIT_ERROR = "Editing commands cannot run during store notification.";
 
@@ -61,7 +62,7 @@ export function createEditing<TRow, TRowId, TColumnId>(
     ensureActive();
 
     if (k.isNotifying) {
-      throw new Error(NOTIFYING_EDIT_ERROR);
+      throw new GridError("DG0004", NOTIFYING_EDIT_ERROR);
     }
   }
 

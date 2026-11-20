@@ -7,6 +7,7 @@ import type {
   ResolvedGridCapabilities,
 } from "../view/index.js";
 import type { StoreKernel } from "../store/index.js";
+import { GridError } from "../foundation/index.js";
 
 const NOTIFYING_ERROR = "Capabilities cannot change during store notification.";
 
@@ -37,7 +38,7 @@ export function createRuntimeConfig<TRow, TRowId, TColumnId>(
     ensureActive();
 
     if (k.isNotifying) {
-      throw new Error(NOTIFYING_ERROR);
+      throw new GridError("DG0004", NOTIFYING_ERROR);
     }
 
     const observed: CellAddress<TRowId, TColumnId>[] = [];

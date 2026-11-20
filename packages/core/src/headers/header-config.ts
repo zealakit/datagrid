@@ -6,13 +6,14 @@
  */
 
 import type { GridHeaderConfig, GridHeaderOptions } from "./types.js";
+import { GridRangeError } from "../foundation/index.js";
 
 export const DEFAULT_ROW_HEADER_WIDTH = 48;
 export const DEFAULT_COLUMN_HEADER_HEIGHT = 30;
 
 export function columnIndexToLabel(columnIndex: number): string {
   if (!Number.isInteger(columnIndex) || columnIndex < 1) {
-    throw new RangeError("columnIndex must be a positive integer.");
+    throw new GridRangeError("DG0009", "columnIndex must be a positive integer.");
   }
 
   let remaining = columnIndex;
@@ -33,7 +34,7 @@ function headerDimension(value: number | undefined, fallback: number, name: stri
   }
 
   if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
-    throw new RangeError(`${name} must be a finite positive number.`);
+    throw new GridRangeError("DG0009", `${name} must be a finite positive number.`);
   }
 
   return value;

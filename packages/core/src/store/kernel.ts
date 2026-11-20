@@ -1,4 +1,4 @@
-import { createListenerGuard } from "../foundation/index.js";
+import { GridError, createListenerGuard } from "../foundation/index.js";
 import type { ListenerErrorHandler } from "../foundation/index.js";
 import {
   createCellModel,
@@ -51,7 +51,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     const rowId = init.getRowId(row, index);
 
     if (rowsById.has(rowId)) {
-      throw new Error(`Duplicate row ID at index ${index}: ${String(rowId)}`);
+      throw new GridError("DG0001", "Duplicate row ID.", { details: { index, rowId } });
     }
 
     rowsById.set(rowId, row);
@@ -60,7 +60,9 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
   const columnsById = new Map<TColumnId, GridColumn<TRow, TColumnId>>();
   init.columns.forEach((column, index) => {
     if (columnsById.has(column.id)) {
-      throw new Error(`Duplicate column ID at index ${index}: ${String(column.id)}`);
+      throw new GridError("DG0002", "Duplicate column ID.", {
+        details: { index, columnId: column.id },
+      });
     }
 
     columnsById.set(column.id, column);
@@ -115,7 +117,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
   const basics: KernelBasicsApi<TRowId, TColumnId> = {
     ensureActive() {
       if (data.disposed) {
-        throw new Error(DISPOSED_ERROR);
+        throw new GridError("DG0003", DISPOSED_ERROR);
       }
     },
     getCellSubscriptions(address) {

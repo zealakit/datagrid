@@ -1,6 +1,7 @@
 import { createCellAddress } from "../foundation/index.js";
 import type { CellEditabilityResolver, GridColumn, ResolvedGridCapabilities } from "./types.js";
 import type { CellAddress } from "../foundation/index.js";
+import { GridError } from "../foundation/index.js";
 
 export type CellModelSource<TRow, TRowId, TColumnId> = {
   readonly rowsById: ReadonlyMap<TRowId, TRow>;
@@ -17,9 +18,9 @@ export function createCellModel<TRow, TRowId, TColumnId>(
 
   function assertCellExists(cell: CellAddress<TRowId, TColumnId>): void {
     if (!rowsById.has(cell.rowId) || !columnsById.has(cell.columnId)) {
-      throw new Error(
-        `Cell address does not exist in this grid: ${String(cell.rowId)} / ${String(cell.columnId)}`,
-      );
+      throw new GridError("DG0006", "Cell address does not exist in this grid.", {
+        details: { rowId: cell.rowId, columnId: cell.columnId },
+      });
     }
   }
 
