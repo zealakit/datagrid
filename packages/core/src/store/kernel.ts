@@ -106,6 +106,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     cellSubscriptions: new Map(),
     cellDataVersions: new Map(),
     pendingUpdates: [],
+    observedCellCount: 0,
     listenerGuard: createListenerGuard(init.onListenerError),
     rowHeaderSelectionListeners: new Map(),
     columnHeaderSelectionListeners: new Map(),

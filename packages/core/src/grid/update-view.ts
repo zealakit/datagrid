@@ -409,17 +409,23 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
     }
 
     if (rangeChanged || rowOrderChanged || columnOrderChanged) {
-      affectedCells.push(
-        ...collectRangeMembershipChanges(
-          previousRangeResolved,
-          nextRangeResolved,
-          previousRowOrderIndex,
-          previousColumnOrderIndex,
-        ),
-      );
+      for (const cell of collectRangeMembershipChanges(
+        previousRangeResolved,
+        nextRangeResolved,
+        previousRowOrderIndex,
+        previousColumnOrderIndex,
+      )) {
+        affectedCells.push(cell);
+      }
     }
 
-    affectedCells.push(...changedCells, ...permissionChangedCells);
+    for (const cell of changedCells) {
+      affectedCells.push(cell);
+    }
+
+    for (const cell of permissionChangedCells) {
+      affectedCells.push(cell);
+    }
 
     notify(affectedCells, rangeChanged);
 

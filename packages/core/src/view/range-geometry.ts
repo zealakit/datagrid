@@ -10,6 +10,53 @@ export const RANGE_EDGE_RIGHT = 8;
 export const RANGE_EDGE_BOTTOM = 16;
 export const RANGE_EDGE_LEFT = 32;
 
+/** Integer rectangle of a resolved range plus its anchor, in one order's index space. */
+export type RangeBounds = {
+  readonly r0: number;
+  readonly r1: number;
+  readonly c0: number;
+  readonly c1: number;
+  readonly ar: number;
+  readonly ac: number;
+};
+
+/** Flags for the cell at integer position (`row`, `column`) relative to `bounds`. */
+export function rangeFlagsAt(row: number, column: number, bounds: RangeBounds | null): number {
+  if (
+    bounds === null ||
+    row < bounds.r0 ||
+    row > bounds.r1 ||
+    column < bounds.c0 ||
+    column > bounds.c1
+  ) {
+    return 0;
+  }
+
+  let flags = RANGE_IN;
+
+  if (row === bounds.ar && column === bounds.ac) {
+    flags |= RANGE_ANCHOR;
+  }
+
+  if (row === bounds.r0) {
+    flags |= RANGE_EDGE_TOP;
+  }
+
+  if (column === bounds.c1) {
+    flags |= RANGE_EDGE_RIGHT;
+  }
+
+  if (row === bounds.r1) {
+    flags |= RANGE_EDGE_BOTTOM;
+  }
+
+  if (column === bounds.c0) {
+    flags |= RANGE_EDGE_LEFT;
+  }
+
+  return flags;
+}
+
 export type RangeGeometrySource<TRowId, TColumnId> = {
   rowOrderIndex: Map<TRowId, number>;
   columnOrderIndex: Map<TColumnId, number>;
@@ -197,6 +244,37 @@ export function createRangeGeometry<TRowId, TColumnId>(k: RangeGeometrySource<TR
     return flags;
   }
 
+  /** Resolves a range to integer bounds once, so per-cell checks are pure integer compares. */
+  function resolveRangeBounds(
+    range: ResolvedCellRange<TRowId, TColumnId> | null,
+    rowIndexMap: Map<TRowId, number>,
+    columnIndexMap: Map<TColumnId, number>,
+  ): RangeBounds | null {
+    if (!range) {
+      return null;
+    }
+
+    const r0 = rowIndexMap.get(range.rowStart);
+    const r1 = rowIndexMap.get(range.rowEnd);
+    const c0 = columnIndexMap.get(range.columnStart);
+    const c1 = columnIndexMap.get(range.columnEnd);
+    const ar = rowIndexMap.get(range.anchor.rowId);
+    const ac = columnIndexMap.get(range.anchor.columnId);
+
+    if (
+      r0 === undefined ||
+      r1 === undefined ||
+      c0 === undefined ||
+      c1 === undefined ||
+      ar === undefined ||
+      ac === undefined
+    ) {
+      return null;
+    }
+
+    return { r0, r1, c0, c1, ar, ac };
+  }
+
   function isWithinRange(
     cell: CellAddress<TRowId, TColumnId>,
     range: ResolvedCellRange<TRowId, TColumnId> | null,
@@ -278,6 +356,7 @@ export function createRangeGeometry<TRowId, TColumnId>(k: RangeGeometrySource<TR
     resolveRange,
     isWithinRangeWithOrder,
     rangeFlagsWithOrder,
+    resolveRangeBounds,
     isWithinRange,
     isFullRowInRange,
     isFullColumnInRange,

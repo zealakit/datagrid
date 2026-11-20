@@ -27,5 +27,6 @@ export {
   RANGE_EDGE_TOP,
   RANGE_IN,
   createRangeGeometry,
+  rangeFlagsAt,
 } from "./range-geometry.js";
-export type { RangeGeometryApi, RangeGeometrySource } from "./range-geometry.js";
+export type { RangeBounds, RangeGeometryApi, RangeGeometrySource } from "./range-geometry.js";

@@ -22,6 +22,7 @@ export function disposeKernel<TRow, TRowId, TColumnId>(
   k.rowHeaderSelectionListeners.clear();
   k.columnHeaderSelectionListeners.clear();
   k.cellSubscriptions.clear();
+  k.observedCellCount = 0;
   k.cellDataVersions.clear();
   k.pendingUpdates.length = 0;
 }

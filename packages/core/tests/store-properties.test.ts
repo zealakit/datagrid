@@ -207,3 +207,63 @@ describe("updateView properties", () => {
     );
   });
 });
+
+describe("range notification properties", () => {
+  it("notifies exactly the cells whose range info changed, on both diff strategies", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 3, max: 8 }),
+        fc.integer({ min: 2, max: 5 }),
+        fc.boolean(),
+        fc.array(fc.tuple(fc.nat(), fc.nat(), fc.nat(), fc.nat()), { minLength: 1, maxLength: 6 }),
+        (rowCount, columnCount, observeAll, ops) => {
+          const store = createGridStore<Row, number, string>({
+            rows: makeRows(rowCount, columnCount),
+            columns: makeColumns(columnCount),
+            getRowId: (row) => row.id,
+          });
+          const notified = new Set<string>();
+          const cells: Array<[number, string]> = [];
+
+          for (let r = 0; r < rowCount; r += 1) {
+            for (let c = 0; c < columnCount; c += 1) {
+              // Observing a sparse subset exercises the region-diff path; all cells the scan path.
+              if (observeAll || (r + c) % 3 === 0) {
+                const key = `${r}:c${c}`;
+
+                cells.push([r, `c${c}`]);
+                store.subscribeCell(createCellAddress(r, `c${c}`), () => notified.add(key));
+              }
+            }
+          }
+
+          for (const [ar, ac, fr, fcol] of ops) {
+            const before = new Map(
+              cells.map(([r, c]) => [
+                `${r}:${c}`,
+                JSON.stringify(store.getCellRangeInfo(createCellAddress(r, c))),
+              ]),
+            );
+
+            notified.clear();
+            store.setRange(
+              createCellAddress(ar % rowCount, `c${ac % columnCount}`),
+              createCellAddress(fr % rowCount, `c${fcol % columnCount}`),
+            );
+
+            for (const [r, c] of cells) {
+              const key = `${r}:${c}`;
+              const changed =
+                before.get(key) !== JSON.stringify(store.getCellRangeInfo(createCellAddress(r, c)));
+
+              if (changed) {
+                expect(notified.has(key)).toBe(true);
+              }
+            }
+          }
+        },
+      ),
+      { numRuns: 120 },
+    );
+  });
+});

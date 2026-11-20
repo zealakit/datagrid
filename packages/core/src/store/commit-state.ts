@@ -81,7 +81,9 @@ export function createCommitState<TRow, TRowId, TColumnId>(
     }
 
     if (rangeChanged) {
-      affectedCells.push(...collectRangeMembershipChanges(previousRange, nextRangeResolved));
+      for (const cell of collectRangeMembershipChanges(previousRange, nextRangeResolved)) {
+        affectedCells.push(cell);
+      }
     }
 
     notify(affectedCells, rangeChanged);

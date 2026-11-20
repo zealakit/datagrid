@@ -59,6 +59,7 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
       if (!listeners) {
         listeners = new Set();
         rowSubscriptions.set(columnId, listeners);
+        k.observedCellCount += 1;
       }
 
       listeners.add(listener);
@@ -88,6 +89,7 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
 
         if (currentListeners.size === 0) {
           currentRowSubscriptions.delete(columnId);
+          k.observedCellCount -= 1;
 
           if (currentRowSubscriptions.size === 0) {
             cellSubscriptions.delete(rowId);

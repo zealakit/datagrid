@@ -100,6 +100,8 @@ export type StoreKernelData<TRow, TRowId, TColumnId> = {
   readonly cellSubscriptions: CellSubscriptions<TRowId, TColumnId>;
   readonly cellDataVersions: Map<TRowId, Map<TColumnId, number>>;
   readonly pendingUpdates: Array<() => void>;
+  /** Number of distinct cells with at least one subscriber (range diffing picks a strategy by it). */
+  observedCellCount: number;
   readonly listenerGuard: ListenerGuard;
   readonly rowHeaderSelectionListeners: Map<TRowId, Set<() => void>>;
   readonly columnHeaderSelectionListeners: Map<TColumnId, Set<() => void>>;

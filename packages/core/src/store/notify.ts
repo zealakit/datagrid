@@ -1,7 +1,8 @@
 import { createCellAddress } from "../foundation/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { ResolvedCellRange } from "../view/index.js";
-import type { RangeGeometryApi } from "../view/index.js";
+import { rangeFlagsAt } from "../view/index.js";
+import type { RangeBounds, RangeGeometryApi } from "../view/index.js";
 import type { KernelBasicsApi, StoreKernelData } from "./types.js";
 
 /** Notification passes: state/range/cell listeners, header selection, and deferred commands. */
@@ -20,7 +21,7 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     rowHeaderSelectionListeners,
     columnHeaderSelectionListeners,
     getCellSubscriptions,
-    rangeFlagsWithOrder,
+    resolveRangeBounds,
     isFullRowInRange,
     isFullColumnInRange,
   } = k;
@@ -123,6 +124,54 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     guard.settle();
   }
 
+  /** Rectangles (inclusive integer bounds) covering every cell whose range flags can differ. */
+  function candidateRects(a: RangeBounds | null, b: RangeBounds | null): RangeBounds[] {
+    const rects: RangeBounds[] = [];
+    const rect = (r0: number, r1: number, c0: number, c1: number): void => {
+      if (r0 <= r1 && c0 <= c1) {
+        rects.push({ r0, r1, c0, c1, ar: -1, ac: -1 });
+      }
+    };
+    const subtract = (x: RangeBounds, y: RangeBounds | null): void => {
+      if (!y || y.r1 < x.r0 || y.r0 > x.r1 || y.c1 < x.c0 || y.c0 > x.c1) {
+        rect(x.r0, x.r1, x.c0, x.c1);
+        return;
+      }
+
+      const midTop = Math.max(x.r0, y.r0);
+      const midBottom = Math.min(x.r1, y.r1);
+
+      rect(x.r0, y.r0 - 1, x.c0, x.c1);
+      rect(y.r1 + 1, x.r1, x.c0, x.c1);
+      rect(midTop, midBottom, x.c0, y.c0 - 1);
+      rect(midTop, midBottom, y.c1 + 1, x.c1);
+    };
+    const outline = (x: RangeBounds | null): void => {
+      if (!x) {
+        return;
+      }
+
+      rect(x.r0, x.r0, x.c0, x.c1);
+      rect(x.r1, x.r1, x.c0, x.c1);
+      rect(x.r0, x.r1, x.c0, x.c0);
+      rect(x.r0, x.r1, x.c1, x.c1);
+      rect(x.ar, x.ar, x.ac, x.ac);
+    };
+
+    if (a) {
+      subtract(a, b);
+    }
+
+    if (b) {
+      subtract(b, a);
+    }
+
+    outline(a);
+    outline(b);
+
+    return rects;
+  }
+
   function collectRangeMembershipChanges(
     previousRange: ResolvedCellRange<TRowId, TColumnId> | null,
     nextRange: ResolvedCellRange<TRowId, TColumnId> | null,
@@ -130,22 +179,89 @@ export function createNotifier<TRow, TRowId, TColumnId>(
     previousColumnIndexMap: Map<TColumnId, number> = k.columnOrderIndex,
   ): CellAddress<TRowId, TColumnId>[] {
     const changed: CellAddress<TRowId, TColumnId>[] = [];
+    // Membership, anchor and perimeter edges all flip a cell's range state, so compare the whole
+    // flag set: extending a range touches only new members and the old perimeter.
+    const previousBounds = resolveRangeBounds(
+      previousRange,
+      previousRowIndexMap,
+      previousColumnIndexMap,
+    );
+    const nextBounds = resolveRangeBounds(nextRange, k.rowOrderIndex, k.columnOrderIndex);
+
+    if (previousBounds === null && nextBounds === null) {
+      return changed;
+    }
+
+    const sameOrder =
+      previousRowIndexMap === k.rowOrderIndex && previousColumnIndexMap === k.columnOrderIndex;
+
+    if (sameOrder) {
+      const rects = candidateRects(previousBounds, nextBounds);
+      let area = 0;
+
+      for (const rect of rects) {
+        area += (rect.r1 - rect.r0 + 1) * (rect.c1 - rect.c0 + 1);
+      }
+
+      // Visit only the changed region when it is smaller than the set of observed cells.
+      if (area < k.observedCellCount) {
+        const { rowIds, columnIds } = k.navigationOrder;
+        const columnCount = columnIds.length;
+        const seen = new Set<number>();
+
+        for (const rect of rects) {
+          for (let row = rect.r0; row <= rect.r1; row += 1) {
+            const rowId = rowIds[row] as TRowId;
+            const columns = cellSubscriptions.get(rowId);
+
+            if (!columns) {
+              continue;
+            }
+
+            for (let column = rect.c0; column <= rect.c1; column += 1) {
+              const columnId = columnIds[column] as TColumnId;
+
+              if (!columns.has(columnId)) {
+                continue;
+              }
+
+              const key = row * columnCount + column;
+
+              if (
+                seen.has(key) ||
+                rangeFlagsAt(row, column, previousBounds) === rangeFlagsAt(row, column, nextBounds)
+              ) {
+                continue;
+              }
+
+              seen.add(key);
+              changed.push(createCellAddress(rowId, columnId));
+            }
+          }
+        }
+
+        return changed;
+      }
+    }
 
     for (const [rowId, columns] of cellSubscriptions) {
+      const previousRow = previousRowIndexMap.get(rowId);
+      const nextRow = k.rowOrderIndex.get(rowId);
+
       for (const columnId of columns.keys()) {
-        const cell = createCellAddress(rowId, columnId);
-        // Membership, anchor and perimeter edges all flip a cell's range state, so compare the
-        // whole flag set: extending a range touches only new members and the old perimeter.
-        const before = rangeFlagsWithOrder(
-          cell,
-          previousRange,
-          previousRowIndexMap,
-          previousColumnIndexMap,
-        );
-        const after = rangeFlagsWithOrder(cell, nextRange, k.rowOrderIndex, k.columnOrderIndex);
+        const previousColumn = previousColumnIndexMap.get(columnId);
+        const nextColumn = k.columnOrderIndex.get(columnId);
+        const before =
+          previousRow === undefined || previousColumn === undefined
+            ? 0
+            : rangeFlagsAt(previousRow, previousColumn, previousBounds);
+        const after =
+          nextRow === undefined || nextColumn === undefined
+            ? 0
+            : rangeFlagsAt(nextRow, nextColumn, nextBounds);
 
         if (before !== after) {
-          changed.push(cell);
+          changed.push(createCellAddress(rowId, columnId));
         }
       }
     }
