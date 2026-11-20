@@ -5,6 +5,7 @@ import { parseClipboardText } from "@zealakit/datagrid-core/clipboard";
 import type { ClipboardData } from "@zealakit/datagrid-core/clipboard";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { isEditorTarget } from "../shared/editor-target.js";
+import { warnOnce } from "../diagnostics/diagnostics.js";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,
@@ -284,6 +285,15 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
       }
 
       const planned = store.planPaste(data, undefined, { overflow: pasteOverflow });
+
+      if (planned.status === "not-configured") {
+        warnOnce(
+          "paste-without-commit",
+          "A paste was attempted but commitCellChanges is missing. Provide it (or onCellsChange on the " +
+            "Prebuilt DataGrid), or disable clipboard paste.",
+          grid,
+        );
+      }
 
       if (planned.status !== "ready") {
         if (planned.status === "codec-failed") {

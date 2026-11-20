@@ -1035,6 +1035,11 @@ export declare type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "ch
     readonly as?: ElementType;
 };
 
+export declare type DataGridErrorInfo = {
+    readonly code: string;
+    readonly details: Readonly<Record<string, unknown>>;
+};
+
 export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRangeChangeResult<TRowId, TColumnId> | {
     readonly status: "no-anchor";
 };
@@ -2201,6 +2206,15 @@ export declare const GridSelectableColumnHeader: <TRow = unknown, TRowId = unkno
 
 export declare type GridSelectableColumnHeaderProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = GridColumnHeaderProps<TRow, TRowId, TColumnId>;
 
+/** Narrows a thrown value to a grid error carrying a stable `DG####` code and `details`. */
+export declare function isDataGridError(error: unknown): error is Error & DataGridErrorInfo;
+
+/** True when the command was valid but had nothing to do. */
+export declare function isDataGridNoop<TResult extends WithStatus>(result: TResult): boolean;
+
+/** True when the command did what was asked (it changed something or advanced state). */
+export declare function isDataGridSuccess<TResult extends WithStatus>(result: TResult): boolean;
+
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
 export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, cell: DataGridCellAddress<TRowId, TColumnId>): DataGridCellResult;
@@ -2317,5 +2331,14 @@ export declare function useDataGridSizing<TRow, TRowId, TColumnId>(grid: DataGri
 export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridState<TRowId, TColumnId>;
 
 export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridView<TRow, TRowId, TColumnId>;
+
+/**
+ * Result vocabulary helpers. Every command result carries a string `status`:
+ * `disabled` (a capability is off) · `not-configured` (a handler is missing) · `invalid-*` (unknown
+ * ID/session/plan) · `in-progress` (write lock held) · `stale` (data changed) · `unchanged` (no-op).
+ */
+declare type WithStatus = {
+    readonly status: string;
+};
 
 export { }

@@ -9,6 +9,8 @@
 // ---------------------------------------------------------------------------
 // Hooks & Functions — low-level, headless APIs for complete control.
 // ---------------------------------------------------------------------------
+export { isDataGridError, isDataGridNoop, isDataGridSuccess } from "./results/index.js";
+export type { DataGridErrorInfo } from "./results/index.js";
 export { createDataGrid } from "./grid/index.js";
 export {
   getDataGridColumnHeaderProps,

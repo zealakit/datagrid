@@ -9,15 +9,40 @@ import { createColumnMappers, toPublicState } from "./mappers.js";
 import { createSizingMethods } from "../sizing/sizing-methods.js";
 import { createFocusManager } from "../shared/focus-manager.js";
 import { registerInternal, unregisterInternal } from "../shared/internal.js";
+import {
+  createRowIdAuditor,
+  isDevelopment,
+  trackGridCreated,
+  trackGridDisposed,
+  warnOnce,
+} from "../diagnostics/diagnostics.js";
 import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "../types/index.js";
 
 export function createDataGrid<TRow, TRowId, TColumnId>(
   options: DataGridOptions<TRow, TRowId, TColumnId>,
 ): DataGrid<TRow, TRowId, TColumnId> {
+  let trackedLive = isDevelopment();
+  const diagnosticsOwner = {};
+  const auditRowIds = createRowIdAuditor(options.getRowId, diagnosticsOwner);
+
+  if (isDevelopment()) {
+    trackGridCreated();
+
+    if (options.history?.enabled && !options.commitCellChanges) {
+      warnOnce(
+        "history-without-commit",
+        "History is enabled but commitCellChanges is missing, so undo/redo cannot write data. " +
+          "Provide commitCellChanges or disable history.",
+        diagnosticsOwner,
+      );
+    }
+  }
+
   const rowsById = new Map<TRowId, TRow>();
   options.rows.forEach((row, index) => {
     rowsById.set(options.getRowId(row, index), row);
   });
+  auditRowIds(options.rows);
 
   const columnsById = new Map<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>();
   options.columns.forEach((column) => {
@@ -208,6 +233,10 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
 
       const nextRows = store.getState().rows;
 
+      if (update.rows) {
+        auditRowIds(update.rows);
+      }
+
       if (nextRowsById) {
         rowsById.clear();
         nextRowsById.forEach((row, rowId) => {
@@ -336,6 +365,12 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       focus.clear();
       viewListeners.clear();
       store.dispose();
+
+      if (trackedLive) {
+        trackedLive = false;
+        trackGridDisposed();
+      }
+
       unregisterInternal(grid);
 
       for (const listener of [...disposeListeners]) {

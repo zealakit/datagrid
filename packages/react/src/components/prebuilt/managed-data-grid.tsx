@@ -5,6 +5,7 @@ import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-ef
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimpleColumns } from "./columns/columns.js";
+import { sameColumnDefinitions, warnOnce } from "../../diagnostics/diagnostics.js";
 import { resolveSimpleFeatures } from "./features.js";
 import {
   createSimpleGrid,
@@ -98,6 +99,28 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
     features: resolvedFeatures,
   });
   latestViewRef.current = { rows, columns, model, features: resolvedFeatures };
+  const columnChurnRef = useRef({ previous: columns, count: 0 });
+  useIsomorphicLayoutEffect(() => {
+    const churn = columnChurnRef.current;
+
+    if (churn.previous === columns) {
+      return;
+    }
+
+    churn.count = sameColumnDefinitions(churn.previous, columns) ? churn.count + 1 : 0;
+    churn.previous = columns;
+
+    if (churn.count >= 3) {
+      warnOnce(
+        "columns-identity-churn",
+        "The columns array changes identity on every render although the definitions are " +
+          "unchanged. Define columns outside the component or wrap them in useMemo to avoid " +
+          "unnecessary view updates.",
+        grid,
+      );
+    }
+  }, [columns, grid]);
+
   const mountedRef = useRef(true);
   const currentGridRef = useRef(grid);
   currentGridRef.current = grid;

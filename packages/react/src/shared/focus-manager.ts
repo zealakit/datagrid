@@ -1,3 +1,4 @@
+import { warnOnce } from "../diagnostics/diagnostics.js";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import type {
   DataGridCellAddress,
@@ -270,6 +271,14 @@ export function createFocusManager<TRowId, TColumnId>(
 
       return new Promise<boolean>((resolve) => {
         const timer = setTimeout(() => {
+          if (!options.scrollToCell) {
+            warnOnce(
+              "scroll-to-cell-missing",
+              "Focus targeted a cell that is not mounted and no scrollToCell option is configured. " +
+                "With virtualization, pass scrollToCell to createDataGrid so off-screen cells can mount.",
+            );
+          }
+
           settlePending(id, false);
         }, timeoutMs);
 
