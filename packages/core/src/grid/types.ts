@@ -165,6 +165,8 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * later sorting/filtering support can replace the order behind this method.
    */
   getNavigationOrder(): GridNavigationOrder<TRowId, TColumnId>;
+  /** The displayed value of a cell (group headers and footers included). */
+  getCellValue(cell: CellAddress<TRowId, TColumnId>): unknown;
   /** Current row object for an ID (internal accessor; adapters need not mirror the row map). */
   getRow(rowId: TRowId): TRow | undefined;
   /** Resolved interaction capabilities; a new frozen object after `setCapabilities`. */

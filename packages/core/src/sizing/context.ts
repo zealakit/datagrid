@@ -180,7 +180,8 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     index: number,
     rowId: TRowId,
   ): { minHeight: number; maxHeight: number } {
-    const rowLimits = rowSizing?.(row, index);
+    // Synthetic rows (group headers) are not application rows: they use the default limits.
+    const rowLimits = k.isSyntheticRow(row) ? undefined : rowSizing?.(row, index);
     const minHeight = validatePositiveSize(rowLimits?.minHeight, minimumRowHeight, "row.minHeight");
     const maxHeight = validatePositiveSize(rowLimits?.maxHeight, maximumRowHeight, "row.maxHeight");
 

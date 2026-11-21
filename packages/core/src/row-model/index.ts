@@ -45,3 +45,14 @@ export type {
 } from "./pagination.js";
 export { TREE_MODULE_NAME, createTreeModule, flattenSubRows } from "./tree.js";
 export type { TreeApi, TreeFilterMode, TreeOptions, TreeRowInfo, TreeState } from "./tree.js";
+export { BUILTIN_AGGREGATES, resolveAggregate } from "./aggregate.js";
+export type { AggregateFn, AggregateName } from "./aggregate.js";
+export { GROUPING_MODULE_NAME, createGroupingModule } from "./grouping.js";
+export type {
+  GroupRowId,
+  GroupRowInfo,
+  GroupingApi,
+  GroupingOptions,
+  GroupingState,
+  RowKind,
+} from "./grouping.js";

@@ -35,7 +35,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     onListenerError: options.onListenerError,
   });
 
-  const sizing = createSizing(k, options.sizing, options.getRowId);
+  // Group headers and footers injected by pipeline stages have IDs of their own.
+  let syntheticIdOf: (row: TRow) => TRowId | undefined = () => undefined;
+  const sizing = createSizing(
+    k,
+    options.sizing,
+    (row, index) => syntheticIdOf(row) ?? options.getRowId(row, index),
+  );
   const headers = createHeaders(k, options.headers);
   const selection = createSelection(k);
   const history = createHistory(k, options.history, options.commitCellChanges);
@@ -56,7 +62,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     { recordHistory: history.recordBatch },
   );
   const viewListeners = new Set<() => void>();
-  const applyRawView = createUpdateView(k, options.getRowId, sizing);
+  const rowIdOf = (row: TRow, index: number): TRowId =>
+    syntheticIdOf(row) ?? options.getRowId(row, index);
+  const applyRawView = createUpdateView(k, rowIdOf, sizing);
   // Every applied view change (app `updateView` or a pipeline recompute from sorting/filtering)
   // flows through here so adapters can refresh their derived snapshots.
   const applyView: typeof applyRawView = (update) => {
@@ -74,9 +82,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     k,
     { commitCellChanges: options.commitCellChanges, selectCell: selection.selectCell },
     options.modules,
-    { getRowId: options.getRowId, applyView, options: options.rowModel },
+    { getRowId: rowIdOf, applyView, options: options.rowModel },
   );
   const pipeline = modules.pipeline;
+
+  syntheticIdOf = pipeline.syntheticIdOf;
   const updateView: typeof applyView = (update) => {
     const result = pipeline.active ? pipeline.updateView(update) : applyView(update);
 

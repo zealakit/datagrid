@@ -26,6 +26,26 @@ export type ViewStage<TRow, TRowId, TColumnId = unknown> = {
    * re-run the stage. Defaults to `"all"`.
    */
   readonly readsColumns?: () => ReadonlySet<TColumnId> | "all";
+  /**
+   * Synthetic rows (group headers, footers) this stage injects into the output. They become
+   * displayed rows with their own IDs; Core never passes them to application row callbacks.
+   */
+  readonly synthetic?: {
+    readonly isRow: (row: TRow) => boolean;
+    readonly idOf: (row: TRow) => TRowId;
+    readonly getRow: (rowId: TRowId) => TRow | undefined;
+  };
+  /**
+   * Wraps each column handed to Core so synthetic rows can supply their own cell values. The
+   * wrapper must delegate to the original for ordinary rows and keep the other column fields.
+   */
+  readonly wrapColumn?: (column: GridColumn<TRow, TColumnId>) => GridColumn<TRow, TColumnId>;
+  /** Called when source rows were replaced (same IDs, same order), before stages are marked dirty. */
+  readonly onRowsReplaced?: (rowIds: readonly TRowId[]) => void;
+  /** Called after the displayed rows of a recompute were applied to Core. */
+  readonly afterCommit?: () => void;
+  /** Called with every committed data change (before dependent stages are invalidated). */
+  readonly onDataChanged?: (cells: readonly CellAddress<unknown, TColumnId>[]) => void;
 };
 
 export type ViewStageContext<TRow, TRowId, TColumnId> = {
@@ -57,6 +77,8 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   getCapabilities(): ResolvedGridCapabilities;
   /** Every source row in source order (before filtering, sorting, grouping or paging). */
   getSourceRows(): readonly TRow[];
+  /** A source row by ID. */
+  getSourceRow(rowId: TRowId): TRow | undefined;
   /** Every source row ID in source order. */
   getSourceRowIds(): readonly TRowId[];
   /** Position of a row in the source data, or `undefined` for an unknown row. */

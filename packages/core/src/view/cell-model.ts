@@ -7,6 +7,7 @@ export type CellModelSource<TRow, TRowId, TColumnId> = {
   readonly rowsById: ReadonlyMap<TRowId, TRow>;
   readonly columnsById: ReadonlyMap<TColumnId, GridColumn<TRow, TColumnId>>;
   capabilities: ResolvedGridCapabilities;
+  isSyntheticRow: (row: TRow) => boolean;
   editabilityResolver: CellEditabilityResolver<TRow, TRowId, TColumnId> | undefined;
 };
 
@@ -40,6 +41,10 @@ export function createCellModel<TRow, TRowId, TColumnId>(
 
   function canEditCellModel(rowId: TRowId, row: TRow, columnId: TColumnId): boolean {
     if (!k.capabilities.editable) {
+      return false;
+    }
+
+    if (k.isSyntheticRow(row)) {
       return false;
     }
 

@@ -124,29 +124,38 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     const sameOrder = sameArray(sourceIds, ids);
 
     if (sameOrder) {
-      // Same IDs in the same order: only stages that read a column whose value changed re-run.
+      // Same IDs in the same order: only replaced rows can have changed values.
       const previousById = sourceById;
+      const replaced: TRowId[] = [];
 
+      for (const rowId of ids) {
+        if (previousById.get(rowId) !== byId.get(rowId)) {
+          replaced.push(rowId);
+        }
+      }
+
+      if (replaced.length > 0) {
+        for (const stage of stages) {
+          stage.onRowsReplaced?.(replaced);
+        }
+      }
+
+      // Only stages that read a column whose value changed re-run.
       for (const [stage, entry] of entries) {
-        if (entry.dirty) {
+        if (entry.dirty || replaced.length === 0) {
           continue;
         }
 
         const reads = stage.readsColumns?.() ?? "all";
 
-        for (const rowId of ids) {
+        if (reads === "all") {
+          entry.dirty = true;
+          continue;
+        }
+
+        for (const rowId of replaced) {
           const before = previousById.get(rowId) as TRow;
           const after = byId.get(rowId) as TRow;
-
-          if (before === after) {
-            continue;
-          }
-
-          if (reads === "all") {
-            entry.dirty = true;
-            break;
-          }
-
           let changed = false;
 
           for (const columnId of reads) {
@@ -241,8 +250,76 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     return next;
   }
 
+  const syntheticStages = stages.filter((stage) => stage.synthetic !== undefined);
+  const columnWrappers = stages.filter((stage) => stage.wrapColumn !== undefined);
+  const wrappedColumns = new Map<
+    ViewStage<TRow, TRowId, unknown>,
+    WeakMap<GridColumn<TRow, TColumnId>, GridColumn<TRow, TColumnId>>
+  >();
+
+  function syntheticRow(rowId: TRowId): TRow | undefined {
+    for (const stage of syntheticStages) {
+      const row = stage.synthetic?.getRow(rowId);
+
+      if (row !== undefined) {
+        return row;
+      }
+    }
+
+    return undefined;
+  }
+
+  function isSynthetic(row: TRow): boolean {
+    return syntheticStages.some((stage) => stage.synthetic?.isRow(row) === true);
+  }
+
+  function syntheticIdOf(row: TRow): TRowId | undefined {
+    for (const stage of syntheticStages) {
+      if (stage.synthetic?.isRow(row)) {
+        return stage.synthetic.idOf(row);
+      }
+    }
+
+    return undefined;
+  }
+
+  /** Columns as Core sees them: each wrapper stage may wrap a column once (cached by identity). */
+  function wrapColumns(
+    columns: readonly GridColumn<TRow, TColumnId>[],
+  ): readonly GridColumn<TRow, TColumnId>[] {
+    if (columnWrappers.length === 0) {
+      return columns;
+    }
+
+    return columns.map((column) => {
+      let current = column;
+
+      for (const stage of columnWrappers) {
+        let cache = wrappedColumns.get(stage);
+
+        if (!cache) {
+          cache = new WeakMap();
+          wrappedColumns.set(stage, cache);
+        }
+
+        let wrapped = cache.get(current);
+
+        if (!wrapped) {
+          wrapped = (
+            stage.wrapColumn as (c: GridColumn<TRow, TColumnId>) => GridColumn<TRow, TColumnId>
+          )(current);
+          cache.set(current, wrapped);
+        }
+
+        current = wrapped;
+      }
+
+      return current;
+    });
+  }
+
   function displayedRows(ids: readonly TRowId[]): readonly TRow[] {
-    return ids.map((rowId) => sourceById.get(rowId) as TRow);
+    return ids.map((rowId) => sourceById.get(rowId) ?? (syntheticRow(rowId) as TRow));
   }
 
   function unchangedResult(): DataViewUpdateResult {
@@ -263,11 +340,19 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
       rows.every((row, index) => row === k.rows[index]);
 
     if (same) {
+      for (const stage of stages) {
+        stage.afterCommit?.();
+      }
+
       return unchangedResult();
     }
 
     const previousActive = k.state.activeCell;
     const result = applyView(columns === undefined ? { rows } : { rows, columns });
+
+    for (const stage of stages) {
+      stage.afterCommit?.();
+    }
 
     if (
       selectionOnHide === "clear" &&
@@ -293,11 +378,13 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     const previousList = columnList;
 
     try {
-      if (update.columns) {
-        const next = new Map(update.columns.map((column) => [column.id, column] as const));
+      const columns = update.columns ? wrapColumns(update.columns) : undefined;
+
+      if (columns) {
+        const next = new Map(columns.map((column) => [column.id, column] as const));
 
         columnLookup = (columnId) => next.get(columnId);
-        columnList = () => update.columns as readonly GridColumn<TRow, TColumnId>[];
+        columnList = () => columns;
         markDirty(() => true);
       }
 
@@ -305,7 +392,7 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
         setSource(update.rows);
       }
 
-      return commit(update.columns);
+      return commit(columns);
     } finally {
       columnLookup = previousLookup;
       columnList = previousList;
@@ -320,10 +407,17 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
 
   /** Column-aware invalidation for committed data changes. */
   function onDataChanged(cells: readonly CellAddress<TRowId, TColumnId>[]): void {
+    for (const stage of stages) {
+      stage.onDataChanged?.(cells as readonly CellAddress<unknown, unknown>[] as never);
+    }
+
     const columns = new Set<unknown>();
 
     for (const cell of cells) {
-      columns.add(cell.columnId);
+      // Synthetic rows (group headers) never feed a stage.
+      if (sourceById.has(cell.rowId)) {
+        columns.add(cell.columnId);
+      }
     }
 
     let touched = false;
@@ -350,17 +444,23 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
 
     sourceIds = ids;
     sourceById = byId;
+    if (syntheticStages.length > 0) {
+      k.isSyntheticRow = isSynthetic;
+    }
+
     k.dataChangeHooks.add(onDataChanged);
     k.editEndHooks.add(() => {
       if (pinned && k.state.editing === null && !k.isNotifying) {
         commit();
       }
     });
-    commit();
+    // Wrapped columns (synthetic-row aware) are applied together with the first displayed rows.
+    commit(columnWrappers.length > 0 ? wrapColumns(k.columns) : undefined);
   }
 
   return {
     active,
+    syntheticIdOf,
     initialize,
     updateView,
     invalidate,

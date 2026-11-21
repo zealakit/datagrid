@@ -102,6 +102,11 @@ export type StoreKernelData<TRow, TRowId, TColumnId> = {
   readonly pendingUpdates: Array<() => void>;
   /** Number of distinct cells with at least one subscriber (range diffing picks a strategy by it). */
   observedCellCount: number;
+  /**
+   * True for synthetic rows (group headers, footers) that the row pipeline injected into the
+   * displayed rows. They are never editable and are not passed to application row callbacks.
+   */
+  isSyntheticRow: (row: TRow) => boolean;
   /** Called by dispose; lets in-flight operations abort their signals. */
   readonly disposeCallbacks: Set<() => void>;
   /** Observers of committed data changes (clipboard, history, edits, module writes). */

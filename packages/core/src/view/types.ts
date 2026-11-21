@@ -20,6 +20,10 @@ export type GridColumn<TRow, TColumnId> = {
   readonly sort?: ColumnSortOptions<TRow>;
   /** Filtering options; read only when a filtering module is installed. */
   readonly filter?: ColumnFilterOptions<TRow>;
+  /** Aggregate shown on group headers and the footer; read only when a grouping module is installed. */
+  readonly aggregate?: string | ((values: readonly unknown[], rows: readonly TRow[]) => unknown);
+  /** Grouping options; read only when a grouping module is installed. */
+  readonly group?: { readonly value?: (row: TRow) => unknown };
 };
 
 /** Per-column sorting options (all optional). */

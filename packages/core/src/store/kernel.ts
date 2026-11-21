@@ -110,6 +110,7 @@ export function createStoreKernel<TRow, TRowId, TColumnId>(
     cellDataVersions: new Map(),
     pendingUpdates: [],
     observedCellCount: 0,
+    isSyntheticRow: () => false,
     disposeCallbacks: new Set(),
     dataChangeHooks: new Set(),
     editEndHooks: new Set(),

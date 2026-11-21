@@ -23,6 +23,12 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
     getRow(rowId: TRowId): TRow | undefined {
       return k.rowsById.get(rowId);
     },
+    /** The value shown in a cell (group headers and footers included); `undefined` if unknown. */
+    getCellValue(cell: CellAddress<TRowId, TColumnId>): unknown {
+      const model = k.getCellModel(cell);
+
+      return model ? model.column.getValue(model.row) : undefined;
+    },
     getCapabilities() {
       return k.capabilities;
     },
