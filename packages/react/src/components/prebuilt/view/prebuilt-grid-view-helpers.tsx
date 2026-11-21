@@ -1,4 +1,9 @@
-import { getDataGridTreeRowProps, useOptionalModuleState } from "../../../row-model/hooks.js";
+import {
+  getDataGridGroupRowProps,
+  getDataGridTreeRowProps,
+  useOptionalModuleState,
+} from "../../../row-model/hooks.js";
+import type { ResolvedGroupingFeatures } from "../features.js";
 import { PrebuiltTreeToggle } from "./prebuilt-row-model-ui.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
@@ -55,8 +60,25 @@ export const rowResizeHandleStyle: CSSProperties = {
   touchAction: "none",
 };
 
+/** A stable string for any row ID, including the interned IDs of group headers and footers. */
+export function rowIdText(rowId: unknown): string {
+  if (typeof rowId === "object" && rowId !== null && "kind" in rowId && "path" in rowId) {
+    const group = rowId as { kind: string; path: readonly unknown[] };
+
+    return `${group.kind}:${group.path.map(String).join("/")}`;
+  }
+
+  return String(rowId);
+}
+
 export function rowKey(rowId: unknown, index: number): string | number {
-  return typeof rowId === "string" || typeof rowId === "number" ? rowId : `row-${index}`;
+  if (typeof rowId === "string" || typeof rowId === "number") {
+    return rowId;
+  }
+
+  return typeof rowId === "object" && rowId !== null && "path" in rowId
+    ? rowIdText(rowId)
+    : `row-${index}`;
 }
 
 export function columnLabel<TRow>(column: DataGridResolvedColumn<TRow, unknown, string>): string {
@@ -187,6 +209,7 @@ export function PrebuiltRow<TRow, TRowId>({
   getCellLayout,
   getRowHeaderLayout,
   toggleLabel,
+  grouping,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -210,22 +233,32 @@ export function PrebuiltRow<TRow, TRowId>({
   readonly getRowHeaderLayout?: (rowId: TRowId) => DataGridFrozenRowHeaderLayout<TRowId>;
   /** Present when tree data is enabled: label of the expand/collapse button. */
   readonly toggleLabel?: (expanded: boolean) => string;
+  /** Present when grouping is enabled: header/footer rows are rendered by the grid itself. */
+  readonly grouping?: ResolvedGroupingFeatures;
 }): ReactElement {
+  useOptionalModuleState(grid, "grouping");
+  const groupRow = grouping ? getDataGridGroupRowProps(grid, rowId) : undefined;
+  const synthetic = groupRow !== undefined && groupRow.info.kind !== "data";
   // Re-render this row when nodes expand or collapse; inert without the tree module.
   useOptionalModuleState(grid, "tree");
-  const treeRow = toggleLabel ? getDataGridTreeRowProps(grid, rowId) : undefined;
+  const treeRow = toggleLabel && !grouping ? getDataGridTreeRowProps(grid, rowId) : undefined;
   const { height } = useDataGridRowSize(grid, rowId);
   const rowHeaderLayout = getRowHeaderLayout?.(rowId);
-  const rowKeyValue = String(rowId);
+  const rowKeyValue = rowIdText(rowId);
   const columnOffset = showRowHeaders ? 2 : 1;
   const customRowProps: Record<string, unknown> = {
-    ...(rowProps?.({ row, rowId, rowIndex: dataIndex }) ?? {}),
+    // Group headers and footers are not application rows: no application callback sees them.
+    ...(synthetic ? {} : (rowProps?.({ row, rowId, rowIndex: dataIndex }) ?? {})),
   };
 
   delete customRowProps.role;
 
   if (treeRow) {
     Object.assign(customRowProps, treeRow.rowProps);
+  }
+
+  if (groupRow) {
+    Object.assign(customRowProps, groupRow.rowProps);
   }
   delete customRowProps["aria-rowindex"];
   delete customRowProps.children;
@@ -279,7 +312,7 @@ export function PrebuiltRow<TRow, TRowId>({
 
             return (
               <>
-                {getRowHeader ? (
+                {getRowHeader && !synthetic ? (
                   getRowHeader(headerContext)
                 ) : (
                   <span className="data-grid-simple__row-head-label">{rowLabel}</span>
@@ -297,37 +330,38 @@ export function PrebuiltRow<TRow, TRowId>({
         </GridRowHeader>
       ) : null}
       {columns.map((column, columnIndex) => {
-        const customCellProps = column.cellProps
-          ? ({
-              row: cellRow,
-              value,
-              active,
-              selected,
-              editing,
-              editable,
-            }: {
-              readonly row: TRow;
-              readonly value: unknown;
-              readonly active: boolean;
-              readonly selected: boolean;
-              readonly editing: boolean;
-              readonly editable: boolean;
-            }): GridCellCustomProps => {
-              const context: DataGridCellRenderContext<TRow, unknown> = {
+        const customCellProps =
+          column.cellProps && !synthetic
+            ? ({
                 row: cellRow,
-                rowIndex: dataIndex,
-                column,
-                columnId: column.id,
                 value,
                 active,
                 selected,
                 editing,
                 editable,
-              };
+              }: {
+                readonly row: TRow;
+                readonly value: unknown;
+                readonly active: boolean;
+                readonly selected: boolean;
+                readonly editing: boolean;
+                readonly editable: boolean;
+              }): GridCellCustomProps => {
+                const context: DataGridCellRenderContext<TRow, unknown> = {
+                  row: cellRow,
+                  rowIndex: dataIndex,
+                  column,
+                  columnId: column.id,
+                  value,
+                  active,
+                  selected,
+                  editing,
+                  editable,
+                };
 
-              return resolveCellProps(column, context) as GridCellCustomProps;
-            }
-          : undefined;
+                return resolveCellProps(column, context) as GridCellCustomProps;
+              }
+            : undefined;
 
         const frozenCell = getCellLayout?.({ rowId, columnId: column.id });
         const cellStyle = mergeStyles(
@@ -357,6 +391,20 @@ export function PrebuiltRow<TRow, TRowId>({
             {({ row, value, active, selected, editing, editable }) => {
               const content = editing ? (
                 <GridEditor />
+              ) : groupRow && synthetic ? (
+                <span className="data-grid-simple__cell-content data-grid-simple__group-cell">
+                  {groupRow.info.kind === "group" &&
+                  grouping?.groupLabel &&
+                  Object.is(column.id, groupRow.info.columnId)
+                    ? grouping.groupLabel({
+                        key: groupRow.info.key,
+                        columnId: column.id,
+                        count: groupRow.info.count ?? 0,
+                      })
+                    : value == null
+                      ? ""
+                      : String(value)}
+                </span>
               ) : column.cell ? (
                 column.cell({
                   row,
@@ -381,6 +429,15 @@ export function PrebuiltRow<TRow, TRowId>({
 
               return (
                 <>
+                  {groupRow && toggleLabel && columnIndex === 0 ? (
+                    <PrebuiltTreeToggle
+                      depth={groupRow.info.depth}
+                      canExpand={groupRow.info.kind === "group"}
+                      expanded={groupRow.info.expanded}
+                      label={toggleLabel(groupRow.info.expanded)}
+                      onToggle={groupRow.toggle}
+                    />
+                  ) : null}
                   {treeRow && toggleLabel && columnIndex === 0 ? (
                     <PrebuiltTreeToggle
                       depth={treeRow.rowProps["data-tree-depth"]}

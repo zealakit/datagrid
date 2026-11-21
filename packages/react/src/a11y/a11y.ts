@@ -59,7 +59,7 @@ export function useDataGridContainer<TRow, TRowId, TColumnId>(
   const columnCount = toAriaCount(options.columnCount);
   const hasActiveCell = useHasActiveCell(grid);
   const readOnly = !useDataGridCapabilities(grid).editable;
-  const isTree = grid.getModule("tree") !== undefined;
+  const isTree = grid.getModule("tree") !== undefined || grid.getModule("grouping") !== undefined;
   const navigationOrder = internal.store.getNavigationOrder();
   const hasCells = navigationOrder.rowIds.length > 0 && navigationOrder.columnIds.length > 0;
   const gridProps = useMemo<DataGridContainerProps>(

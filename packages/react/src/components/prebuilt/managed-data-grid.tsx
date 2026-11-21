@@ -359,6 +359,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       {...(resolvedFeatures.filtering ? { filtering: resolvedFeatures.filtering } : {})}
       {...(resolvedFeatures.pagination ? { pagination: resolvedFeatures.pagination } : {})}
       {...(resolvedFeatures.tree ? { tree: resolvedFeatures.tree } : {})}
+      {...(resolvedFeatures.grouping ? { grouping: resolvedFeatures.grouping } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}

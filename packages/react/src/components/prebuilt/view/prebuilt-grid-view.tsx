@@ -33,6 +33,7 @@ import type {
 import { getDataGridSortHeaderProps, useOptionalModuleState } from "../../../row-model/hooks.js";
 import type {
   ResolvedFilteringFeatures,
+  ResolvedGroupingFeatures,
   ResolvedPaginationFeatures,
   ResolvedTreeFeatures,
 } from "../features.js";
@@ -81,6 +82,7 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly filtering?: ResolvedFilteringFeatures;
   readonly pagination?: ResolvedPaginationFeatures;
   readonly tree?: ResolvedTreeFeatures;
+  readonly grouping?: ResolvedGroupingFeatures;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -119,6 +121,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     filtering,
     pagination,
     tree,
+    grouping,
     tableProps,
   } = props;
   // Re-render when the sort model changes; inert when the module is not installed.
@@ -329,6 +332,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   columnResizing={columnResizing}
                   rowResizing={rowResizing}
                   {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
+                  {...(grouping ? { toggleLabel: grouping.toggleLabel, grouping } : {})}
                   {...(rowProps ? { rowProps } : {})}
                   {...(getRowHeader ? { getRowHeader } : {})}
                   {...(frozenEnabled

@@ -9,10 +9,12 @@ import {
 import {
   FILTERING_MODULE_NAME,
   SORTING_MODULE_NAME,
+  GROUPING_MODULE_NAME,
   createFilteringModule,
+  createGroupingModule,
   createSortingModule,
 } from "../packages/core/src/row-model/index";
-import type { FilteringApi, SortingApi } from "../packages/core/src/row-model/index";
+import type { FilteringApi, GroupingApi, SortingApi } from "../packages/core/src/row-model/index";
 
 /**
  * Plan 04 scenarios (B1-B6, B9). Timing is reported, not gated. Run with `pnpm bench:core`.
@@ -312,6 +314,68 @@ describe("plan 04 performance scenarios", () => {
           value += 1;
           store.updateDraft(started.session.id, `w${value}`);
           await store.commitEdit(started.session.id);
+        }),
+      );
+    }
+
+    // B12 / B13: group 100k rows by two columns; editing one cell only recomputes ancestor aggregates.
+    {
+      type Sale = { id: number; region: string; city: string; amount: number };
+
+      const sales: Sale[] = Array.from({ length: 100_000 }, (_, index) => ({
+        id: index + 1,
+        region: `r${index % 10}`,
+        city: `c${index % 200}`,
+        amount: index % 100,
+      }));
+      const groupStore = createGridStore<Sale, number, string>({
+        rows: sales,
+        columns: [
+          { id: "region", getValue: (row) => row.region },
+          { id: "city", getValue: (row) => row.city },
+          { id: "amount", getValue: (row) => row.amount, aggregate: "sum" },
+        ],
+        getRowId: (row) => row.id,
+        modules: [
+          createGroupingModule<Sale, number, string>({ initial: ["region", "city"], footer: true }),
+        ],
+        commitEdit: (context) => {
+          (context.row as Record<string, unknown>)[context.column.id] = context.value;
+        },
+      });
+      const groupApi = groupStore.getModule(GROUPING_MODULE_NAME)?.api as GroupingApi<
+        number,
+        string
+      >;
+      let expandedAll = false;
+
+      samples.push(
+        await measure("B12 group 100k rows by 2 columns (toggle expand all)", 5, () => {
+          expandedAll = !expandedAll;
+
+          if (expandedAll) {
+            groupApi.expandAll();
+          } else {
+            groupApi.collapseAll();
+          }
+        }),
+      );
+
+      groupApi.expandAll();
+
+      let amount = 1_000;
+
+      samples.push(
+        await measure("B13 edit one data cell (grouped, 100k rows, expanded)", 20, async () => {
+          const started = groupStore.beginEdit({ rowId: 7, columnId: "amount" });
+
+          if (started.status !== "started") {
+            throw new Error("edit failed");
+          }
+
+          amount += 1;
+          groupStore.updateDraft(started.session.id, amount);
+          await groupStore.commitEdit(started.session.id);
         }),
       );
     }

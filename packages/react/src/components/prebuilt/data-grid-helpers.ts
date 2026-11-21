@@ -1,5 +1,11 @@
 import { createDataGrid } from "../../grid/create-data-grid.js";
-import { filtering, pagination, sorting, tree as treeModule } from "../../row-model/modules.js";
+import {
+  filtering,
+  grouping as groupingModule,
+  pagination,
+  sorting,
+  tree as treeModule,
+} from "../../row-model/modules.js";
 import {
   humanizeColumnId,
   isSimpleColumnEditable,
@@ -84,6 +90,18 @@ export function createSimpleGrid<TRow, TRowId>(
           ? { defaultExpanded: tree.defaultExpanded as "all" | TRowId[] }
           : {}),
         ...(tree.filterMode ? { filterMode: tree.filterMode } : {}),
+      }) as never,
+    );
+  }
+
+  if (features.grouping) {
+    const group = features.grouping;
+
+    modules.push(
+      groupingModule<TRow, TRowId, string>({
+        initial: group.columns,
+        defaultExpanded: group.defaultExpanded,
+        ...(group.footer !== undefined ? { footer: group.footer } : {}),
       }) as never,
     );
   }

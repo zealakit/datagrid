@@ -206,6 +206,9 @@ interleaved A/B of `core.bench.ts` against the pre-change commit showed no regre
 | B11 edit an unsorted column with sort active (100k rows) |      0.02 |
 | B11 edit the sorted column (re-sorts, 100k rows)         |        41 |
 
+| B12 group 100k rows by 2 columns (toggle expand all) | 36 |
+| B13 edit one data cell with grouping + sum aggregate (100k rows) | 0.012 |
+
 Editing a column no stage reads never re-runs a stage (`row-model-sorting.test.ts` asserts it with
 a comparator spy). Log: `performance-row-model.log`.
 

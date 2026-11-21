@@ -262,3 +262,35 @@ describe("grouping", () => {
     expect(group(["x"]).kind).toBe("group");
   });
 });
+
+import { BUILTIN_AGGREGATES, resolveAggregate } from "../src/row-model/index.js";
+
+describe("aggregate functions", () => {
+  it("ignore missing values and handle empty input", () => {
+    const values = [3, null, undefined, Number.NaN, "4", 1];
+
+    expect(BUILTIN_AGGREGATES.sum(values, [])).toBe(8);
+    expect(BUILTIN_AGGREGATES.avg(values, [])).toBeCloseTo(8 / 3);
+    expect(BUILTIN_AGGREGATES.avg([], [])).toBeNull();
+    expect(BUILTIN_AGGREGATES.min(values, [])).toBe(1);
+    expect(BUILTIN_AGGREGATES.max(values, [])).toBe("4");
+    expect(BUILTIN_AGGREGATES.min([], [])).toBeNull();
+    expect(BUILTIN_AGGREGATES.count(values, [])).toBe(3);
+    expect(BUILTIN_AGGREGATES.countDistinct(["a", "a", "b", null], [])).toBe(2);
+    expect(BUILTIN_AGGREGATES.max(["b", "c", "a"], [])).toBe("c");
+    expect(resolveAggregate("sum")).toBe(BUILTIN_AGGREGATES.sum);
+    expect(resolveAggregate(undefined)).toBeUndefined();
+    expect(resolveAggregate("nope")).toBeUndefined();
+  });
+});
+
+describe("grouping state", () => {
+  it("setGrouping with an equal model is a no-op and exposes its state", () => {
+    const m = make();
+    const before = m.api.getGroupingState();
+
+    m.api.setGrouping(["region", "city"]);
+    expect(m.api.getGroupingState()).toBe(before);
+    expect(m.api.getGroupingState().grouping).toEqual(["region", "city"]);
+  });
+});

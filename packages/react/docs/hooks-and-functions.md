@@ -237,6 +237,18 @@ Install modules once: `createDataGrid({ modules: [sorting(), filtering(), search
 - Prebuilt: `features={{ sorting, filtering, tree, pagination }}` with plain-markup defaults and
   app-owned labels. Row data is never mutated; hidden rows are not rendered.
 
+### Grouping and aggregation
+
+`createDataGrid({ modules: [grouping({ initial: ['region', 'city'], footer: true })] })` (not with
+`tree`). Columns opt in with `aggregate` (`"sum" | "avg" | "min" | "max" | "count" |
+"countDistinct"` or a function) and `group.value`. Group headers and the footer are synthetic
+rows: `rowId`s from the view can be `DataGridGroupRowId`s, they are never editable, paste and cut
+skip them, and your row callbacks (`rowProps`, `cell`, `getRowHeader`) only see data rows. Hooks:
+`useDataGridGrouping`, `getDataGridGroupRowProps` (`aria-level`, `aria-expanded`, `aria-setsize`,
+`aria-posinset`, `data-row-kind`), `useDataGridAggregate`. Prebuilt: `features.grouping`
+(`columns`, `defaultExpanded`, `footer`, `toggleLabel`, `groupLabel`). The container becomes a
+`treegrid` and ArrowRight/ArrowLeft expand, collapse or move to the parent on the first column.
+
 ### Capabilities and read-only mode
 
 ```ts

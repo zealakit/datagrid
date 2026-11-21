@@ -1,5 +1,6 @@
 import {
   createFilteringModule,
+  createGroupingModule,
   createPaginationModule,
   createSearchModule,
   createSortingModule,
@@ -10,6 +11,9 @@ import type {
   DataGridFilterModel,
   DataGridFilteringApi,
   DataGridFilteringOptions,
+  DataGridGroupingApi,
+  DataGridGroupingOptions,
+  DataGridGroupingState,
   DataGridModule,
   DataGridPaginationApi,
   DataGridPaginationOptions,
@@ -90,4 +94,22 @@ export function tree<TRow = unknown, TRowId = unknown, TColumnId = string>(
   options: DataGridTreeOptions<TRow, TRowId>,
 ): DataGridModule<TRow, TRowId, TColumnId, DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>> {
   return builtIn("tree", createTreeModule<TRow, TRowId, TColumnId>(options));
+}
+
+/**
+ * Grouping, aggregation and a footer. Group headers and the footer are synthetic rows: they are
+ * never editable, are skipped by paste and cut, and show the group key or a lazily computed
+ * aggregate (`column.aggregate`). With grouping, `rowId`s from the view can be
+ * `DataGridGroupRowId`s. It cannot be combined with `tree()`.
+ */
+export function grouping<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridGroupingOptions<TColumnId>,
+): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridGroupingApi<TRowId, TColumnId>,
+  DataGridGroupingState
+> {
+  return builtIn("grouping", createGroupingModule<TRow, TRowId, TColumnId>(options));
 }

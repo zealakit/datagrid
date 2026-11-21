@@ -1,3 +1,4 @@
+import { getInternal } from "../../shared/internal.js";
 import { forwardRef, useContext, useMemo } from "react";
 import type { ForwardedRef, ReactElement, RefAttributes } from "react";
 import { getDataGridRowProps } from "../../a11y/a11y.js";
@@ -109,7 +110,10 @@ function GridCellInner<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
     ...cellProps,
     ...(columnIndex !== undefined ? { "aria-colindex": columnIndex } : {}),
   };
-  const value = column.getValue(row);
+  // Read through Core so synthetic rows (group headers, footers) show their own values.
+  const value = getInternal(context.grid).store.getCellValue(cell) as ReturnType<
+    typeof column.getValue
+  >;
   const renderState: GridCellRenderState<TRow, TRowId, TColumnId> = {
     cell,
     rowId,

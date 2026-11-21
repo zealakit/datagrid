@@ -223,3 +223,14 @@ export type {
   DataGridTreeRowInfo,
   DataGridTreeState,
 } from "./row-model.js";
+export type {
+  DataGridAggregateFn,
+  DataGridAggregateName,
+  DataGridColumnGroupOptions,
+  DataGridGroupRowId,
+  DataGridGroupRowInfo,
+  DataGridGroupingApi,
+  DataGridGroupingOptions,
+  DataGridGroupingState,
+  DataGridRowKind,
+} from "./row-model.js";

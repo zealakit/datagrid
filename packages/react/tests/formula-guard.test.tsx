@@ -57,7 +57,10 @@ describe("formula guard in the adapter", () => {
           { id: "name", header: "Name", accessorKey: "name" },
           { id: "qty", header: "Qty", accessorKey: "qty" },
         ]}
-        features={{ selection: "range", clipboard: mode ? { copy: true, formulaGuard: mode } : { copy: true } }}
+        features={{
+          selection: "range",
+          clipboard: mode ? { copy: true, formulaGuard: mode } : { copy: true },
+        }}
         onGridReady={(grid) => {
           instance = grid as DataGridInstance<Row, number, string>;
         }}

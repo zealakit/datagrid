@@ -183,6 +183,10 @@ declare type DataGridAccessorColumnVariants<TRow, TKey extends keyof TRow & stri
     [TType in DataGridColumnType]: DataGridAccessorColumnDef<TRow, TKey, TColumnId, TType>;
 }[DataGridColumnType] | DataGridAccessorColumnDef<TRow, TKey, TColumnId, undefined>;
 
+export declare type DataGridAggregateFn<TRow = unknown> = (values: readonly unknown[], rows: readonly TRow[]) => unknown;
+
+export declare type DataGridAggregateName = "sum" | "avg" | "min" | "max" | "count" | "countDistinct";
+
 export declare type DataGridAnnouncementEvent<TRowId = unknown, TColumnId = unknown> = {
     readonly type: "active-cell";
     readonly cell: DataGridCellAddress<TRowId, TColumnId>;
@@ -530,6 +534,10 @@ export declare type DataGridColumn<TRow, TRowId, TColumnId> = {
     readonly sort?: DataGridColumnSortOptions<TRow>;
     /** Filtering options; read only when the filtering module is installed. */
     readonly filter?: DataGridColumnFilterOptions<TRow>;
+    /** Aggregate shown on group headers and the footer (needs the grouping module). */
+    readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
+    /** Grouping options (needs the grouping module). */
+    readonly group?: DataGridColumnGroupOptions<TRow>;
 };
 
 export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> = {
@@ -577,6 +585,10 @@ export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = 
     readonly filterValue?: (row: TRow) => unknown;
     /** Include the column in the quick filter. Defaults to `true`. */
     readonly globalFilter?: boolean;
+    /** Aggregate shown on group headers and the footer (needs `features.grouping`). */
+    readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
+    /** Value that defines the group (for example a month bucket); defaults to the column value. */
+    readonly groupValue?: (row: TRow) => unknown;
     /** Application-owned metadata; the grid never reads it. */
     readonly meta?: unknown;
 };
@@ -620,6 +632,11 @@ export declare type DataGridColumnFilterOptions<TRow> = {
     readonly value?: (row: TRow) => unknown;
     /** Include the column in the quick filter. Defaults to `true`. */
     readonly global?: boolean;
+};
+
+export declare type DataGridColumnGroupOptions<TRow> = {
+    /** Value that defines the group (for example a month bucket); defaults to `getValue`. */
+    readonly value?: (row: TRow) => unknown;
 };
 
 export declare type DataGridColumnHeaderContext<TRow, TValue> = {
@@ -1147,7 +1164,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1220,6 +1237,12 @@ export declare type DataGridFeatures = {
     readonly tree?: DataGridTreeFeatures;
     /** Page the displayed rows and render a pager. Fixed when the instance is created. */
     readonly pagination?: boolean | DataGridPaginationFeatures;
+    /**
+     * Group rows by columns with aggregates (`column.aggregate`) and an optional footer. Group
+     * headers and the footer are never editable. Fixed when the instance is created; not combinable
+     * with `tree`.
+     */
+    readonly grouping?: DataGridGroupingFeatures;
 };
 
 export declare type DataGridFilterExpression<TColumnId = unknown> = {
@@ -1395,6 +1418,111 @@ export declare type DataGridFrozenRowLayout<TRowId> = {
     readonly top: number;
     readonly zIndex: number;
     readonly style: CSSProperties;
+};
+
+export declare type DataGridGroupingApi<TRowId, TColumnId> = {
+    setGrouping(columns: readonly TColumnId[]): void;
+    toggleGroupExpanded(groupRowId: DataGridGroupRowId): void;
+    setGroupExpanded(groupRowId: DataGridGroupRowId, expanded: boolean): void;
+    expandAll(): void;
+    collapseAll(): void;
+    isExpanded(groupRowId: DataGridGroupRowId): boolean;
+    getGrouping(): readonly TColumnId[];
+    getRowKind(rowId: TRowId | DataGridGroupRowId): DataGridRowKind;
+    /** Direct children (groups, then data rows) of a group, in display order. */
+    getGroupChildren(groupRowId: DataGridGroupRowId): readonly (TRowId | DataGridGroupRowId)[];
+    /** Layout facts for a displayed row, or `undefined` when it is not displayed. */
+    getRowInfo(rowId: TRowId | DataGridGroupRowId): DataGridGroupRowInfo<TRowId> | undefined;
+    /** A column's aggregate over a group (or the footer), computed lazily and cached. */
+    getAggregate(groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
+    getGroupingState(): DataGridGroupingState;
+};
+
+declare type DataGridGroupingFeatures = {
+    /** Grouped columns in nesting order. */
+    readonly columns: readonly string[];
+    /** `true` / `"all"` expands every group; the default is collapsed. */
+    readonly defaultExpanded?: boolean | "all";
+    /** Add a totals row; `label` fills its first column. */
+    readonly footer?: boolean | {
+        readonly label?: unknown;
+    };
+    /** Accessible label of the expand/collapse button. Defaults to "Expand group" / "Collapse group". */
+    readonly toggleLabel?: (expanded: boolean) => string;
+    /** Text of a group header cell. Defaults to the group key. Counts are app-owned. */
+    readonly groupLabel?: (group: {
+        readonly key: unknown;
+        readonly columnId: string;
+        readonly count: number;
+    }) => ReactNode;
+};
+
+export declare type DataGridGroupingOptions<TColumnId> = {
+    /** Nesting order of the grouped columns. */
+    readonly initial?: readonly TColumnId[];
+    /** `true` / `"all"` expands every group; the default is collapsed. */
+    readonly defaultExpanded?: boolean | "all";
+    /** Add a totals row at the end of the (filtered) rows; `label` fills its first column. */
+    readonly footer?: boolean | {
+        readonly label?: unknown;
+    };
+};
+
+export declare type DataGridGroupingResult<TRowId, TColumnId> = {
+    readonly grouping: readonly TColumnId[];
+    readonly expanded: DataGridGroupingState["expanded"];
+    readonly setGrouping: DataGridGroupingApi<TRowId, TColumnId>["setGrouping"];
+    readonly toggleGroupExpanded: DataGridGroupingApi<TRowId, TColumnId>["toggleGroupExpanded"];
+    readonly setGroupExpanded: DataGridGroupingApi<TRowId, TColumnId>["setGroupExpanded"];
+    readonly expandAll: DataGridGroupingApi<TRowId, TColumnId>["expandAll"];
+    readonly collapseAll: DataGridGroupingApi<TRowId, TColumnId>["collapseAll"];
+    readonly isExpanded: DataGridGroupingApi<TRowId, TColumnId>["isExpanded"];
+    readonly getRowKind: DataGridGroupingApi<TRowId, TColumnId>["getRowKind"];
+    readonly getRowInfo: DataGridGroupingApi<TRowId, TColumnId>["getRowInfo"];
+    readonly getGroupChildren: DataGridGroupingApi<TRowId, TColumnId>["getGroupChildren"];
+};
+
+export declare type DataGridGroupingState = {
+    readonly grouping: readonly unknown[];
+    readonly expanded: ReadonlySet<DataGridGroupRowId> | "all";
+    readonly footer: boolean;
+};
+
+export declare type DataGridGroupRowAttributes = {
+    readonly "aria-level": number;
+    /** Present only on group rows (data rows and the footer do not expand). */
+    readonly "aria-expanded"?: boolean;
+    readonly "aria-setsize": number;
+    readonly "aria-posinset": number;
+    readonly "data-row-kind": "data" | "group" | "footer";
+    readonly "data-tree-depth": number;
+};
+
+/**
+ * Identity of a group header or footer row. Equal paths give the identical (interned) object, so
+ * it works as a `Map`/`Set` key. With the grouping module, `rowId`s you receive from the view,
+ * selection and cell callbacks can be `DataGridGroupRowId`s.
+ */
+export declare type DataGridGroupRowId = {
+    readonly kind: "group" | "footer";
+    readonly path: readonly unknown[];
+};
+
+export declare type DataGridGroupRowInfo<TRowId> = {
+    readonly kind: DataGridRowKind;
+    /** Zero-based nesting depth (top-level groups are 0; data rows sit below their last group). */
+    readonly depth: number;
+    readonly parentId: TRowId | DataGridGroupRowId | null;
+    readonly canExpand: boolean;
+    readonly expanded: boolean;
+    readonly setSize: number;
+    readonly posInSet: number;
+    /** Group key (group rows only). */
+    readonly key?: unknown;
+    /** Column the group was made from (group rows only). */
+    readonly columnId?: unknown;
+    /** Data rows below the group (group and footer rows). */
+    readonly count?: number;
 };
 
 export declare type DataGridHeaderConfig = {
@@ -2041,6 +2169,8 @@ export declare type DataGridRowHeaderState<TRowId = unknown> = {
     readonly selected: boolean;
 };
 
+export declare type DataGridRowKind = "data" | "group" | "footer";
+
 /** Row pipeline behavior when sorting/filtering modules are installed. */
 export declare type DataGridRowModelOptions = {
     /** What happens to the active cell when its row is filtered out. Defaults to `"clamp"`. */
@@ -2479,6 +2609,16 @@ export declare function getDataGridFilterInputProps<TColumnId = string>(grid: An
 }): DataGridFilterInputProps;
 
 /**
+ * ARIA attributes (`treegrid` pattern) for a displayed row of a grouped grid, from the visible
+ * hierarchy, plus a `toggle` command for group rows. `undefined` when the row is not displayed.
+ */
+export declare function getDataGridGroupRowProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId | DataGridGroupRowId): {
+    readonly rowProps: DataGridGroupRowAttributes;
+    readonly toggle: () => void;
+    readonly info: NonNullable<ReturnType<DataGridGroupingApi<TRowId, unknown>["getRowInfo"]>>;
+} | undefined;
+
+/**
  * ARIA props for a row. `rowIndex` is one-based and should only be supplied
  * when the application knows the row's position in the full grid.
  */
@@ -2692,6 +2832,14 @@ export declare const GridSelectableColumnHeader: <TRow = unknown, TRowId = unkno
 
 export declare type GridSelectableColumnHeaderProps<TRow = unknown, TRowId = unknown, TColumnId = unknown> = GridColumnHeaderProps<TRow, TRowId, TColumnId>;
 
+/**
+ * Grouping, aggregation and a footer. Group headers and the footer are synthetic rows: they are
+ * never editable, are skipped by paste and cut, and show the group key or a lazily computed
+ * aggregate (`column.aggregate`). With grouping, `rowId`s from the view can be
+ * `DataGridGroupRowId`s. It cannot be combined with `tree()`.
+ */
+export declare function grouping<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridGroupingOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridGroupingApi<TRowId, TColumnId>, DataGridGroupingState>;
+
 /** Case- and diacritic-insensitive "contains". */
 export declare function includesText(cellValue: unknown, filterValue: unknown): boolean;
 
@@ -2738,6 +2886,9 @@ export declare function startsWith(cellValue: unknown, filterValue: unknown): bo
  * `flattenSubRows` first when your data is nested.
  */
 export declare function tree<TRow = unknown, TRowId = unknown, TColumnId = string>(options: DataGridTreeOptions<TRow, TRowId>): DataGridModule<TRow, TRowId, TColumnId, DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>>;
+
+/** A column's aggregate over one group (or the footer); re-renders when it is invalidated. */
+export declare function useDataGridAggregate<TColumnId = string>(grid: AnyGrid, groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
 
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
@@ -2812,6 +2963,9 @@ export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid): D
  * Pair with your own markup and CSS; Prebuilt `frozenLayout` uses the same helper.
  */
 export declare function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridFrozenLayoutOptions): DataGridFrozenLayout<TRowId, TColumnId>;
+
+/** The grouping model and commands. Re-renders when grouping or expansion changes. */
+export declare function useDataGridGrouping<TRowId = unknown, TColumnId = string>(grid: AnyGrid): DataGridGroupingResult<TRowId, TColumnId>;
 
 export declare function useDataGridHeaderConfig<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHeaderConfig;
 

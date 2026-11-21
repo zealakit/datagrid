@@ -186,13 +186,26 @@ createGridStore({
   for server paging. A range whose endpoints leave the page collapses to the active cell.
   Crossing a page boundary with the keyboard clamps (it does not turn the page).
 
+- **Grouping** (`createGroupingModule`): group by one or more columns with aggregates
+  (`GridColumn.aggregate`: `sum`, `avg`, `min`, `max`, `count`, `countDistinct` or a function) and an
+  optional footer. Group headers and the footer are **synthetic rows** with interned `GroupRowId`s
+  (`{ kind, path }`, equal paths give the identical object). Core never passes them to application
+  callbacks, they are never editable, paste and cut skip them (`not-editable`), and copy writes
+  their displayed text: the group key in the grouped column, a lazily computed and cached
+  aggregate elsewhere. `getRowKind`, `getRowInfo` (depth, ARIA counts), `getGroupChildren` and
+  `getAggregate` describe them. Editing a data cell invalidates only the aggregates of its ancestor
+  groups and notifies exactly those cells; replacing source rows refreshes them after the view is
+  applied. The module wraps the columns Core sees so synthetic rows can supply values
+  (`store.getCellValue(cell)` reads the displayed value). It cannot be combined with the tree
+  module (both are `group` stages). With grouping, `rowId`s from the view can be `GroupRowId`s.
+
 Rules: sort/filter/expand commands never throw while editing; the edited row is **pinned in
 place** until the edit ends (`rowModel.deferReorderWhileEditing`, default `true`), then moves.
 `rowModel.selectionOnHide` is `"clamp"` (default) or `"clear"`. A data change re-runs only the
 stages that read the changed column (editing an unsorted column never re-sorts). Hidden rows are
 excluded from copy/paste and cannot be undone until visible again. `getRowSourceIndex(rowId)` and
-`getSourceRowCount()` expose source positions. Not implemented: grouping with synthetic group rows
-and aggregation (they need a synthetic row identity model).
+`getSourceRowCount()` expose source positions. Not implemented: `crossPageNavigation: "turn-page"`,
+sorting groups by an aggregate, and a pinned footer (the footer is the last row of the last page).
 
 ## Dynamic data view
 

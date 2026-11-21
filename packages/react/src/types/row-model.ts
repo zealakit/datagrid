@@ -64,6 +64,11 @@ export type DataGridFilterFn<TRow = unknown> = (
   row: TRow,
 ) => boolean;
 
+export type DataGridColumnGroupOptions<TRow> = {
+  /** Value that defines the group (for example a month bucket); defaults to `getValue`. */
+  readonly value?: (row: TRow) => unknown;
+};
+
 export type DataGridColumnFilterOptions<TRow> = {
   /** A built-in filter name or a custom function. Defaults to `"includesText"`. */
   readonly fn?: DataGridBuiltinFilterName | DataGridFilterFn<TRow>;
@@ -230,3 +235,72 @@ export type DataGridTreeOptions<TRow, TRowId> = {
   /** `"keep-ancestors"` (default) also shows ancestors of filter matches; `"leaf-only"` does not. */
   readonly filterMode?: DataGridTreeFilterMode;
 };
+
+/**
+ * Identity of a group header or footer row. Equal paths give the identical (interned) object, so
+ * it works as a `Map`/`Set` key. With the grouping module, `rowId`s you receive from the view,
+ * selection and cell callbacks can be `DataGridGroupRowId`s.
+ */
+export type DataGridGroupRowId = {
+  readonly kind: "group" | "footer";
+  readonly path: readonly unknown[];
+};
+
+export type DataGridRowKind = "data" | "group" | "footer";
+
+export type DataGridGroupRowInfo<TRowId> = {
+  readonly kind: DataGridRowKind;
+  /** Zero-based nesting depth (top-level groups are 0; data rows sit below their last group). */
+  readonly depth: number;
+  readonly parentId: TRowId | DataGridGroupRowId | null;
+  readonly canExpand: boolean;
+  readonly expanded: boolean;
+  readonly setSize: number;
+  readonly posInSet: number;
+  /** Group key (group rows only). */
+  readonly key?: unknown;
+  /** Column the group was made from (group rows only). */
+  readonly columnId?: unknown;
+  /** Data rows below the group (group and footer rows). */
+  readonly count?: number;
+};
+
+export type DataGridGroupingState = {
+  readonly grouping: readonly unknown[];
+  readonly expanded: ReadonlySet<DataGridGroupRowId> | "all";
+  readonly footer: boolean;
+};
+
+export type DataGridGroupingApi<TRowId, TColumnId> = {
+  setGrouping(columns: readonly TColumnId[]): void;
+  toggleGroupExpanded(groupRowId: DataGridGroupRowId): void;
+  setGroupExpanded(groupRowId: DataGridGroupRowId, expanded: boolean): void;
+  expandAll(): void;
+  collapseAll(): void;
+  isExpanded(groupRowId: DataGridGroupRowId): boolean;
+  getGrouping(): readonly TColumnId[];
+  getRowKind(rowId: TRowId | DataGridGroupRowId): DataGridRowKind;
+  /** Direct children (groups, then data rows) of a group, in display order. */
+  getGroupChildren(groupRowId: DataGridGroupRowId): readonly (TRowId | DataGridGroupRowId)[];
+  /** Layout facts for a displayed row, or `undefined` when it is not displayed. */
+  getRowInfo(rowId: TRowId | DataGridGroupRowId): DataGridGroupRowInfo<TRowId> | undefined;
+  /** A column's aggregate over a group (or the footer), computed lazily and cached. */
+  getAggregate(groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
+  getGroupingState(): DataGridGroupingState;
+};
+
+export type DataGridGroupingOptions<TColumnId> = {
+  /** Nesting order of the grouped columns. */
+  readonly initial?: readonly TColumnId[];
+  /** `true` / `"all"` expands every group; the default is collapsed. */
+  readonly defaultExpanded?: boolean | "all";
+  /** Add a totals row at the end of the (filtered) rows; `label` fills its first column. */
+  readonly footer?: boolean | { readonly label?: unknown };
+};
+
+export type DataGridAggregateName = "sum" | "avg" | "min" | "max" | "count" | "countDistinct";
+
+export type DataGridAggregateFn<TRow = unknown> = (
+  values: readonly unknown[],
+  rows: readonly TRow[],
+) => unknown;

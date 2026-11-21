@@ -1,4 +1,9 @@
-import type { DataGridBuiltinFilterName, DataGridFilterFn } from "../../../types/index.js";
+import type {
+  DataGridAggregateFn,
+  DataGridAggregateName,
+  DataGridBuiltinFilterName,
+  DataGridFilterFn,
+} from "../../../types/index.js";
 import type { ComponentType, CSSProperties, HTMLAttributes, ReactNode } from "react";
 import type {
   DataGridClipboardCodec,
@@ -205,6 +210,10 @@ export type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> 
   readonly filterValue?: (row: TRow) => unknown;
   /** Include the column in the quick filter. Defaults to `true`. */
   readonly globalFilter?: boolean;
+  /** Aggregate shown on group headers and the footer (needs `features.grouping`). */
+  readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
+  /** Value that defines the group (for example a month bucket); defaults to the column value. */
+  readonly groupValue?: (row: TRow) => unknown;
   /** Application-owned metadata; the grid never reads it. */
   readonly meta?: unknown;
 };

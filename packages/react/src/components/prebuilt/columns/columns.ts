@@ -240,6 +240,8 @@ export function resolveSimpleColumns<TRow, TRowId>(
             },
           }
         : {}),
+      ...(column.aggregate !== undefined ? { aggregate: column.aggregate as never } : {}),
+      ...(column.groupValue ? { group: { value: column.groupValue } } : {}),
       ...(column.filterFn !== undefined ||
       column.filterValue !== undefined ||
       column.globalFilter !== undefined

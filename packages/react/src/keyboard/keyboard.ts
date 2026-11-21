@@ -72,7 +72,9 @@ type TreeHandle = {
   getRowInfo(
     rowId: unknown,
   ): { canExpand: boolean; expanded: boolean; parentId: unknown } | undefined;
-  setExpanded(rowId: unknown, expanded: boolean): void;
+  /** `setExpanded` (tree) or `setGroupExpanded` (grouping). */
+  setExpanded?(rowId: unknown, expanded: boolean): void;
+  setGroupExpanded?(rowId: unknown, expanded: boolean): void;
 };
 
 /**
@@ -98,7 +100,9 @@ function handleTreeKey<TRow, TRowId, TColumnId>(
     return false;
   }
 
-  const tree = grid.getModule<TreeHandle>("tree")?.api;
+  const tree = (grid.getModule<TreeHandle>("tree") ?? grid.getModule<TreeHandle>("grouping"))?.api;
+  const setExpanded = (id: unknown, open: boolean): void =>
+    (tree?.setExpanded ?? tree?.setGroupExpanded)?.call(tree, id, open);
   const firstColumn = internal.store.getNavigationOrder().columnIds[0];
 
   if (!tree || !Object.is(state.activeCell.columnId, firstColumn)) {
@@ -114,14 +118,14 @@ function handleTreeKey<TRow, TRowId, TColumnId>(
 
   if (event.key === "ArrowRight" && info.canExpand && !info.expanded) {
     event.preventDefault();
-    tree.setExpanded(rowId, true);
+    setExpanded(rowId, true);
     return true;
   }
 
   if (event.key === "ArrowLeft") {
     if (info.canExpand && info.expanded) {
       event.preventDefault();
-      tree.setExpanded(rowId, false);
+      setExpanded(rowId, false);
       return true;
     }
 

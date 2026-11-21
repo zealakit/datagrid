@@ -103,6 +103,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   source rows and applies only the displayed rows to Core (one selection model). Stages are
   memoized by input identity, model version and the columns they read; the edited row is pinned
   until the edit ends. Module APIs live in `modules`; no feature code in `createGridStore`.
+- Grouping injects synthetic group/footer rows with interned `GroupRowId`s and wraps columns for
+  their values. Synthetic rows are never editable, skipped by paste/cut, and never passed to
+  application row callbacks; read displayed values through `store.getCellValue`.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

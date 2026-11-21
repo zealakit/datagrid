@@ -27,6 +27,7 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
   };
   readonly filtering?: ResolvedFilteringFeatures;
   readonly tree?: ResolvedTreeFeatures;
+  readonly grouping?: ResolvedGroupingFeatures;
   readonly pagination?: ResolvedPaginationFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
@@ -111,6 +112,34 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedGroupingFeatures = {
+  readonly columns: readonly string[];
+  readonly defaultExpanded: boolean | "all";
+  readonly footer?: boolean | { readonly label?: unknown };
+  readonly toggleLabel: (expanded: boolean) => string;
+  readonly groupLabel?: NonNullable<DataGridFeatures["grouping"]>["groupLabel"];
+};
+
+/** Grouping configuration; also read in external-instance mode (presentation only). */
+export function resolveGroupingFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedGroupingFeatures | undefined {
+  const request = features?.grouping;
+
+  if (!request) {
+    return undefined;
+  }
+
+  return {
+    columns: request.columns,
+    defaultExpanded: request.defaultExpanded ?? false,
+    ...(request.footer !== undefined ? { footer: request.footer } : {}),
+    toggleLabel:
+      request.toggleLabel ?? ((expanded) => (expanded ? "Collapse group" : "Expand group")),
+    ...(request.groupLabel ? { groupLabel: request.groupLabel } : {}),
+  };
+}
+
 export type ResolvedTreeFeatures = {
   readonly getParentId: (row: never) => unknown;
   readonly defaultExpanded?: "all" | readonly unknown[];
@@ -243,6 +272,7 @@ export function resolveSimpleFeatures(
         };
   const filtering = resolveFilteringFeatures(features);
   const tree = resolveTreeFeatures(features);
+  const grouping = resolveGroupingFeatures(features);
   const pagination = resolvePaginationFeatures(features);
   const signature = [
     historySignature,
@@ -250,6 +280,7 @@ export function resolveSimpleFeatures(
     `guard:${requested.formulaGuard}`,
     `sorting:${sorting ? `${sorting.multi}:${sorting.locale ?? ""}:${JSON.stringify(sorting.initial ?? null)}` : "off"}`,
     `filtering:${filtering ? "on" : "off"}`,
+    `grouping:${grouping ? `${grouping.columns.join(",")}:${String(grouping.defaultExpanded)}:${JSON.stringify(grouping.footer ?? null)}` : "off"}`,
     `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
     `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
   ].join("|");
@@ -262,6 +293,7 @@ export function resolveSimpleFeatures(
     ...(sorting ? { sorting } : {}),
     ...(filtering ? { filtering } : {}),
     ...(tree ? { tree } : {}),
+    ...(grouping ? { grouping } : {}),
     ...(pagination ? { pagination } : {}),
     ...(history ? { history } : {}),
     columnResizing,

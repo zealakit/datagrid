@@ -67,6 +67,29 @@ export type DataGridFeatures = {
   readonly tree?: DataGridTreeFeatures;
   /** Page the displayed rows and render a pager. Fixed when the instance is created. */
   readonly pagination?: boolean | DataGridPaginationFeatures;
+  /**
+   * Group rows by columns with aggregates (`column.aggregate`) and an optional footer. Group
+   * headers and the footer are never editable. Fixed when the instance is created; not combinable
+   * with `tree`.
+   */
+  readonly grouping?: DataGridGroupingFeatures;
+};
+
+export type DataGridGroupingFeatures = {
+  /** Grouped columns in nesting order. */
+  readonly columns: readonly string[];
+  /** `true` / `"all"` expands every group; the default is collapsed. */
+  readonly defaultExpanded?: boolean | "all";
+  /** Add a totals row; `label` fills its first column. */
+  readonly footer?: boolean | { readonly label?: unknown };
+  /** Accessible label of the expand/collapse button. Defaults to "Expand group" / "Collapse group". */
+  readonly toggleLabel?: (expanded: boolean) => string;
+  /** Text of a group header cell. Defaults to the group key. Counts are app-owned. */
+  readonly groupLabel?: (group: {
+    readonly key: unknown;
+    readonly columnId: string;
+    readonly count: number;
+  }) => ReactNode;
 };
 
 export type DataGridTreeFeatures = {
@@ -189,7 +212,7 @@ export type DataGridProps<TRow, TRowId> = Omit<
  */
 export type DataGridExternalFeatures = Pick<
   DataGridFeatures,
-  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering"
+  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

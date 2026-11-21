@@ -523,9 +523,9 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
                 return;
               }
 
-              node.children.forEach((child, index) =>
-                visit(child, index + 1, node.children.length),
-              );
+              node.children.forEach((child, index) => {
+                visit(child, index + 1, node.children.length);
+              });
               node.leaves.forEach((rowId, index) => {
                 out.push(rowId);
                 info.set(rowId, {
@@ -545,7 +545,9 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
                 out.push(rowId);
               }
             } else {
-              roots.forEach((node, index) => visit(node, index + 1, roots.length));
+              roots.forEach((node, index) => {
+                visit(node, index + 1, roots.length);
+              });
             }
 
             if (footerOption) {
@@ -566,7 +568,9 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
             }
 
             rowObjects.clear();
-            objects.forEach((object, id) => rowObjects.set(id, object));
+            for (const [id, object] of objects) {
+              rowObjects.set(id, object);
+            }
             infoById = info;
             childrenOf = children;
             groupsOfRow = rowGroups;

@@ -6,6 +6,9 @@ import type {
   DataGridCellAddress,
   DataGridFilterModel,
   DataGridFilteringApi,
+  DataGridGroupRowId,
+  DataGridGroupingApi,
+  DataGridGroupingState,
   DataGridModuleHandle,
   DataGridPaginationApi,
   DataGridPaginationState,
@@ -28,12 +31,13 @@ const HINT: Record<string, string> = {
   search: "search()",
   pagination: "pagination()",
   tree: "tree({ getParentId })",
+  grouping: "grouping({ initial })",
 };
 
 /** Looks up an installed module or throws a message that says how to install it. */
 function requireModule<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
 ): DataGridModuleHandle<TApi, TState> {
   const handle = grid.getModule<TApi, TState>(name);
 
@@ -48,7 +52,7 @@ function requireModule<TApi, TState>(
 
 function useModuleState<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
 ): { handle: DataGridModuleHandle<TApi, TState>; state: TState } {
   const handle = requireModule<TApi, TState>(grid, name);
   const subscribe = useCallback((listener: () => void) => handle.subscribe(listener), [handle]);
@@ -64,7 +68,7 @@ function useModuleState<TApi, TState>(
  */
 export function useOptionalModuleState(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
 ): unknown {
   const handle = grid.getModule(name);
   const subscribe = useCallback(
@@ -366,4 +370,117 @@ export function getDataGridTreeRowProps<TRowId = unknown>(
     },
     toggle: () => api.toggleExpanded(rowId),
   };
+}
+
+// --- grouping -----------------------------------------------------------------------------------
+
+export type DataGridGroupingResult<TRowId, TColumnId> = {
+  readonly grouping: readonly TColumnId[];
+  readonly expanded: DataGridGroupingState["expanded"];
+  readonly setGrouping: DataGridGroupingApi<TRowId, TColumnId>["setGrouping"];
+  readonly toggleGroupExpanded: DataGridGroupingApi<TRowId, TColumnId>["toggleGroupExpanded"];
+  readonly setGroupExpanded: DataGridGroupingApi<TRowId, TColumnId>["setGroupExpanded"];
+  readonly expandAll: DataGridGroupingApi<TRowId, TColumnId>["expandAll"];
+  readonly collapseAll: DataGridGroupingApi<TRowId, TColumnId>["collapseAll"];
+  readonly isExpanded: DataGridGroupingApi<TRowId, TColumnId>["isExpanded"];
+  readonly getRowKind: DataGridGroupingApi<TRowId, TColumnId>["getRowKind"];
+  readonly getRowInfo: DataGridGroupingApi<TRowId, TColumnId>["getRowInfo"];
+  readonly getGroupChildren: DataGridGroupingApi<TRowId, TColumnId>["getGroupChildren"];
+};
+
+/** The grouping model and commands. Re-renders when grouping or expansion changes. */
+export function useDataGridGrouping<TRowId = unknown, TColumnId = string>(
+  grid: AnyGrid,
+): DataGridGroupingResult<TRowId, TColumnId> {
+  const { handle, state } = useModuleState<
+    DataGridGroupingApi<TRowId, TColumnId>,
+    DataGridGroupingState
+  >(grid, "grouping");
+  const api = handle.api;
+
+  return useMemo(
+    () => ({
+      grouping: state.grouping as readonly TColumnId[],
+      expanded: state.expanded,
+      setGrouping: api.setGrouping,
+      toggleGroupExpanded: api.toggleGroupExpanded,
+      setGroupExpanded: api.setGroupExpanded,
+      expandAll: api.expandAll,
+      collapseAll: api.collapseAll,
+      isExpanded: api.isExpanded,
+      getRowKind: api.getRowKind,
+      getRowInfo: api.getRowInfo,
+      getGroupChildren: api.getGroupChildren,
+    }),
+    [api, state],
+  );
+}
+
+export type DataGridGroupRowAttributes = {
+  readonly "aria-level": number;
+  /** Present only on group rows (data rows and the footer do not expand). */
+  readonly "aria-expanded"?: boolean;
+  readonly "aria-setsize": number;
+  readonly "aria-posinset": number;
+  readonly "data-row-kind": "data" | "group" | "footer";
+  readonly "data-tree-depth": number;
+};
+
+/**
+ * ARIA attributes (`treegrid` pattern) for a displayed row of a grouped grid, from the visible
+ * hierarchy, plus a `toggle` command for group rows. `undefined` when the row is not displayed.
+ */
+export function getDataGridGroupRowProps<TRowId = unknown>(
+  grid: AnyGrid,
+  rowId: TRowId | DataGridGroupRowId,
+):
+  | {
+      readonly rowProps: DataGridGroupRowAttributes;
+      readonly toggle: () => void;
+      readonly info: NonNullable<ReturnType<DataGridGroupingApi<TRowId, unknown>["getRowInfo"]>>;
+    }
+  | undefined {
+  const api = requireModule<DataGridGroupingApi<TRowId, unknown>, unknown>(grid, "grouping").api;
+  const info = api.getRowInfo(rowId);
+
+  if (!info) {
+    return undefined;
+  }
+
+  return {
+    info,
+    rowProps: {
+      "aria-level": info.depth + 1,
+      ...(info.kind === "group" ? { "aria-expanded": info.expanded } : {}),
+      "aria-setsize": info.setSize,
+      "aria-posinset": info.posInSet,
+      "data-row-kind": info.kind,
+      "data-tree-depth": info.depth,
+    },
+    toggle: () => {
+      if (info.kind === "group") {
+        api.toggleGroupExpanded(rowId as DataGridGroupRowId);
+      }
+    },
+  };
+}
+
+/** A column's aggregate over one group (or the footer); re-renders when it is invalidated. */
+export function useDataGridAggregate<TColumnId = string>(
+  grid: AnyGrid,
+  groupRowId: DataGridGroupRowId,
+  columnId: TColumnId,
+): unknown {
+  const api = requireModule<DataGridGroupingApi<unknown, TColumnId>, unknown>(grid, "grouping").api;
+  const subscribe = useCallback(
+    (listener: () => void) =>
+      grid.subscribeCell({ rowId: groupRowId, columnId } as never, listener),
+    [grid, groupRowId, columnId],
+  );
+  const getSnapshot = useCallback(
+    () => api.getAggregate(groupRowId, columnId),
+    [api, groupRowId, columnId],
+  );
+
+  return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }

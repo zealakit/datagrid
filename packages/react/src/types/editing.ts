@@ -281,7 +281,13 @@ export type DataGridEditorComponent<TRow, TRowId, TColumnId> = ComponentType<
   DataGridEditorProps<TRow, TRowId, TColumnId>
 >;
 
-import type { DataGridColumnFilterOptions, DataGridColumnSortOptions } from "./row-model.js";
+import type {
+  DataGridAggregateFn,
+  DataGridAggregateName,
+  DataGridColumnFilterOptions,
+  DataGridColumnGroupOptions,
+  DataGridColumnSortOptions,
+} from "./row-model.js";
 
 export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly id: TColumnId;
@@ -301,6 +307,10 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly sort?: DataGridColumnSortOptions<TRow>;
   /** Filtering options; read only when the filtering module is installed. */
   readonly filter?: DataGridColumnFilterOptions<TRow>;
+  /** Aggregate shown on group headers and the footer (needs the grouping module). */
+  readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
+  /** Grouping options (needs the grouping module). */
+  readonly group?: DataGridColumnGroupOptions<TRow>;
 };
 
 /**

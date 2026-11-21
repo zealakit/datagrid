@@ -284,6 +284,13 @@ Hook：`useDataGridSorting`、`useDataGridFilters`、`useDataGridColumnFilter`�
 预置 `DataGrid` 使用 `features={{ sorting, filtering, tree, pagination }}`。
 `rows` 永远不会被修改；正在编辑的行会保持原位直到编辑结束。
 
+### 分组与聚合
+
+`createDataGrid({ modules: [grouping({ initial: ['region'], footer: true })] })`（不可与 `tree` 同用）。
+列通过 `aggregate`（`"sum"`、`"avg"`、`"min"`、`"max"`、`"count"`、`"countDistinct"` 或函数）启用聚合。
+分组标题行和合计行是合成行：不可编辑，粘贴/剪切会跳过它们，你的回调只会收到数据行。
+Hook：`useDataGridGrouping`、`getDataGridGroupRowProps`、`useDataGridAggregate`；预置 `DataGrid` 使用 `features.grouping`。
+
 ### 虚拟化
 
 库没有内置 virtualizer。渲染一个 rows/cells window，并对未挂载的 focus target 使用

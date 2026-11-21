@@ -289,6 +289,14 @@ Hook: `useDataGridSorting`, `useDataGridFilters`, `useDataGridColumnFilter`, `us
 `aria-expanded`...). Với `DataGrid` dựng sẵn dùng `features={{ sorting, filtering, tree, pagination }}`.
 Dữ liệu `rows` không bao giờ bị thay đổi; hàng đang sửa được giữ nguyên vị trí cho đến khi kết thúc.
 
+### Nhóm hàng và tổng hợp
+
+`createDataGrid({ modules: [grouping({ initial: ['region'], footer: true })] })` (không dùng cùng
+`tree`). Cột bật `aggregate` (`"sum"`, `"avg"`, `"min"`, `"max"`, `"count"`, `"countDistinct"` hoặc
+hàm). Hàng tiêu đề nhóm và hàng tổng là hàng tổng hợp: không sửa được, dán/cắt bỏ qua chúng, và
+callback của bạn chỉ nhận hàng dữ liệu. Hook: `useDataGridGrouping`, `getDataGridGroupRowProps`,
+`useDataGridAggregate`; `DataGrid` dựng sẵn dùng `features.grouping`.
+
 ### Virtualization
 
 Thư viện không có virtualizer tích hợp. Render một window rows/cells và dùng
