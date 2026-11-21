@@ -360,6 +360,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       {...(resolvedFeatures.pagination ? { pagination: resolvedFeatures.pagination } : {})}
       {...(resolvedFeatures.tree ? { tree: resolvedFeatures.tree } : {})}
       {...(resolvedFeatures.grouping ? { grouping: resolvedFeatures.grouping } : {})}
+      {...(resolvedFeatures.columns ? { columnLayout: resolvedFeatures.columns } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}

@@ -3,7 +3,11 @@ import type { ReactElement } from "react";
 import { useDataGridView, useDataGridCapabilities } from "../../state/hooks.js";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { DataGrid as DataGridInstance } from "../../types/index.js";
-import { resolveFilteringFeatures, resolveGroupingFeatures } from "./features.js";
+import {
+  resolveColumnLayoutFeatures,
+  resolveFilteringFeatures,
+  resolveGroupingFeatures,
+} from "./features.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimplePresentationFeatures } from "./features.js";
 import { toExternalColumn } from "./data-grid-helpers.js";
@@ -70,6 +74,9 @@ export function ExternalDataGrid<TRow, TRowId>(
       rowHeaders={rowHeaders}
       columnResizing={columnResizing}
       rowResizing={rowResizing}
+      {...(resolveColumnLayoutFeatures(features)
+        ? { columnLayout: resolveColumnLayoutFeatures(features) as never }
+        : {})}
       {...(resolveGroupingFeatures(features)
         ? { grouping: resolveGroupingFeatures(features) as never }
         : {})}

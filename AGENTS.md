@@ -106,6 +106,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Grouping injects synthetic group/footer rows with interned `GroupRowId`s and wraps columns for
   their values. Synthetic rows are never editable, skipped by paste/cut, and never passed to
   application row callbacks; read displayed values through `store.getCellValue`.
+- Column layout (visibility, order, pinning, groups) is a column stage in the pipeline: Core sees only
+  displayed columns, source columns stay with the host, and a move re-derives the view once without notifying cell
+  subscribers (values are unchanged). Flex widths need `setContainerWidth`; drag uses temporary window listeners.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

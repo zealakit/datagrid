@@ -693,7 +693,9 @@ export function getDataGridColumnDragProps<TColumnId = string>(
               ? { before: current.overColumnId as TColumnId }
               : { after: current.overColumnId as TColumnId };
 
-          options?.onMove?.(api.moveColumn(columnId, target));
+          const status = api.moveColumn(columnId, target);
+
+          options?.onMove?.(status);
         }
       };
       const move = (moveEvent: PointerEvent): void => {
@@ -752,7 +754,9 @@ export function getDataGridColumnDragProps<TColumnId = string>(
       }
 
       event.preventDefault();
-      options?.onMove?.(api.moveColumn(columnId, index + (event.key === "ArrowLeft" ? -1 : 1)));
+      const status = api.moveColumn(columnId, index + (event.key === "ArrowLeft" ? -1 : 1));
+
+      options?.onMove?.(status);
     },
   };
 }
@@ -773,7 +777,22 @@ export type DataGridPinnedOffsets<TColumnId> = {
 export function useDataGridPinnedOffsets<TColumnId = string>(
   grid: AnyGrid,
 ): DataGridPinnedOffsets<TColumnId> {
-  const { view } = useDataGridColumnLayout<TColumnId>(grid);
+  requireModule(grid, "columns");
+
+  return usePinnedOffsets<TColumnId>(grid);
+}
+
+/** Like `useDataGridPinnedOffsets` but inert (no pinned columns) when the module is not installed. */
+export function useOptionalPinnedOffsets<TColumnId = string>(
+  grid: AnyGrid,
+): DataGridPinnedOffsets<TColumnId> {
+  return usePinnedOffsets<TColumnId>(grid);
+}
+
+function usePinnedOffsets<TColumnId>(grid: AnyGrid): DataGridPinnedOffsets<TColumnId> {
+  const view = useOptionalModuleState(grid, "columns") as
+    | DataGridColumnViewState<TColumnId>
+    | undefined;
   const subscribe = useCallback((listener: () => void) => grid.subscribeSizing(listener), [grid]);
   const getSnapshot = useCallback(() => grid.getSizingState().version, [grid]);
   const sizingVersion = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
@@ -785,16 +804,18 @@ export function useDataGridPinnedOffsets<TColumnId = string>(
     let leftWidth = 0;
     let rightWidth = 0;
 
-    for (const id of view.pinned.left.filter((candidate) => !view.hidden.has(candidate))) {
-      left.set(id, leftWidth);
-      leftWidth += widthOf(id);
-    }
+    if (view) {
+      for (const id of view.pinned.left.filter((candidate) => !view.hidden.has(candidate))) {
+        left.set(id, leftWidth);
+        leftWidth += widthOf(id);
+      }
 
-    for (const id of [...view.pinned.right]
-      .reverse()
-      .filter((candidate) => !view.hidden.has(candidate))) {
-      right.set(id, rightWidth);
-      rightWidth += widthOf(id);
+      for (const id of [...view.pinned.right]
+        .reverse()
+        .filter((candidate) => !view.hidden.has(candidate))) {
+        right.set(id, rightWidth);
+        rightWidth += widthOf(id);
+      }
     }
 
     void sizingVersion;

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
   Grid,
@@ -27,11 +28,19 @@ import type {
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
   DataGridFrozenLayout,
+  DataGridColumnLayoutApi,
   DataGridFrozenLayoutOptions,
   DataGridSortingApi,
 } from "../../../types/index.js";
-import { getDataGridSortHeaderProps, useOptionalModuleState } from "../../../row-model/hooks.js";
+import {
+  getDataGridColumnDragProps,
+  getDataGridSortHeaderProps,
+  useDataGridContainerWidth,
+  useOptionalModuleState,
+  useOptionalPinnedOffsets,
+} from "../../../row-model/hooks.js";
 import type {
+  ResolvedColumnLayoutFeatures,
   ResolvedFilteringFeatures,
   ResolvedGroupingFeatures,
   ResolvedPaginationFeatures,
@@ -83,6 +92,7 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly pagination?: ResolvedPaginationFeatures;
   readonly tree?: ResolvedTreeFeatures;
   readonly grouping?: ResolvedGroupingFeatures;
+  readonly columnLayout?: ResolvedColumnLayoutFeatures;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -105,7 +115,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     grid,
     rows,
     rowIds,
-    columns,
+    columns: allColumns,
     selection,
     rowHeaders,
     columnResizing,
@@ -122,8 +132,30 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     pagination,
     tree,
     grouping,
+    columnLayout,
     tableProps,
   } = props;
+  // Column layout (hide / order / pin) derives the displayed columns from the resolved ones.
+  useOptionalModuleState(grid, "columns");
+  const layoutApi = grid.getModule<DataGridColumnLayoutApi<string>>("columns")?.api;
+  const columns = layoutApi
+    ? layoutApi
+        .getDisplayedColumnIds()
+        .map((id) => allColumns.find((column) => column.id === id))
+        .filter((column): column is NonNullable<typeof column> => column !== undefined)
+    : allColumns;
+  const headerRows = layoutApi ? layoutApi.getHeaderRows() : null;
+  const headerRowCount = headerRows ? headerRows.length : 1;
+  const pinnedOffsets = useOptionalPinnedOffsets<string>(grid);
+  const pinnedStyle = (columnId: string) =>
+    columnLayout?.pinnedStyles === false ? undefined : pinnedOffsets.getStyle(columnId);
+  const [measureTarget, setMeasureTarget] = useState<HTMLElement | null>(null);
+
+  useDataGridContainerWidth(
+    grid,
+    columns.some((column) => column.flex !== undefined) ? measureTarget : null,
+  );
+
   // Re-render when the sort model changes; inert when the module is not installed.
   useOptionalModuleState(grid, "sorting");
   useOptionalModuleState(grid, "filtering");
@@ -144,7 +176,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
   const hasColumns = columns.length > 0;
   const hasRows = rows.length > 0;
   const showEmpty = !hasColumns || !hasRows;
-  const rowCount = (showEmpty ? 1 : rows.length) + 1;
+  const rowCount = (showEmpty ? 1 : rows.length) + headerRowCount;
   const columnCount = Math.max(columns.length, 1) + (rowHeaders ? 1 : 0);
   const tableClassName = className
     ? `data-grid-simple__table ${className}`
@@ -187,6 +219,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
         rowCount={rowCount}
         columnCount={columnCount}
         pasteOverflow="clip"
+        ref={(element: HTMLElement | null) => setMeasureTarget(element?.parentElement ?? null)}
         data-data-grid-simple=""
         {...(safeTableProps as Omit<DataGridElementProps, "as" | "children">)}
       >
@@ -197,7 +230,50 @@ function PrebuiltGridViewBase<TRow, TRowId>(
           ))}
         </colgroup>
         <GridHeader as="thead" className="data-grid-simple__head">
-          <GridHeaderRow as="tr" rowIndex={1} className="data-grid-simple__head-row">
+          {headerRows && headerRowCount > 1
+            ? headerRows.slice(0, -1).map((headerRow, level) => (
+                <GridHeaderRow
+                  as="tr"
+                  key={`group-row-${headerRow.cells[0]?.depth ?? level}`}
+                  rowIndex={level + 1}
+                  className="data-grid-simple__head-row data-grid-simple__head-row--group"
+                >
+                  {rowHeaders ? <td role="presentation" /> : null}
+                  {headerRow.cells.map((cell) =>
+                    cell.kind === "empty" ? (
+                      <td
+                        key={`empty-${cell.colStart}`}
+                        role="presentation"
+                        colSpan={cell.colSpan}
+                      />
+                    ) : (
+                      <th
+                        key={`${String(cell.id)}-${cell.colStart}`}
+                        scope="colgroup"
+                        colSpan={cell.colSpan}
+                        aria-colspan={cell.colSpan}
+                        aria-colindex={cell.colStart + (rowHeaders ? 1 : 0)}
+                        className="data-grid-simple__column-group"
+                        data-group-id={String(cell.id)}
+                        onClick={() => {
+                          const first = cell.columnIds[0];
+                          const last = cell.columnIds[cell.columnIds.length - 1];
+
+                          if (selection === "range" && first !== undefined && last !== undefined) {
+                            grid.selectColumns(first, last);
+                          }
+                        }}
+                      >
+                        {columnLayout?.groupHeader
+                          ? columnLayout.groupHeader(String(cell.id))
+                          : String(cell.id)}
+                      </th>
+                    ),
+                  )}
+                </GridHeaderRow>
+              ))
+            : null}
+          <GridHeaderRow as="tr" rowIndex={headerRowCount} className="data-grid-simple__head-row">
             {rowHeaders ? (
               selection === "range" ? (
                 <GridCornerHeader
@@ -257,8 +333,24 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                 column,
                 resolveHeaderProps(column, headerContext),
               );
+              const dragProps =
+                layoutApi && columnLayout?.reorder !== false
+                  ? getDataGridColumnDragProps(grid, column.id)
+                  : undefined;
+              const pinnedHeaderStyle = pinnedStyle(column.id);
               const sharedProps = {
                 ...builtHeaderProps,
+                ...(dragProps
+                  ? {
+                      "data-column-drag-id": dragProps["data-column-drag-id"],
+                      onPointerDown: dragProps.onPointerDown,
+                      onClickCapture: dragProps.onClickCapture,
+                      onKeyDownCapture: dragProps.onKeyDown,
+                    }
+                  : {}),
+                ...(pinnedHeaderStyle
+                  ? { style: mergeStyles(builtHeaderProps.style, pinnedHeaderStyle) }
+                  : {}),
                 ...(sortProps
                   ? {
                       "aria-sort": sortProps["aria-sort"],
@@ -297,7 +389,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
         <GridBody as="tbody" className="data-grid-simple__body">
           {showEmpty ? (
             <tr
-              {...getDataGridRowProps({ rowIndex: 2 })}
+              {...getDataGridRowProps({ rowIndex: headerRowCount + 1 })}
               className="data-grid-simple__row data-grid-simple__row--empty"
             >
               <td
@@ -325,12 +417,13 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   grid={grid}
                   row={row}
                   rowId={rowId}
-                  rowIndex={index + 2}
+                  rowIndex={index + headerRowCount + 1}
                   dataIndex={index}
                   columns={columns}
                   showRowHeaders={rowHeaders}
                   columnResizing={columnResizing}
                   rowResizing={rowResizing}
+                  getPinnedStyle={pinnedStyle}
                   {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
                   {...(grouping ? { toggleLabel: grouping.toggleLabel, grouping } : {})}
                   {...(rowProps ? { rowProps } : {})}

@@ -240,6 +240,9 @@ export function resolveSimpleColumns<TRow, TRowId>(
             },
           }
         : {}),
+      ...(column.flex !== undefined ? { flex: column.flex } : {}),
+      ...(column.hideable !== undefined ? { hideable: column.hideable } : {}),
+      ...(column.reorderable !== undefined ? { reorderable: column.reorderable } : {}),
       ...(column.aggregate !== undefined ? { aggregate: column.aggregate as never } : {}),
       ...(column.groupValue ? { group: { value: column.groupValue } } : {}),
       ...(column.filterFn !== undefined ||

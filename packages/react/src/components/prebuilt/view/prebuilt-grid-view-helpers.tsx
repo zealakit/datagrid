@@ -210,6 +210,7 @@ export function PrebuiltRow<TRow, TRowId>({
   getRowHeaderLayout,
   toggleLabel,
   grouping,
+  getPinnedStyle,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -235,6 +236,8 @@ export function PrebuiltRow<TRow, TRowId>({
   readonly toggleLabel?: (expanded: boolean) => string;
   /** Present when grouping is enabled: header/footer rows are rendered by the grid itself. */
   readonly grouping?: ResolvedGroupingFeatures;
+  /** Sticky style for pinned columns (column layout module). */
+  readonly getPinnedStyle?: (columnId: string) => CSSProperties | undefined;
 }): ReactElement {
   useOptionalModuleState(grid, "grouping");
   const groupRow = grouping ? getDataGridGroupRowProps(grid, rowId) : undefined;
@@ -367,6 +370,7 @@ export function PrebuiltRow<TRow, TRowId>({
         const cellStyle = mergeStyles(
           columnResizing || rowResizing ? { position: "relative" } : undefined,
           frozenCell?.style,
+          getPinnedStyle?.(column.id),
         );
 
         return (

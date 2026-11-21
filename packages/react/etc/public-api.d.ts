@@ -9,6 +9,7 @@ import type { KeyboardEvent as KeyboardEvent_2 } from 'react';
 import type { KeyboardEventHandler } from 'react';
 import type { MouseEvent as MouseEvent_2 } from 'react';
 import type { MouseEventHandler } from 'react';
+import type { PointerEvent as PointerEvent_2 } from 'react';
 import type { PointerEventHandler } from 'react';
 import type { ReactElement } from 'react';
 import { ReactNode } from 'react';
@@ -21,6 +22,13 @@ declare type AnyGrid = DataGrid_2<any, any, any>;
 export declare function between(cellValue: unknown, filterValue: unknown): boolean;
 
 export declare type CellActivationMode = "single-click" | "double-click";
+
+/**
+ * Column layout: visibility, order, pinning and multi-level headers, keyed by column ID. Your
+ * column definitions are never mutated or reordered; range, clipboard, history and keyboard follow
+ * the visible order. Hidden columns still sort, filter and aggregate.
+ */
+export declare function columnLayout<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridColumnLayoutOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridColumnLayoutApi<TColumnId>, DataGridColumnViewState<TColumnId>>;
 
 /** Builds a comparator from a key function. */
 export declare function compareBy<T>(key: (item: T) => unknown, compare?: (a: unknown, b: unknown) => number): (a: T, b: T) => number;
@@ -163,6 +171,13 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     updateRowResize(sessionId: DataGridResizeSessionId, height: number): DataGridResizeUpdateResult<TRowId, TColumnId>;
     commitRowResize(sessionId: DataGridResizeSessionId): DataGridResizeCommitResult<TRowId, TColumnId>;
     cancelRowResize(sessionId: DataGridResizeSessionId): DataGridResizeCancelResult<TRowId, TColumnId>;
+    /**
+     * Supplies the measured grid-body width so columns with `flex` fill it; a user width makes a
+     * column fixed again until `resetColumnWidth`. `null` disables flex layout.
+     */
+    setContainerWidth(width: number | null): {
+        readonly status: "updated" | "unchanged";
+    };
     setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
     setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
     resetColumnWidth(columnId: TColumnId): DataGridResetDimensionResult<TColumnId>;
@@ -364,6 +379,10 @@ export declare type DataGridCellProps = {
     readonly "aria-readonly"?: true;
     /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
     readonly "data-range-edge"?: string;
+    /** `"left"` / `"right"` for a pinned column (needs the column layout module). */
+    readonly "data-pinned"?: "left" | "right";
+    /** Present on the last left-pinned / first right-pinned cell. */
+    readonly "data-pinned-edge"?: "";
     /** Present on search matches (`"current"` on the active match). */
     readonly "data-search-match"?: "" | "current";
     /** Present on the range anchor cell. */
@@ -534,6 +553,12 @@ export declare type DataGridColumn<TRow, TRowId, TColumnId> = {
     readonly sort?: DataGridColumnSortOptions<TRow>;
     /** Filtering options; read only when the filtering module is installed. */
     readonly filter?: DataGridColumnFilterOptions<TRow>;
+    /** Allow hiding this column through the column layout module. Defaults to `true`. */
+    readonly hideable?: boolean;
+    /** Allow moving this column through the column layout module. Defaults to `true`. */
+    readonly reorderable?: boolean;
+    /** Share of the remaining width; needs `grid.setContainerWidth` (Prebuilt measures it). */
+    readonly flex?: number;
     /** Aggregate shown on group headers and the footer (needs the grouping module). */
     readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
     /** Grouping options (needs the grouping module). */
@@ -585,6 +610,12 @@ export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = 
     readonly filterValue?: (row: TRow) => unknown;
     /** Include the column in the quick filter. Defaults to `true`. */
     readonly globalFilter?: boolean;
+    /** Share of the remaining width; the grid measures its container to resolve it. */
+    readonly flex?: number;
+    /** Allow hiding this column through the column layout. Defaults to `true`. */
+    readonly hideable?: boolean;
+    /** Allow moving this column through the column layout. Defaults to `true`. */
+    readonly reorderable?: boolean;
     /** Aggregate shown on group headers and the footer (needs `features.grouping`). */
     readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
     /** Value that defines the group (for example a month bucket); defaults to the column value. */
@@ -593,8 +624,34 @@ export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = 
     readonly meta?: unknown;
 };
 
+export declare type DataGridColumnCommandStatus = "updated" | "unchanged" | "unknown-column" | "not-hideable" | "not-reorderable" | "last-visible";
+
 /** Convenience alias for a computed-value column definition. */
 export declare type DataGridColumnDef<TRow, TColumnId extends string = string> = DataGridValueColumnDef<TRow, TColumnId>;
+
+export declare type DataGridColumnDragProps = {
+    readonly "data-column-drag-id": string;
+    readonly onPointerDown: (event: PointerEvent_2<HTMLElement>) => void;
+    /** Swallows the click that ends a drag so it does not also sort or select. */
+    readonly onClickCapture: (event: {
+        stopPropagation(): void;
+        preventDefault(): void;
+    }) => void;
+    /** Ctrl/Cmd+Shift+ArrowLeft/ArrowRight moves the column one slot. */
+    readonly onKeyDown: (event: {
+        readonly key: string;
+        readonly ctrlKey: boolean;
+        readonly metaKey: boolean;
+        readonly shiftKey: boolean;
+        preventDefault(): void;
+    }) => void;
+};
+
+export declare type DataGridColumnDragState<TColumnId> = {
+    readonly columnId: TColumnId;
+    readonly overColumnId: TColumnId | null;
+    readonly position: "before" | "after";
+};
 
 export declare type DataGridColumnEditableContext<TRow> = {
     readonly row: TRow;
@@ -634,6 +691,12 @@ export declare type DataGridColumnFilterOptions<TRow> = {
     readonly global?: boolean;
 };
 
+/** A header group; children are column IDs or nested groups. */
+export declare type DataGridColumnGroup<TColumnId> = {
+    readonly id: string;
+    readonly children: readonly (TColumnId | DataGridColumnGroup<TColumnId>)[];
+};
+
 export declare type DataGridColumnGroupOptions<TRow> = {
     /** Value that defines the group (for example a month bucket); defaults to `getValue`. */
     readonly value?: (row: TRow) => unknown;
@@ -669,6 +732,61 @@ export declare type DataGridColumnHeaderState<TColumnId = unknown> = {
     readonly columnId: TColumnId;
     readonly label: string | null;
     readonly selected: boolean;
+};
+
+export declare type DataGridColumnLayoutApi<TColumnId> = {
+    getColumnView(): DataGridColumnViewState<TColumnId>;
+    /** Replaces the layout (controlled mode). Unknown IDs are ignored. */
+    setColumnView(view: Partial<DataGridColumnViewState<TColumnId>>): void;
+    /** Displayed column IDs: left pinned, centre, right pinned. */
+    getDisplayedColumnIds(): readonly TColumnId[];
+    setColumnHidden(columnId: TColumnId, hidden: boolean): DataGridColumnCommandStatus;
+    toggleColumn(columnId: TColumnId): DataGridColumnCommandStatus;
+    showAllColumns(): DataGridColumnCommandStatus;
+    /** `toIndex` is a position among displayed columns, clamped to the column's pin group. */
+    moveColumn(columnId: TColumnId, target: DataGridColumnMoveTarget<TColumnId>): DataGridColumnCommandStatus;
+    setColumnOrder(order: readonly TColumnId[]): DataGridColumnCommandStatus;
+    pinColumn(columnId: TColumnId, side: "left" | "right" | null): DataGridColumnCommandStatus;
+    /** Header rows for the current layout. */
+    getHeaderRows(): readonly DataGridHeaderRow<TColumnId>[];
+};
+
+declare type DataGridColumnLayoutFeatures = {
+    readonly initial?: Partial<DataGridColumnViewState<string>>;
+    readonly groups?: readonly DataGridColumnGroup<string>[];
+    /** Drag headers (or Ctrl/Cmd+Shift+Arrow) to reorder. Defaults to `true`. */
+    readonly reorder?: boolean;
+    /** Apply sticky offsets to pinned columns. Defaults to `true`. */
+    readonly pinnedStyles?: boolean;
+    /** Content of a group header cell. Defaults to the group ID. */
+    readonly groupHeader?: (groupId: string) => ReactNode;
+};
+
+export declare type DataGridColumnLayoutOptions<TColumnId> = {
+    readonly initial?: Partial<DataGridColumnViewState<TColumnId>>;
+    readonly groups?: readonly DataGridColumnGroup<TColumnId>[];
+    /** Called after every layout change, for persistence or controlled state. */
+    readonly onChange?: (view: DataGridColumnViewState<TColumnId>) => void;
+};
+
+export declare type DataGridColumnLayoutResult<TColumnId> = {
+    readonly view: DataGridColumnViewState<TColumnId>;
+    /** Displayed column IDs: left pinned, centre, right pinned. */
+    readonly displayedColumnIds: readonly TColumnId[];
+    readonly headerRows: readonly DataGridHeaderRow<TColumnId>[];
+    readonly setColumnView: DataGridColumnLayoutApi<TColumnId>["setColumnView"];
+    readonly setColumnHidden: DataGridColumnLayoutApi<TColumnId>["setColumnHidden"];
+    readonly toggleColumn: DataGridColumnLayoutApi<TColumnId>["toggleColumn"];
+    readonly showAllColumns: DataGridColumnLayoutApi<TColumnId>["showAllColumns"];
+    readonly moveColumn: DataGridColumnLayoutApi<TColumnId>["moveColumn"];
+    readonly setColumnOrder: DataGridColumnLayoutApi<TColumnId>["setColumnOrder"];
+    readonly pinColumn: DataGridColumnLayoutApi<TColumnId>["pinColumn"];
+};
+
+export declare type DataGridColumnMoveTarget<TColumnId> = number | {
+    readonly before: TColumnId;
+} | {
+    readonly after: TColumnId;
 };
 
 export declare type DataGridColumnResizeResult = DataGridColumnSizeResult & {
@@ -751,6 +869,24 @@ export declare type DataGridColumnValidationContext<TRow, TValue> = {
 export declare type DataGridColumnValidationResult = boolean | string | DataGridEditValidationResult;
 
 export declare type DataGridColumnValidator<TRow, TValue> = (context: DataGridColumnValidationContext<TRow, TValue>) => DataGridColumnValidationResult | Promise<DataGridColumnValidationResult>;
+
+/** Column layout state, keyed by column ID and independent of the column definitions. */
+export declare type DataGridColumnViewState<TColumnId> = {
+    /** Full order including hidden columns. */
+    readonly order: readonly TColumnId[];
+    readonly hidden: ReadonlySet<TColumnId>;
+    readonly pinned: {
+        readonly left: readonly TColumnId[];
+        readonly right: readonly TColumnId[];
+    };
+};
+
+export declare type DataGridColumnVisibilityItem<TColumnId> = {
+    readonly id: TColumnId;
+    readonly visible: boolean;
+    /** `false` when the column definition sets `hideable: false`. */
+    readonly hideable: boolean;
+};
 
 export declare type DataGridCommitHandler<TRow, TRowId, TColumnId> = (context: DataGridEditContext<TRow, TRowId, TColumnId>) => void | Promise<void>;
 
@@ -1164,7 +1300,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1243,6 +1379,12 @@ export declare type DataGridFeatures = {
      * with `tree`.
      */
     readonly grouping?: DataGridGroupingFeatures;
+    /**
+     * Column visibility, order, pinning and multi-level headers (`columnLayout`). Hidden columns are
+     * not rendered, headers drag to reorder, pinned columns stick. Fixed when the instance is created;
+     * use the `columnView` props for controlled layouts.
+     */
+    readonly columns?: boolean | DataGridColumnLayoutFeatures;
 };
 
 export declare type DataGridFilterExpression<TColumnId = unknown> = {
@@ -1525,6 +1667,19 @@ export declare type DataGridGroupRowInfo<TRowId> = {
     readonly count?: number;
 };
 
+export declare type DataGridHeaderCell<TColumnId> = {
+    /** Column ID, group ID, or `null` for the empty cell above an ungrouped column. */
+    readonly id: TColumnId | string | null;
+    readonly kind: "group" | "column" | "empty";
+    /** One-based start position among the displayed columns (`aria-colindex`). */
+    readonly colStart: number;
+    readonly colSpan: number;
+    /** Zero-based header row. */
+    readonly depth: number;
+    /** Displayed column IDs the cell covers (select a group's span with these). */
+    readonly columnIds: readonly TColumnId[];
+};
+
 export declare type DataGridHeaderConfig = {
     readonly showRowHeaders: boolean;
     readonly showColumnHeaders: boolean;
@@ -1570,6 +1725,10 @@ export declare type DataGridHeaderProps = {
     readonly "data-data-grid-corner-header"?: "";
     readonly onPointerDown: PointerEventHandler<HTMLElement>;
     readonly onKeyDown: KeyboardEventHandler<HTMLElement>;
+};
+
+export declare type DataGridHeaderRow<TColumnId> = {
+    readonly cells: readonly DataGridHeaderCell<TColumnId>[];
 };
 
 export declare type DataGridHistoryCellChange<TRowId, TColumnId> = {
@@ -1941,6 +2100,15 @@ export declare type DataGridPasteTextResult<TRowId, TColumnId> = {
     readonly errors?: readonly DataGridCellChangeError<TRowId, TColumnId>[];
     readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
     readonly error?: unknown;
+};
+
+export declare type DataGridPinnedOffsets<TColumnId> = {
+    readonly left: ReadonlyMap<TColumnId, number>;
+    readonly right: ReadonlyMap<TColumnId, number>;
+    readonly leftWidth: number;
+    readonly rightWidth: number;
+    /** Sticky style for a pinned column's cells and header (empty for unpinned columns). */
+    readonly getStyle: (columnId: TColumnId) => CSSProperties | undefined;
 };
 
 export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
@@ -2592,6 +2760,16 @@ export declare function flattenSubRows<TRow, TRowId>(roots: readonly TRow[], get
 };
 
 /**
+ * Pointer-based column reorder for a header (no HTML5 drag and drop, which is unreliable on
+ * touch), plus the keyboard move. Temporary window listeners exist only during a drag and are
+ * removed on pointer up, cancel or window blur. `onMove` receives the command status for an
+ * app-owned announcement.
+ */
+export declare function getDataGridColumnDragProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId, options?: {
+    readonly onMove?: (status: DataGridColumnCommandStatus) => void;
+}): DataGridColumnDragProps;
+
+/**
  * ARIA props for a column header. Column indices are one-based and should only
  * be supplied when the application knows the full column order.
  */
@@ -2901,6 +3079,9 @@ export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_
  */
 export declare function useDataGridClipboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridClipboardOptions<TRowId, TColumnId>): DataGridClipboardResult;
 
+/** The live drag (or `null`) for drawing a drop indicator. */
+export declare function useDataGridColumnDragState<TColumnId = string>(grid: AnyGrid): DataGridColumnDragState<TColumnId> | null;
+
 /** One column's filter value for wiring an input. */
 export declare function useDataGridColumnFilter<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): {
     readonly value: unknown;
@@ -2912,9 +3093,20 @@ export declare function useDataGridColumnHeader<TRow, TRowId, TColumnId>(grid: D
 /** Column IDs in display order, with the same identity guarantee as `useDataGridRowIds`. */
 export declare function useDataGridColumnIds<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): readonly TColumnId[];
 
+/** The column layout and its commands. Re-renders when it changes. */
+export declare function useDataGridColumnLayout<TColumnId = string>(grid: AnyGrid): DataGridColumnLayoutResult<TColumnId>;
+
 export declare function useDataGridColumnResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnResizeResult;
 
 export declare function useDataGridColumnSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnSizeResult;
+
+/** Everything needed for an app-owned "columns" menu: each column with its visibility. */
+export declare function useDataGridColumnVisibility<TColumnId = string>(grid: AnyGrid): {
+    readonly columns: readonly DataGridColumnVisibilityItem<TColumnId>[];
+    readonly toggleColumn: (columnId: TColumnId) => DataGridColumnCommandStatus;
+    readonly setColumnHidden: (columnId: TColumnId, hidden: boolean) => DataGridColumnCommandStatus;
+    readonly showAllColumns: () => DataGridColumnCommandStatus;
+};
 
 /**
  * Composable ARIA props for a generic grid container. The app still supplies
@@ -2926,6 +3118,9 @@ export declare function useDataGridColumnSize<TRow, TRowId, TColumnId>(grid: Dat
  * the active cell owns the tab stop.
  */
 export declare function useDataGridContainer<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContainerOptions): DataGridContainerResult;
+
+/** Reads the container's width and feeds `grid.setContainerWidth` so `flex` columns fill it. */
+export declare function useDataGridContainerWidth(grid: AnyGrid, element: HTMLElement | null): void;
 
 export declare function useDataGridContextMenu<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContextMenuOptions<TRow, TRowId, TColumnId>): DataGridContextMenuResult<TRow, TRowId, TColumnId>;
 
@@ -2969,6 +3164,9 @@ export declare function useDataGridGrouping<TRowId = unknown, TColumnId = string
 
 export declare function useDataGridHeaderConfig<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHeaderConfig;
 
+/** Header rows (group spans and depth) for multi-level headers. */
+export declare function useDataGridHeaderRows<TColumnId = string>(grid: AnyGrid): readonly DataGridHeaderRow<TColumnId>[];
+
 /**
  * Granular history availability. Execution lives on the `DataGrid` instance
  * (`grid.undo()` / `grid.redo()`) so toolbar commands and the keyboard bridge
@@ -2989,6 +3187,12 @@ export declare function useDataGridModule<TApi = unknown, TState = unknown>(grid
 
 /** The page model, counts and navigation commands. */
 export declare function useDataGridPagination(grid: AnyGrid): DataGridPaginationResult;
+
+/**
+ * Sticky offsets for pinned columns from the current widths. Opt in by applying `getStyle` to
+ * the cells; headless users can ignore it and lay out with the `data-pinned` attributes instead.
+ */
+export declare function useDataGridPinnedOffsets<TColumnId = string>(grid: AnyGrid): DataGridPinnedOffsets<TColumnId>;
 
 export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResolvedRange<TRowId, TColumnId> | null;
 

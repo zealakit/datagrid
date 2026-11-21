@@ -5,6 +5,8 @@ import type {
   DataGridCellChange,
   DataGridContextMenuConfig,
   DataGridEditingBehavior,
+  DataGridColumnGroup,
+  DataGridColumnViewState,
   DataGridFormulaGuard,
   DataGridSortingModel,
   DataGridFrozenLayoutOptions,
@@ -73,6 +75,23 @@ export type DataGridFeatures = {
    * with `tree`.
    */
   readonly grouping?: DataGridGroupingFeatures;
+  /**
+   * Column visibility, order, pinning and multi-level headers (`columnLayout`). Hidden columns are
+   * not rendered, headers drag to reorder, pinned columns stick. Fixed when the instance is created;
+   * use the `columnView` props for controlled layouts.
+   */
+  readonly columns?: boolean | DataGridColumnLayoutFeatures;
+};
+
+export type DataGridColumnLayoutFeatures = {
+  readonly initial?: Partial<DataGridColumnViewState<string>>;
+  readonly groups?: readonly DataGridColumnGroup<string>[];
+  /** Drag headers (or Ctrl/Cmd+Shift+Arrow) to reorder. Defaults to `true`. */
+  readonly reorder?: boolean;
+  /** Apply sticky offsets to pinned columns. Defaults to `true`. */
+  readonly pinnedStyles?: boolean;
+  /** Content of a group header cell. Defaults to the group ID. */
+  readonly groupHeader?: (groupId: string) => ReactNode;
 };
 
 export type DataGridGroupingFeatures = {
@@ -212,7 +231,7 @@ export type DataGridProps<TRow, TRowId> = Omit<
  */
 export type DataGridExternalFeatures = Pick<
   DataGridFeatures,
-  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping"
+  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

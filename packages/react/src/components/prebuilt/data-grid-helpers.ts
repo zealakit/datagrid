@@ -1,5 +1,6 @@
 import { createDataGrid } from "../../grid/create-data-grid.js";
 import {
+  columnLayout as columnLayoutModule,
   filtering,
   grouping as groupingModule,
   pagination,
@@ -90,6 +91,17 @@ export function createSimpleGrid<TRow, TRowId>(
           ? { defaultExpanded: tree.defaultExpanded as "all" | TRowId[] }
           : {}),
         ...(tree.filterMode ? { filterMode: tree.filterMode } : {}),
+      }) as never,
+    );
+  }
+
+  if (features.columns) {
+    const layout = features.columns;
+
+    modules.push(
+      columnLayoutModule<TRow, TRowId, string>({
+        ...(layout.initial ? { initial: layout.initial as never } : {}),
+        ...(layout.groups ? { groups: layout.groups as never } : {}),
       }) as never,
     );
   }

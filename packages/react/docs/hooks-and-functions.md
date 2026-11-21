@@ -249,6 +249,21 @@ skip them, and your row callbacks (`rowProps`, `cell`, `getRowHeader`) only see 
 (`columns`, `defaultExpanded`, `footer`, `toggleLabel`, `groupLabel`). The container becomes a
 `treegrid` and ArrowRight/ArrowLeft expand, collapse or move to the parent on the first column.
 
+### Column layout
+
+`createDataGrid({ modules: [columnLayout({ initial: { hidden, order, pinned }, groups, onChange })] })`
+or Prebuilt `features.columns`. Hidden columns are not rendered and leave the navigation order; the
+last visible column cannot be hidden (`last-visible`). Pinned columns are placed first/last and get
+`data-pinned`/`data-pinned-edge`; `useDataGridPinnedOffsets` returns sticky styles to apply.
+`groups` build multi-level headers (`useDataGridHeaderRows`); a group header spans
+`aria-colspan` columns and clicking it selects that span. Hooks: `useDataGridColumnLayout`,
+`useDataGridColumnVisibility` (data for an app-owned columns menu),
+`getDataGridColumnDragProps` (pointer drag with temporary window listeners cleaned up on
+up/cancel/blur, plus Ctrl/Cmd+Shift+Arrow), `useDataGridColumnDragState`,
+`useDataGridContainerWidth` (measures the body so columns with `flex` fill it; a user resize makes a
+column fixed again). Column definitions accept `hideable`, `reorderable` and `flex`. Move and
+visibility announcements stay app-owned (`onMove` receives the command status).
+
 ### Capabilities and read-only mode
 
 ```ts

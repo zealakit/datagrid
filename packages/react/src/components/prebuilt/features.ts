@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
+import type { DataGridColumnGroup, DataGridColumnViewState } from "../../types/index.js";
 import type {
   DataGridFormulaGuard,
   DataGridHistoryOptions,
@@ -28,6 +30,7 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
   readonly filtering?: ResolvedFilteringFeatures;
   readonly tree?: ResolvedTreeFeatures;
   readonly grouping?: ResolvedGroupingFeatures;
+  readonly columns?: ResolvedColumnLayoutFeatures;
   readonly pagination?: ResolvedPaginationFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
@@ -112,6 +115,35 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedColumnLayoutFeatures = {
+  readonly initial?: Partial<DataGridColumnViewState<string>>;
+  readonly groups?: readonly DataGridColumnGroup<string>[];
+  readonly reorder: boolean;
+  readonly pinnedStyles: boolean;
+  readonly groupHeader?: (groupId: string) => ReactNode;
+};
+
+/** Column layout configuration; also read in external-instance mode (presentation only). */
+export function resolveColumnLayoutFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedColumnLayoutFeatures | undefined {
+  const request = features?.columns;
+
+  if (!request) {
+    return undefined;
+  }
+
+  const options = request === true ? {} : request;
+
+  return {
+    ...(options.initial ? { initial: options.initial } : {}),
+    ...(options.groups ? { groups: options.groups } : {}),
+    reorder: options.reorder !== false,
+    pinnedStyles: options.pinnedStyles !== false,
+    ...(options.groupHeader ? { groupHeader: options.groupHeader } : {}),
+  };
+}
+
 export type ResolvedGroupingFeatures = {
   readonly columns: readonly string[];
   readonly defaultExpanded: boolean | "all";
@@ -273,6 +305,7 @@ export function resolveSimpleFeatures(
   const filtering = resolveFilteringFeatures(features);
   const tree = resolveTreeFeatures(features);
   const grouping = resolveGroupingFeatures(features);
+  const columnLayout = resolveColumnLayoutFeatures(features);
   const pagination = resolvePaginationFeatures(features);
   const signature = [
     historySignature,
@@ -281,6 +314,7 @@ export function resolveSimpleFeatures(
     `sorting:${sorting ? `${sorting.multi}:${sorting.locale ?? ""}:${JSON.stringify(sorting.initial ?? null)}` : "off"}`,
     `filtering:${filtering ? "on" : "off"}`,
     `grouping:${grouping ? `${grouping.columns.join(",")}:${String(grouping.defaultExpanded)}:${JSON.stringify(grouping.footer ?? null)}` : "off"}`,
+    `columns:${columnLayout ? JSON.stringify([columnLayout.groups ?? null, columnLayout.initial?.order ?? null]) : "off"}`,
     `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
     `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
   ].join("|");
@@ -294,6 +328,7 @@ export function resolveSimpleFeatures(
     ...(filtering ? { filtering } : {}),
     ...(tree ? { tree } : {}),
     ...(grouping ? { grouping } : {}),
+    ...(columnLayout ? { columns: columnLayout } : {}),
     ...(pagination ? { pagination } : {}),
     ...(history ? { history } : {}),
     columnResizing,

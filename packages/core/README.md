@@ -207,6 +207,18 @@ excluded from copy/paste and cannot be undone until visible again. `getRowSource
 `getSourceRowCount()` expose source positions. Not implemented: `crossPageNavigation: "turn-page"`,
 sorting groups by an aggregate, and a pinned footer (the footer is the last row of the last page).
 
+## Column layout
+
+`createColumnsModule` (`@zealakit/datagrid-core/columns`) owns a column view
+`{ order, hidden, pinned: { left, right } }` and optional header `groups`. It is a column stage in
+the pipeline: the host keeps the source columns and applies only the displayed ones to Core (left
+pinned, centre, right pinned), so navigation, clipboard and selection see one column model.
+Commands (`setColumnHidden`, `toggleColumn`, `showAllColumns`, `moveColumn`, `setColumnOrder`,
+`pinColumn`) return a status (`unchanged`, `unknown-column`, `not-hideable`, `not-reorderable`,
+`last-visible`); moves are clamped to the column's pin group. Columns accept `hideable`,
+`reorderable` and `flex`; `setContainerWidth` distributes the remaining width to `flex` columns until
+a user width fixes them. A move re-derives the view once (`subscribeView`) and notifies no cell subscribers.
+
 ## Dynamic data view
 
 `updateView({ rows?, columns? })` replaces the row and/or column model without recreating the

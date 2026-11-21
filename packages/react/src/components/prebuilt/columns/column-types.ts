@@ -210,6 +210,12 @@ export type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> 
   readonly filterValue?: (row: TRow) => unknown;
   /** Include the column in the quick filter. Defaults to `true`. */
   readonly globalFilter?: boolean;
+  /** Share of the remaining width; the grid measures its container to resolve it. */
+  readonly flex?: number;
+  /** Allow hiding this column through the column layout. Defaults to `true`. */
+  readonly hideable?: boolean;
+  /** Allow moving this column through the column layout. Defaults to `true`. */
+  readonly reorderable?: boolean;
   /** Aggregate shown on group headers and the footer (needs `features.grouping`). */
   readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
   /** Value that defines the group (for example a month bucket); defaults to the column value. */

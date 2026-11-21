@@ -308,3 +308,26 @@ describe("flex widths", () => {
     expect(b).toHaveBeenCalled();
   });
 });
+
+describe("column move notification scope", () => {
+  it("re-derives the view once and notifies no cell subscriber for a move in a wide grid", () => {
+    const wide: GridColumn<Row, string>[] = Array.from({ length: 200 }, (_, index) => ({
+      id: `c${index}`,
+      getValue: () => index,
+    }));
+    const { store, api } = make({}, wide);
+    const cellListener = vi.fn();
+    const viewListener = vi.fn();
+
+    for (const column of wide) {
+      store.subscribeCell(createCellAddress(1, column.id), cellListener);
+    }
+
+    store.subscribeView(viewListener);
+
+    expect(api.moveColumn("c10", 12)).toBe("updated");
+    expect(cellListener).not.toHaveBeenCalled();
+    expect(viewListener).toHaveBeenCalledTimes(1);
+    expect(ids(store).slice(10, 13)).toEqual(["c11", "c12", "c10"]);
+  });
+});

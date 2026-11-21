@@ -32,6 +32,7 @@ export type {
   DataGridProps,
   DataGridSelectionMode,
   DataGridSortingFeatures,
+  DataGridColumnLayoutFeatures,
   DataGridGroupingFeatures,
   DataGridPaginationFeatures,
   DataGridTreeFeatures,
