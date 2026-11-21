@@ -50,6 +50,15 @@ import type {
   DataGridCellEditabilityResolver,
 } from "./options.js";
 import type { DataGridModuleHandle } from "./modules.js";
+import type {
+  DataGridFillApplyResult,
+  DataGridFillOptions,
+  DataGridFillPlan,
+  DataGridFillPlanResult,
+  DataGridTransactionContext,
+  DataGridTransactionOptions,
+  DataGridWriteResult,
+} from "./writes.js";
 import type { DataGridState } from "./state.js";
 
 /**
@@ -161,6 +170,41 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
    * one history operation and is not validated.
    */
   clearSelectedCells(): Promise<DataGridClearCellsResult<TRowId, TColumnId>>;
+  /**
+   * Applies queued `tx.set` writes as one grouped write: validated like paste, one history
+   * operation (`"transaction"`), one `commitCellChanges` call.
+   */
+  transaction(
+    run: (tx: DataGridTransactionContext<TRowId, TColumnId>) => void | Promise<void>,
+    options?: DataGridTransactionOptions,
+  ): Promise<DataGridWriteResult<TRowId, TColumnId>>;
+  /**
+   * Plans a fill from `source` to `target` (the whole resulting range, extending the source along
+   * one axis on one side).
+   */
+  planFill(
+    source: DataGridRange<TRowId, TColumnId>,
+    target: DataGridRange<TRowId, TColumnId>,
+    options?: DataGridFillOptions,
+  ): DataGridFillPlanResult<TRowId, TColumnId>;
+  applyFill(
+    plan: DataGridFillPlan<TRowId, TColumnId>,
+  ): Promise<DataGridFillApplyResult<TRowId, TColumnId>>;
+  /** Ctrl+D / Ctrl+R: copies the first row/column of the selection over the rest of it. */
+  fillSelection(
+    direction: "down" | "right",
+    options?: DataGridFillOptions,
+  ): Promise<
+    DataGridFillApplyResult<TRowId, TColumnId> | DataGridFillPlanResult<TRowId, TColumnId>
+  >;
+  /** Commits the current edit draft to every cell of the range (Ctrl+Enter). */
+  commitEditToRange(
+    sessionId: DataGridEditingSessionId,
+  ): Promise<
+    DataGridWriteResult<TRowId, TColumnId> | { readonly status: "invalid-session" | "no-range" }
+  >;
+  /** The last validation error of a failed paste/fill/replace on this cell (cleared on its next write). */
+  getCellError(cell: DataGridCellAddress<TRowId, TColumnId>): unknown;
   getHeaderConfig(): DataGridHeaderConfig;
   getRowHeaderLabel(rowId: TRowId): string | null;
   getColumnHeaderLabel(columnId: TColumnId): string | null;

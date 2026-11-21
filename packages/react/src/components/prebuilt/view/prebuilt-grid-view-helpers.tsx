@@ -3,7 +3,12 @@ import {
   getDataGridTreeRowProps,
   useOptionalModuleState,
 } from "../../../row-model/hooks.js";
-import type { ResolvedGroupingFeatures, ResolvedRowFeatures } from "../features.js";
+import type {
+  ResolvedFillHandle,
+  ResolvedGroupingFeatures,
+  ResolvedRowFeatures,
+} from "../features.js";
+import { PrebuiltFillHandle, isFillCorner } from "./prebuilt-fill-handle.js";
 import { PrebuiltDetailRow, PrebuiltRowControlsCell } from "./prebuilt-row-controls.js";
 import { PrebuiltTreeToggle } from "./prebuilt-row-model-ui.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
@@ -215,6 +220,7 @@ export function PrebuiltRow<TRow, TRowId>({
   hasControls,
   rowFeatures,
   pinnedRow,
+  fillHandle,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -245,6 +251,7 @@ export function PrebuiltRow<TRow, TRowId>({
   /** A leading controls cell (checkbox, drag handle, detail toggle) precedes the data cells. */
   readonly hasControls?: boolean;
   readonly rowFeatures?: ResolvedRowFeatures;
+  readonly fillHandle?: ResolvedFillHandle;
   /** Set for rows pinned to the top or bottom. */
   readonly pinnedRow?: { readonly side: "top" | "bottom"; readonly style: CSSProperties };
 }): ReactElement {
@@ -412,7 +419,7 @@ export function PrebuiltRow<TRow, TRowId>({
               : {})}
             {...(customCellProps ? { customProps: customCellProps } : {})}
           >
-            {({ row, value, active, selected, editing, editable }) => {
+            {({ row, value, active, selected, editing, editable, cellProps }) => {
               const content = editing ? (
                 <GridEditor />
               ) : groupRow && synthetic ? (
@@ -472,6 +479,12 @@ export function PrebuiltRow<TRow, TRowId>({
                     />
                   ) : null}
                   {content}
+                  {fillHandle &&
+                  !editing &&
+                  !synthetic &&
+                  isFillCorner(cellProps, active, selected) ? (
+                    <PrebuiltFillHandle grid={grid} fill={fillHandle} />
+                  ) : null}
                   {columnResizing ? (
                     <GridColumnResizeHandle
                       columnId={column.id}

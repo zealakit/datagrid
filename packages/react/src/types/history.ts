@@ -20,7 +20,14 @@ export type DataGridHistoryState = {
   readonly redoDepth: number;
 };
 
-export type DataGridHistoryOperationType = "edit" | "paste" | "cut" | "clear";
+export type DataGridHistoryOperationType =
+  | "edit"
+  | "paste"
+  | "cut"
+  | "clear"
+  | "transaction"
+  | "fill"
+  | "replace";
 
 export type DataGridHistoryCellChange<TRowId, TColumnId> = {
   readonly cell: DataGridCellAddress<TRowId, TColumnId>;
@@ -31,6 +38,8 @@ export type DataGridHistoryCellChange<TRowId, TColumnId> = {
 export type DataGridHistoryOperation<TRowId, TColumnId> = {
   readonly id: number;
   readonly type: DataGridHistoryOperationType;
+  /** Set for labelled transactions. */
+  readonly label?: string;
   readonly changes: readonly DataGridHistoryCellChange<TRowId, TColumnId>[];
 };
 

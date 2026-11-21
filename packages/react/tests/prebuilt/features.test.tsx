@@ -280,6 +280,8 @@ describe("Simple feature configuration", () => {
     expect(clipboard.values.get("text/plain")).toBe("Ada\tEngineer");
 
     instance.selectCell({ rowId: 2, columnId: "name" });
+    // An external copy replaces every format on the system clipboard.
+    clipboard.values.delete("text/html");
     clipboard.values.set("text/plain", "Grace Updated\tAdmiral Updated");
     expect(fireEvent.paste(grid(), { clipboardData: clipboard.data })).toBe(false);
 

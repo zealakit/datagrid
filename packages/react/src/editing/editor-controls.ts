@@ -36,7 +36,7 @@ export function useDataGridEditorFocusTarget<T extends HTMLElement>(
 export function useDataGridEditorKeyboard(
   options: DataGridEditorKeyboardOptions,
 ): KeyboardEventHandler<HTMLElement> {
-  const { commit, cancel, onKeyDown } = options;
+  const { commit, cancel, commitToRange, onKeyDown } = options;
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -56,12 +56,12 @@ export function useDataGridEditorKeyboard(
 
       if (event.key === "Enter") {
         event.preventDefault();
-        void commit();
+        void ((event.ctrlKey || event.metaKey) && commitToRange ? commitToRange() : commit());
       } else if (event.key === "Escape") {
         event.preventDefault();
         cancel();
       }
     },
-    [cancel, commit, onKeyDown],
+    [cancel, commit, commitToRange, onKeyDown],
   );
 }

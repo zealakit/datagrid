@@ -264,6 +264,12 @@ export type DataGridEditorProps<TRow, TRowId, TColumnId> = {
    */
   readonly commit: () => Promise<DataGridCommitResult<TRowId, TColumnId> | undefined>;
   /**
+   * Ctrl/Cmd+Enter: ends the session and writes the draft to every cell of the range the edit
+   * started in, as one validated write and one history operation. Falls back to the single cell
+   * when there was no range.
+   */
+  readonly commitToRange?: () => Promise<unknown>;
+  /**
    * Cancels the Core session. Resolves with the discriminated result when a
    * session was active.
    */

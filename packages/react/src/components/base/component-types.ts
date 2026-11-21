@@ -38,6 +38,10 @@ export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps &
     readonly rowCount?: number;
     readonly columnCount?: number;
     readonly pasteOverflow?: "reject" | "clip";
+    /** Clipboard formats; see `DataGridClipboardOptions.formats`. */
+    readonly clipboardFormats?: readonly ("text" | "html")[];
+    /** See `DataGridClipboardOptions.pasteFill`. */
+    readonly pasteFill?: "none" | "tile";
     readonly onClipboardResult?: (
       result: DataGridClipboardOperationResult<TRowId, TColumnId>,
     ) => void;

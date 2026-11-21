@@ -21,7 +21,7 @@ generated changelog, built/validated from a packed tarball, and tested under Rea
 React 18 plus TypeScript 7 and 5.9. Nothing is published. Public APIs, docs, examples,
 package metadata, and validation commands are release-critical.
 
-Fill handles, HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history,
+Rich/Excel-only clipboard formats, multi-range selection, collaborative/persistent/time-travel history,
 Vue/Svelte adapters, a built-in virtualizer, a disabled/read-only capability system, a
 floating editor layer, and Phase 14+ work are not implemented. Do not start them without an
 explicit request. Editor layer placement and the TanStack Table adapter remain open decisions.
@@ -65,7 +65,7 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
   rows in Core or simulate cut with per-cell edit sessions.
 - Clipboard plans carry IDs/versions; reject stale/duplicate/in-flight work. Successful
   batches bump `version` and notify changed cells only. Cut clearing is not validated.
-- Do not intercept editor-owned copy/cut/paste or add HTML/rich clipboard or a fill handle.
+- Do not intercept editor-owned copy/cut/paste. HTML `<table>` clipboard and the fill handle exist; rich/Excel-only formats do not.
 - History is operation-based: stable cell IDs + previous/new values only, never full-grid
   snapshots. One successful edit/cut/paste is one operation; failed/no-op/cancelled work is
   never recorded.

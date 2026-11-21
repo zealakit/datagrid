@@ -122,6 +122,12 @@ export type ClipboardPasteOptions = {
    * `invalid-target`; `"clip"` pastes the part that fits and reports the rest in `plan.clipped`.
    */
   readonly overflow?: "reject" | "clip";
+  /**
+   * `"tile"` repeats the data to fill the selected range when the range is an integer multiple of
+   * the data size (a 1×1 payload fills any range). Anything else pastes normally. Ignored when an
+   * explicit target is given. Defaults to `"none"`.
+   */
+  readonly fill?: "none" | "tile";
 };
 
 export type ClipboardParseOptions = {

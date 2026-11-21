@@ -243,6 +243,10 @@ export type DataGridSearchResult<TRowId, TColumnId> = DataGridSearchState & {
   /** Moves to the next match and focuses it (virtualized grids use `scrollToCell`). */
   readonly next: () => DataGridCellAddress<TRowId, TColumnId> | null;
   readonly previous: () => DataGridCellAddress<TRowId, TColumnId> | null;
+  /** Replaces in the current match (one history operation). */
+  readonly replaceCurrent: DataGridSearchApi<TRowId, TColumnId>["replaceCurrent"];
+  /** Replaces in every editable match as one grouped write. */
+  readonly replaceAll: DataGridSearchApi<TRowId, TColumnId>["replaceAll"];
 };
 
 export function useDataGridSearch<TRowId = unknown, TColumnId = string>(
@@ -274,6 +278,8 @@ export function useDataGridSearch<TRowId = unknown, TColumnId = string>(
       clear: api.clearSearch,
       next: () => go("next"),
       previous: () => go("previous"),
+      replaceCurrent: api.replaceCurrent,
+      replaceAll: api.replaceAll,
     }),
     [api, go, state],
   );

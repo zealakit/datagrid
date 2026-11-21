@@ -182,6 +182,8 @@ function toDataGridKeyboardResult<TRowId, TColumnId>(
   switch (result.status) {
     case "clear-requested":
       return { status: "clear-requested" };
+    case "fill-requested":
+      return { status: "fill-requested", direction: result.direction };
     case "selection-changed":
       return { status: "selection-changed", scope: result.scope, range: result.range };
     case "ignored":
@@ -228,6 +230,7 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
   const onCommitBlocked = options.onCommitBlocked;
   const pageRowCount = options.pageRowCount;
   const bindings = options.bindings;
+  const enterDirection = options.enterDirection;
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -319,11 +322,12 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
       void handleKeyboardInput(
         internal.store,
         input,
-        pageRowCount === undefined && bindings === undefined
+        pageRowCount === undefined && bindings === undefined && enterDirection === undefined
           ? undefined
           : {
               ...(pageRowCount === undefined ? {} : { pageRowCount }),
               ...(bindings === undefined ? {} : { bindings }),
+              ...(enterDirection === undefined ? {} : { enterDirection }),
             },
       )
         .then((result) => {
@@ -332,6 +336,12 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
           if (result.status === "clear-requested") {
             void internal.store.clearSelectedCells().catch(() => {
               // Clear failures surface through Core results and application data callbacks.
+            });
+          }
+
+          if (result.status === "fill-requested") {
+            void internal.store.fillSelection(result.direction).catch(() => {
+              // Fill failures surface through Core results.
             });
           }
 
@@ -348,6 +358,6 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
           // user-facing error channel for keyboard dispatch.
         });
     },
-    [bindings, grid, internal, onCommitBlocked, onResult, pageRowCount],
+    [bindings, enterDirection, grid, internal, onCommitBlocked, onResult, pageRowCount],
   );
 }

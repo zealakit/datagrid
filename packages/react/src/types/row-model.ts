@@ -141,6 +141,16 @@ export type DataGridSearchState = {
   readonly truncated: boolean;
 };
 
+export type DataGridReplaceResult<TRowId, TColumnId> = {
+  readonly status: "replaced" | "no-match" | "failed";
+  /** Number of cells written. */
+  readonly replaced: number;
+  /** Matches left alone: not editable, or the column codec rejected the new text. */
+  readonly skipped: readonly DataGridCellAddress<TRowId, TColumnId>[];
+  /** The grouped write's own status when it did not commit. */
+  readonly writeStatus?: string;
+};
+
 export type DataGridSearchApi<TRowId, TColumnId> = {
   /** An empty query clears the search. */
   setQuery(query: string, options?: DataGridSearchOptions<TColumnId>): void;
@@ -152,6 +162,10 @@ export type DataGridSearchApi<TRowId, TColumnId> = {
   isMatch(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
   isCurrent(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
   getSearchState(): DataGridSearchState;
+  /** Replaces the query in the current match: one history operation, typed through the column codec. */
+  replaceCurrent(replacement: string): Promise<DataGridReplaceResult<TRowId, TColumnId>>;
+  /** Replaces in every editable match as one grouped write. Not bound to any shortcut. */
+  replaceAll(replacement: string): Promise<DataGridReplaceResult<TRowId, TColumnId>>;
 };
 
 /** Row pipeline behavior when sorting/filtering modules are installed. */

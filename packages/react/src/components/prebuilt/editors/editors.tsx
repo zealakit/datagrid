@@ -61,6 +61,7 @@ function handleSimpleEditorKeyDown(
   event: KeyboardEvent<HTMLElement>,
   actions: {
     readonly commit: () => void;
+    readonly commitToRange?: () => void;
     readonly cancel: () => void;
   },
 ): void {
@@ -76,7 +77,12 @@ function handleSimpleEditorKeyDown(
 
   if (event.key === "Enter") {
     event.preventDefault();
-    actions.commit();
+
+    if ((event.ctrlKey || event.metaKey) && actions.commitToRange) {
+      actions.commitToRange();
+    } else {
+      actions.commit();
+    }
   } else if (event.key === "Escape") {
     event.preventDefault();
     actions.cancel();
@@ -85,7 +91,8 @@ function handleSimpleEditorKeyDown(
 
 function TextEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { a11y, error, label, setValue, commit, cancel, registerFocusTarget } = props;
+  const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
+    props;
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -107,6 +114,9 @@ function TextEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
             commit: () => {
               void commit();
             },
+            commitToRange: () => {
+              void commitToRange?.();
+            },
             cancel: () => {
               cancel();
             },
@@ -119,7 +129,8 @@ function TextEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
 
 function NumberEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { a11y, error, label, setValue, commit, cancel, registerFocusTarget } = props;
+  const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
+    props;
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -170,6 +181,9 @@ function NumberEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Rea
             commit: () => {
               void commit();
             },
+            commitToRange: () => {
+              void commitToRange?.();
+            },
             cancel: () => {
               cancel();
             },
@@ -182,7 +196,8 @@ function NumberEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Rea
 
 function DateEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { a11y, error, label, setValue, commit, cancel, registerFocusTarget } = props;
+  const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
+    props;
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -205,6 +220,9 @@ function DateEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
           handleSimpleEditorKeyDown(event, {
             commit: () => {
               void commit();
+            },
+            commitToRange: () => {
+              void commitToRange?.();
             },
             cancel: () => {
               cancel();
@@ -231,7 +249,8 @@ function SelectEditor<TRow, TRowId>({
   readonly options: readonly DataGridSelectOption<unknown>[];
 }): ReactElement {
   const selectRef = useRef<HTMLSelectElement>(null);
-  const { a11y, error, label, setValue, commit, cancel, registerFocusTarget } = props;
+  const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
+    props;
 
   useSimpleEditorFocus(selectRef, registerFocusTarget);
 
@@ -256,6 +275,9 @@ function SelectEditor<TRow, TRowId>({
           handleSimpleEditorKeyDown(event, {
             commit: () => {
               void commit();
+            },
+            commitToRange: () => {
+              void commitToRange?.();
             },
             cancel: () => {
               cancel();
@@ -282,7 +304,8 @@ function SelectEditor<TRow, TRowId>({
 
 function BooleanEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): ReactElement {
   const inputRef = useRef<HTMLInputElement>(null);
-  const { a11y, error, label, setValue, commit, cancel, registerFocusTarget } = props;
+  const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
+    props;
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -305,6 +328,9 @@ function BooleanEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Re
             handleSimpleEditorKeyDown(event, {
               commit: () => {
                 void commit();
+              },
+              commitToRange: () => {
+                void commitToRange?.();
               },
               cancel: () => {
                 cancel();

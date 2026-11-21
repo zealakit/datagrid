@@ -112,6 +112,15 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   notifyCells(cells: readonly CellAddress<TRowId, TColumnId>[]): void;
   /** Marks cells as data-changed and notifies them. Use after the application data changed. */
   touchDataCells(changes: readonly { readonly cell: CellAddress<TRowId, TColumnId> }[]): void;
+  /**
+   * Writes values as one grouped, validated write and one history operation (used by
+   * find-and-replace). Resolves to the write result (`status` field).
+   */
+  applyCellValues(
+    entries: readonly { readonly cell: CellAddress<TRowId, TColumnId>; readonly value: unknown }[],
+    type: "replace",
+    label?: string,
+  ): Promise<{ readonly status: string }>;
   /** Writes through the application's batch callback under the shared write lock. */
   commitCellChanges(
     changes: readonly CellChange<TRow, TRowId, TColumnId>[],

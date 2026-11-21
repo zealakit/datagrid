@@ -28,6 +28,15 @@ export type GridColumn<TRow, TColumnId> = {
   readonly reorderable?: boolean;
   /** Share of the remaining width (needs a container width; see `setContainerWidth`). */
   readonly flex?: number;
+  /**
+   * Custom fill series: the source values in fill order (always continuing forward), the index of
+   * the cell being filled (0 = first), and the direction. Read by `planFill` in `"series"` mode.
+   */
+  fillSeries?(
+    sourceValues: readonly unknown[],
+    index: number,
+    context: { readonly columnId: TColumnId; readonly direction: "down" | "up" | "right" | "left" },
+  ): unknown;
   /** Grouping options; read only when a grouping module is installed. */
   readonly group?: { readonly value?: (row: TRow) => unknown };
 };

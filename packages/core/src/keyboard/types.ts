@@ -101,6 +101,11 @@ export type KeyboardOptions = {
    * fall back to `DEFAULT_KEYBOARD_PAGE_ROW_COUNT`.
    */
   readonly pageRowCount?: number;
+  /**
+   * Where Enter moves after committing an edit: `"down"` (default; Shift+Enter goes up), `"right"`
+   * (Shift+Enter left) or `"none"` (stay on the cell).
+   */
+  readonly enterDirection?: "down" | "right" | "none";
 };
 
 export type KeyboardNavigation<TRowId, TColumnId> =
@@ -125,6 +130,11 @@ export type KeyboardResult<TRowId, TColumnId> =
   | {
       /** Delete/Backspace on the selection; the adapter runs `clearSelectedCells`. */
       readonly status: "clear-requested";
+    }
+  | {
+      /** An opt-in `fill-down` / `fill-right` binding; the adapter runs `fillSelection`. */
+      readonly status: "fill-requested";
+      readonly direction: "down" | "right";
     }
   | {
       readonly status: "selection-changed";

@@ -1,5 +1,8 @@
 import { createClipboard } from "../clipboard/index.js";
+import type { CellAddress } from "../foundation/index.js";
+import type { CellRange } from "../view/index.js";
 import { createEditing } from "../editing/index.js";
+import { createFill } from "../fill/index.js";
 import { createHeaders } from "../headers/index.js";
 import { createHistory } from "../history/index.js";
 import { createSelection } from "../selection/index.js";
@@ -61,7 +64,19 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     },
     { recordHistory: history.recordBatch },
   );
+  const fill = createFill(
+    k,
+    {
+      validateCellChange: options.validateCellChange,
+      validateCellChanges: options.validateCellChanges,
+      pasteValidationConcurrency: options.pasteValidationConcurrency,
+      commitCellChanges: options.commitCellChanges,
+    },
+    { recordHistory: history.recordBatch },
+  );
   const viewListeners = new Set<() => void>();
+  // Starting an edit collapses the range; remember it so Ctrl+Enter can write the draft to all of it.
+  let rangeAtEditStart: CellRange<TRowId, TColumnId> | null = null;
   const rowIdOf = (row: TRow, index: number): TRowId =>
     syntheticIdOf(row) ?? options.getRowId(row, index);
   const applyRawView = createUpdateView(k, rowIdOf, sizing);
@@ -80,7 +95,11 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   };
   const modules = createModules(
     k,
-    { commitCellChanges: options.commitCellChanges, selectCell: selection.selectCell },
+    {
+      commitCellChanges: options.commitCellChanges,
+      selectCell: selection.selectCell,
+      applyCellValues: (entries, type, label) => fill.applyCellValues(entries, type, label),
+    },
     options.modules,
     { getRowId: rowIdOf, applyView, options: options.rowModel },
   );
@@ -140,6 +159,56 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     ...selection,
     ...clipboard,
     ...history.commands,
+    beginEdit(cell, beginOptions) {
+      const range = k.state.range;
+      const result = editing.beginEdit(cell, beginOptions);
+
+      rangeAtEditStart = result.status === "started" ? range : null;
+
+      return result;
+    },
+    transaction: fill.transaction,
+    planFill: fill.planFill,
+    applyFill: fill.applyFill,
+    fillSelection: fill.fillSelection,
+    getCellError: fill.getCellError,
+    async commitEditToRange(sessionId) {
+      const session = k.state.editing;
+
+      if (session === null || session.id !== sessionId) {
+        return { status: "invalid-session" };
+      }
+
+      const range = rangeAtEditStart ?? fill.currentRange();
+      const bounds = range ? k.resolveRange(range) : null;
+
+      if (!bounds) {
+        return { status: "no-range" };
+      }
+
+      const draft = session.draftValue;
+      const entries: { cell: CellAddress<TRowId, TColumnId>; value: unknown }[] = [];
+      const rowStart = k.rowOrderIndex.get(bounds.rowStart) ?? 0;
+      const rowEnd = k.rowOrderIndex.get(bounds.rowEnd) ?? -1;
+      const columnStart = k.columnOrderIndex.get(bounds.columnStart) ?? 0;
+      const columnEnd = k.columnOrderIndex.get(bounds.columnEnd) ?? -1;
+
+      for (let r = rowStart; r <= rowEnd; r += 1) {
+        for (let c = columnStart; c <= columnEnd; c += 1) {
+          const rowId = k.navigationOrder.rowIds[r];
+          const columnId = k.navigationOrder.columnIds[c];
+
+          if (rowId !== undefined && columnId !== undefined) {
+            entries.push({ cell: { rowId, columnId }, value: draft });
+          }
+        }
+      }
+
+      editing.cancelEdit(sessionId);
+      rangeAtEditStart = null;
+
+      return fill.applyCellValues(entries, "transaction", "range edit");
+    },
     dispose() {
       if (k.disposed) {
         return;

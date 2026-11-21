@@ -1,4 +1,4 @@
-import { isDefaultChord, resolveKeyboardBindings } from "./bindings.js";
+import { isDefaultChord, matchOptInIntent, resolveKeyboardBindings } from "./bindings.js";
 import type { KeyboardBindings } from "./bindings.js";
 import type { KeyboardInput, KeyboardIntent, KeyboardIntentState } from "./types.js";
 
@@ -17,6 +17,10 @@ export function getKeyboardIntent(
 ): KeyboardIntent {
   if (rawInput.isComposing || rawInput.editorClaimsKey || rawInput.altKey) {
     return NO_INTENT;
+  }
+
+  if (matchOptInIntent(rawInput, options?.bindings) !== null) {
+    return state.editing ? NO_INTENT : CLAIM_INTENT;
   }
 
   const input = resolveKeyboardBindings(rawInput, options?.bindings);

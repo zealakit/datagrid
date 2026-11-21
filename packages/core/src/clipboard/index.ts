@@ -17,6 +17,7 @@ export type {
   ClipboardPastePlan,
   ClipboardPastePlanResult,
 } from "./types.js";
+export { parseClipboardHtml, serializeClipboardHtml } from "./html.js";
 export { createClipboard } from "./create-clipboard.js";
 export type { ClipboardHooks, ClipboardOptions } from "./create-clipboard.js";
 export {

@@ -1,7 +1,11 @@
 import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { ClipboardEvent } from "react";
-import { parseClipboardText } from "@zealakit/datagrid-core/clipboard";
+import {
+  parseClipboardHtml,
+  parseClipboardText,
+  serializeClipboardHtml,
+} from "@zealakit/datagrid-core/clipboard";
 import type { ClipboardData } from "@zealakit/datagrid-core/clipboard";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { isEditorTarget } from "../shared/editor-target.js";
@@ -63,6 +67,8 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
   const cacheRef = useRef<CachedClipboard | null>(null);
   const onResult = options?.onResult;
   const pasteOverflow = options?.pasteOverflow ?? "reject";
+  const pasteFill = options?.pasteFill ?? "none";
+  const html = options?.formats?.includes("html") === true;
   const emit = useCallback(
     (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => {
       onResult?.(result);
@@ -132,6 +138,10 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
 
       try {
         clipboardData.setData("text/plain", result.text);
+
+        if (html) {
+          clipboardData.setData("text/html", serializeClipboardHtml(result.data));
+        }
       } catch {
         emit(failure("copy", "unavailable"));
         return;
@@ -145,7 +155,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         ...clipboardDimensions(result.data),
       });
     },
-    [capabilities, emit, store],
+    [capabilities, emit, html, store],
   );
 
   const handleCut = useCallback(
@@ -193,6 +203,10 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
 
       try {
         clipboardData.setData("text/plain", planned.plan.text);
+
+        if (html) {
+          clipboardData.setData("text/html", serializeClipboardHtml(planned.plan.data));
+        }
       } catch {
         emit(failure("cut", "unavailable"));
         return;
@@ -235,7 +249,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
           emit(failure("cut", "commit-failed", undefined, error));
         });
     },
-    [capabilities, emit, store],
+    [capabilities, emit, html, store],
   );
 
   const handlePaste = useCallback(
@@ -267,8 +281,23 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
 
       let data: ClipboardData;
 
+      let fromHtml: ClipboardData | null = null;
+
+      if (html && cacheRef.current?.text !== text) {
+        try {
+          const markup = clipboardData.getData("text/html");
+          const parsedHtml = markup ? parseClipboardHtml(markup) : null;
+
+          fromHtml = parsedHtml?.status === "ok" ? parsedHtml.data : null;
+        } catch {
+          fromHtml = null;
+        }
+      }
+
       if (cacheRef.current?.text === text) {
         data = cacheRef.current.data;
+      } else if (fromHtml) {
+        data = fromHtml;
       } else {
         const parsed = parseClipboardText(text, { mode: "lenient" });
 
@@ -290,7 +319,10 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
-      const planned = store.planPaste(data, undefined, { overflow: pasteOverflow });
+      const planned = store.planPaste(data, undefined, {
+        overflow: pasteOverflow,
+        fill: pasteFill,
+      });
 
       if (planned.status === "not-configured") {
         warnOnce(
@@ -365,7 +397,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
           emit(failure("paste", "commit-failed", undefined, error));
         });
     },
-    [capabilities, emit, grid, pasteOverflow, store],
+    [capabilities, emit, grid, html, pasteFill, pasteOverflow, store],
   );
 
   const clipboardProps = useMemo(

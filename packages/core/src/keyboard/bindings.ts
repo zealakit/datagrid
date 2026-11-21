@@ -49,7 +49,29 @@ export type KeyboardIntentName =
  * (its default chords stop working); `null` or an empty list disables it. Unlisted intents keep
  * their defaults. Tab, Enter, Escape, F2 and type-to-edit are not rebindable.
  */
-export type KeyboardBindings = Partial<Record<KeyboardIntentName, readonly KeyChord[] | null>>;
+export type KeyboardBindings = Partial<
+  Record<KeyboardIntentName | OptInIntentName, readonly KeyChord[] | null>
+>;
+
+/**
+ * Intents with no default chord: they stay unbound (so Ctrl+D / Ctrl+R keep their browser meaning)
+ * until an application binds them.
+ */
+export type OptInIntentName = "fill-down" | "fill-right";
+
+/** The opt-in intent bound to this input, if any. */
+export function matchOptInIntent(
+  input: KeyboardInput,
+  bindings: KeyboardBindings | undefined,
+): OptInIntentName | null {
+  for (const name of ["fill-down", "fill-right"] as const) {
+    if (bindings?.[name]?.some((chord) => matches(chord, input))) {
+      return name;
+    }
+  }
+
+  return null;
+}
 
 const arrows = [
   ["up", "ArrowUp"],
@@ -124,7 +146,9 @@ export function resolveKeyboardBindings(
     return input;
   }
 
-  for (const name of Object.keys(bindings) as KeyboardIntentName[]) {
+  for (const name of Object.keys(bindings).filter(
+    (key) => key in DEFAULT_KEYBOARD_BINDINGS,
+  ) as KeyboardIntentName[]) {
     const chords = bindings[name];
 
     if (chords?.some((chord) => matches(chord, input))) {
@@ -141,7 +165,9 @@ export function resolveKeyboardBindings(
     }
   }
 
-  for (const name of Object.keys(bindings) as KeyboardIntentName[]) {
+  for (const name of Object.keys(bindings).filter(
+    (key) => key in DEFAULT_KEYBOARD_BINDINGS,
+  ) as KeyboardIntentName[]) {
     if (DEFAULT_KEYBOARD_BINDINGS[name].some((chord) => matches(chord, input))) {
       return null;
     }

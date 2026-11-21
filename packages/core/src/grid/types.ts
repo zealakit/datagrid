@@ -27,6 +27,15 @@ import type {
 import type { CellAddress, CellValue, ListenerErrorHandler } from "../foundation/index.js";
 import type { GridModule, GridModuleHandle, RowPipelineOptions } from "../modules/index.js";
 import type { RowPatch } from "../view/index.js";
+import type {
+  FillApplyResult,
+  FillOptions,
+  FillPlan,
+  FillPlanResult,
+  TransactionContext,
+  TransactionOptions,
+  WriteResult,
+} from "../fill/index.js";
 import type { FormulaGuardMode } from "../clipboard/index.js";
 import type { GridHeaderConfig, GridHeaderOptions } from "../headers/index.js";
 import type { HistoryApplyResult, HistoryOptions, HistoryState } from "../history/index.js";
@@ -275,6 +284,42 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * as clipboard batches. Clearing is not validated.
    */
   clearSelectedCells(): Promise<ClearCellsResult<TRow, TRowId, TColumnId>>;
+  /**
+   * Applies queued `tx.set` writes as one grouped write and one history operation (type
+   * `"transaction"`). Validation, editability and the write lock behave like paste.
+   */
+  transaction(
+    run: (tx: TransactionContext<TRowId, TColumnId>) => void | Promise<void>,
+    options?: TransactionOptions,
+  ): Promise<WriteResult<TRow, TRowId, TColumnId>>;
+  /**
+   * Plans a fill. `target` is the whole resulting range: it must contain `source` and extend it along
+   * one axis on one side. `"series"` infers numbers, dates and trailing-number text.
+   */
+  planFill(
+    source: CellRange<TRowId, TColumnId>,
+    target: CellRange<TRowId, TColumnId>,
+    options?: FillOptions,
+  ): FillPlanResult<TRow, TRowId, TColumnId>;
+  applyFill(
+    plan: FillPlan<TRow, TRowId, TColumnId>,
+  ): Promise<FillApplyResult<TRow, TRowId, TColumnId>>;
+  /** Ctrl+D / Ctrl+R: copies the first row/column of the selection over the rest of it. */
+  fillSelection(
+    direction: "down" | "right",
+    options?: FillOptions,
+  ): Promise<FillApplyResult<TRow, TRowId, TColumnId> | FillPlanResult<TRow, TRowId, TColumnId>>;
+  /**
+   * Commits the current edit draft to every cell of the range as one write (Ctrl+Enter). The edit
+   * session is ended first.
+   */
+  commitEditToRange(
+    sessionId: EditingSessionId,
+  ): Promise<
+    WriteResult<TRow, TRowId, TColumnId> | { readonly status: "invalid-session" | "no-range" }
+  >;
+  /** Last validation error of a failed paste/fill/replace on this cell (until its next write). */
+  getCellError(cell: CellAddress<TRowId, TColumnId>): unknown;
   getHistoryState(): HistoryState;
   subscribeHistory(listener: () => void): () => void;
   undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;

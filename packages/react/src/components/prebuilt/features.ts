@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
+import type { DataGridFillHandleFeatures } from "./props-types.js";
 import type {
   DataGridColumnGroup,
   DataGridColumnViewState,
@@ -36,6 +37,7 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
   readonly grouping?: ResolvedGroupingFeatures;
   readonly columns?: ResolvedColumnLayoutFeatures;
   readonly rows?: ResolvedRowFeatures;
+  readonly fillHandle?: ResolvedFillHandle;
   readonly pagination?: ResolvedPaginationFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
@@ -120,6 +122,29 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedFillHandle = {
+  readonly mode: "copy" | "series";
+  readonly onResult?: NonNullable<DataGridFillHandleFeatures["onResult"]>;
+};
+
+/** Fill handle configuration; also read in external-instance mode (presentation only). */
+export function resolveFillHandle(
+  features: DataGridFeatures | undefined,
+): ResolvedFillHandle | undefined {
+  const request = features?.fillHandle;
+
+  if (!request) {
+    return undefined;
+  }
+
+  const options = request === true ? {} : request;
+
+  return {
+    mode: options.mode ?? "series",
+    ...(options.onResult ? { onResult: options.onResult } : {}),
+  };
+}
+
 export type ResolvedRowFeatures = {
   readonly selection?: {
     readonly mode: "single" | "multiple";
@@ -354,6 +379,7 @@ export function resolveSimpleFeatures(
   const grouping = resolveGroupingFeatures(features);
   const columnLayout = resolveColumnLayoutFeatures(features);
   const rowFeatures = resolveRowFeatures(features);
+  const fillHandle = resolveFillHandle(features);
   const pagination = resolvePaginationFeatures(features);
   const signature = [
     historySignature,
@@ -364,6 +390,7 @@ export function resolveSimpleFeatures(
     `grouping:${grouping ? `${grouping.columns.join(",")}:${String(grouping.defaultExpanded)}:${JSON.stringify(grouping.footer ?? null)}` : "off"}`,
     `columns:${columnLayout ? JSON.stringify([columnLayout.groups ?? null, columnLayout.initial?.order ?? null]) : "off"}`,
     `rows:${rowFeatures ? `${rowFeatures.selection?.mode ?? ""}:${rowFeatures.detail ? "detail" : ""}:${JSON.stringify(rowFeatures.pinned ?? null)}:${rowFeatures.operations ? "ops" : ""}` : "off"}`,
+    `fill:${fillHandle ? fillHandle.mode : "off"}`,
     `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
     `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
   ].join("|");
@@ -379,6 +406,7 @@ export function resolveSimpleFeatures(
     ...(grouping ? { grouping } : {}),
     ...(columnLayout ? { columns: columnLayout } : {}),
     ...(rowFeatures ? { rows: rowFeatures } : {}),
+    ...(fillHandle ? { fillHandle } : {}),
     ...(pagination ? { pagination } : {}),
     ...(history ? { history } : {}),
     columnResizing,

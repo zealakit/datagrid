@@ -20,6 +20,11 @@ import { runViewPipeline } from "./view-pipeline.js";
 export type ModuleHooks<TRow, TRowId, TColumnId> = {
   readonly commitCellChanges?: CellChangeCommitHandler<TRow, TRowId, TColumnId> | undefined;
   readonly selectCell: (cell: CellAddress<TRowId, TColumnId> | null) => void;
+  readonly applyCellValues?: (
+    entries: readonly { readonly cell: CellAddress<TRowId, TColumnId>; readonly value: unknown }[],
+    type: "replace",
+    label?: string,
+  ) => Promise<unknown>;
 };
 
 /**
@@ -71,6 +76,13 @@ export function createModules<TRow, TRowId, TColumnId>(
     invalidateView: () => pipeline?.invalidate(),
     selectCell: (cell) => hooks.selectCell(cell),
     isCellEditable: (cell) => k.canEditCell(cell),
+    applyCellValues: async (entries, type, label) => {
+      if (!hooks.applyCellValues) {
+        return { status: "not-configured" };
+      }
+
+      return (await hooks.applyCellValues(entries, type, label)) as { status: string };
+    },
     notifyCells: (cells) => {
       k.ensureActive();
       k.notify(cells, false);

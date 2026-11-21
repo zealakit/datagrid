@@ -215,6 +215,7 @@ export type {
 export type {
   DataGridPaginationApi,
   DataGridPaginationModel,
+  DataGridReplaceResult,
   DataGridPaginationOptions,
   DataGridPaginationState,
   DataGridTreeApi,
@@ -244,6 +245,17 @@ export type {
   DataGridHeaderCell,
   DataGridHeaderRow,
 } from "./row-model.js";
+export type {
+  DataGridFillApplyResult,
+  DataGridFillDirection,
+  DataGridFillMode,
+  DataGridFillOptions,
+  DataGridFillPlan,
+  DataGridFillPlanResult,
+  DataGridTransactionContext,
+  DataGridTransactionOptions,
+  DataGridWriteResult,
+} from "./writes.js";
 export type {
   DataGridRowCommandResult,
   DataGridRowHistoryResult,

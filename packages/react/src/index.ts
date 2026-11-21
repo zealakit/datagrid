@@ -94,6 +94,16 @@ export type {
   DataGridColumnCommandStatus,
   DataGridColumnGroup,
   DataGridColumnLayoutApi,
+  DataGridFillApplyResult,
+  DataGridFillDirection,
+  DataGridFillMode,
+  DataGridFillOptions,
+  DataGridFillPlan,
+  DataGridFillPlanResult,
+  DataGridReplaceResult,
+  DataGridTransactionContext,
+  DataGridTransactionOptions,
+  DataGridWriteResult,
   DataGridRowCommandResult,
   DataGridRowHistoryResult,
   DataGridRowOp,
@@ -149,6 +159,12 @@ export {
   startsWith,
 } from "./row-model/functions.js";
 export { flattenSubRows } from "./row-model/flatten.js";
+export {
+  getDataGridFillHandleProps,
+  useDataGridCellError,
+  useDataGridFillPreview,
+} from "./fill/fill-hooks.js";
+export type { DataGridFillHandleProps, DataGridFillPreview } from "./fill/fill-hooks.js";
 export { isDataGridError, isDataGridNoop, isDataGridSuccess } from "./results/index.js";
 export type { DataGridErrorInfo } from "./results/index.js";
 export { createDataGrid } from "./grid/index.js";

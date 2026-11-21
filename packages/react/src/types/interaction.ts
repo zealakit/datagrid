@@ -42,6 +42,8 @@ export type DataGridEditInteractionHandlers = {
 export type DataGridEditorKeyboardOptions = {
   readonly commit: () => void | Promise<void>;
   readonly cancel: () => void;
+  /** Ctrl/Cmd+Enter writes the draft to the whole range; defaults to `commit`. */
+  readonly commitToRange?: () => void | Promise<void>;
   /** Runs before the shared Enter/Escape/Tab policy; call preventDefault to opt out. */
   readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
 };

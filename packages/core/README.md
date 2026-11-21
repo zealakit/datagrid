@@ -235,6 +235,27 @@ a user width fixes them. A move re-derives the view once (`subscribeView`) and n
   conflict-checked undo stack (`undoRows`/`redoRows`; stacks move only after success). Reordering is blocked while a
   sort is active (`reorder-blocked-by-sort`) unless `allowReorderWhileSorted`.
 
+## Spreadsheet editing: grouped writes, fill, tiling, replace, HTML clipboard
+
+- **Grouped writes** (`fill` domain): transactions, fill and replace share one path (write lock, validation like
+  paste, editability re-check, one `commitCellChanges`, one history operation, data notifications).
+  `transaction(fn, { label })` queues `tx.set(cell, value)`; history operation types `"transaction"`, `"fill"`,
+  `"replace"` (with an optional `label`). A data change during validation fails the write. The last validation
+  error of a failed write is kept per cell (`getCellError`, cleared by the cell's next write).
+- **Fill**: `planFill(source, target, { mode })` → `applyFill(plan)` (plans carry version/ID like paste). The target is
+  the whole resulting range and must extend the source along one axis on one side. `"series"` continues linear
+  numbers, constant day/month dates and trailing-number text, with `column.fillSeries` as a custom hook; otherwise it
+  copies. `fillSelection("down" | "right")` is Ctrl+D / Ctrl+R (`fill-down` / `fill-right` are opt-in key bindings).
+- **Tiling paste**: `planPaste(data, undefined, { fill: "tile" })` repeats the block over a selected range that is a
+  whole multiple of it.
+- **Replace**: `search.replaceCurrent/replaceAll(text)` write through one grouped write; non-editable matches are
+  reported in `skipped`, typed columns convert through `clipboardCodec.parse`. No default shortcut.
+- **Editing ergonomics**: `enterDirection` (`"down"`, `"right"`, `"none"`), and `commitEditToRange(sessionId)`
+  (Ctrl/Cmd+Enter in editors) writes the draft to the range the edit started in.
+- **HTML clipboard**: `parseClipboardHtml` / `serializeClipboardHtml` read and write the `<table>` subset without a
+  DOM (tokenizer; text only; script/style skipped; spans expand to empty cells; Excel `x:num`/`x:bool` and Sheets
+  `data-sheets-value` hints become typed values; same size limits as TSV).
+
 ## Dynamic data view
 
 `updateView({ rows?, columns? })` replaces the row and/or column model without recreating the

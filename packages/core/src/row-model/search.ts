@@ -21,6 +21,16 @@ export type SearchState = {
   readonly truncated: boolean;
 };
 
+export type ReplaceResult<TRowId, TColumnId> = {
+  readonly status: "replaced" | "no-match" | "failed";
+  /** Number of cells written. */
+  readonly replaced: number;
+  /** Matches left alone: not editable, or the column codec rejected the new text. */
+  readonly skipped: readonly CellAddress<TRowId, TColumnId>[];
+  /** The grouped write's own status when the write did not commit (validation, commit, ...). */
+  readonly writeStatus?: string;
+};
+
 export type SearchApi<TRowId, TColumnId> = {
   /** An empty query clears the search. */
   setQuery(query: string, options?: SearchOptions<TColumnId>): void;
@@ -32,6 +42,13 @@ export type SearchApi<TRowId, TColumnId> = {
   isMatch(cell: CellAddress<TRowId, TColumnId>): boolean;
   isCurrent(cell: CellAddress<TRowId, TColumnId>): boolean;
   getSearchState(): SearchState;
+  /**
+   * Replaces the query in the current match (set by `next`/`previous`). One history operation;
+   * a typed column's `clipboardCodec.parse` converts the new text. Not bound to any shortcut.
+   */
+  replaceCurrent(replacement: string): Promise<ReplaceResult<TRowId, TColumnId>>;
+  /** Replaces in every editable match as one grouped write and one history operation. */
+  replaceAll(replacement: string): Promise<ReplaceResult<TRowId, TColumnId>>;
 };
 
 export const SEARCH_MODULE_NAME = "search";
@@ -231,7 +248,77 @@ export function createSearchModule<TRow, TRowId, TColumnId>(): GridModule<
         return target;
       }
 
+      function replacedText(text: string, replacement: string): string {
+        if (settings.wholeCell) {
+          return replacement;
+        }
+
+        const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+        return text.replace(
+          new RegExp(escaped, settings.matchCase ? "g" : "gi"),
+          () => replacement,
+        );
+      }
+
+      async function replaceCells(
+        cells: readonly CellAddress<TRowId, TColumnId>[],
+        replacement: string,
+      ): Promise<ReplaceResult<TRowId, TColumnId>> {
+        if (cells.length === 0) {
+          return { status: "no-match", replaced: 0, skipped: [] };
+        }
+
+        const entries: { cell: CellAddress<TRowId, TColumnId>; value: unknown }[] = [];
+        const skipped: CellAddress<TRowId, TColumnId>[] = [];
+
+        for (const cell of cells) {
+          const row = kernel.getSourceRow(cell.rowId);
+          const column = kernel.getColumn(cell.columnId);
+
+          if (row === undefined || !column || !kernel.isCellEditable(cell)) {
+            skipped.push(cell);
+            continue;
+          }
+
+          const text = replacedText(String(column.getValue(row) ?? ""), replacement);
+
+          try {
+            entries.push({
+              cell,
+              value: column.clipboardCodec?.parse ? column.clipboardCodec.parse(text) : text,
+            });
+          } catch {
+            skipped.push(cell);
+          }
+        }
+
+        if (entries.length === 0) {
+          return { status: "no-match", replaced: 0, skipped };
+        }
+
+        const write = await kernel.applyCellValues(entries, "replace");
+
+        if (write.status !== "committed" && write.status !== "unchanged") {
+          return { status: "failed", replaced: 0, skipped, writeStatus: write.status };
+        }
+
+        return { status: "replaced", replaced: entries.length, skipped };
+      }
+
       const api: SearchApi<TRowId, TColumnId> = {
+        replaceCurrent(replacement) {
+          ensure();
+
+          const target = current >= 0 ? matches[current] : undefined;
+
+          return replaceCells(target ? [target] : [], replacement);
+        },
+        replaceAll(replacement) {
+          ensure();
+
+          return replaceCells([...matches], replacement);
+        },
         setQuery: (nextQuery, nextSettings) => reset(nextQuery, nextSettings ?? {}),
         clearSearch: () => reset("", {}),
         next: () => go(1),

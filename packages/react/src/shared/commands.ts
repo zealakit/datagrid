@@ -46,6 +46,7 @@ function toHistoryOperation<TRowId, TColumnId>(
   return {
     id: operation.id,
     type: operation.type,
+    ...(operation.label !== undefined ? { label: operation.label } : {}),
     changes: operation.changes.map((change) => toHistoryCellChange(change)),
   };
 }

@@ -45,6 +45,7 @@ import type {
   ResolvedColumnLayoutFeatures,
   ResolvedFilteringFeatures,
   ResolvedGroupingFeatures,
+  ResolvedFillHandle,
   ResolvedRowFeatures,
   ResolvedPaginationFeatures,
   ResolvedTreeFeatures,
@@ -97,6 +98,7 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly grouping?: ResolvedGroupingFeatures;
   readonly columnLayout?: ResolvedColumnLayoutFeatures;
   readonly rowFeatures?: ResolvedRowFeatures;
+  readonly fillHandle?: ResolvedFillHandle;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -138,6 +140,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     grouping,
     columnLayout,
     rowFeatures,
+    fillHandle,
     tableProps,
   } = props;
   // Column layout (hide / order / pin) derives the displayed columns from the resolved ones.
@@ -256,6 +259,8 @@ function PrebuiltGridViewBase<TRow, TRowId>(
         rowCount={rowCount}
         columnCount={columnCount}
         pasteOverflow="clip"
+        clipboardFormats={["text", "html"]}
+        pasteFill="tile"
         ref={(element: HTMLElement | null) => setMeasureTarget(element?.parentElement ?? null)}
         data-data-grid-simple=""
         {...(safeTableProps as Omit<DataGridElementProps, "as" | "children">)}
@@ -466,6 +471,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   rowResizing={rowResizing}
                   getPinnedStyle={pinnedStyle}
                   hasControls={hasControls}
+                  {...(fillHandle ? { fillHandle } : {})}
                   {...(rowFeatures ? { rowFeatures } : {})}
                   {...(pinnedRowStyle(rowId) ? { pinnedRow: pinnedRowStyle(rowId) as never } : {})}
                   {...(tree ? { toggleLabel: tree.toggleLabel } : {})}

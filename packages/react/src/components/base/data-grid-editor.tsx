@@ -97,6 +97,20 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
     return result;
   }, [grid, internal, sessionId, sessionCell]);
 
+  const commitToRange = useCallback(async () => {
+    if (!sessionId || !sessionCell) {
+      return undefined;
+    }
+
+    const result = await grid.commitEditToRange(sessionId);
+
+    if (result.status === "committed" || result.status === "unchanged") {
+      void internal.focus.requestFocus(sessionCell, "restore");
+    }
+
+    return result;
+  }, [grid, internal, sessionId, sessionCell]);
+
   const cancel = useCallback(() => {
     if (!sessionId || !sessionCell) {
       return undefined;
@@ -154,6 +168,7 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
       a11y={a11y}
       setValue={setValue}
       commit={commit}
+      commitToRange={commitToRange}
       cancel={cancel}
       registerFocusTarget={registerFocusTarget}
     />

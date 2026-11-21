@@ -17,6 +17,7 @@ import type {
   ClipboardCutApplyResult,
   ClipboardCutPlan,
   ClipboardCutPlanResult,
+  ClipboardCell,
   ClipboardData,
   ClipboardPasteApplyResult,
   ClipboardPasteOptions,
@@ -122,6 +123,52 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     return Math.max(0, rowEnd - rowStart + 1) * Math.max(0, columnEnd - columnStart + 1);
   }
 
+  /** Repeats `data` over the selected range when the range is a whole multiple of it. */
+  function tileIntoRange(
+    data: ClipboardData,
+    maxCells: number,
+  ): { data: ClipboardData; target: CellAddress<TRowId, TColumnId> } | null {
+    const range = k.state.range !== null ? k.cachedRange : null;
+    const height = data.rows.length;
+    const width = data.rows[0]?.length ?? 0;
+
+    if (!range || height === 0 || width === 0 || data.rows.some((row) => row.length !== width)) {
+      return null;
+    }
+
+    const rangeRows =
+      (k.rowOrderIndex.get(range.rowEnd) ?? -1) - (k.rowOrderIndex.get(range.rowStart) ?? 0) + 1;
+    const rangeColumns =
+      (k.columnOrderIndex.get(range.columnEnd) ?? -1) -
+      (k.columnOrderIndex.get(range.columnStart) ?? 0) +
+      1;
+
+    if (
+      rangeRows < height ||
+      rangeColumns < width ||
+      rangeRows % height !== 0 ||
+      rangeColumns % width !== 0 ||
+      (rangeRows === height && rangeColumns === width) ||
+      rangeRows * rangeColumns > maxCells
+    ) {
+      return null;
+    }
+
+    return {
+      data: {
+        rows: Array.from(
+          { length: rangeRows },
+          (_, row) =>
+            Array.from(
+              { length: rangeColumns },
+              (_, column) => (data.rows[row % height] as readonly ClipboardCell[])[column % width],
+            ) as ClipboardCell[],
+        ),
+      },
+      target: createCellAddress(range.rowStart, range.columnStart),
+    };
+  }
+
   function createCutPlan(
     options?: ClipboardCutOptions,
   ): ClipboardCutPlanResult<TRow, TRowId, TColumnId> {
@@ -208,6 +255,17 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (!commitCellChanges) {
       return { status: "not-configured" };
+    }
+
+    let tiled: { data: ClipboardData; target: CellAddress<TRowId, TColumnId> } | null = null;
+
+    if (pasteOptions?.fill === "tile" && target === undefined) {
+      tiled = tileIntoRange(data, pasteOptions.maxCells ?? CLIPBOARD_MAX_CELLS);
+    }
+
+    if (tiled) {
+      data = tiled.data;
+      target = tiled.target;
     }
 
     const targetCell = target ?? k.state.activeCell ?? k.state.selectedCell;

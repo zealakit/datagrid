@@ -7,6 +7,8 @@ import type {
   DataGridEditingBehavior,
   DataGridColumnGroup,
   DataGridColumnViewState,
+  DataGridFillApplyResult,
+  DataGridFillPlanResult,
   DataGridRowCommandResult,
   DataGridRowOp,
   DataGridRowSelectionState,
@@ -95,6 +97,20 @@ export type DataGridFeatures = {
   readonly pinnedRows?: { readonly top?: readonly unknown[]; readonly bottom?: readonly unknown[] };
   /** Insert, delete, duplicate and reorder rows through your `commitRowChanges`. */
   readonly rowOperations?: DataGridRowOperationsFeatures;
+  /**
+   * A fill handle on the bottom-right cell of the selection: drag to fill down/up/right/left (needs
+   * `selection: "range"`, editing and a batch writer). One history operation per fill.
+   */
+  readonly fillHandle?: boolean | DataGridFillHandleFeatures;
+};
+
+export type DataGridFillHandleFeatures = {
+  /** `"series"` (default) continues numbers, dates and trailing-number text. */
+  readonly mode?: "copy" | "series";
+  /** Called with every fill result (a failed fill never changes data). */
+  onResult?(
+    result: DataGridFillApplyResult<never, never> | DataGridFillPlanResult<never, never>,
+  ): void;
 };
 
 export type DataGridRowSelectionFeatures = {
@@ -287,6 +303,7 @@ export type DataGridExternalFeatures = Pick<
   | "rowDetail"
   | "pinnedRows"
   | "rowOperations"
+  | "fillHandle"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

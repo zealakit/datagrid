@@ -5,6 +5,7 @@ import { applyRowPatch } from "@zealakit/datagrid-core/view";
 import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { toHistoryResult } from "../shared/commands.js";
+import { createFillMethods } from "../fill/fill-methods.js";
 import { createClipboardMethods } from "../clipboard/clipboard-methods.js";
 import { createHeaderSelectionMethods } from "../selection/header-selection-methods.js";
 import { createColumnMappers, toPublicState } from "./mappers.js";
@@ -231,6 +232,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
 
   let grid!: DataGrid<TRow, TRowId, TColumnId>;
   const clipboardMethods = createClipboardMethods(store, () => grid);
+  const fillMethods = createFillMethods(store);
   const headerSelectionMethods = createHeaderSelectionMethods(store);
   const sizingMethods = createSizingMethods(store);
 
@@ -442,6 +444,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
       });
     },
     ...clipboardMethods,
+    ...fillMethods,
     ...headerSelectionMethods,
     ...sizingMethods,
     dispose() {

@@ -278,6 +278,20 @@ The grid never mutates rows: `commitRowChanges` receives `insert` / `delete` / `
 Prebuilt the controls column sits after the row header and shifts `aria-colindex`; the detail panel is a plain row
 without `aria-rowindex`.
 
+### Spreadsheet editing
+
+`grid.transaction(tx => { tx.set(cell, value) }, { label })`, `grid.planFill` / `grid.applyFill`,
+`grid.fillSelection("down" | "right")` and `grid.commitEditToRange(sessionId)` return `DataGridWriteResult`-style
+results. Prebuilt `features.fillHandle` renders a handle on the range corner; headless apps use
+`getDataGridFillHandleProps(grid, { mode, onResult })` (pointer drag with temporary window listeners removed on
+up/cancel/blur) and `useDataGridFillPreview(grid)` to draw the target outline. `useDataGridCellError(grid, cell)`
+returns the last validation error of a failed paste/fill/replace. `useDataGridSearch` gained `replaceCurrent` and
+`replaceAll`. Keyboard: `enterDirection`, and opt-in `bindings: { "fill-down": [{ key: "d", mod: true }] }`
+(Ctrl+D/Ctrl+R/Ctrl+F/Ctrl+H stay unbound so browser shortcuts keep working). Clipboard: `formats: ["text", "html"]`
+writes and reads HTML tables (Prebuilt default), and `pasteFill: "tile"` repeats a pasted block over a larger range
+(Prebuilt default). Not implemented: multi-range selection, `onPasteParse`, rich/Excel-only formats, auto-scroll
+during a fill drag.
+
 ### Capabilities and read-only mode
 
 ```ts

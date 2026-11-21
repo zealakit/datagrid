@@ -35,7 +35,7 @@ export {
 } from "./filters.js";
 export type { BuiltinFilterName, FilterExpression, FilterFn } from "./filters.js";
 export { SEARCH_MODULE_NAME, createSearchModule } from "./search.js";
-export type { SearchApi, SearchOptions, SearchState } from "./search.js";
+export type { ReplaceResult, SearchApi, SearchOptions, SearchState } from "./search.js";
 export { PAGINATION_MODULE_NAME, createPaginationModule } from "./pagination.js";
 export type {
   PaginationApi,

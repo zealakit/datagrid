@@ -20,6 +20,8 @@ declare type AnyGrid = DataGrid_2<any, any, any>;
 
 declare type AnyGrid_2 = DataGrid_2<any, any, any>;
 
+declare type AnyGrid_3 = DataGrid_2<any, any, any>;
+
 /** `filterValue` is `[min, max]` (inclusive; `null` leaves a side open). Numbers and dates. */
 export declare function between(cellValue: unknown, filterValue: unknown): boolean;
 
@@ -147,6 +149,25 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
      * one history operation and is not validated.
      */
     clearSelectedCells(): Promise<DataGridClearCellsResult<TRowId, TColumnId>>;
+    /**
+     * Applies queued `tx.set` writes as one grouped write: validated like paste, one history
+     * operation (`"transaction"`), one `commitCellChanges` call.
+     */
+    transaction(run: (tx: DataGridTransactionContext<TRowId, TColumnId>) => void | Promise<void>, options?: DataGridTransactionOptions): Promise<DataGridWriteResult<TRowId, TColumnId>>;
+    /**
+     * Plans a fill from `source` to `target` (the whole resulting range, extending the source along
+     * one axis on one side).
+     */
+    planFill(source: DataGridRange<TRowId, TColumnId>, target: DataGridRange<TRowId, TColumnId>, options?: DataGridFillOptions): DataGridFillPlanResult<TRowId, TColumnId>;
+    applyFill(plan: DataGridFillPlan<TRowId, TColumnId>): Promise<DataGridFillApplyResult<TRowId, TColumnId>>;
+    /** Ctrl+D / Ctrl+R: copies the first row/column of the selection over the rest of it. */
+    fillSelection(direction: "down" | "right", options?: DataGridFillOptions): Promise<DataGridFillApplyResult<TRowId, TColumnId> | DataGridFillPlanResult<TRowId, TColumnId>>;
+    /** Commits the current edit draft to every cell of the range (Ctrl+Enter). */
+    commitEditToRange(sessionId: DataGridEditingSessionId): Promise<DataGridWriteResult<TRowId, TColumnId> | {
+        readonly status: "invalid-session" | "no-range";
+    }>;
+    /** The last validation error of a failed paste/fill/replace on this cell (cleared on its next write). */
+    getCellError(cell: DataGridCellAddress<TRowId, TColumnId>): unknown;
     getHeaderConfig(): DataGridHeaderConfig;
     getRowHeaderLabel(rowId: TRowId): string | null;
     getColumnHeaderLabel(columnId: TColumnId): string | null;
@@ -515,6 +536,17 @@ export declare type DataGridClipboardOptions<TRowId, TColumnId> = {
      * hooks and Base) fails with `invalid-target`; `"clip"` pastes the part that fits.
      */
     readonly pasteOverflow?: "reject" | "clip";
+    /**
+     * Formats written on copy/cut and read on paste. `"text"` (TSV) is always written; `"html"` also
+     * writes a `<table>` and reads one on paste (Excel, Google Sheets, LibreOffice). The typed cache of
+     * our own copies always wins. Defaults to `["text"]` for hooks and Base, `["text", "html"]` in Prebuilt.
+     */
+    readonly formats?: readonly ("text" | "html")[];
+    /**
+     * `"tile"` repeats a pasted block over a larger selected range that is a whole multiple of it.
+     * Defaults to `"none"` for hooks and Base, `"tile"` in Prebuilt.
+     */
+    readonly pasteFill?: "none" | "tile";
     readonly onResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
 };
 
@@ -1220,6 +1252,8 @@ export declare type DataGridEditorComponent<TRow, TRowId, TColumnId> = Component
 export declare type DataGridEditorKeyboardOptions = {
     readonly commit: () => void | Promise<void>;
     readonly cancel: () => void;
+    /** Ctrl/Cmd+Enter writes the draft to the whole range; defaults to `commit`. */
+    readonly commitToRange?: () => void | Promise<void>;
     /** Runs before the shared Enter/Escape/Tab policy; call preventDefault to opt out. */
     readonly onKeyDown?: KeyboardEventHandler<HTMLElement>;
 };
@@ -1249,6 +1283,12 @@ export declare type DataGridEditorProps<TRow, TRowId, TColumnId> = {
      * `error`/`session`.
      */
     readonly commit: () => Promise<DataGridCommitResult<TRowId, TColumnId> | undefined>;
+    /**
+     * Ctrl/Cmd+Enter: ends the session and writes the draft to every cell of the range the edit
+     * started in, as one validated write and one history operation. Falls back to the single cell
+     * when there was no range.
+     */
+    readonly commitToRange?: () => Promise<unknown>;
     /**
      * Cancels the Core session. Resolves with the discriminated result when a
      * session was active.
@@ -1302,7 +1342,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1401,6 +1441,68 @@ export declare type DataGridFeatures = {
     };
     /** Insert, delete, duplicate and reorder rows through your `commitRowChanges`. */
     readonly rowOperations?: DataGridRowOperationsFeatures;
+    /**
+     * A fill handle on the bottom-right cell of the selection: drag to fill down/up/right/left (needs
+     * `selection: "range"`, editing and a batch writer). One history operation per fill.
+     */
+    readonly fillHandle?: boolean | DataGridFillHandleFeatures;
+};
+
+export declare type DataGridFillApplyResult<TRowId, TColumnId> = DataGridWriteResult<TRowId, TColumnId> | {
+    readonly status: "stale" | "duplicate" | "invalid-plan";
+};
+
+export declare type DataGridFillDirection = "down" | "up" | "right" | "left";
+
+declare type DataGridFillHandleFeatures = {
+    /** `"series"` (default) continues numbers, dates and trailing-number text. */
+    readonly mode?: "copy" | "series";
+    /** Called with every fill result (a failed fill never changes data). */
+    onResult?(result: DataGridFillApplyResult<never, never> | DataGridFillPlanResult<never, never>): void;
+};
+
+export declare type DataGridFillHandleProps = {
+    readonly "data-fill-handle": "";
+    readonly onPointerDown: (event: PointerEvent_2<HTMLElement>) => void;
+};
+
+export declare type DataGridFillMode = "copy" | "series";
+
+export declare type DataGridFillOptions = {
+    /** `"series"` (default) continues numbers, dates and trailing-number text; otherwise copies. */
+    readonly mode?: DataGridFillMode;
+    readonly maxCells?: number;
+};
+
+/** A planned fill. Pass it to `applyFill`; it goes stale when the data changes first. */
+export declare type DataGridFillPlan<TRowId, TColumnId> = {
+    readonly type: "fill";
+    readonly direction: DataGridFillDirection;
+    readonly mode: DataGridFillMode;
+    readonly source: DataGridRange<TRowId, TColumnId>;
+    readonly target: DataGridRange<TRowId, TColumnId>;
+    /** Number of cells that will change. */
+    readonly cells: number;
+};
+
+export declare type DataGridFillPlanResult<TRowId, TColumnId> = {
+    readonly status: "ready";
+    readonly plan: DataGridFillPlan<TRowId, TColumnId>;
+} | {
+    readonly status: "invalid-range" | "invalid-direction" | "nothing-to-fill" | "no-selection" | "not-configured" | "editing-active" | "disabled";
+} | {
+    readonly status: "too-large";
+    readonly cells: number;
+} | {
+    readonly status: "not-editable";
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+};
+
+export declare type DataGridFillPreview<TRowId, TColumnId> = {
+    readonly source: DataGridRange<TRowId, TColumnId>;
+    /** The whole range the fill would produce (source included); draw the outline from this. */
+    readonly target: DataGridRange<TRowId, TColumnId>;
+    readonly direction: DataGridFillDirection;
 };
 
 export declare type DataGridFilterExpression<TColumnId = unknown> = {
@@ -1766,10 +1868,12 @@ export declare type DataGridHistoryFeatures = {
 export declare type DataGridHistoryOperation<TRowId, TColumnId> = {
     readonly id: number;
     readonly type: DataGridHistoryOperationType;
+    /** Set for labelled transactions. */
+    readonly label?: string;
     readonly changes: readonly DataGridHistoryCellChange<TRowId, TColumnId>[];
 };
 
-export declare type DataGridHistoryOperationType = "edit" | "paste" | "cut" | "clear";
+export declare type DataGridHistoryOperationType = "edit" | "paste" | "cut" | "clear" | "transaction" | "fill" | "replace";
 
 export declare type DataGridHistoryOptions = {
     readonly enabled?: boolean;
@@ -1830,7 +1934,7 @@ export declare type DataGridHistoryState = {
  * Key binding overrides. A listed intent is bound to exactly the given chords (`null` or an empty
  * list disables it); unlisted intents keep their defaults.
  */
-export declare type DataGridKeyboardBindings = Partial<Record<DataGridKeyboardIntentName, readonly DataGridKeyChord[] | null>>;
+export declare type DataGridKeyboardBindings = Partial<Record<DataGridKeyboardIntentName | DataGridKeyboardOptInIntentName, readonly DataGridKeyChord[] | null>>;
 
 export declare type DataGridKeyboardHandler = (event: KeyboardEvent_2<HTMLElement>) => void;
 
@@ -1855,6 +1959,9 @@ export declare type DataGridKeyboardNavigation<TRowId, TColumnId> = {
 
 export declare type DataGridKeyboardNoopReason = "no-active-cell" | "editing-active" | "no-active-session" | "invalid-cell" | "commit-in-progress" | "read-only" | "selection-disabled" | "range-disabled";
 
+/** Intents that stay unbound until you bind them, so browser shortcuts keep working. */
+declare type DataGridKeyboardOptInIntentName = "fill-down" | "fill-right";
+
 export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
     /** Overrides for the default key bindings. */
     readonly bindings?: DataGridKeyboardBindings;
@@ -1863,6 +1970,8 @@ export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
      * A virtualized grid can pass its viewport row count.
      */
     readonly pageRowCount?: number;
+    /** Where Enter moves after committing an edit (Shift+Enter reverses). Defaults to `"down"`. */
+    readonly enterDirection?: "down" | "right" | "none";
     /**
      * Called once per keyboard action, after Core resolves it. Use it for status
      * bars and diagnostics; `ignored`/`noop` outcomes are reported too.
@@ -1882,6 +1991,10 @@ export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
 export declare type DataGridKeyboardResult<TRowId, TColumnId> = {
     /** Delete/Backspace was pressed; the adapter started `clearSelectedCells`. */
     readonly status: "clear-requested";
+} | {
+    /** An opt-in fill binding was pressed; the adapter started `fillSelection`. */
+    readonly status: "fill-requested";
+    readonly direction: "down" | "right";
 } | {
     readonly status: "selection-changed";
     readonly scope: "row" | "column" | "all";
@@ -2225,6 +2338,16 @@ export declare type DataGridRangeSelectionProps = {
 
 export declare type DataGridRangeSelectionResult = {
     readonly selectionProps: DataGridRangeSelectionProps;
+};
+
+export declare type DataGridReplaceResult<TRowId, TColumnId> = {
+    readonly status: "replaced" | "no-match" | "failed";
+    /** Number of cells written. */
+    readonly replaced: number;
+    /** Matches left alone: not editable, or the column codec rejected the new text. */
+    readonly skipped: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    /** The grouped write's own status when it did not commit. */
+    readonly writeStatus?: string;
 };
 
 export declare type DataGridResetDimensionResult<TId> = {
@@ -2680,6 +2803,10 @@ export declare type DataGridSearchApi<TRowId, TColumnId> = {
     isMatch(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
     isCurrent(cell: DataGridCellAddress<TRowId, TColumnId>): boolean;
     getSearchState(): DataGridSearchState;
+    /** Replaces the query in the current match: one history operation, typed through the column codec. */
+    replaceCurrent(replacement: string): Promise<DataGridReplaceResult<TRowId, TColumnId>>;
+    /** Replaces in every editable match as one grouped write. Not bound to any shortcut. */
+    replaceAll(replacement: string): Promise<DataGridReplaceResult<TRowId, TColumnId>>;
 };
 
 export declare type DataGridSearchOptions<TColumnId> = {
@@ -2698,6 +2825,10 @@ export declare type DataGridSearchResult<TRowId, TColumnId> = DataGridSearchStat
     /** Moves to the next match and focuses it (virtualized grids use `scrollToCell`). */
     readonly next: () => DataGridCellAddress<TRowId, TColumnId> | null;
     readonly previous: () => DataGridCellAddress<TRowId, TColumnId> | null;
+    /** Replaces in the current match (one history operation). */
+    readonly replaceCurrent: DataGridSearchApi<TRowId, TColumnId>["replaceCurrent"];
+    /** Replaces in every editable match as one grouped write. */
+    readonly replaceAll: DataGridSearchApi<TRowId, TColumnId>["replaceAll"];
 };
 
 export declare type DataGridSearchState = {
@@ -2871,6 +3002,16 @@ export declare type DataGridState<TRowId, TColumnId> = DataGridSelectionState<TR
     readonly version: number;
 };
 
+export declare type DataGridTransactionContext<TRowId, TColumnId> = {
+    /** Queues a write; the last write to a cell wins. Nothing is applied until the callback ends. */
+    set(cell: DataGridCellAddress<TRowId, TColumnId>, value: unknown): void;
+};
+
+export declare type DataGridTransactionOptions = {
+    /** Stored on the history operation. */
+    readonly label?: string;
+};
+
 export declare type DataGridTreeApi<TRowId> = {
     toggleExpanded(rowId: TRowId): void;
     setExpanded(rowId: TRowId, expanded: boolean): void;
@@ -3007,6 +3148,37 @@ export declare type DataGridVirtualizationOptions<TRowId, TColumnId> = {
     readonly focusTimeoutMs?: number;
 };
 
+/** Result of a grouped write (transaction, fill, replace, range edit). */
+export declare type DataGridWriteResult<TRowId, TColumnId> = {
+    readonly status: "committed";
+    readonly cells: number;
+} | {
+    readonly status: "unchanged";
+} | {
+    readonly status: "validation-failed";
+    readonly errors: readonly DataGridCellChangeError<TRowId, TColumnId>[];
+} | {
+    readonly status: "commit-failed";
+    readonly error: unknown;
+} | {
+    readonly status: "not-editable";
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+} | {
+    readonly status: "invalid-cell";
+    readonly cell: DataGridCellAddress<TRowId, TColumnId>;
+} | {
+    readonly status: "aborted";
+    readonly error: unknown;
+} | {
+    readonly status: "in-progress";
+} | {
+    readonly status: "not-configured";
+} | {
+    readonly status: "editing-active";
+} | {
+    readonly status: "disabled";
+};
+
 export declare function equals(cellValue: unknown, filterValue: unknown): boolean;
 
 /** Filtering module with column filters, a quick filter, expressions and facets. */
@@ -3040,6 +3212,16 @@ export declare function getDataGridColumnHeaderProps(options?: DataGridColumnHea
 
 /** Converts a one-based visual column position into A, B, ..., AA, ... */
 export declare function getDataGridColumnLabel(columnIndex: number): string;
+
+/**
+ * Props for the small square an app renders at the bottom-right cell of the selection. A pointer
+ * drag over cells (they must carry `data-row-id` / `data-column-id`, as Prebuilt cells do) extends
+ * the selection along one axis; releasing plans and applies a fill. Listeners are temporary and
+ * removed on up/cancel/blur. Auto-scroll is app-owned.
+ */
+export declare function getDataGridFillHandleProps(grid: AnyGrid_3, options?: DataGridFillOptions & {
+    readonly onResult?: (result: DataGridFillApplyResult<unknown, unknown> | DataGridFillPlanResult<unknown, unknown>) => void;
+}): DataGridFillHandleProps;
 
 /**
  * `value` / `onChange` (and optionally `aria-controls`) for a text input that filters a column.
@@ -3235,6 +3417,10 @@ export declare type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & 
     readonly rowCount?: number;
     readonly columnCount?: number;
     readonly pasteOverflow?: "reject" | "clip";
+    /** Clipboard formats; see `DataGridClipboardOptions.formats`. */
+    readonly clipboardFormats?: readonly ("text" | "html")[];
+    /** See `DataGridClipboardOptions.pasteFill`. */
+    readonly pasteFill?: "none" | "tile";
     readonly onClipboardResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
     readonly keyboardOptions?: DataGridKeyboardOptions<TRowId, TColumnId>;
     readonly children?: ReactNode;
@@ -3357,6 +3543,9 @@ export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: 
 
 export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, cell: DataGridCellAddress<TRowId, TColumnId>): DataGridCellResult;
 
+/** The last validation error of a failed paste/fill/replace on this cell, or `undefined`. */
+export declare function useDataGridCellError<TRowId = unknown, TColumnId = unknown>(grid: AnyGrid_3, cell: DataGridCellAddress<TRowId, TColumnId>): unknown;
+
 /**
  * Browser clipboard integration for a grid. React owns event wiring and
  * transient internal clipboard data; Core owns planning/serialization and
@@ -3434,6 +3623,9 @@ export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref:
  * It never commits on blur or unmount.
  */
 export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;
+
+/** The live fill drag target (or `null`) for drawing an outline. */
+export declare function useDataGridFillPreview<TRowId = unknown, TColumnId = unknown>(grid: AnyGrid_3): DataGridFillPreview<TRowId, TColumnId> | null;
 
 /** The filter model and commands, with row counts. Re-renders when the model changes. */
 export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid_2): DataGridFiltersResult<TColumnId>;

@@ -3,7 +3,7 @@ import {
   resolveKeyboardPageRowCount,
   getNavigationTarget,
 } from "./navigation.js";
-import { isDefaultChord, resolveKeyboardBindings } from "./bindings.js";
+import { isDefaultChord, matchOptInIntent, resolveKeyboardBindings } from "./bindings.js";
 import type { EditingSession } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type {
@@ -62,15 +62,20 @@ function startEditing<TRowId, TColumnId>(
 async function commitThenNavigate<TRowId, TColumnId>(
   store: KeyboardStore<TRowId, TColumnId>,
   session: EditingSession<TRowId, TColumnId>,
-  direction: "down" | "up" | "next" | "previous",
+  direction: "down" | "up" | "left" | "right" | "next" | "previous" | "none",
 ): Promise<KeyboardResult<TRowId, TColumnId>> {
   const commit = await store.commitEdit(session.id);
 
   if (commit.status === "committed" || commit.status === "unchanged") {
     const from = store.getState().activeCell ?? session.cell;
-    const navigation = store.getCapabilities().selectable
-      ? navigate(store, from, direction, DEFAULT_KEYBOARD_PAGE_ROW_COUNT)
-      : { status: "clamped" as const, cell: from, direction };
+    const navigation =
+      store.getCapabilities().selectable && direction !== "none"
+        ? navigate(store, from, direction, DEFAULT_KEYBOARD_PAGE_ROW_COUNT)
+        : {
+            status: "clamped" as const,
+            cell: from,
+            direction: direction === "none" ? ("down" as const) : direction,
+          };
 
     return {
       status: "commit-completed",
@@ -113,6 +118,16 @@ export async function handleKeyboardInput<TRowId, TColumnId>(
 
   if (rawInput.altKey) {
     return { status: "ignored", reason: "modifier" };
+  }
+
+  const optIn = matchOptInIntent(rawInput, options?.bindings);
+
+  if (optIn !== null) {
+    if (store.getState().editing !== null) {
+      return { status: "noop", reason: "editing-active" };
+    }
+
+    return { status: "fill-requested", direction: optIn === "fill-down" ? "down" : "right" };
   }
 
   const input = resolveKeyboardBindings(rawInput, options?.bindings);
@@ -285,7 +300,21 @@ export async function handleKeyboardInput<TRowId, TColumnId>(
 
     case "Enter": {
       if (editing) {
-        return commitThenNavigate(store, editing, input.shiftKey ? "up" : "down");
+        const enter = options?.enterDirection ?? "down";
+
+        return commitThenNavigate(
+          store,
+          editing,
+          enter === "none"
+            ? "none"
+            : enter === "right"
+              ? input.shiftKey
+                ? "left"
+                : "right"
+              : input.shiftKey
+                ? "up"
+                : "down",
+        );
       }
 
       if (!capabilities.editable) {

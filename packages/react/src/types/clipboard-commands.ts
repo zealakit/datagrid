@@ -59,6 +59,17 @@ export type DataGridClipboardOptions<TRowId, TColumnId> = {
    * hooks and Base) fails with `invalid-target`; `"clip"` pastes the part that fits.
    */
   readonly pasteOverflow?: "reject" | "clip";
+  /**
+   * Formats written on copy/cut and read on paste. `"text"` (TSV) is always written; `"html"` also
+   * writes a `<table>` and reads one on paste (Excel, Google Sheets, LibreOffice). The typed cache of
+   * our own copies always wins. Defaults to `["text"]` for hooks and Base, `["text", "html"]` in Prebuilt.
+   */
+  readonly formats?: readonly ("text" | "html")[];
+  /**
+   * `"tile"` repeats a pasted block over a larger selected range that is a whole multiple of it.
+   * Defaults to `"none"` for hooks and Base, `"tile"` in Prebuilt.
+   */
+  readonly pasteFill?: "none" | "tile";
   readonly onResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
 };
 

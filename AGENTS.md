@@ -27,7 +27,7 @@ private skeletons. Live demos ship in `apps/docs`.
 snapshots, selection, editing, clipboard, history, performance work, and the React adapter
 are implemented and documented. This phase covers release-candidate validation, external consumer
 verification, compatibility checks, final regression, and the release decision. It does not
-add product features or publish packages. Fill handles, HTML/rich/Excel clipboard formats,
+add product features or publish packages. Rich/Excel-only clipboard formats, multi-range selection,
 collaborative/persistent/time-travel history, Vue/Svelte adapters, a built-in virtualizer, a
 disabled/read-only capability system, a floating editor layer, and Phase 14+ work are not
 implemented. Do not begin them without an explicit request.
@@ -112,6 +112,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Row features (`rows` module): checked-row selection is separate from the cell range (include/exclude
   sets, per-row subscriptions); pinned rows are a final `pin` stage; detail panels are not navigation rows;
   insert/delete/duplicate/move only call `commitRowChanges` and keep their own conflict-checked undo stack.
+- Grouped writes (transaction, fill, replace, range edit) share one path in the `fill` domain: one commit, one
+  history operation, validation like paste; the fill handle, HTML `<table>` clipboard (DOM-free parser) and tiling
+  paste are implemented; Ctrl+D/R/F/H stay opt-in.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional
@@ -183,7 +186,7 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - `useDataGridClipboard` handles browser ClipboardEvents and an adapter-local typed cache.
   Do not add a second clipboard store, use `navigator.clipboard` as the primary path, or
   intercept editor-owned copy/cut/paste. Prevent default only after handling.
-- No HTML/rich/Excel clipboard formats or fill handle in this phase.
+- HTML `<table>` clipboard and the fill handle exist; no rich/Excel-only formats or multi-range selection.
 - History stores only affected-cell previous/new values; no full-grid snapshots. Record one
   operation per successful edit/cut/paste and never record failed/no-op/cancelled work.
 - Undo/redo apply inverse batches through `commitCellChanges`, move stacks only after success,

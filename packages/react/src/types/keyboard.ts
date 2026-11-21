@@ -29,6 +29,9 @@ export type DataGridKeyChord = {
   readonly mod?: boolean;
 };
 
+/** Intents that stay unbound until you bind them, so browser shortcuts keep working. */
+export type DataGridKeyboardOptInIntentName = "fill-down" | "fill-right";
+
 export type DataGridKeyboardIntentName =
   | "move-up"
   | "move-down"
@@ -68,7 +71,10 @@ export type DataGridKeyboardIntentName =
  * list disables it); unlisted intents keep their defaults.
  */
 export type DataGridKeyboardBindings = Partial<
-  Record<DataGridKeyboardIntentName, readonly DataGridKeyChord[] | null>
+  Record<
+    DataGridKeyboardIntentName | DataGridKeyboardOptInIntentName,
+    readonly DataGridKeyChord[] | null
+  >
 >;
 
 export type DataGridNavigationDirection =
@@ -117,6 +123,11 @@ export type DataGridKeyboardResult<TRowId, TColumnId> =
       readonly status: "clear-requested";
     }
   | {
+      /** An opt-in fill binding was pressed; the adapter started `fillSelection`. */
+      readonly status: "fill-requested";
+      readonly direction: "down" | "right";
+    }
+  | {
       readonly status: "selection-changed";
       readonly scope: "row" | "column" | "all";
       readonly range: DataGridResolvedRange<TRowId, TColumnId> | null;
@@ -160,6 +171,8 @@ export type DataGridKeyboardOptions<TRowId, TColumnId> = {
    * A virtualized grid can pass its viewport row count.
    */
   readonly pageRowCount?: number;
+  /** Where Enter moves after committing an edit (Shift+Enter reverses). Defaults to `"down"`. */
+  readonly enterDirection?: "down" | "right" | "none";
   /**
    * Called once per keyboard action, after Core resolves it. Use it for status
    * bars and diagnostics; `ignored`/`noop` outcomes are reported too.

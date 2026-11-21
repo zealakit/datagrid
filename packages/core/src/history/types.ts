@@ -1,6 +1,13 @@
 import type { CellAddress } from "../foundation/index.js";
 
-export type HistoryOperationType = "edit" | "paste" | "cut" | "clear";
+export type HistoryOperationType =
+  | "edit"
+  | "paste"
+  | "cut"
+  | "clear"
+  | "transaction"
+  | "fill"
+  | "replace";
 
 export type HistoryCellChange<TRowId, TColumnId> = {
   readonly cell: CellAddress<TRowId, TColumnId>;
@@ -11,6 +18,8 @@ export type HistoryCellChange<TRowId, TColumnId> = {
 export type HistoryOperation<TRowId, TColumnId> = {
   readonly id: number;
   readonly type: HistoryOperationType;
+  /** Set for transactions that were given a label. */
+  readonly label?: string;
   readonly changes: readonly HistoryCellChange<TRowId, TColumnId>[];
 };
 

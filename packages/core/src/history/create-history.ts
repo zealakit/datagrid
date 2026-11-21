@@ -68,6 +68,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
   function recordHistory(
     operationType: HistoryOperationType,
     changes: readonly HistoryCellChange<TRowId, TColumnId>[],
+    label?: string,
   ): void {
     if (!historyEnabled || !commitCellChanges) {
       return;
@@ -107,6 +108,7 @@ export function createHistory<TRow, TRowId, TColumnId>(
     const operation: HistoryOperation<TRowId, TColumnId> = Object.freeze({
       id: historyOperationSequence,
       type: operationType,
+      ...(label !== undefined ? { label } : {}),
       changes: Object.freeze(normalizedChanges),
     });
 
@@ -320,8 +322,9 @@ export function createHistory<TRow, TRowId, TColumnId>(
   function recordBatch(
     operationType: HistoryOperationType,
     changes: readonly CellChange<TRow, TRowId, TColumnId>[],
+    label?: string,
   ): void {
-    recordHistory(operationType, historyChangesFromCellChanges(changes));
+    recordHistory(operationType, historyChangesFromCellChanges(changes), label);
   }
 
   function dispose(): void {
