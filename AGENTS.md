@@ -28,7 +28,7 @@ snapshots, selection, editing, clipboard, history, performance work, and the Rea
 are implemented and documented. This phase covers release-candidate validation, external consumer
 verification, compatibility checks, final regression, and the release decision. It does not
 add product features or publish packages. Rich/Excel-only clipboard formats, multi-range selection,
-collaborative/persistent/time-travel history, Vue/Svelte adapters, a built-in virtualizer, a
+collaborative/persistent/time-travel history, Vue/Svelte adapters, a
 disabled/read-only capability system, a floating editor layer, and Phase 14+ work are not
 implemented. Do not begin them without an explicit request.
 
@@ -153,9 +153,12 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   focus. `preventDefault` only for grid-claimed keys.
 - Composition uses `nativeEvent.isComposing` plus `keyCode === 229`; do not claim full real
   IME compatibility without browser/OS verification.
-- Virtualization is optional and app-owned. `scrollToCell({ cell, reason })` is called only
-  for unmounted targets; `focusTimeoutMs` bounds waiting. Do not add a virtualizer dependency
-  or a second active-cell store.
+- Virtualization is optional. App-owned virtualizers use `scrollToCell({ cell, reason })` (called only
+  for unmounted targets; `focusTimeoutMs` bounds waiting). The built-in, dependency-free
+  `useDataGridVirtualizer` (Fenwick index over Core sizing) registers itself as that handler through
+  the focus manager and is also used by Prebuilt `features.virtualization` (automatic above 1000 rows).
+  Do not add a virtualizer dependency or a second active-cell/size store. Drag auto-scroll is opt-in
+  via `useDataGridAutoScroll`.
 - Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
   elements. Pending focus is latest-request-wins and checks the current active cell.
 - Public declarations are bundled into one `dist/index.d.ts` via API Extractor. They must

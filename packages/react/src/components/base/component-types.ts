@@ -1,3 +1,4 @@
+import type { DataGridAutoScroll } from "../../virtualization/auto-scroll.js";
 import type { ElementType, HTMLAttributes, ReactNode } from "react";
 import type {
   DataGrid,
@@ -42,6 +43,8 @@ export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps &
     readonly clipboardFormats?: readonly ("text" | "html")[];
     /** See `DataGridClipboardOptions.pasteFill`. */
     readonly pasteFill?: "none" | "tile";
+    /** Scrolls the container during a range drag (create with `useDataGridAutoScroll`). */
+    readonly autoScroll?: DataGridAutoScroll;
     readonly onClipboardResult?: (
       result: DataGridClipboardOperationResult<TRowId, TColumnId>,
     ) => void;

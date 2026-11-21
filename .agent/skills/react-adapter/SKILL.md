@@ -145,7 +145,8 @@ wrappers.
   - Resolve cells through registered cell elements/stable IDs, never indices or coordinates.
   - Skip interactive content and editing state.
   - Do not add a competing cell click selection that clears a drag.
-  - No auto-scroll, unmounted virtualized drag selection, CSS, or overlay.
+  - Auto-scroll is opt-in (`useDataGridAutoScroll` passed as `autoScroll`); no unmounted virtualized
+    drag selection, CSS, or overlay.
 - Virtualized ranges are store-level; remounted cells derive membership.
 - Accessibility: range extent/count narration remains app-owned; keyboard selection is the
   accessible path.

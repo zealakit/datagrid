@@ -6,7 +6,7 @@ import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimpleColumns } from "./columns/columns.js";
 import { sameColumnDefinitions, warnOnce } from "../../diagnostics/diagnostics.js";
-import { resolveSimpleFeatures } from "./features.js";
+import { resolveSimpleFeatures, resolveVirtualization } from "./features.js";
 import {
   createSimpleGrid,
   toSimpleCapabilities,
@@ -91,6 +91,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
   const appliedColumnsRef = useRef(columns);
   const pendingViewRef = useRef<PendingSimpleView<TRow, TRowId> | null>(null);
   const pendingRecreateRef = useRef(false);
+  const resolvedVirtualization = resolveVirtualization(requestedFeatures);
   const instanceSignatureRef = useRef(resolvedFeatures.signature);
   const latestViewRef = useRef<LatestSimpleView<TRow, TRowId>>({
     rows,
@@ -363,6 +364,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       {...(resolvedFeatures.columns ? { columnLayout: resolvedFeatures.columns } : {})}
       {...(resolvedFeatures.rows ? { rowFeatures: resolvedFeatures.rows } : {})}
       {...(resolvedFeatures.fillHandle ? { fillHandle: resolvedFeatures.fillHandle } : {})}
+      {...(resolvedVirtualization ? { virtualization: resolvedVirtualization } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}

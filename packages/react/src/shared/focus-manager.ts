@@ -23,6 +23,11 @@ export type FocusManager<TRowId, TColumnId> = {
   registerContainer(element: HTMLElement): () => void;
   getCellForElement(element: HTMLElement): DataGridCellAddress<TRowId, TColumnId> | null;
   focusFallback(): void;
+  /**
+   * Replaces the scroll handler (used by the built-in virtualizer). Returns a cleanup that
+   * restores the handler that was active before, unless a newer one replaced it.
+   */
+  setScrollToCell(handler: DataGridScrollToCell<TRowId, TColumnId> | null): () => void;
   requestFocus(
     cell: DataGridCellAddress<TRowId, TColumnId>,
     reason: DataGridFocusReason,
@@ -55,6 +60,7 @@ export function createFocusManager<TRowId, TColumnId>(
   let nextRequestId = 0;
   let pending: PendingFocusRequest<TRowId, TColumnId> | null = null;
   let disposed = false;
+  let scrollHandler: DataGridScrollToCell<TRowId, TColumnId> | null = options.scrollToCell ?? null;
 
   function removeCellBucket(
     cell: DataGridCellAddress<TRowId, TColumnId>,
@@ -271,7 +277,7 @@ export function createFocusManager<TRowId, TColumnId>(
 
       return new Promise<boolean>((resolve) => {
         const timer = setTimeout(() => {
-          if (!options.scrollToCell) {
+          if (!scrollHandler) {
             warnOnce(
               "scroll-to-cell-missing",
               "Focus targeted a cell that is not mounted and no scrollToCell option is configured. " +
@@ -289,7 +295,7 @@ export function createFocusManager<TRowId, TColumnId>(
           timer,
         };
 
-        const scrollToCell = options.scrollToCell;
+        const scrollToCell = scrollHandler;
 
         if (!scrollToCell) {
           return;
@@ -332,6 +338,17 @@ export function createFocusManager<TRowId, TColumnId>(
       };
     },
     focusFallback,
+    setScrollToCell(handler) {
+      const previous = scrollHandler;
+
+      scrollHandler = handler;
+
+      return () => {
+        if (scrollHandler === handler) {
+          scrollHandler = previous;
+        }
+      };
+    },
     clear() {
       disposed = true;
       cancelPending();

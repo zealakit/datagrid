@@ -204,6 +204,19 @@ export { useDataGridHistory } from "./history/index.js";
 export { useDataGridKeyboard } from "./keyboard/index.js";
 export { useDataGridRangeSelection } from "./selection/index.js";
 export {
+  DATA_GRID_DEFAULT_MAX_SCROLL_SIZE,
+  useDataGridAutoScroll,
+  useDataGridVirtualizer,
+} from "./virtualization/index.js";
+export type {
+  DataGridAutoScroll,
+  DataGridAutoScrollOptions,
+  DataGridAutoScrollPoint,
+  DataGridVirtualItem,
+  DataGridVirtualizer,
+  DataGridVirtualizerOptions,
+} from "./virtualization/index.js";
+export {
   useDataGridColumnResize,
   useDataGridColumnSize,
   useDataGridResizeSession,
@@ -437,6 +450,7 @@ export type {
   DataGridFeatures,
   DataGridHeaderCustomProps,
   DataGridHistoryFeatures,
+  DataGridVirtualizationFeatures,
   DataGridProps,
   DataGridResolvedColumn,
   DataGridRowContext,

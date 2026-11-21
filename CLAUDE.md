@@ -22,7 +22,7 @@ React 18 plus TypeScript 7 and 5.9. Nothing is published. Public APIs, docs, exa
 package metadata, and validation commands are release-critical.
 
 Rich/Excel-only clipboard formats, multi-range selection, collaborative/persistent/time-travel history,
-Vue/Svelte adapters, a built-in virtualizer, a disabled/read-only capability system, a
+Vue/Svelte adapters, a disabled/read-only capability system, a
 floating editor layer, and Phase 14+ work are not implemented. Do not start them without an
 explicit request. Editor layer placement and the TanStack Table adapter remain open decisions.
 
@@ -58,8 +58,8 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
 - Range uses `{anchor, focus}` in the existing selection snapshot; resolve bounds from
   navigation order, never indices. Shift+Arrow extends; normal arrows/Tab clear.
 - Range notifications are membership-only for observed cells; no second range store.
-- Pointer drag uses temporary window listeners with cleanup; no competing click selection
-  or auto-scroll.
+- Pointer drag uses temporary window listeners with cleanup; no competing click selection.
+  Edge auto-scroll is opt-in (`useDataGridAutoScroll`, rAF, stops on up/cancel/blur/unmount).
 - Clipboard Core owns tagged data/TSV/planning; React owns ClipboardEvents and the typed cache.
 - Cut/paste use `commitCellChanges`; paste uses optional `validateCellChange`. Never mutate
   rows in Core or simulate cut with per-cell edit sessions.

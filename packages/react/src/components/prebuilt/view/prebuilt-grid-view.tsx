@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { useDataGridVirtualizer } from "../../../virtualization/virtualizer.js";
+import { AUTO_VIRTUALIZATION_ROW_THRESHOLD } from "../features.js";
 import { useOptionalPinnedRows } from "../../../row-model/row-hooks.js";
 import { CONTROLS_WIDTH, PrebuiltSelectAllCell } from "./prebuilt-row-controls.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
@@ -46,6 +48,7 @@ import type {
   ResolvedFilteringFeatures,
   ResolvedGroupingFeatures,
   ResolvedFillHandle,
+  ResolvedVirtualization,
   ResolvedRowFeatures,
   ResolvedPaginationFeatures,
   ResolvedTreeFeatures,
@@ -99,14 +102,27 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly columnLayout?: ResolvedColumnLayoutFeatures;
   readonly rowFeatures?: ResolvedRowFeatures;
   readonly fillHandle?: ResolvedFillHandle;
+  /** Built-in row virtualization; automatic above `AUTO_VIRTUALIZATION_ROW_THRESHOLD` rows. */
+  readonly virtualization?: ResolvedVirtualization;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
 type PrebuiltGridViewBaseProps<TRow, TRowId> = Omit<
   PrebuiltGridViewProps<TRow, TRowId>,
-  "frozenLayout"
+  "frozenLayout" | "virtualization"
 > & {
   readonly frozen?: DataGridFrozenLayout<TRowId, string>;
+  /** Rendered row window: data indices with their offsets; spacers fill the gaps. */
+  readonly windowing?: PrebuiltWindowing | undefined;
+};
+
+type PrebuiltWindowing = {
+  readonly items: readonly {
+    readonly index: number;
+    readonly start: number;
+    readonly size: number;
+  }[];
+  readonly totalHeight: number;
 };
 
 /**
@@ -141,6 +157,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     columnLayout,
     rowFeatures,
     fillHandle,
+    windowing,
     tableProps,
   } = props;
   // Column layout (hide / order / pin) derives the displayed columns from the resolved ones.
@@ -245,6 +262,74 @@ function PrebuiltGridViewBase<TRow, TRowId>(
       editInteraction.onDoubleClick,
     );
   }
+
+  const renderRow = (index: number): ReactElement | null => {
+    const row = rows[index];
+    const rowId = rowIds[index];
+
+    if (rowId === undefined || row === undefined) {
+      return null;
+    }
+
+    return (
+      <PrebuiltRow<TRow, TRowId>
+        key={rowKey(rowId, index)}
+        grid={grid}
+        row={row}
+        rowId={rowId}
+        rowIndex={index + headerRowCount + 1}
+        dataIndex={index}
+        columns={columns}
+        showRowHeaders={rowHeaders}
+        columnResizing={columnResizing}
+        rowResizing={rowResizing}
+        getPinnedStyle={pinnedStyle}
+        hasControls={hasControls}
+        {...(fillHandle ? { fillHandle } : {})}
+        {...(rowFeatures ? { rowFeatures } : {})}
+        {...(pinnedRowStyle(rowId) ? { pinnedRow: pinnedRowStyle(rowId) as never } : {})}
+        {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
+        {...(grouping ? { toggleLabel: grouping.toggleLabel, grouping } : {})}
+        {...(rowProps ? { rowProps } : {})}
+        {...(getRowHeader ? { getRowHeader } : {})}
+        {...(frozenEnabled
+          ? {
+              getCellLayout: frozen.getCellLayout,
+              getRowHeaderLayout: frozen.getRowHeaderLayout,
+            }
+          : {})}
+      />
+    );
+  };
+
+  const renderRows = (): ReactNode => {
+    if (!windowing) {
+      return rows.map((_, index) => renderRow(index));
+    }
+
+    const spacer = (key: string, height: number): ReactElement => (
+      <tr key={key} data-data-grid-spacer="" style={{ height }}>
+        <td role="presentation" colSpan={columnCount} style={{ padding: 0, border: 0 }} />
+      </tr>
+    );
+    const nodes: ReactNode[] = [];
+    let cursor = 0;
+
+    for (const item of windowing.items) {
+      if (item.start > cursor) {
+        nodes.push(spacer(`spacer-${cursor}`, item.start - cursor));
+      }
+
+      nodes.push(renderRow(item.index));
+      cursor = item.start + item.size;
+    }
+
+    if (windowing.totalHeight > cursor) {
+      nodes.push(spacer("spacer-end", windowing.totalHeight - cursor));
+    }
+
+    return nodes;
+  };
 
   return (
     <>
@@ -450,43 +535,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
               </td>
             </tr>
           ) : (
-            rows.map((row, index) => {
-              const rowId = rowIds[index];
-
-              if (rowId === undefined || row === undefined) {
-                return null;
-              }
-
-              return (
-                <PrebuiltRow<TRow, TRowId>
-                  key={rowKey(rowId, index)}
-                  grid={grid}
-                  row={row}
-                  rowId={rowId}
-                  rowIndex={index + headerRowCount + 1}
-                  dataIndex={index}
-                  columns={columns}
-                  showRowHeaders={rowHeaders}
-                  columnResizing={columnResizing}
-                  rowResizing={rowResizing}
-                  getPinnedStyle={pinnedStyle}
-                  hasControls={hasControls}
-                  {...(fillHandle ? { fillHandle } : {})}
-                  {...(rowFeatures ? { rowFeatures } : {})}
-                  {...(pinnedRowStyle(rowId) ? { pinnedRow: pinnedRowStyle(rowId) as never } : {})}
-                  {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
-                  {...(grouping ? { toggleLabel: grouping.toggleLabel, grouping } : {})}
-                  {...(rowProps ? { rowProps } : {})}
-                  {...(getRowHeader ? { getRowHeader } : {})}
-                  {...(frozenEnabled
-                    ? {
-                        getCellLayout: frozen.getCellLayout,
-                        getRowHeaderLayout: frozen.getRowHeaderLayout,
-                      }
-                    : {})}
-                />
-              );
-            })
+            renderRows()
           )}
         </GridBody>
       </Grid>
@@ -514,6 +563,23 @@ const DEFAULT_PINNED_ROW_HEIGHT = 36;
 export function PrebuiltGridView<TRow, TRowId>(
   props: PrebuiltGridViewProps<TRow, TRowId>,
 ): ReactElement {
+  const { virtualization, ...rest } = props;
+  const enabled = virtualization
+    ? virtualization.enabled
+    : props.rows.length > AUTO_VIRTUALIZATION_ROW_THRESHOLD;
+
+  if (enabled && props.rows.length > 0) {
+    return <PrebuiltVirtualGridView<TRow, TRowId> {...rest} virtualization={virtualization} />;
+  }
+
+  return <PrebuiltFrozenOrPlainView<TRow, TRowId> {...rest} />;
+}
+
+function PrebuiltFrozenOrPlainView<TRow, TRowId>(
+  props: Omit<PrebuiltGridViewProps<TRow, TRowId>, "virtualization"> & {
+    readonly windowing?: PrebuiltWindowing | undefined;
+  },
+): ReactElement {
   const { frozenLayout, ...rest } = props;
 
   if (frozenLayout === undefined) {
@@ -523,9 +589,48 @@ export function PrebuiltGridView<TRow, TRowId>(
   return <PrebuiltFrozenGridView<TRow, TRowId> {...rest} frozenLayout={frozenLayout} />;
 }
 
+/**
+ * Windowed rows inside an owned scroll viewport. The built-in virtualizer reads Core sizing (rows
+ * already render their Core height), registers as the grid's `scrollToCell`, and keeps pinned
+ * rows mounted. Aria row indices still use the full data position.
+ */
+function PrebuiltVirtualGridView<TRow, TRowId>(
+  props: Omit<PrebuiltGridViewProps<TRow, TRowId>, "virtualization"> & {
+    readonly virtualization: ResolvedVirtualization | undefined;
+  },
+): ReactElement {
+  const { virtualization, ...rest } = props;
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinnedRows = useOptionalPinnedRows<TRowId>(props.grid);
+  const keepRowIds = useMemo(
+    () => [...pinnedRows.top, ...pinnedRows.bottom],
+    [pinnedRows.top, pinnedRows.bottom],
+  );
+  const virtualizer = useDataGridVirtualizer(props.grid, {
+    scrollElementRef: scrollRef,
+    keepRowIds,
+    ...(virtualization?.overscan !== undefined ? { overscan: virtualization.overscan } : {}),
+  });
+  const windowing = useMemo(
+    () => ({ items: virtualizer.rowItems, totalHeight: virtualizer.totalHeight }),
+    [virtualizer.rowItems, virtualizer.totalHeight],
+  );
+
+  return (
+    <div
+      ref={scrollRef}
+      className="data-grid-simple__viewport"
+      style={{ overflow: "auto", height: virtualization?.height ?? 480 }}
+    >
+      <PrebuiltFrozenOrPlainView<TRow, TRowId> {...rest} windowing={windowing} />
+    </div>
+  );
+}
+
 function PrebuiltFrozenGridView<TRow, TRowId>(
-  props: Omit<PrebuiltGridViewProps<TRow, TRowId>, "frozenLayout"> & {
+  props: Omit<PrebuiltGridViewProps<TRow, TRowId>, "frozenLayout" | "virtualization"> & {
     readonly frozenLayout: DataGridFrozenLayoutOptions;
+    readonly windowing?: PrebuiltWindowing | undefined;
   },
 ): ReactElement {
   const frozen = useDataGridFrozenLayout(props.grid, {

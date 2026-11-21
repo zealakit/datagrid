@@ -145,6 +145,40 @@ export function resolveFillHandle(
   };
 }
 
+export type ResolvedVirtualization = {
+  /** `false` turns the built-in virtualizer off even for large grids. */
+  readonly enabled: boolean;
+  readonly overscan?: number;
+  /** CSS height of the scroll viewport. Defaults to 480. */
+  readonly height: number | string;
+};
+
+/** Row count above which Prebuilt virtualizes rows automatically (unless disabled). */
+export const AUTO_VIRTUALIZATION_ROW_THRESHOLD = 1000;
+
+/** Virtualization is presentation only (it never changes the instance), so it is not in the signature. */
+export function resolveVirtualization(
+  features: DataGridFeatures | undefined,
+): ResolvedVirtualization | undefined {
+  const request = features?.virtualization;
+
+  if (request === undefined) {
+    return undefined;
+  }
+
+  if (request === false) {
+    return { enabled: false, height: 480 };
+  }
+
+  const options = request === true ? {} : request;
+
+  return {
+    enabled: true,
+    height: options.height ?? 480,
+    ...(options.overscan !== undefined ? { overscan: options.overscan } : {}),
+  };
+}
+
 export type ResolvedRowFeatures = {
   readonly selection?: {
     readonly mode: "single" | "multiple";

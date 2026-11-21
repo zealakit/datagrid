@@ -9,6 +9,18 @@ import type {
   DataGridRangeSelectionProps,
   DataGridRangeSelectionResult,
 } from "../types/index.js";
+import type { DataGridAutoScroll } from "../virtualization/auto-scroll.js";
+
+export type DataGridRangeSelectionOptions = {
+  /** Scrolls the container while a drag is held near or past its edge (see `useDataGridAutoScroll`). */
+  readonly autoScroll?: DataGridAutoScroll;
+};
+
+function hitTest(point: { readonly x: number; readonly y: number }): EventTarget | null {
+  return typeof document.elementFromPoint === "function"
+    ? document.elementFromPoint(point.x, point.y)
+    : null;
+}
 
 const INTERACTIVE_SELECTOR = [
   "input",
@@ -52,8 +64,10 @@ function findCellElement(target: EventTarget | null): HTMLElement | null {
  */
 export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
+  options?: DataGridRangeSelectionOptions,
 ): DataGridRangeSelectionResult {
   const internal = getInternal(grid);
+  const autoScroll = options?.autoScroll;
   const capabilities = useDataGridCapabilities(grid);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -112,17 +126,8 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
         let lastCell: DataGridCellAddress<TRowId, TColumnId> = cell;
         let dragging = false;
 
-        const handleMove = (nativeEvent: PointerEvent): void => {
-          if (nativeEvent.pointerId !== pointerId) {
-            return;
-          }
-
-          if (nativeEvent.buttons === 0) {
-            finish();
-            return;
-          }
-
-          const moveElement = findCellElement(nativeEvent.target);
+        const moveTo = (target: EventTarget | null, nativeEvent: PointerEvent | null): void => {
+          const moveElement = findCellElement(target);
 
           if (!moveElement) {
             return;
@@ -140,10 +145,24 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
             return;
           }
 
-          nativeEvent.preventDefault();
+          nativeEvent?.preventDefault();
           dragging = true;
           lastCell = moveCell;
           void internal.focus.requestFocus(moveCell, "navigation");
+        };
+
+        const handleMove = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId !== pointerId) {
+            return;
+          }
+
+          if (nativeEvent.buttons === 0) {
+            finish();
+            return;
+          }
+
+          autoScroll?.update({ x: nativeEvent.clientX, y: nativeEvent.clientY });
+          moveTo(nativeEvent.target, nativeEvent);
         };
 
         const handleUp = (nativeEvent: PointerEvent): void => {
@@ -173,7 +192,12 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
           window.removeEventListener("pointerup", handleUp);
           window.removeEventListener("pointercancel", handleCancel);
           window.removeEventListener("blur", handleBlur);
+          autoScroll?.stop();
         };
+
+        autoScroll?.start({ x: event.clientX, y: event.clientY }, (point) =>
+          moveTo(hitTest(point), null),
+        );
 
         return;
       }
@@ -212,17 +236,8 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
       const pointerId = event.pointerId;
       let lastCell: DataGridCellAddress<TRowId, TColumnId> = cell;
 
-      const handleMove = (nativeEvent: PointerEvent): void => {
-        if (nativeEvent.pointerId !== pointerId) {
-          return;
-        }
-
-        if (nativeEvent.buttons === 0) {
-          finish();
-          return;
-        }
-
-        const moveElement = findCellElement(nativeEvent.target);
+      const moveTo = (target: EventTarget | null, nativeEvent: PointerEvent | null): void => {
+        const moveElement = findCellElement(target);
 
         if (!moveElement) {
           return;
@@ -240,9 +255,23 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
           return;
         }
 
-        nativeEvent.preventDefault();
+        nativeEvent?.preventDefault();
         lastCell = moveCell;
         void internal.focus.requestFocus(moveCell, "navigation");
+      };
+
+      const handleMove = (nativeEvent: PointerEvent): void => {
+        if (nativeEvent.pointerId !== pointerId) {
+          return;
+        }
+
+        if (nativeEvent.buttons === 0) {
+          finish();
+          return;
+        }
+
+        autoScroll?.update({ x: nativeEvent.clientX, y: nativeEvent.clientY });
+        moveTo(nativeEvent.target, nativeEvent);
       };
 
       const handleUp = (nativeEvent: PointerEvent): void => {
@@ -272,11 +301,16 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
         window.removeEventListener("pointerup", handleUp);
         window.removeEventListener("pointercancel", handleCancel);
         window.removeEventListener("blur", handleBlur);
+        autoScroll?.stop();
       };
+
+      autoScroll?.start({ x: event.clientX, y: event.clientY }, (point) =>
+        moveTo(hitTest(point), null),
+      );
 
       void internal.focus.requestFocus(cell, "navigation");
     },
-    [capabilities, finish, grid, internal],
+    [autoScroll, capabilities, finish, grid, internal],
   );
 
   const onDoubleClick = useCallback(

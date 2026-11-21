@@ -147,11 +147,7 @@ describe("Prebuilt fill handle", () => {
       return null;
     }
 
-    render(
-      <>
-        <Harness onReady={(g) => (grid = g)} />
-      </>,
-    );
+    render(<Harness onReady={(g) => (grid = g)} />);
     render(<Probe />);
     act(() => {
       grid.setRange({ rowId: 1, columnId: "qty" }, { rowId: 1, columnId: "qty" });

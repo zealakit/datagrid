@@ -245,7 +245,7 @@ removable in supported production bundlers; verify with your own bundler and pro
 ## Limitations
 
 - No built-in sorting, filtering, pagination, data fetching, aggregation, or formula engine.
-- No built-in virtualizer. Applications own virtual windows and scroll containers.
+- Virtualization is optional: `useDataGridVirtualizer` / Prebuilt `features.virtualization`, or an app-owned virtualizer through `scrollToCell`.
 - Clipboard is TSV text only; HTML/rich/Excel formats are not implemented.
 - No fill handle, multi-range selection, resize history, collaborative editing, or persistent
   history.

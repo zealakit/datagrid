@@ -102,6 +102,19 @@ export type DataGridFeatures = {
    * `selection: "range"`, editing and a batch writer). One history operation per fill.
    */
   readonly fillHandle?: boolean | DataGridFillHandleFeatures;
+  /**
+   * Built-in row virtualization (windowed rows, spacer rows, Fenwick-indexed offsets, scroll-to-cell
+   * focus). Automatic above 1000 rows; pass `false` to render every row. The grid is wrapped in a
+   * scroll viewport of `height` (default 480px). Presentation only: no data or selection changes.
+   */
+  readonly virtualization?: boolean | DataGridVirtualizationFeatures;
+};
+
+export type DataGridVirtualizationFeatures = {
+  /** Extra rows rendered beyond the viewport on each side. Defaults to 5. */
+  readonly overscan?: number;
+  /** CSS height of the scroll viewport (number = px). Defaults to 480. */
+  readonly height?: number | string;
 };
 
 export type DataGridFillHandleFeatures = {
@@ -304,6 +317,7 @@ export type DataGridExternalFeatures = Pick<
   | "pinnedRows"
   | "rowOperations"
   | "fillHandle"
+  | "virtualization"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

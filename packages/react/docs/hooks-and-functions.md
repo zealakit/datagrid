@@ -290,7 +290,7 @@ returns the last validation error of a failed paste/fill/replace. `useDataGridSe
 (Ctrl+D/Ctrl+R/Ctrl+F/Ctrl+H stay unbound so browser shortcuts keep working). Clipboard: `formats: ["text", "html"]`
 writes and reads HTML tables (Prebuilt default), and `pasteFill: "tile"` repeats a pasted block over a larger range
 (Prebuilt default). Not implemented: multi-range selection, `onPasteParse`, rich/Excel-only formats, auto-scroll
-during a fill drag.
+during a fill drag (range drag auto-scroll is available through `useDataGridAutoScroll`).
 
 ### Capabilities and read-only mode
 
@@ -378,10 +378,30 @@ scroll container, DOM structure, visual styling, and whether a row header exists
 
 ### Virtualization
 
-The library has no built-in virtualizer. Render a window of rows/cells and use
-`virtualization.scrollToCell` plus `focusTimeoutMs` for unmounted focus targets. Cell registration
-uses stable `{ rowId, columnId }` identity, so remounting a cell or editor restores the session and
-focus.
+Two options, both keeping cell registration by stable `{ rowId, columnId }` identity (remounting a
+cell or editor restores the session and focus; unmounting never commits or cancels).
+
+**Built-in (optional, no dependency).** `useDataGridVirtualizer(grid, { scrollElementRef, axis?, overscan?,
+columnOverscan?, keepRowIds?, keepColumnIds?, maxScrollSize? })` returns `{ rowItems, columnItems, totalHeight,
+totalWidth, rowScale, columnScale, scrollToCell, measureRow, measureRowRef }`.
+
+- Sizes come from Core sizing; a Fenwick prefix-sum index per axis makes one resize O(log n).
+- It registers as the grid's `scrollToCell` handler while mounted (restoring the previous one on unmount), so
+  pending focus, `focusTimeoutMs` and latest-request-wins work unchanged.
+- `measureRow` / `measureRowRef(rowId)` (ResizeObserver) write measured heights into Core sizing; when a row
+  above the viewport changes size the scroll position is kept stable.
+- `axis: "both"` also windows columns; `keepRowIds` / `keepColumnIds` keep (pinned) items mounted.
+- Content taller than `maxScrollSize` (default 10,000,000 px) scrolls through a scale factor; `item.start` is
+  already translated to DOM coordinates.
+- `useDataGridAutoScroll({ scrollElementRef })` scrolls on `requestAnimationFrame` while a drag is near or past
+  an edge. Pass it as `autoScroll` to `Grid` (or to `useDataGridRangeSelection(grid, { autoScroll })`) and the
+  range keeps extending while the container scrolls.
+- Prebuilt: `features.virtualization: true | false | { overscan?, height? }` windows rows inside an owned scroll
+  viewport (`height`, default 480px). It is automatic above 1000 rows; pass `false` to render every row.
+  Spacer `<tr data-data-grid-spacer>` rows keep offsets and `aria-rowcount`/`aria-rowindex` use the full position.
+
+**App-owned.** Use TanStack Virtual / react-window and `virtualization.scrollToCell` plus `focusTimeoutMs` for
+unmounted focus targets. Prefer the built-in hook when you do not already have a virtualizer.
 
 ## When to use this layer
 

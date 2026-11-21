@@ -46,6 +46,9 @@ export declare function compareText(a: unknown, b: unknown, locale?: string): nu
 
 export declare function createDataGrid<TRow, TRowId, TColumnId>(options: DataGridOptions<TRow, TRowId, TColumnId>): DataGrid_2<TRow, TRowId, TColumnId>;
 
+/** Browsers cap element sizes near 33.5 M px; stay well below it. */
+export declare const DATA_GRID_DEFAULT_MAX_SCROLL_SIZE = 10000000;
+
 /**
  * Ready-to-use DataGrid. It either manages one instance from `rows`/`columns`
  * or renders an application-owned instance supplied through `instance`; it
@@ -316,6 +319,32 @@ export declare type DataGridAutoFitOptions<TRow, TRowId, TColumnId> = {
     readonly measureRow?: (context: DataGridAutoFitMeasurementContext<TRow, TRowId, TColumnId> & {
         readonly rowId: TRowId;
     }) => number | undefined;
+};
+
+export declare type DataGridAutoScroll = {
+    /**
+     * Starts scrolling while the pointer is near or past an edge. `onScroll` runs after every frame
+     * that moved the container, with the last pointer position clamped into the container, so the
+     * caller can hit-test again and keep a drag extending.
+     */
+    start(point: DataGridAutoScrollPoint, onScroll?: (point: DataGridAutoScrollPoint) => void): void;
+    update(point: DataGridAutoScrollPoint): void;
+    stop(): void;
+};
+
+export declare type DataGridAutoScrollOptions = {
+    readonly scrollElementRef: RefObject<HTMLElement | null>;
+    /** Width of the hot zone inside each edge, in px. Defaults to 40. */
+    readonly edgeSize?: number;
+    /** Fastest scroll speed in px per frame. Defaults to 24. */
+    readonly maxSpeed?: number;
+    /** Which axes scroll. Defaults to `"both"`. */
+    readonly axis?: "vertical" | "horizontal" | "both";
+};
+
+export declare type DataGridAutoScrollPoint = {
+    readonly x: number;
+    readonly y: number;
 };
 
 export declare type DataGridBeginEditOptions = {
@@ -1342,7 +1371,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle" | "virtualization">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1446,6 +1475,12 @@ export declare type DataGridFeatures = {
      * `selection: "range"`, editing and a batch writer). One history operation per fill.
      */
     readonly fillHandle?: boolean | DataGridFillHandleFeatures;
+    /**
+     * Built-in row virtualization (windowed rows, spacer rows, Fenwick-indexed offsets, scroll-to-cell
+     * focus). Automatic above 1000 rows; pass `false` to render every row. The grid is wrapped in a
+     * scroll viewport of `height` (default 480px). Presentation only: no data or selection changes.
+     */
+    readonly virtualization?: boolean | DataGridVirtualizationFeatures;
 };
 
 export declare type DataGridFillApplyResult<TRowId, TColumnId> = DataGridWriteResult<TRowId, TColumnId> | {
@@ -2331,6 +2366,11 @@ export declare type DataGridRangeEdges = {
     readonly left: boolean;
 };
 
+declare type DataGridRangeSelectionOptions = {
+    /** Scrolls the container while a drag is held near or past its edge (see `useDataGridAutoScroll`). */
+    readonly autoScroll?: DataGridAutoScroll;
+};
+
 export declare type DataGridRangeSelectionProps = {
     readonly onPointerDown: PointerEventHandler<HTMLElement>;
     readonly onDoubleClick: MouseEventHandler<HTMLElement>;
@@ -3134,6 +3174,21 @@ export declare type DataGridViewUpdate<TRow, TRowId, TColumnId> = {
     readonly columns?: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
 };
 
+export declare type DataGridVirtualItem<TId> = {
+    readonly index: number;
+    readonly id: TId;
+    /** Offset to position the item at inside the scroll content (already scroll-scaled). */
+    readonly start: number;
+    readonly size: number;
+};
+
+export declare type DataGridVirtualizationFeatures = {
+    /** Extra rows rendered beyond the viewport on each side. Defaults to 5. */
+    readonly overscan?: number;
+    /** CSS height of the scroll viewport (number = px). Defaults to 480. */
+    readonly height?: number | string;
+};
+
 /**
  * Optional virtualization integration. The adapter never measures rows,
  * columns, or the scroll container. It asks the application to make an
@@ -3146,6 +3201,46 @@ export declare type DataGridVirtualizationOptions<TRowId, TColumnId> = {
      * Defaults to 1000ms. The active cell state is never rolled back on timeout.
      */
     readonly focusTimeoutMs?: number;
+};
+
+export declare type DataGridVirtualizer<TRowId, TColumnId> = {
+    readonly rowItems: readonly DataGridVirtualItem<TRowId>[];
+    readonly columnItems: readonly DataGridVirtualItem<TColumnId>[];
+    /** Height of the scroll content (capped at `maxScrollSize`). */
+    readonly totalHeight: number;
+    readonly totalWidth: number;
+    /** Virtual-to-DOM scroll factor; `1` unless the content exceeds `maxScrollSize`. */
+    readonly rowScale: number;
+    readonly columnScale: number;
+    /** Scrolls so the cell is inside the viewport (minimal movement); a no-op for unknown IDs. */
+    scrollToCell(cell: DataGridCellAddress<TRowId, TColumnId>): void;
+    /** Reports a measured row height into Core sizing (rounded; unchanged heights are ignored). */
+    measureRow(rowId: TRowId, height: number): void;
+    /** A stable callback ref per row that measures it with a `ResizeObserver` when available. */
+    measureRowRef(rowId: TRowId): (element: HTMLElement | null) => void;
+};
+
+export declare type DataGridVirtualizerOptions<TRowId, TColumnId> = {
+    readonly scrollElementRef: RefObject<HTMLElement | null>;
+    /** `"rows"` windows rows only (all columns are returned); `"both"` also windows columns. */
+    readonly axis?: "rows" | "both";
+    /** Extra rows rendered beyond the viewport on each side. Defaults to 5. */
+    readonly overscan?: number;
+    /** Extra columns rendered beyond the viewport on each side. Defaults to 2. */
+    readonly columnOverscan?: number;
+    /** Row IDs that are always rendered (for example pinned rows), merged in index order. */
+    readonly keepRowIds?: readonly TRowId[];
+    readonly keepColumnIds?: readonly TColumnId[];
+    /**
+     * Largest scroll-content size in px. Content taller/wider than this scrolls through a scale
+     * factor instead of a native 1:1 offset. Defaults to 10,000,000.
+     */
+    readonly maxScrollSize?: number;
+    /** Viewport used until the scroll element has a measured size (SSR, jsdom). */
+    readonly initialViewport?: {
+        readonly height: number;
+        readonly width: number;
+    };
 };
 
 /** Result of a grouped write (transaction, fill, replace, range edit). */
@@ -3421,6 +3516,8 @@ export declare type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & 
     readonly clipboardFormats?: readonly ("text" | "html")[];
     /** See `DataGridClipboardOptions.pasteFill`. */
     readonly pasteFill?: "none" | "tile";
+    /** Scrolls the container during a range drag (create with `useDataGridAutoScroll`). */
+    readonly autoScroll?: DataGridAutoScroll;
     readonly onClipboardResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
     readonly keyboardOptions?: DataGridKeyboardOptions<TRowId, TColumnId>;
     readonly children?: ReactNode;
@@ -3540,6 +3637,13 @@ export declare function tree<TRow = unknown, TRowId = unknown, TColumnId = strin
 export declare function useDataGridAggregate<TColumnId = string>(grid: AnyGrid_2, groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
 
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
+
+/**
+ * Shared edge auto-scroll for drags (range, fill, reorder, header selection). It runs on
+ * `requestAnimationFrame` and stops on `stop()`, pointer-up/cancel, window blur and unmount; the
+ * window listeners exist only while it is running.
+ */
+export declare function useDataGridAutoScroll(options: DataGridAutoScrollOptions): DataGridAutoScroll;
 
 export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, cell: DataGridCellAddress<TRowId, TColumnId>): DataGridCellResult;
 
@@ -3697,7 +3801,7 @@ export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid
  * without a timer-based click detector. Shift+Click remains an immediate range
  * extension because it is an explicit modifier action.
  */
-export declare function useDataGridRangeSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridRangeSelectionResult;
+export declare function useDataGridRangeSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridRangeSelectionOptions): DataGridRangeSelectionResult;
 
 export declare function useDataGridResizeSession<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResizeSession<TRowId, TColumnId> | null;
 
@@ -3746,6 +3850,16 @@ export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid
 export declare function useDataGridTree<TRowId = unknown>(grid: AnyGrid_2): DataGridTreeResult<TRowId>;
 
 export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridView<TRow, TRowId, TColumnId>;
+
+/**
+ * Built-in, dependency-free virtualizer over Core sizing. It windows rows (and optionally
+ * columns) from the scroll element's offsets, keeps one Fenwick prefix-sum index per axis (so a
+ * single resize costs O(log n)), keeps the scroll position stable when a row above the viewport
+ * changes size, and registers itself as the grid's `scrollToCell` handler so pending focus,
+ * the timeout and latest-request-wins keep working. Unmounting a windowed cell never commits or
+ * cancels an edit; the Core session survives and the remounted editor restores focus.
+ */
+export declare function useDataGridVirtualizer<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options: DataGridVirtualizerOptions<TRowId, TColumnId>): DataGridVirtualizer<TRowId, TColumnId>;
 
 /**
  * Result vocabulary helpers. Every command result carries a string `status`:
