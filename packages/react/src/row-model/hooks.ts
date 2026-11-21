@@ -1,10 +1,15 @@
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from "react";
 import type { ChangeEvent, KeyboardEvent, MouseEvent } from "react";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,
   DataGridCellAddress,
+  DataGridColumnCommandStatus,
+  DataGridColumnLayoutApi,
+  DataGridColumnViewState,
   DataGridFilterModel,
+  DataGridHeaderRow,
   DataGridFilteringApi,
   DataGridGroupRowId,
   DataGridGroupingApi,
@@ -32,12 +37,13 @@ const HINT: Record<string, string> = {
   pagination: "pagination()",
   tree: "tree({ getParentId })",
   grouping: "grouping({ initial })",
+  columns: "columnLayout()",
 };
 
 /** Looks up an installed module or throws a message that says how to install it. */
 function requireModule<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): DataGridModuleHandle<TApi, TState> {
   const handle = grid.getModule<TApi, TState>(name);
 
@@ -52,7 +58,7 @@ function requireModule<TApi, TState>(
 
 function useModuleState<TApi, TState>(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): { handle: DataGridModuleHandle<TApi, TState>; state: TState } {
   const handle = requireModule<TApi, TState>(grid, name);
   const subscribe = useCallback((listener: () => void) => handle.subscribe(listener), [handle]);
@@ -68,7 +74,7 @@ function useModuleState<TApi, TState>(
  */
 export function useOptionalModuleState(
   grid: AnyGrid,
-  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping",
+  name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): unknown {
   const handle = grid.getModule(name);
   const subscribe = useCallback(
@@ -483,4 +489,355 @@ export function useDataGridAggregate<TColumnId = string>(
   );
 
   return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
+
+// --- column layout ------------------------------------------------------------------------------
+
+export type DataGridColumnLayoutResult<TColumnId> = {
+  readonly view: DataGridColumnViewState<TColumnId>;
+  /** Displayed column IDs: left pinned, centre, right pinned. */
+  readonly displayedColumnIds: readonly TColumnId[];
+  readonly headerRows: readonly DataGridHeaderRow<TColumnId>[];
+  readonly setColumnView: DataGridColumnLayoutApi<TColumnId>["setColumnView"];
+  readonly setColumnHidden: DataGridColumnLayoutApi<TColumnId>["setColumnHidden"];
+  readonly toggleColumn: DataGridColumnLayoutApi<TColumnId>["toggleColumn"];
+  readonly showAllColumns: DataGridColumnLayoutApi<TColumnId>["showAllColumns"];
+  readonly moveColumn: DataGridColumnLayoutApi<TColumnId>["moveColumn"];
+  readonly setColumnOrder: DataGridColumnLayoutApi<TColumnId>["setColumnOrder"];
+  readonly pinColumn: DataGridColumnLayoutApi<TColumnId>["pinColumn"];
+};
+
+/** The column layout and its commands. Re-renders when it changes. */
+export function useDataGridColumnLayout<TColumnId = string>(
+  grid: AnyGrid,
+): DataGridColumnLayoutResult<TColumnId> {
+  const { handle, state } = useModuleState<
+    DataGridColumnLayoutApi<TColumnId>,
+    DataGridColumnViewState<TColumnId>
+  >(grid, "columns");
+  const api = handle.api;
+
+  return useMemo(
+    () => ({
+      view: state,
+      displayedColumnIds: api.getDisplayedColumnIds(),
+      headerRows: api.getHeaderRows(),
+      setColumnView: api.setColumnView,
+      setColumnHidden: api.setColumnHidden,
+      toggleColumn: api.toggleColumn,
+      showAllColumns: api.showAllColumns,
+      moveColumn: api.moveColumn,
+      setColumnOrder: api.setColumnOrder,
+      pinColumn: api.pinColumn,
+    }),
+    [api, state],
+  );
+}
+
+export type DataGridColumnVisibilityItem<TColumnId> = {
+  readonly id: TColumnId;
+  readonly visible: boolean;
+  /** `false` when the column definition sets `hideable: false`. */
+  readonly hideable: boolean;
+};
+
+/** Everything needed for an app-owned "columns" menu: each column with its visibility. */
+export function useDataGridColumnVisibility<TColumnId = string>(
+  grid: AnyGrid,
+): {
+  readonly columns: readonly DataGridColumnVisibilityItem<TColumnId>[];
+  readonly toggleColumn: (columnId: TColumnId) => DataGridColumnCommandStatus;
+  readonly setColumnHidden: (columnId: TColumnId, hidden: boolean) => DataGridColumnCommandStatus;
+  readonly showAllColumns: () => DataGridColumnCommandStatus;
+} {
+  const layout = useDataGridColumnLayout<TColumnId>(grid);
+
+  return useMemo(
+    () => ({
+      columns: (grid.columns as readonly { id: TColumnId; hideable?: boolean }[]).map((column) => ({
+        id: column.id,
+        visible: !layout.view.hidden.has(column.id),
+        hideable: column.hideable !== false,
+      })),
+      toggleColumn: layout.toggleColumn,
+      setColumnHidden: layout.setColumnHidden,
+      showAllColumns: layout.showAllColumns,
+    }),
+    [grid, layout],
+  );
+}
+
+/** Header rows (group spans and depth) for multi-level headers. */
+export function useDataGridHeaderRows<TColumnId = string>(
+  grid: AnyGrid,
+): readonly DataGridHeaderRow<TColumnId>[] {
+  return useDataGridColumnLayout<TColumnId>(grid).headerRows;
+}
+
+export type DataGridColumnDragState<TColumnId> = {
+  readonly columnId: TColumnId;
+  readonly overColumnId: TColumnId | null;
+  readonly position: "before" | "after";
+};
+
+type DragStore = {
+  state: DataGridColumnDragState<unknown> | null;
+  readonly listeners: Set<() => void>;
+  readonly ids: Map<string, unknown>;
+  suppressClick: boolean;
+};
+
+const dragStores = new WeakMap<object, DragStore>();
+
+function dragStoreFor(grid: AnyGrid): DragStore {
+  let store = dragStores.get(grid);
+
+  if (!store) {
+    store = { state: null, listeners: new Set(), ids: new Map(), suppressClick: false };
+    dragStores.set(grid, store);
+  }
+
+  return store;
+}
+
+function publishDrag(store: DragStore, next: DataGridColumnDragState<unknown> | null): void {
+  store.state = next;
+
+  for (const listener of [...store.listeners]) {
+    listener();
+  }
+}
+
+/** The live drag (or `null`) for drawing a drop indicator. */
+export function useDataGridColumnDragState<TColumnId = string>(
+  grid: AnyGrid,
+): DataGridColumnDragState<TColumnId> | null {
+  const store = dragStoreFor(grid);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      store.listeners.add(listener);
+
+      return () => {
+        store.listeners.delete(listener);
+      };
+    },
+    [store],
+  );
+  const getSnapshot = useCallback(() => store.state, [store]);
+
+  return useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getSnapshot,
+  ) as DataGridColumnDragState<TColumnId> | null;
+}
+
+export type DataGridColumnDragProps = {
+  readonly "data-column-drag-id": string;
+  readonly onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void;
+  /** Swallows the click that ends a drag so it does not also sort or select. */
+  readonly onClickCapture: (event: { stopPropagation(): void; preventDefault(): void }) => void;
+  /** Ctrl/Cmd+Shift+ArrowLeft/ArrowRight moves the column one slot. */
+  readonly onKeyDown: (event: {
+    readonly key: string;
+    readonly ctrlKey: boolean;
+    readonly metaKey: boolean;
+    readonly shiftKey: boolean;
+    preventDefault(): void;
+  }) => void;
+};
+
+const DRAG_THRESHOLD_PX = 4;
+
+/**
+ * Pointer-based column reorder for a header (no HTML5 drag and drop, which is unreliable on
+ * touch), plus the keyboard move. Temporary window listeners exist only during a drag and are
+ * removed on pointer up, cancel or window blur. `onMove` receives the command status for an
+ * app-owned announcement.
+ */
+export function getDataGridColumnDragProps<TColumnId = string>(
+  grid: AnyGrid,
+  columnId: TColumnId,
+  options?: { readonly onMove?: (status: DataGridColumnCommandStatus) => void },
+): DataGridColumnDragProps {
+  const api = requireModule<DataGridColumnLayoutApi<TColumnId>, unknown>(grid, "columns").api;
+  const store = dragStoreFor(grid);
+  const key = String(columnId);
+
+  store.ids.set(key, columnId);
+
+  return {
+    "data-column-drag-id": key,
+    onPointerDown(event) {
+      if (event.button !== 0 || event.isPrimary === false) {
+        return;
+      }
+
+      const startX = event.clientX;
+      const startY = event.clientY;
+      let dragging = false;
+
+      const finish = (apply: boolean): void => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        window.removeEventListener("pointercancel", cancel);
+        window.removeEventListener("blur", cancel);
+
+        const current = store.state;
+
+        publishDrag(store, null);
+
+        if (apply && dragging && current && current.overColumnId !== null) {
+          const target =
+            current.position === "before"
+              ? { before: current.overColumnId as TColumnId }
+              : { after: current.overColumnId as TColumnId };
+
+          options?.onMove?.(api.moveColumn(columnId, target));
+        }
+      };
+      const move = (moveEvent: PointerEvent): void => {
+        if (
+          !dragging &&
+          Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) < DRAG_THRESHOLD_PX
+        ) {
+          return;
+        }
+
+        dragging = true;
+        store.suppressClick = true;
+
+        const target = document
+          .elementFromPoint(moveEvent.clientX, moveEvent.clientY)
+          ?.closest<HTMLElement>("[data-column-drag-id]");
+        const overKey = target?.getAttribute("data-column-drag-id");
+        const over = overKey !== null && overKey !== undefined ? store.ids.get(overKey) : undefined;
+        const rect = target?.getBoundingClientRect();
+
+        publishDrag(store, {
+          columnId,
+          overColumnId: over === undefined || Object.is(over, columnId) ? null : over,
+          position: rect && moveEvent.clientX < rect.left + rect.width / 2 ? "before" : "after",
+        });
+      };
+      const up = (): void => finish(true);
+      const cancel = (): void => finish(false);
+
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      window.addEventListener("pointercancel", cancel);
+      window.addEventListener("blur", cancel);
+    },
+    onClickCapture(event) {
+      if (store.suppressClick) {
+        store.suppressClick = false;
+        event.stopPropagation();
+        event.preventDefault();
+      }
+    },
+    onKeyDown(event) {
+      if (
+        !(event.ctrlKey || event.metaKey) ||
+        !event.shiftKey ||
+        (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+      ) {
+        return;
+      }
+
+      const displayed = api.getDisplayedColumnIds();
+      const index = displayed.findIndex((id) => Object.is(id, columnId));
+
+      if (index < 0) {
+        return;
+      }
+
+      event.preventDefault();
+      options?.onMove?.(api.moveColumn(columnId, index + (event.key === "ArrowLeft" ? -1 : 1)));
+    },
+  };
+}
+
+export type DataGridPinnedOffsets<TColumnId> = {
+  readonly left: ReadonlyMap<TColumnId, number>;
+  readonly right: ReadonlyMap<TColumnId, number>;
+  readonly leftWidth: number;
+  readonly rightWidth: number;
+  /** Sticky style for a pinned column's cells and header (empty for unpinned columns). */
+  readonly getStyle: (columnId: TColumnId) => CSSProperties | undefined;
+};
+
+/**
+ * Sticky offsets for pinned columns from the current widths. Opt in by applying `getStyle` to
+ * the cells; headless users can ignore it and lay out with the `data-pinned` attributes instead.
+ */
+export function useDataGridPinnedOffsets<TColumnId = string>(
+  grid: AnyGrid,
+): DataGridPinnedOffsets<TColumnId> {
+  const { view } = useDataGridColumnLayout<TColumnId>(grid);
+  const subscribe = useCallback((listener: () => void) => grid.subscribeSizing(listener), [grid]);
+  const getSnapshot = useCallback(() => grid.getSizingState().version, [grid]);
+  const sizingVersion = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+
+  return useMemo(() => {
+    const widthOf = (id: TColumnId): number => (grid.getColumnWidth(id) as number | null) ?? 0;
+    const left = new Map<TColumnId, number>();
+    const right = new Map<TColumnId, number>();
+    let leftWidth = 0;
+    let rightWidth = 0;
+
+    for (const id of view.pinned.left.filter((candidate) => !view.hidden.has(candidate))) {
+      left.set(id, leftWidth);
+      leftWidth += widthOf(id);
+    }
+
+    for (const id of [...view.pinned.right]
+      .reverse()
+      .filter((candidate) => !view.hidden.has(candidate))) {
+      right.set(id, rightWidth);
+      rightWidth += widthOf(id);
+    }
+
+    void sizingVersion;
+
+    return {
+      left,
+      right,
+      leftWidth,
+      rightWidth,
+      getStyle(columnId) {
+        if (left.has(columnId)) {
+          return { position: "sticky", left: left.get(columnId) as number, zIndex: 1 };
+        }
+
+        if (right.has(columnId)) {
+          return { position: "sticky", right: right.get(columnId) as number, zIndex: 1 };
+        }
+
+        return undefined;
+      },
+    };
+  }, [grid, view, sizingVersion]);
+}
+
+/** Reads the container's width and feeds `grid.setContainerWidth` so `flex` columns fill it. */
+export function useDataGridContainerWidth(grid: AnyGrid, element: HTMLElement | null): void {
+  useEffect(() => {
+    if (!element || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const apply = (): void => {
+      grid.setContainerWidth(element.clientWidth);
+    };
+
+    apply();
+
+    const observer = new ResizeObserver(apply);
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [grid, element]);
 }

@@ -1,3 +1,4 @@
+import { createColumnsModule } from "@zealakit/datagrid-core/columns";
 import {
   createFilteringModule,
   createGroupingModule,
@@ -9,6 +10,9 @@ import {
 import { CORE_MODULE } from "../shared/core-module.js";
 import type {
   DataGridFilterModel,
+  DataGridColumnLayoutApi,
+  DataGridColumnLayoutOptions,
+  DataGridColumnViewState,
   DataGridFilteringApi,
   DataGridFilteringOptions,
   DataGridGroupingApi,
@@ -112,4 +116,21 @@ export function grouping<TRow = unknown, TRowId = unknown, TColumnId = string>(
   DataGridGroupingState
 > {
   return builtIn("grouping", createGroupingModule<TRow, TRowId, TColumnId>(options));
+}
+
+/**
+ * Column layout: visibility, order, pinning and multi-level headers, keyed by column ID. Your
+ * column definitions are never mutated or reordered; range, clipboard, history and keyboard follow
+ * the visible order. Hidden columns still sort, filter and aggregate.
+ */
+export function columnLayout<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridColumnLayoutOptions<TColumnId>,
+): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridColumnLayoutApi<TColumnId>,
+  DataGridColumnViewState<TColumnId>
+> {
+  return builtIn("columns", createColumnsModule<TRow, TRowId, TColumnId>(options as never));
 }

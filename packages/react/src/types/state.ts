@@ -57,6 +57,10 @@ export type DataGridCellProps = {
   readonly "aria-readonly"?: true;
   /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
   readonly "data-range-edge"?: string;
+  /** `"left"` / `"right"` for a pinned column (needs the column layout module). */
+  readonly "data-pinned"?: "left" | "right";
+  /** Present on the last left-pinned / first right-pinned cell. */
+  readonly "data-pinned-edge"?: "";
   /** Present on search matches (`"current"` on the active match). */
   readonly "data-search-match"?: "" | "current";
   /** Present on the range anchor cell. */

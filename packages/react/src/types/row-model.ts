@@ -304,3 +304,77 @@ export type DataGridAggregateFn<TRow = unknown> = (
   values: readonly unknown[],
   rows: readonly TRow[],
 ) => unknown;
+
+/** Column layout state, keyed by column ID and independent of the column definitions. */
+export type DataGridColumnViewState<TColumnId> = {
+  /** Full order including hidden columns. */
+  readonly order: readonly TColumnId[];
+  readonly hidden: ReadonlySet<TColumnId>;
+  readonly pinned: {
+    readonly left: readonly TColumnId[];
+    readonly right: readonly TColumnId[];
+  };
+};
+
+/** A header group; children are column IDs or nested groups. */
+export type DataGridColumnGroup<TColumnId> = {
+  readonly id: string;
+  readonly children: readonly (TColumnId | DataGridColumnGroup<TColumnId>)[];
+};
+
+export type DataGridHeaderCell<TColumnId> = {
+  /** Column ID, group ID, or `null` for the empty cell above an ungrouped column. */
+  readonly id: TColumnId | string | null;
+  readonly kind: "group" | "column" | "empty";
+  /** One-based start position among the displayed columns (`aria-colindex`). */
+  readonly colStart: number;
+  readonly colSpan: number;
+  /** Zero-based header row. */
+  readonly depth: number;
+  /** Displayed column IDs the cell covers (select a group's span with these). */
+  readonly columnIds: readonly TColumnId[];
+};
+
+export type DataGridHeaderRow<TColumnId> = {
+  readonly cells: readonly DataGridHeaderCell<TColumnId>[];
+};
+
+export type DataGridColumnMoveTarget<TColumnId> =
+  | number
+  | { readonly before: TColumnId }
+  | { readonly after: TColumnId };
+
+export type DataGridColumnCommandStatus =
+  | "updated"
+  | "unchanged"
+  | "unknown-column"
+  | "not-hideable"
+  | "not-reorderable"
+  | "last-visible";
+
+export type DataGridColumnLayoutApi<TColumnId> = {
+  getColumnView(): DataGridColumnViewState<TColumnId>;
+  /** Replaces the layout (controlled mode). Unknown IDs are ignored. */
+  setColumnView(view: Partial<DataGridColumnViewState<TColumnId>>): void;
+  /** Displayed column IDs: left pinned, centre, right pinned. */
+  getDisplayedColumnIds(): readonly TColumnId[];
+  setColumnHidden(columnId: TColumnId, hidden: boolean): DataGridColumnCommandStatus;
+  toggleColumn(columnId: TColumnId): DataGridColumnCommandStatus;
+  showAllColumns(): DataGridColumnCommandStatus;
+  /** `toIndex` is a position among displayed columns, clamped to the column's pin group. */
+  moveColumn(
+    columnId: TColumnId,
+    target: DataGridColumnMoveTarget<TColumnId>,
+  ): DataGridColumnCommandStatus;
+  setColumnOrder(order: readonly TColumnId[]): DataGridColumnCommandStatus;
+  pinColumn(columnId: TColumnId, side: "left" | "right" | null): DataGridColumnCommandStatus;
+  /** Header rows for the current layout. */
+  getHeaderRows(): readonly DataGridHeaderRow<TColumnId>[];
+};
+
+export type DataGridColumnLayoutOptions<TColumnId> = {
+  readonly initial?: Partial<DataGridColumnViewState<TColumnId>>;
+  readonly groups?: readonly DataGridColumnGroup<TColumnId>[];
+  /** Called after every layout change, for persistence or controlled state. */
+  readonly onChange?: (view: DataGridColumnViewState<TColumnId>) => void;
+};

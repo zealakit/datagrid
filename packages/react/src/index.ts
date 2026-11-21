@@ -10,7 +10,9 @@
 // Hooks & Functions — low-level, headless APIs for complete control.
 // ---------------------------------------------------------------------------
 export {
+  columnLayout,
   filtering,
+  getDataGridColumnDragProps,
   getDataGridFilterInputProps,
   getDataGridGroupRowProps,
   getDataGridSortHeaderProps,
@@ -21,7 +23,13 @@ export {
   sorting,
   tree,
   useDataGridAggregate,
+  useDataGridColumnDragState,
   useDataGridColumnFilter,
+  useDataGridColumnLayout,
+  useDataGridColumnVisibility,
+  useDataGridContainerWidth,
+  useDataGridHeaderRows,
+  useDataGridPinnedOffsets,
   useDataGridFilters,
   useDataGridGrouping,
   useDataGridPagination,
@@ -73,7 +81,22 @@ export type {
   DataGridRowKind,
 } from "./types/index.js";
 export type {
+  DataGridColumnCommandStatus,
+  DataGridColumnGroup,
+  DataGridColumnLayoutApi,
+  DataGridColumnLayoutOptions,
+  DataGridColumnMoveTarget,
+  DataGridColumnViewState,
+  DataGridHeaderCell,
+  DataGridHeaderRow,
+} from "./types/index.js";
+export type {
+  DataGridColumnDragProps,
+  DataGridColumnDragState,
+  DataGridColumnLayoutResult,
+  DataGridColumnVisibilityItem,
   DataGridFilterInputProps,
+  DataGridPinnedOffsets,
   DataGridFiltersResult,
   DataGridGroupRowAttributes,
   DataGridGroupingResult,

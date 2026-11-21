@@ -307,6 +307,12 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly sort?: DataGridColumnSortOptions<TRow>;
   /** Filtering options; read only when the filtering module is installed. */
   readonly filter?: DataGridColumnFilterOptions<TRow>;
+  /** Allow hiding this column through the column layout module. Defaults to `true`. */
+  readonly hideable?: boolean;
+  /** Allow moving this column through the column layout module. Defaults to `true`. */
+  readonly reorderable?: boolean;
+  /** Share of the remaining width; needs `grid.setContainerWidth` (Prebuilt measures it). */
+  readonly flex?: number;
   /** Aggregate shown on group headers and the footer (needs the grouping module). */
   readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
   /** Grouping options (needs the grouping module). */

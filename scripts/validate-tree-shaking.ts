@@ -124,6 +124,7 @@ createRoot(document.getElementById("root")!).render(<App />);
       "useDataGridSearch",
       "compareText",
       "pagination",
+      "columnLayout",
       "grouping",
       "tree",
       "flattenSubRows",

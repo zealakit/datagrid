@@ -46,6 +46,9 @@ export function createColumnMappers<TRow, TRowId, TColumnId>(
         ...(column.clipboardCodec !== undefined ? { clipboardCodec: column.clipboardCodec } : {}),
         ...(column.sort !== undefined ? { sort: column.sort } : {}),
         ...(column.filter !== undefined ? { filter: column.filter } : {}),
+        ...(column.hideable !== undefined ? { hideable: column.hideable } : {}),
+        ...(column.reorderable !== undefined ? { reorderable: column.reorderable } : {}),
+        ...(column.flex !== undefined ? { flex: column.flex } : {}),
         ...(column.aggregate !== undefined ? { aggregate: column.aggregate as never } : {}),
         ...(column.group !== undefined ? { group: column.group } : {}),
       });

@@ -234,3 +234,13 @@ export type {
   DataGridGroupingState,
   DataGridRowKind,
 } from "./row-model.js";
+export type {
+  DataGridColumnCommandStatus,
+  DataGridColumnGroup,
+  DataGridColumnLayoutApi,
+  DataGridColumnLayoutOptions,
+  DataGridColumnMoveTarget,
+  DataGridColumnViewState,
+  DataGridHeaderCell,
+  DataGridHeaderRow,
+} from "./row-model.js";

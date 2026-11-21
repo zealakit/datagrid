@@ -19,6 +19,7 @@ export function createSizingMethods<TRow, TRowId, TColumnId>(
   | "commitRowResize"
   | "cancelRowResize"
   | "setColumnWidth"
+  | "setContainerWidth"
   | "setRowHeight"
   | "resetColumnWidth"
   | "resetRowHeight"
@@ -65,6 +66,9 @@ export function createSizingMethods<TRow, TRowId, TColumnId>(
     },
     cancelRowResize(sessionId) {
       return store.cancelRowResize(sessionId);
+    },
+    setContainerWidth(width) {
+      return store.setContainerWidth(width);
     },
     setColumnWidth(columnId, width) {
       return store.setColumnWidth(columnId, width);

@@ -19,6 +19,8 @@ import type {
 
 type CellSnapshot = DataGridCellState & {
   readonly dataVersion: number;
+  readonly pinned: "left" | "right" | undefined;
+  readonly pinnedEdge: boolean;
 };
 
 function sameEdges(a: DataGridRangeEdges | null, b: DataGridRangeEdges | null): boolean {
@@ -176,6 +178,31 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     const search = internal.store.getModule("search")?.api as
       | { isMatch(cell: typeof address): boolean; isCurrent(cell: typeof address): boolean }
       | undefined;
+    const layout = internal.store.getModule("columns")?.api as
+      | {
+          getColumnView(): {
+            hidden: ReadonlySet<unknown>;
+            pinned: { left: readonly unknown[]; right: readonly unknown[] };
+          };
+        }
+      | undefined;
+    let pinned: "left" | "right" | undefined;
+    let pinnedEdge = false;
+
+    if (layout) {
+      const { hidden, pinned: groups } = layout.getColumnView();
+      const left = groups.left.filter((id) => !hidden.has(id));
+      const right = groups.right.filter((id) => !hidden.has(id));
+
+      if (left.includes(address.columnId)) {
+        pinned = "left";
+        pinnedEdge = Object.is(left[left.length - 1], address.columnId);
+      } else if (right.includes(address.columnId)) {
+        pinned = "right";
+        pinnedEdge = Object.is(right[0], address.columnId);
+      }
+    }
+
     const searchMatch = search ? search.isMatch(address) : false;
     const searchCurrent = search ? search.isCurrent(address) : false;
     const cached = snapshotRef.current;
@@ -190,6 +217,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cached.isRangeAnchor === rangeInfo.isAnchor &&
       sameEdges(cached.rangeEdges, rangeInfo.edges) &&
       cached.editing === editing &&
+      cached.pinned === pinned &&
+      cached.pinnedEdge === pinnedEdge &&
       cached.searchMatch === searchMatch &&
       cached.searchCurrent === searchCurrent &&
       cached.editable === editable
@@ -208,6 +237,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       editable,
       searchMatch,
       searchCurrent,
+      pinned,
+      pinnedEdge,
       dataVersion,
     });
     snapshotRef.current = next;
@@ -265,6 +296,12 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       ...(cellState.editable ? {} : { "aria-readonly": true as const }),
       ...(edgeAttribute ? { "data-range-edge": edgeAttribute } : {}),
       ...(cellState.isRangeAnchor ? { "data-range-anchor": "" as const } : {}),
+      ...(cellState.pinned
+        ? {
+            "data-pinned": cellState.pinned,
+            ...(cellState.pinnedEdge ? { "data-pinned-edge": "" as const } : {}),
+          }
+        : {}),
       ...(cellState.searchMatch
         ? { "data-search-match": cellState.searchCurrent ? ("current" as const) : ("" as const) }
         : {}),
@@ -277,6 +314,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cellState.editable,
       cellState.selected,
       cellState.isRangeAnchor,
+      cellState.pinned,
+      cellState.pinnedEdge,
       cellState.searchMatch,
       cellState.searchCurrent,
       edgeAttribute,

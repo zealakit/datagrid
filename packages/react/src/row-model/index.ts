@@ -1,9 +1,16 @@
 export {
+  getDataGridColumnDragProps,
   getDataGridFilterInputProps,
   getDataGridGroupRowProps,
   getDataGridSortHeaderProps,
   getDataGridTreeRowProps,
+  useDataGridColumnDragState,
   useDataGridColumnFilter,
+  useDataGridColumnLayout,
+  useDataGridColumnVisibility,
+  useDataGridContainerWidth,
+  useDataGridHeaderRows,
+  useDataGridPinnedOffsets,
   useDataGridAggregate,
   useDataGridFilters,
   useDataGridGrouping,
@@ -13,7 +20,12 @@ export {
   useDataGridTree,
 } from "./hooks.js";
 export type {
+  DataGridColumnDragProps,
+  DataGridColumnDragState,
+  DataGridColumnLayoutResult,
+  DataGridColumnVisibilityItem,
   DataGridFilterInputProps,
+  DataGridPinnedOffsets,
   DataGridFiltersResult,
   DataGridGroupRowAttributes,
   DataGridGroupingResult,
@@ -24,4 +36,4 @@ export type {
   DataGridTreeResult,
   DataGridTreeRowAttributes,
 } from "./hooks.js";
-export { filtering, grouping, pagination, search, sorting, tree } from "./modules.js";
+export { columnLayout, filtering, grouping, pagination, search, sorting, tree } from "./modules.js";

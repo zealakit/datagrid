@@ -204,6 +204,11 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
   cancelRowResize(
     sessionId: DataGridResizeSessionId,
   ): DataGridResizeCancelResult<TRowId, TColumnId>;
+  /**
+   * Supplies the measured grid-body width so columns with `flex` fill it; a user width makes a
+   * column fixed again until `resetColumnWidth`. `null` disables flex layout.
+   */
+  setContainerWidth(width: number | null): { readonly status: "updated" | "unchanged" };
   setColumnWidth(columnId: TColumnId, width: number): DataGridSetColumnWidthResult<TColumnId>;
   setRowHeight(rowId: TRowId, height: number): DataGridSetRowHeightResult<TRowId>;
   resetColumnWidth(columnId: TColumnId): DataGridResetDimensionResult<TColumnId>;
