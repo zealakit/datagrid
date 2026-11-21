@@ -43,6 +43,10 @@ export type SizingContext<TRow, TRowId, TColumnId> = {
   sizingState: GridSizingState<TRowId, TColumnId>;
   sizingVersion: number;
   resizeSequence: number;
+  /** Width the adapter measured for the grid body; `null` until supplied (no flex layout). */
+  containerWidth: number | null;
+  /** Resolved widths of flex columns for the current container width and columns. */
+  getFlexWidths(): ReadonlyMap<TColumnId, number>;
   buildColumnConstraints(
     sourceColumns: readonly GridColumn<TRow, TColumnId>[],
   ): Map<TColumnId, { minWidth: number; maxWidth: number }>;
@@ -157,6 +161,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     rowConstraints: new Map(),
     resizeSession: null,
     sizingVersion: 0,
+    containerWidth: null,
     resizeSequence: 0,
   } as unknown as SizingContext<TRow, TRowId, TColumnId>;
 
@@ -337,6 +342,101 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     return z.rowConstraints.get(rowId) ?? null;
   }
 
+  let flexCache: {
+    readonly columns: unknown;
+    readonly width: number | null;
+    readonly widths: ReadonlyMap<TColumnId, number>;
+    readonly explicit: number;
+    readonly version: number;
+  } | null = null;
+
+  /**
+   * Resolves `flex` columns: fixed columns (explicit width, or no `flex`) take their width first,
+   * the rest of the container is shared by flex weight, and min/max limits redistribute the
+   * difference. A column with an explicit width (set or resized by the user) is fixed.
+   */
+  function getFlexWidths(): ReadonlyMap<TColumnId, number> {
+    if (
+      flexCache &&
+      flexCache.columns === k.columns &&
+      flexCache.width === z.containerWidth &&
+      flexCache.explicit === columnWidths.size &&
+      flexCache.version === z.sizingVersion
+    ) {
+      return flexCache.widths;
+    }
+
+    const widths = new Map<TColumnId, number>();
+
+    if (z.containerWidth !== null) {
+      const flexColumns: Array<{ id: TColumnId; flex: number; min: number; max: number }> = [];
+      let remaining = z.containerWidth;
+
+      for (const column of k.columns) {
+        const constraints = z.columnConstraints.get(column.id);
+
+        if (!constraints) {
+          continue;
+        }
+
+        const explicit = columnWidths.get(column.id);
+
+        if (explicit === undefined && typeof column.flex === "number" && column.flex > 0) {
+          flexColumns.push({
+            id: column.id,
+            flex: column.flex,
+            min: constraints.minWidth,
+            max: constraints.maxWidth,
+          });
+        } else {
+          remaining -=
+            explicit ?? clampSize(defaultColumnWidth, constraints.minWidth, constraints.maxWidth);
+        }
+      }
+
+      let pool = flexColumns;
+
+      // Clamp violators, remove them from the pool, and share what is left again.
+      for (let pass = 0; pass <= flexColumns.length && pool.length > 0; pass += 1) {
+        const totalFlex = pool.reduce((sum, entry) => sum + entry.flex, 0);
+        const share = Math.max(remaining, 0) / totalFlex;
+        const violators = pool.filter((entry) => {
+          const width = share * entry.flex;
+
+          return width < entry.min || width > entry.max;
+        });
+
+        if (violators.length === 0) {
+          for (const entry of pool) {
+            widths.set(entry.id, share * entry.flex);
+          }
+
+          pool = [];
+          break;
+        }
+
+        for (const entry of violators) {
+          const width = share * entry.flex < entry.min ? entry.min : entry.max;
+
+          widths.set(entry.id, width);
+          remaining -= width;
+        }
+
+        pool = pool.filter((entry) => !violators.includes(entry));
+      }
+    }
+
+    flexCache = {
+      columns: k.columns,
+      width: z.containerWidth,
+      widths,
+      explicit: columnWidths.size,
+      version: z.sizingVersion,
+    };
+
+    return widths;
+  }
+
   function getColumnSize(columnId: TColumnId): ColumnSize | null {
     const constraints = getColumnConstraints(columnId);
 
@@ -354,6 +454,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
 
     const width =
       columnWidths.get(columnId) ??
+      (z.containerWidth !== null ? getFlexWidths().get(columnId) : undefined) ??
       clampSize(defaultColumnWidth, constraints.minWidth, constraints.maxWidth);
 
     return {
@@ -407,6 +508,7 @@ export function createSizingContext<TRow, TRowId, TColumnId>(
     getColumnConstraints,
     getRowConstraints,
     getColumnSize,
+    getFlexWidths,
     getRowSize,
     notifyColumnWidths,
     notifyRowHeights,

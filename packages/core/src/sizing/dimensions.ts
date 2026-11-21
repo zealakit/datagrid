@@ -98,6 +98,43 @@ export function createDimensions<TRow, TRowId, TColumnId>(
     };
   }
 
+  /**
+   * Supplies the measured width of the grid body so `flex` columns can fill it. Pass `null` to
+   * go back to fixed widths. Only columns whose resolved width changed are notified.
+   */
+  function setContainerWidth(width: number | null): { readonly status: "updated" | "unchanged" } {
+    ensureActive();
+
+    const next = width !== null && Number.isFinite(width) && width > 0 ? Math.floor(width) : null;
+
+    if (next === z.containerWidth) {
+      return { status: "unchanged" };
+    }
+
+    const before = new Map(z.getFlexWidths());
+
+    z.containerWidth = next;
+
+    const after = z.getFlexWidths();
+    const changed = new Set<TColumnId>();
+
+    for (const column of k.columns) {
+      const was = before.get(column.id);
+      const now = after.get(column.id);
+
+      if (was !== now && (was !== undefined || now !== undefined)) {
+        changed.add(column.id);
+      }
+    }
+
+    if (changed.size > 0) {
+      z.publishSizingView(changed, new Set(), true, false);
+      notifyColumnWidths();
+    }
+
+    return { status: "updated" };
+  }
+
   function resetRowHeight(rowId: TRowId): ResetDimensionResult<TRowId> {
     ensureActive();
 
@@ -138,6 +175,7 @@ export function createDimensions<TRow, TRowId, TColumnId>(
     setColumnWidth,
     setRowHeight,
     resetColumnWidth,
+    setContainerWidth,
     resetRowHeight,
   };
 }

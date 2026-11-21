@@ -248,3 +248,63 @@ describe("column groups", () => {
     });
   });
 });
+
+describe("flex widths", () => {
+  function flexStore(cols: readonly GridColumn<Row, string>[]) {
+    return createGridStore<Row, number, string>({
+      rows,
+      columns: cols,
+      getRowId: (r) => r.id,
+      sizing: { defaultColumnWidth: 100, minimumColumnWidth: 20, maximumColumnWidth: 800 },
+    });
+  }
+
+  const cols: GridColumn<Row, string>[] = [
+    { id: "a", getValue: (r) => r.a },
+    { id: "b", getValue: (r) => r.b, flex: 1 },
+    { id: "c", getValue: (r) => r.c, flex: 2 },
+  ];
+
+  it("shares the remaining width by flex weight and is inert without a container width", () => {
+    const store = flexStore(cols);
+
+    expect(store.getColumnWidth("b")).toBe(100);
+    expect(store.setContainerWidth(400)).toEqual({ status: "updated" });
+    expect(store.getColumnWidth("a")).toBe(100);
+    expect(store.getColumnWidth("b")).toBeCloseTo(100);
+    expect(store.getColumnWidth("c")).toBeCloseTo(200);
+    expect(store.setContainerWidth(400)).toEqual({ status: "unchanged" });
+    store.setContainerWidth(null);
+    expect(store.getColumnWidth("c")).toBe(100);
+  });
+
+  it("clamps to min/max and redistributes, and a user width makes a column fixed", () => {
+    const store = flexStore([
+      { id: "a", getValue: (r) => r.a, flex: 1, maxWidth: 80 },
+      { id: "b", getValue: (r) => r.b, flex: 1 },
+    ]);
+
+    store.setContainerWidth(500);
+    expect(store.getColumnWidth("a")).toBe(80);
+    expect(store.getColumnWidth("b")).toBe(420);
+
+    store.setColumnWidth("a", 60);
+    store.setColumnWidth("b", 200);
+    expect(store.getColumnWidth("a")).toBe(60);
+    expect(store.getColumnWidth("b")).toBe(200);
+    store.resetColumnWidth("b");
+    expect(store.getColumnWidth("b")).toBe(440);
+  });
+
+  it("notifies only columns whose resolved width changed", () => {
+    const store = flexStore(cols);
+    const a = vi.fn();
+    const b = vi.fn();
+
+    store.subscribeColumnSize("a", a);
+    store.subscribeColumnSize("b", b);
+    store.setContainerWidth(400);
+    expect(a).not.toHaveBeenCalled();
+    expect(b).toHaveBeenCalled();
+  });
+});

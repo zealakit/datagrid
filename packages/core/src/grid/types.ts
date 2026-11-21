@@ -299,6 +299,11 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   ): ResizeUpdateResult<TRowId, TColumnId>;
   commitRowResize(sessionId: ResizeSessionId): ResizeCommitResult<TRowId, TColumnId>;
   cancelRowResize(sessionId: ResizeSessionId): ResizeCancelResult<TRowId, TColumnId>;
+  /**
+   * Supplies the measured grid-body width so columns with `flex` fill it; a user width makes a
+   * column fixed again until `resetColumnWidth`. `null` disables flex layout.
+   */
+  setContainerWidth(width: number | null): { readonly status: "updated" | "unchanged" };
   setColumnWidth(columnId: TColumnId, width: number): SetColumnWidthResult<TColumnId>;
   setRowHeight(rowId: TRowId, height: number): SetRowHeightResult<TRowId>;
   resetColumnWidth(columnId: TColumnId): ResetDimensionResult<TColumnId>;
