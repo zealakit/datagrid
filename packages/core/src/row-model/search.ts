@@ -82,7 +82,7 @@ export function createSearchModule<TRow, TRowId, TColumnId>(): GridModule<
         const order = kernel.getNavigationOrder();
         const { rows, dataVersion } = kernel.getState();
         const limit = settings.maxMatches ?? DEFAULT_MAX_MATCHES;
-        const columns = (settings.columns ?? kernel.getColumns().map((column) => column.id))
+        const columns = (settings.columns ?? order.columnIds)
           .map((columnId) => kernel.getColumn(columnId))
           .filter((column) => column !== undefined);
         const next: CellAddress<TRowId, TColumnId>[] = [];

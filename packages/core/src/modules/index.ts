@@ -4,6 +4,7 @@ export { createModules } from "./create-modules.js";
 export type { ModuleHooks } from "./create-modules.js";
 export { createIdentityStage, orderViewStages, runViewPipeline } from "./view-pipeline.js";
 export type {
+  ColumnStage,
   GridModule,
   GridModuleHandle,
   ModuleCommitResult,

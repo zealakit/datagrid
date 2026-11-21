@@ -56,6 +56,18 @@ export type ViewStageContext<TRow, TRowId, TColumnId> = {
   readonly getSourceIndex: (rowId: TRowId) => number | undefined;
 };
 
+/**
+ * A column stage derives the columns Core displays from the application's columns (hide, reorder,
+ * pin). It must not mutate its input, and it returns the same column objects (or wrapped copies).
+ */
+export type ColumnStage<TRow, TColumnId> = {
+  /** Changes whenever the stage's model changes. */
+  readonly version: () => number;
+  readonly apply: (
+    columns: readonly GridColumn<TRow, TColumnId>[],
+  ) => readonly GridColumn<TRow, TColumnId>[];
+};
+
 export type ViewChange = {
   readonly rowsChanged: boolean;
   readonly columnsChanged: boolean;
@@ -110,6 +122,8 @@ export type ModuleInstance<TRow, TRowId, TApi, TState> = {
   readonly subscribe?: (listener: () => void) => () => void;
   /** Row-model stage (plan 06). Defined here; not yet wired into the navigation order. */
   readonly deriveView?: ViewStage<TRow, TRowId, unknown>;
+  /** Column stage (visibility, order, pinning); see `ColumnStage`. */
+  readonly deriveColumns?: ColumnStage<TRow, unknown>;
   /** Called after `updateView` changed rows and/or columns. */
   readonly onViewChange?: (change: ViewChange) => void;
   readonly onDispose?: () => void;

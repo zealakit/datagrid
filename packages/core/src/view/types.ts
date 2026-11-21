@@ -22,6 +22,12 @@ export type GridColumn<TRow, TColumnId> = {
   readonly filter?: ColumnFilterOptions<TRow>;
   /** Aggregate shown on group headers and the footer; read only when a grouping module is installed. */
   readonly aggregate?: string | ((values: readonly unknown[], rows: readonly TRow[]) => unknown);
+  /** Allow hiding this column through the columns module. Defaults to `true`. */
+  readonly hideable?: boolean;
+  /** Allow moving this column through the columns module. Defaults to `true`. */
+  readonly reorderable?: boolean;
+  /** Share of the remaining width (needs a container width; see `setContainerWidth`). */
+  readonly flex?: number;
   /** Grouping options; read only when a grouping module is installed. */
   readonly group?: { readonly value?: (row: TRow) => unknown };
 };

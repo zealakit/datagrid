@@ -353,7 +353,10 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
                     : aggregateOf(synthetic, column as unknown as GridColumn<TRow, TColumnId>);
                 }
 
-                if (footerLabel !== undefined && Object.is(kernel.getColumns()[0]?.id, column.id)) {
+                if (
+                  footerLabel !== undefined &&
+                  Object.is(kernel.getNavigationOrder().columnIds[0], column.id)
+                ) {
                   return footerLabel;
                 }
 

@@ -6,6 +6,7 @@ import { createRowPipeline } from "./row-pipeline.js";
 import type { RowPipeline, RowPipelineOptions } from "./row-pipeline.js";
 import type { StoreKernel } from "../store/index.js";
 import type {
+  ColumnStage,
   GridModule,
   GridModuleHandle,
   ModuleCommitResult,
@@ -48,8 +49,9 @@ export function createModules<TRow, TRowId, TColumnId>(
     getSourceRowIds: () => (pipeline?.active ? pipeline.getSourceIds() : k.navigationOrder.rowIds),
     getRowSourceIndex: (rowId) =>
       pipeline?.active ? pipeline.getRowSourceIndex(rowId) : k.rowOrderIndex.get(rowId),
-    getColumn: (columnId) => k.columnsById.get(columnId),
-    getColumns: () => k.columns,
+    getColumn: (columnId) =>
+      pipeline?.active ? pipeline.getSourceColumn(columnId) : k.columnsById.get(columnId),
+    getColumns: () => (pipeline?.active ? pipeline.getSourceColumns() : k.columns),
     invalidateView: () => pipeline?.invalidate(),
     selectCell: (cell) => hooks.selectCell(cell),
     isCellEditable: (cell) => k.canEditCell(cell),
@@ -106,12 +108,21 @@ export function createModules<TRow, TRowId, TColumnId>(
     }
   }
 
+  const columnStages: ColumnStage<TRow, unknown>[] = [];
+
+  for (const instance of instances.values()) {
+    if (instance.deriveColumns) {
+      columnStages.push(instance.deriveColumns);
+    }
+  }
+
   pipeline = createRowPipeline(
     k,
     pipelineDeps.getRowId,
     stages,
     pipelineDeps.applyView,
     pipelineDeps.options,
+    columnStages,
   );
 
   return {

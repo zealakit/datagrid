@@ -65,6 +65,10 @@
     "./row-model": {
       "types": "./src/row-model/index.ts",
       "import": "./src/row-model/index.ts"
+    },
+    "./columns": {
+      "types": "./src/columns/index.ts",
+      "import": "./src/columns/index.ts"
     }
   },
   "scripts": {

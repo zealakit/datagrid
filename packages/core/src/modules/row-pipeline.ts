@@ -2,7 +2,7 @@ import { GridError, sameIdentifier } from "../foundation/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { StoreKernel } from "../store/index.js";
 import type { DataViewUpdate, DataViewUpdateResult, GridColumn } from "../view/index.js";
-import type { ViewStage } from "./types.js";
+import type { ColumnStage, ViewStage } from "./types.js";
 import { orderViewStages } from "./view-pipeline.js";
 
 export type RowPipelineOptions = {
@@ -55,9 +55,10 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
   stageList: readonly ViewStage<TRow, TRowId, unknown>[],
   applyView: (update: DataViewUpdate<TRow, TColumnId>) => DataViewUpdateResult,
   options: RowPipelineOptions | undefined,
+  columnStages: readonly ColumnStage<TRow, unknown>[] = [],
 ) {
   const stages = orderViewStages(stageList);
-  const active = stages.length > 0;
+  const active = stages.length > 0 || columnStages.length > 0;
   const entries = new Map<ViewStage<TRow, TRowId, unknown>, StageEntry<TRowId>>();
   const deferReorder = options?.deferReorderWhileEditing !== false;
   const selectionOnHide = options?.selectionOnHide ?? "clamp";
@@ -67,9 +68,66 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
   let sourceById = new Map<TRowId, TRow>();
   let sourceIndexById: Map<TRowId, number> | null = null;
   let pinned = false;
-  let columnLookup = (columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined =>
-    k.columnsById.get(columnId);
-  let columnList: () => readonly GridColumn<TRow, TColumnId>[] = () => k.columns;
+  // Source columns are what the application supplied; Core only ever sees the derived (wrapped,
+  // hidden/ordered/pinned) columns, but stages and modules read hidden columns too.
+  let sourceColumns: readonly GridColumn<TRow, TColumnId>[] = k.columns;
+  let wrappedSourceCache: {
+    readonly source: readonly GridColumn<TRow, TColumnId>[];
+    readonly wrapped: readonly GridColumn<TRow, TColumnId>[];
+    readonly byId: Map<TColumnId, GridColumn<TRow, TColumnId>>;
+  } | null = null;
+  const columnEntries = new Map<
+    ColumnStage<TRow, unknown>,
+    {
+      input: readonly GridColumn<TRow, TColumnId>[];
+      version: number;
+      output: readonly GridColumn<TRow, TColumnId>[];
+    }
+  >();
+
+  function wrappedSource() {
+    if (wrappedSourceCache?.source !== sourceColumns) {
+      const wrapped = wrapColumns(sourceColumns);
+
+      wrappedSourceCache = {
+        source: sourceColumns,
+        wrapped,
+        byId: new Map(wrapped.map((column) => [column.id, column] as const)),
+      };
+    }
+
+    return wrappedSourceCache;
+  }
+
+  const columnLookup = (columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined =>
+    wrappedSource().byId.get(columnId);
+  const columnList = (): readonly GridColumn<TRow, TColumnId>[] => wrappedSource().wrapped;
+
+  /** The columns Core displays: wrapped source columns through every column stage. */
+  function displayedColumns(): readonly GridColumn<TRow, TColumnId>[] {
+    let columns = wrappedSource().wrapped;
+
+    for (const stage of columnStages) {
+      const version = stage.version();
+      const entry = columnEntries.get(stage);
+
+      if (entry && entry.input === columns && entry.version === version) {
+        columns = entry.output;
+        continue;
+      }
+
+      let output = stage.apply(columns as never) as readonly GridColumn<TRow, TColumnId>[];
+
+      if (entry && sameArray(entry.output, output)) {
+        output = entry.output;
+      }
+
+      columnEntries.set(stage, { input: columns, version, output });
+      columns = output;
+    }
+
+    return columns;
+  }
 
   function indexSource(rows: readonly TRow[]): {
     ids: TRowId[];
@@ -331,11 +389,13 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     });
   }
 
-  function commit(columns?: DataViewUpdate<TRow, TColumnId>["columns"]): DataViewUpdateResult {
+  function commit(): DataViewUpdateResult {
     const ids = pin(run());
     const rows = displayedRows(ids);
+    const columns = displayedColumns();
+    const columnsChanged = !sameArray(columns, k.columns);
     const same =
-      columns === undefined &&
+      !columnsChanged &&
       rows.length === k.rows.length &&
       rows.every((row, index) => row === k.rows[index]);
 
@@ -348,7 +408,7 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     }
 
     const previousActive = k.state.activeCell;
-    const result = applyView(columns === undefined ? { rows } : { rows, columns });
+    const result = applyView(columnsChanged ? { rows, columns } : { rows });
 
     for (const stage of stages) {
       stage.afterCommit?.();
@@ -374,29 +434,16 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
       throw new GridError("DG0004", "View updates cannot run during store notification.");
     }
 
-    const previousLookup = columnLookup;
-    const previousList = columnList;
-
-    try {
-      const columns = update.columns ? wrapColumns(update.columns) : undefined;
-
-      if (columns) {
-        const next = new Map(columns.map((column) => [column.id, column] as const));
-
-        columnLookup = (columnId) => next.get(columnId);
-        columnList = () => columns;
-        markDirty(() => true);
-      }
-
-      if (update.rows) {
-        setSource(update.rows);
-      }
-
-      return commit(columns);
-    } finally {
-      columnLookup = previousLookup;
-      columnList = previousList;
+    if (update.columns) {
+      sourceColumns = update.columns;
+      markDirty(() => true);
     }
+
+    if (update.rows) {
+      setSource(update.rows);
+    }
+
+    return commit();
   }
 
   /** Called when a module's model changed. */
@@ -454,8 +501,9 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
         commit();
       }
     });
-    // Wrapped columns (synthetic-row aware) are applied together with the first displayed rows.
-    commit(columnWrappers.length > 0 ? wrapColumns(k.columns) : undefined);
+    sourceColumns = k.columns;
+    // Wrapped / derived columns are applied together with the first displayed rows.
+    commit();
   }
 
   return {
@@ -465,6 +513,8 @@ export function createRowPipeline<TRow, TRowId, TColumnId>(
     updateView,
     invalidate,
     getSourceRows: () => sourceRows,
+    getSourceColumns: () => wrappedSource().wrapped,
+    getSourceColumn: (columnId: TColumnId) => columnLookup(columnId),
     getSourceIds: () => sourceIds,
     getRowSourceIndex(rowId: TRowId): number | undefined {
       if (!sourceIndexById) {
