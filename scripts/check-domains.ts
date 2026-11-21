@@ -41,6 +41,7 @@ const coreRules: PackageRules = {
     modules: ["foundation", "view", "store", "editing"],
     "row-model": ["foundation", "view", "modules"],
     columns: ["foundation", "view", "modules"],
+    rows: ["foundation", "view", "modules"],
     clipboard: ["foundation", "view", "store", "selection", "editing"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [

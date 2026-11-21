@@ -244,3 +244,14 @@ export type {
   DataGridHeaderCell,
   DataGridHeaderRow,
 } from "./row-model.js";
+export type {
+  DataGridRowCommandResult,
+  DataGridRowHistoryResult,
+  DataGridRowOp,
+  DataGridRowPlacement,
+  DataGridRowSelectionState,
+  DataGridRowSelectionSummary,
+  DataGridRowsApi,
+  DataGridRowsOptions,
+  DataGridRowsState,
+} from "./row-model.js";

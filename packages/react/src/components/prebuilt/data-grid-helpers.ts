@@ -4,6 +4,7 @@ import {
   filtering,
   grouping as groupingModule,
   pagination,
+  rows as rowsModule,
   sorting,
   tree as treeModule,
 } from "../../row-model/modules.js";
@@ -102,6 +103,55 @@ export function createSimpleGrid<TRow, TRowId>(
       columnLayoutModule<TRow, TRowId, string>({
         ...(layout.initial ? { initial: layout.initial as never } : {}),
         ...(layout.groups ? { groups: layout.groups as never } : {}),
+      }) as never,
+    );
+  }
+
+  if (features.rows) {
+    const rowFeatures = features.rows;
+
+    modules.push(
+      rowsModule<TRow, TRowId, string>({
+        selection: {
+          ...(rowFeatures.selection
+            ? {
+                mode: rowFeatures.selection.mode,
+                onChange: rowFeatures.selection.onChange as never,
+              }
+            : {}),
+          ...(rowFeatures.selection?.isRowSelectable
+            ? { isRowSelectable: rowFeatures.selection.isRowSelectable as never }
+            : {}),
+        },
+        ...(rowFeatures.detail
+          ? {
+              detail: {
+                ...(rowFeatures.detail.canExpand
+                  ? { canExpand: rowFeatures.detail.canExpand as never }
+                  : {}),
+                ...(rowFeatures.detail.initialExpanded
+                  ? { initialExpanded: rowFeatures.detail.initialExpanded as never }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(rowFeatures.pinned ? { pinnedRows: rowFeatures.pinned as never } : {}),
+        ...(rowFeatures.operations
+          ? {
+              ...(rowFeatures.operations.commitRowChanges
+                ? { commitRowChanges: rowFeatures.operations.commitRowChanges as never }
+                : {}),
+              ...(rowFeatures.operations.createRow
+                ? { createRow: rowFeatures.operations.createRow as never }
+                : {}),
+              ...(rowFeatures.operations.cloneRow
+                ? { cloneRow: rowFeatures.operations.cloneRow as never }
+                : {}),
+              ...(rowFeatures.operations.allowReorderWhileSorted
+                ? { allowReorderWhileSorted: true }
+                : {}),
+            }
+          : {}),
       }) as never,
     );
   }

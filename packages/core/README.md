@@ -219,6 +219,22 @@ Commands (`setColumnHidden`, `toggleColumn`, `showAllColumns`, `moveColumn`, `se
 `reorderable` and `flex`; `setContainerWidth` distributes the remaining width to `flex` columns until
 a user width fixes them. A move re-derives the view once (`subscribeView`) and notifies no cell subscribers.
 
+## Row features
+
+`createRowsModule` (`@zealakit/datagrid-core/rows`, installed as `rows()` in React) adds:
+
+- **Row selection** (checked records, separate from the cell range): `{ mode: "include" | "exclude", ids }`.
+  Select-all uses exclude mode (O(1), "all except"); `toggleRow`, `selectRows`, `selectRowRange` (displayed
+  order), `selectAllRows({ scope })`, `getRowSelectionSummary`, and per-row `subscribeRowChecked`.
+  `isRowSelectable` and `mode: "single"` are honoured; clearing the row selection never touches the range.
+- **Detail rows**: expansion state, `getDetailPanelId` (for `aria-controls`) and `setRowDetailHeight`. The panel is
+  not a navigation row.
+- **Pinned rows**: a final `pin` pipeline stage that places top/bottom rows at the ends of the navigation order.
+- **Row operations**: `insertRows`, `deleteRows`, `duplicateRows`, `moveRows` are planners that call
+  `commitRowChanges(ops)`; Core never mutates rows. Each successful operation is one entry of the module's own
+  conflict-checked undo stack (`undoRows`/`redoRows`; stacks move only after success). Reordering is blocked while a
+  sort is active (`reorder-blocked-by-sort`) unless `allowReorderWhileSorted`.
+
 ## Dynamic data view
 
 `updateView({ rows?, columns? })` replaces the row and/or column model without recreating the

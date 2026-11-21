@@ -3,7 +3,8 @@ import {
   getDataGridTreeRowProps,
   useOptionalModuleState,
 } from "../../../row-model/hooks.js";
-import type { ResolvedGroupingFeatures } from "../features.js";
+import type { ResolvedGroupingFeatures, ResolvedRowFeatures } from "../features.js";
+import { PrebuiltDetailRow, PrebuiltRowControlsCell } from "./prebuilt-row-controls.js";
 import { PrebuiltTreeToggle } from "./prebuilt-row-model-ui.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
@@ -211,6 +212,9 @@ export function PrebuiltRow<TRow, TRowId>({
   toggleLabel,
   grouping,
   getPinnedStyle,
+  hasControls,
+  rowFeatures,
+  pinnedRow,
 }: {
   readonly grid: DataGridInstance<TRow, TRowId, string>;
   readonly row: TRow;
@@ -238,6 +242,11 @@ export function PrebuiltRow<TRow, TRowId>({
   readonly grouping?: ResolvedGroupingFeatures;
   /** Sticky style for pinned columns (column layout module). */
   readonly getPinnedStyle?: (columnId: string) => CSSProperties | undefined;
+  /** A leading controls cell (checkbox, drag handle, detail toggle) precedes the data cells. */
+  readonly hasControls?: boolean;
+  readonly rowFeatures?: ResolvedRowFeatures;
+  /** Set for rows pinned to the top or bottom. */
+  readonly pinnedRow?: { readonly side: "top" | "bottom"; readonly style: CSSProperties };
 }): ReactElement {
   useOptionalModuleState(grid, "grouping");
   const groupRow = grouping ? getDataGridGroupRowProps(grid, rowId) : undefined;
@@ -248,7 +257,7 @@ export function PrebuiltRow<TRow, TRowId>({
   const { height } = useDataGridRowSize(grid, rowId);
   const rowHeaderLayout = getRowHeaderLayout?.(rowId);
   const rowKeyValue = rowIdText(rowId);
-  const columnOffset = showRowHeaders ? 2 : 1;
+  const columnOffset = (showRowHeaders ? 2 : 1) + (hasControls ? 1 : 0);
   const customRowProps: Record<string, unknown> = {
     // Group headers and footers are not application rows: no application callback sees them.
     ...(synthetic ? {} : (rowProps?.({ row, rowId, rowIndex: dataIndex }) ?? {})),
@@ -275,12 +284,13 @@ export function PrebuiltRow<TRow, TRowId>({
       ? customRowProps.style
       : {}),
     height,
+    ...(pinnedRow?.style ?? {}),
   };
 
   delete customRowProps.className;
   delete customRowProps.style;
 
-  return (
+  const rowElement = (
     <GridRow<TRow, TRowId>
       {...(customRowProps as DataGridRowCustomProps)}
       as="tr"
@@ -289,6 +299,7 @@ export function PrebuiltRow<TRow, TRowId>({
       className={rowClassName}
       style={rowStyle}
       data-row-id={rowKeyValue}
+      {...(pinnedRow ? { "data-pinned-row": pinnedRow.side } : {})}
     >
       {showRowHeaders ? (
         <GridRowHeader<TRow, TRowId>
@@ -331,6 +342,15 @@ export function PrebuiltRow<TRow, TRowId>({
             );
           }}
         </GridRowHeader>
+      ) : null}
+      {hasControls && rowFeatures ? (
+        <PrebuiltRowControlsCell
+          grid={grid}
+          rowId={rowId}
+          rows={rowFeatures}
+          columnIndex={columnOffset - 1}
+          synthetic={synthetic}
+        />
       ) : null}
       {columns.map((column, columnIndex) => {
         const customCellProps =
@@ -474,5 +494,22 @@ export function PrebuiltRow<TRow, TRowId>({
         );
       })}
     </GridRow>
+  );
+
+  if (!rowFeatures?.detail || synthetic) {
+    return rowElement;
+  }
+
+  return (
+    <>
+      {rowElement}
+      <PrebuiltDetailRow
+        grid={grid}
+        row={row}
+        rowId={rowId}
+        rows={rowFeatures}
+        colSpan={columns.length + columnOffset - 1}
+      />
+    </>
   );
 }

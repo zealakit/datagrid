@@ -7,6 +7,7 @@ import {
   resolveColumnLayoutFeatures,
   resolveFilteringFeatures,
   resolveGroupingFeatures,
+  resolveRowFeatures,
 } from "./features.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimplePresentationFeatures } from "./features.js";
@@ -74,6 +75,9 @@ export function ExternalDataGrid<TRow, TRowId>(
       rowHeaders={rowHeaders}
       columnResizing={columnResizing}
       rowResizing={rowResizing}
+      {...(resolveRowFeatures(features)
+        ? { rowFeatures: resolveRowFeatures(features) as never }
+        : {})}
       {...(resolveColumnLayoutFeatures(features)
         ? { columnLayout: resolveColumnLayoutFeatures(features) as never }
         : {})}

@@ -378,3 +378,130 @@ export type DataGridColumnLayoutOptions<TColumnId> = {
   /** Called after every layout change, for persistence or controlled state. */
   readonly onChange?: (view: DataGridColumnViewState<TColumnId>) => void;
 };
+
+// --- row features ---------------------------------------------------------------------------
+
+/** Checked-row selection, separate from the cell range. `exclude` means "all except". */
+export type DataGridRowSelectionState<TRowId> =
+  | { readonly mode: "include"; readonly ids: ReadonlySet<TRowId> }
+  | { readonly mode: "exclude"; readonly ids: ReadonlySet<TRowId> };
+
+export type DataGridRowSelectionSummary = { readonly checked: number; readonly total: number };
+
+export type DataGridRowPlacement<TRowId> =
+  | "start"
+  | "end"
+  | { readonly before: TRowId }
+  | { readonly after: TRowId };
+
+/** What `commitRowChanges` is asked to apply. The grid never mutates rows. */
+export type DataGridRowOp<TRow, TRowId> =
+  | {
+      readonly type: "insert";
+      readonly rows: readonly TRow[];
+      readonly placement: DataGridRowPlacement<TRowId>;
+    }
+  | { readonly type: "delete"; readonly ids: readonly TRowId[] }
+  | {
+      readonly type: "move";
+      readonly ids: readonly TRowId[];
+      readonly placement: DataGridRowPlacement<TRowId>;
+    };
+
+export type DataGridRowCommandResult =
+  | { readonly status: "committed" }
+  | { readonly status: "not-configured" }
+  | { readonly status: "in-progress" }
+  | { readonly status: "empty" }
+  | { readonly status: "unknown-row" }
+  | { readonly status: "invalid-target" }
+  | { readonly status: "reorder-blocked-by-sort" }
+  | { readonly status: "commit-failed"; readonly error: unknown };
+
+export type DataGridRowHistoryResult =
+  | { readonly status: "undone" | "redone" }
+  | { readonly status: "empty" | "not-configured" | "in-progress" }
+  | { readonly status: "conflict" }
+  | { readonly status: "commit-failed"; readonly error: unknown };
+
+export type DataGridRowsState<TRowId> = {
+  readonly selection: DataGridRowSelectionState<TRowId>;
+  readonly expanded: ReadonlySet<TRowId>;
+  readonly pinned: { readonly top: readonly TRowId[]; readonly bottom: readonly TRowId[] };
+  readonly rowHistory: {
+    readonly canUndo: boolean;
+    readonly canRedo: boolean;
+    readonly undoDepth: number;
+    readonly redoDepth: number;
+  };
+};
+
+export type DataGridRowsOptions<TRow, TRowId> = {
+  readonly selection?: {
+    readonly mode?: "single" | "multiple";
+    readonly isRowSelectable?: (row: TRow) => boolean;
+    readonly initial?: DataGridRowSelectionState<TRowId>;
+    readonly onChange?: (selection: DataGridRowSelectionState<TRowId>) => void;
+  };
+  readonly detail?: {
+    readonly canExpand?: (row: TRow) => boolean;
+    readonly initialExpanded?: Iterable<TRowId>;
+    readonly onChange?: (expanded: ReadonlySet<TRowId>) => void;
+  };
+  readonly pinnedRows?: {
+    readonly top?: readonly TRowId[];
+    readonly bottom?: readonly TRowId[];
+  };
+  /** Applies row operations to your data. Required for insert, delete, duplicate and move. */
+  readonly commitRowChanges?: (ops: readonly DataGridRowOp<TRow, TRowId>[]) => void | Promise<void>;
+  /** Creates an empty row for `insertRows({ count })`. */
+  readonly createRow?: () => TRow;
+  /** Copies a row for `duplicateRows`; the copy needs a new ID. */
+  readonly cloneRow?: (row: TRow) => TRow;
+  /** Allow `moveRows` while a sort is active. */
+  readonly allowReorderWhileSorted?: boolean;
+  /** Row-operation undo depth (default 100; `0` disables). */
+  readonly historyLimit?: number;
+};
+
+export type DataGridRowsApi<TRow, TRowId> = {
+  getRowSelection(): DataGridRowSelectionState<TRowId>;
+  setRowSelection(selection: DataGridRowSelectionState<TRowId>): void;
+  isRowChecked(rowId: TRowId): boolean;
+  toggleRow(rowId: TRowId): "updated" | "unchanged" | "not-selectable";
+  selectRows(rowIds: readonly TRowId[]): "updated" | "unchanged";
+  selectRowRange(anchorRowId: TRowId, focusRowId: TRowId): "updated" | "unchanged" | "unknown-row";
+  selectAllRows(options?: {
+    readonly scope?: "all" | "filtered" | "page";
+  }): "updated" | "unchanged";
+  clearRowSelection(): "updated" | "unchanged";
+  getRowSelectionSummary(): DataGridRowSelectionSummary;
+  subscribeRowChecked(rowId: TRowId, listener: () => void): () => void;
+  getCheckedRowIds(): readonly TRowId[];
+  isDetailExpanded(rowId: TRowId): boolean;
+  canExpandDetail(rowId: TRowId): boolean;
+  toggleDetail(rowId: TRowId): "updated" | "unchanged" | "not-expandable";
+  setDetailExpanded(rowId: TRowId, expanded: boolean): "updated" | "unchanged" | "not-expandable";
+  getDetailPanelId(rowId: TRowId): string;
+  setRowDetailHeight(rowId: TRowId, height: number | null): void;
+  getRowDetailHeight(rowId: TRowId): number | null;
+  setPinnedRows(pinned: {
+    readonly top?: readonly TRowId[];
+    readonly bottom?: readonly TRowId[];
+  }): void;
+  pinRow(rowId: TRowId, side: "top" | "bottom" | null): "updated" | "unchanged" | "unknown-row";
+  insertRows(options?: {
+    readonly rows?: readonly TRow[];
+    readonly count?: number;
+    readonly placement?: DataGridRowPlacement<TRowId>;
+  }): Promise<DataGridRowCommandResult>;
+  deleteRows(ids: readonly TRowId[] | "selected"): Promise<DataGridRowCommandResult>;
+  duplicateRows(ids: readonly TRowId[] | "selected"): Promise<DataGridRowCommandResult>;
+  moveRows(
+    ids: readonly TRowId[],
+    placement: DataGridRowPlacement<TRowId>,
+  ): Promise<DataGridRowCommandResult>;
+  undoRows(): Promise<DataGridRowHistoryResult>;
+  redoRows(): Promise<DataGridRowHistoryResult>;
+  clearRowHistory(): void;
+};

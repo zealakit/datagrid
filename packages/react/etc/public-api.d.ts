@@ -18,6 +18,8 @@ import type { RefObject } from 'react';
 
 declare type AnyGrid = DataGrid_2<any, any, any>;
 
+declare type AnyGrid_2 = DataGrid_2<any, any, any>;
+
 /** `filterValue` is `[min, max]` (inclusive; `null` leaves a side open). Numbers and dates. */
 export declare function between(cellValue: unknown, filterValue: unknown): boolean;
 
@@ -1300,7 +1302,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1385,6 +1387,20 @@ export declare type DataGridFeatures = {
      * use the `columnView` props for controlled layouts.
      */
     readonly columns?: boolean | DataGridColumnLayoutFeatures;
+    /**
+     * Checkbox column for checked-row selection (`true` is `"multiple"`), separate from the cell
+     * range. Shift+click checks a range; the header checkbox selects all (O(1) exclude mode).
+     */
+    readonly rowSelection?: boolean | "single" | "multiple" | DataGridRowSelectionFeatures;
+    /** Master-detail: an expand button per row and an app-rendered detail panel below it. */
+    readonly rowDetail?: DataGridRowDetailFeatures;
+    /** Rows pinned to the top/bottom (sticky, outside sort and filter). */
+    readonly pinnedRows?: {
+        readonly top?: readonly unknown[];
+        readonly bottom?: readonly unknown[];
+    };
+    /** Insert, delete, duplicate and reorder rows through your `commitRowChanges`. */
+    readonly rowOperations?: DataGridRowOperationsFeatures;
 };
 
 export declare type DataGridFilterExpression<TColumnId = unknown> = {
@@ -2111,6 +2127,13 @@ export declare type DataGridPinnedOffsets<TColumnId> = {
     readonly getStyle: (columnId: TColumnId) => CSSProperties | undefined;
 };
 
+export declare type DataGridPinnedRowOffsets<TRowId> = {
+    readonly top: ReadonlyMap<TRowId, number>;
+    readonly bottom: ReadonlyMap<TRowId, number>;
+    /** Sticky style for a pinned row's cells (undefined for body rows). */
+    readonly getStyle: (rowId: TRowId) => CSSProperties | undefined;
+};
+
 export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
     /** Not allowed in managed mode; use the external-instance variant instead. */
     readonly instance?: never;
@@ -2306,6 +2329,34 @@ export declare type DataGridResolvedRange<TRowId, TColumnId> = {
     readonly columnDirection: DataGridRangeDirection;
 };
 
+export declare type DataGridRowCheckboxProps = {
+    readonly type: "checkbox";
+    readonly checked: boolean;
+    readonly "aria-checked": boolean;
+    readonly onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+    /** Shift+click checks the range from the last toggled row (in displayed order). */
+    readonly onClick: (event: MouseEvent_2<HTMLInputElement>) => void;
+};
+
+export declare type DataGridRowCommandResult = {
+    readonly status: "committed";
+} | {
+    readonly status: "not-configured";
+} | {
+    readonly status: "in-progress";
+} | {
+    readonly status: "empty";
+} | {
+    readonly status: "unknown-row";
+} | {
+    readonly status: "invalid-target";
+} | {
+    readonly status: "reorder-blocked-by-sort";
+} | {
+    readonly status: "commit-failed";
+    readonly error: unknown;
+};
+
 export declare type DataGridRowContext<TRow, TRowId> = {
     readonly row: TRow;
     readonly rowId: TRowId;
@@ -2315,6 +2366,43 @@ export declare type DataGridRowContext<TRow, TRowId> = {
 
 export declare type DataGridRowCustomProps = Omit<HTMLAttributes<HTMLTableRowElement>, "children" | "role" | "aria-rowindex" | "dangerouslySetInnerHTML"> & {
     readonly [key: `data-${string}`]: string | number | boolean | undefined;
+};
+
+declare type DataGridRowDetailFeatures = {
+    render(row: never, rowId: unknown): ReactNode;
+    canExpand?(row: never): boolean;
+    readonly initialExpanded?: Iterable<unknown>;
+    /** Accessible label of the expand button. Defaults to "Expand row" / "Collapse row". */
+    readonly toggleLabel?: (expanded: boolean) => string;
+};
+
+export declare type DataGridRowDetailResult = {
+    readonly expanded: boolean;
+    readonly canExpand: boolean;
+    readonly toggle: () => void;
+    /** Spread on the expand button. */
+    readonly buttonProps: {
+        readonly "aria-expanded": boolean;
+        readonly "aria-controls": string;
+        readonly onClick: () => void;
+    };
+    /** Spread on the detail panel element. */
+    readonly panelProps: {
+        readonly id: string;
+    };
+};
+
+export declare type DataGridRowDragHandleProps = {
+    readonly "data-row-drag-id": string;
+    readonly onPointerDown: (event: PointerEvent_2<HTMLElement>) => void;
+    /** Alt+Shift+ArrowUp/ArrowDown moves the row one slot. */
+    readonly onKeyDown: (event: KeyboardEvent_2<HTMLElement>) => void;
+};
+
+export declare type DataGridRowDragState<TRowId> = {
+    readonly rowId: TRowId;
+    readonly overRowId: TRowId | null;
+    readonly position: "before" | "after";
 };
 
 export declare type DataGridRowHeaderContext<TRow, TRowId> = {
@@ -2337,6 +2425,17 @@ export declare type DataGridRowHeaderState<TRowId = unknown> = {
     readonly selected: boolean;
 };
 
+export declare type DataGridRowHistoryResult = {
+    readonly status: "undone" | "redone";
+} | {
+    readonly status: "empty" | "not-configured" | "in-progress";
+} | {
+    readonly status: "conflict";
+} | {
+    readonly status: "commit-failed";
+    readonly error: unknown;
+};
+
 export declare type DataGridRowKind = "data" | "group" | "footer";
 
 /** Row pipeline behavior when sorting/filtering modules are installed. */
@@ -2345,6 +2444,33 @@ export declare type DataGridRowModelOptions = {
     readonly selectionOnHide?: "clamp" | "clear";
     /** Keep the row being edited in place until the edit ends. Defaults to `true`. */
     readonly deferReorderWhileEditing?: boolean;
+};
+
+/** What `commitRowChanges` is asked to apply. The grid never mutates rows. */
+export declare type DataGridRowOp<TRow, TRowId> = {
+    readonly type: "insert";
+    readonly rows: readonly TRow[];
+    readonly placement: DataGridRowPlacement<TRowId>;
+} | {
+    readonly type: "delete";
+    readonly ids: readonly TRowId[];
+} | {
+    readonly type: "move";
+    readonly ids: readonly TRowId[];
+    readonly placement: DataGridRowPlacement<TRowId>;
+};
+
+declare type DataGridRowOperationsFeatures = {
+    commitRowChanges?(ops: readonly DataGridRowOp<never, never>[]): void | Promise<void>;
+    createRow?(): never;
+    cloneRow?(row: never): never;
+    /** Show a drag handle (and Alt+Shift+Arrow) on each row. Requires `commitRowChanges`. */
+    readonly reorder?: boolean;
+    /** Accessible label of the drag handle. Defaults to "Drag to reorder". */
+    readonly dragLabel?: string;
+    readonly allowReorderWhileSorted?: boolean;
+    /** Called with every command result from the drag handle. */
+    onResult?(result: DataGridRowCommandResult): void;
 };
 
 export declare type DataGridRowOptions = {
@@ -2365,6 +2491,12 @@ export declare type DataGridRowPatch<TRow, TRowId> = {
     readonly remove?: readonly TRowId[];
     /** Final order of the remaining row IDs; must list each exactly once. */
     readonly order?: readonly TRowId[];
+};
+
+export declare type DataGridRowPlacement<TRowId> = "start" | "end" | {
+    readonly before: TRowId;
+} | {
+    readonly after: TRowId;
 };
 
 export declare type DataGridRowProps = {
@@ -2397,6 +2529,70 @@ export declare type DataGridRowResizeStartResult<TRowId, TColumnId> = {
     readonly rowId: TRowId;
 };
 
+export declare type DataGridRowsApi<TRow, TRowId> = {
+    getRowSelection(): DataGridRowSelectionState<TRowId>;
+    setRowSelection(selection: DataGridRowSelectionState<TRowId>): void;
+    isRowChecked(rowId: TRowId): boolean;
+    toggleRow(rowId: TRowId): "updated" | "unchanged" | "not-selectable";
+    selectRows(rowIds: readonly TRowId[]): "updated" | "unchanged";
+    selectRowRange(anchorRowId: TRowId, focusRowId: TRowId): "updated" | "unchanged" | "unknown-row";
+    selectAllRows(options?: {
+        readonly scope?: "all" | "filtered" | "page";
+    }): "updated" | "unchanged";
+    clearRowSelection(): "updated" | "unchanged";
+    getRowSelectionSummary(): DataGridRowSelectionSummary;
+    subscribeRowChecked(rowId: TRowId, listener: () => void): () => void;
+    getCheckedRowIds(): readonly TRowId[];
+    isDetailExpanded(rowId: TRowId): boolean;
+    canExpandDetail(rowId: TRowId): boolean;
+    toggleDetail(rowId: TRowId): "updated" | "unchanged" | "not-expandable";
+    setDetailExpanded(rowId: TRowId, expanded: boolean): "updated" | "unchanged" | "not-expandable";
+    getDetailPanelId(rowId: TRowId): string;
+    setRowDetailHeight(rowId: TRowId, height: number | null): void;
+    getRowDetailHeight(rowId: TRowId): number | null;
+    setPinnedRows(pinned: {
+        readonly top?: readonly TRowId[];
+        readonly bottom?: readonly TRowId[];
+    }): void;
+    pinRow(rowId: TRowId, side: "top" | "bottom" | null): "updated" | "unchanged" | "unknown-row";
+    insertRows(options?: {
+        readonly rows?: readonly TRow[];
+        readonly count?: number;
+        readonly placement?: DataGridRowPlacement<TRowId>;
+    }): Promise<DataGridRowCommandResult>;
+    deleteRows(ids: readonly TRowId[] | "selected"): Promise<DataGridRowCommandResult>;
+    duplicateRows(ids: readonly TRowId[] | "selected"): Promise<DataGridRowCommandResult>;
+    moveRows(ids: readonly TRowId[], placement: DataGridRowPlacement<TRowId>): Promise<DataGridRowCommandResult>;
+    undoRows(): Promise<DataGridRowHistoryResult>;
+    redoRows(): Promise<DataGridRowHistoryResult>;
+    clearRowHistory(): void;
+};
+
+declare type DataGridRowSelectionFeatures = {
+    readonly mode?: "single" | "multiple";
+    isRowSelectable?(row: never): boolean;
+    /** Accessible label of a row checkbox. Defaults to "Select row". */
+    readonly rowLabel?: string | ((rowId: unknown) => string);
+    /** Accessible label of the header checkbox. Defaults to "Select all rows". */
+    readonly selectAllLabel?: string;
+    /** Called after every change with the checked IDs (exclude mode expands to the source IDs). */
+    onChange?(selection: DataGridRowSelectionState<unknown>): void;
+};
+
+/** Checked-row selection, separate from the cell range. `exclude` means "all except". */
+export declare type DataGridRowSelectionState<TRowId> = {
+    readonly mode: "include";
+    readonly ids: ReadonlySet<TRowId>;
+} | {
+    readonly mode: "exclude";
+    readonly ids: ReadonlySet<TRowId>;
+};
+
+export declare type DataGridRowSelectionSummary = {
+    readonly checked: number;
+    readonly total: number;
+};
+
 export declare type DataGridRowSize = {
     readonly height: number;
     readonly minHeight: number;
@@ -2405,6 +2601,65 @@ export declare type DataGridRowSize = {
 
 export declare type DataGridRowSizeResult = DataGridRowSize & {
     readonly resizing: boolean;
+};
+
+export declare type DataGridRowsOptions<TRow, TRowId> = {
+    readonly selection?: {
+        readonly mode?: "single" | "multiple";
+        readonly isRowSelectable?: (row: TRow) => boolean;
+        readonly initial?: DataGridRowSelectionState<TRowId>;
+        readonly onChange?: (selection: DataGridRowSelectionState<TRowId>) => void;
+    };
+    readonly detail?: {
+        readonly canExpand?: (row: TRow) => boolean;
+        readonly initialExpanded?: Iterable<TRowId>;
+        readonly onChange?: (expanded: ReadonlySet<TRowId>) => void;
+    };
+    readonly pinnedRows?: {
+        readonly top?: readonly TRowId[];
+        readonly bottom?: readonly TRowId[];
+    };
+    /** Applies row operations to your data. Required for insert, delete, duplicate and move. */
+    readonly commitRowChanges?: (ops: readonly DataGridRowOp<TRow, TRowId>[]) => void | Promise<void>;
+    /** Creates an empty row for `insertRows({ count })`. */
+    readonly createRow?: () => TRow;
+    /** Copies a row for `duplicateRows`; the copy needs a new ID. */
+    readonly cloneRow?: (row: TRow) => TRow;
+    /** Allow `moveRows` while a sort is active. */
+    readonly allowReorderWhileSorted?: boolean;
+    /** Row-operation undo depth (default 100; `0` disables). */
+    readonly historyLimit?: number;
+};
+
+export declare type DataGridRowsResult<TRow, TRowId> = DataGridRowsState<TRowId> & {
+    readonly summary: DataGridRowSelectionSummary;
+    readonly toggleRow: DataGridRowsApi<TRow, TRowId>["toggleRow"];
+    readonly selectRows: DataGridRowsApi<TRow, TRowId>["selectRows"];
+    readonly selectRowRange: DataGridRowsApi<TRow, TRowId>["selectRowRange"];
+    readonly selectAllRows: DataGridRowsApi<TRow, TRowId>["selectAllRows"];
+    readonly clearRowSelection: DataGridRowsApi<TRow, TRowId>["clearRowSelection"];
+    readonly pinRow: DataGridRowsApi<TRow, TRowId>["pinRow"];
+    readonly insertRows: DataGridRowsApi<TRow, TRowId>["insertRows"];
+    readonly deleteRows: DataGridRowsApi<TRow, TRowId>["deleteRows"];
+    readonly duplicateRows: DataGridRowsApi<TRow, TRowId>["duplicateRows"];
+    readonly moveRows: DataGridRowsApi<TRow, TRowId>["moveRows"];
+    readonly undoRows: DataGridRowsApi<TRow, TRowId>["undoRows"];
+    readonly redoRows: DataGridRowsApi<TRow, TRowId>["redoRows"];
+};
+
+export declare type DataGridRowsState<TRowId> = {
+    readonly selection: DataGridRowSelectionState<TRowId>;
+    readonly expanded: ReadonlySet<TRowId>;
+    readonly pinned: {
+        readonly top: readonly TRowId[];
+        readonly bottom: readonly TRowId[];
+    };
+    readonly rowHistory: {
+        readonly canUndo: boolean;
+        readonly canRedo: boolean;
+        readonly undoDepth: number;
+        readonly redoDepth: number;
+    };
 };
 
 export declare type DataGridScrollToCell<TRowId, TColumnId> = (context: DataGridScrollToCellContext<TRowId, TColumnId>) => void | Promise<void>;
@@ -2451,6 +2706,14 @@ export declare type DataGridSearchState = {
     /** Index of the current match, or -1. */
     readonly currentIndex: number;
     readonly truncated: boolean;
+};
+
+export declare type DataGridSelectAllCheckboxProps = {
+    readonly type: "checkbox";
+    readonly checked: boolean;
+    readonly indeterminate: boolean;
+    readonly "aria-checked": boolean | "mixed";
+    readonly onChange: () => void;
 };
 
 export declare type DataGridSelectionMode = false | "cell" | "range";
@@ -2765,7 +3028,7 @@ export declare function flattenSubRows<TRow, TRowId>(roots: readonly TRow[], get
  * removed on pointer up, cancel or window blur. `onMove` receives the command status for an
  * app-owned announcement.
  */
-export declare function getDataGridColumnDragProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId, options?: {
+export declare function getDataGridColumnDragProps<TColumnId = string>(grid: AnyGrid_2, columnId: TColumnId, options?: {
     readonly onMove?: (status: DataGridColumnCommandStatus) => void;
 }): DataGridColumnDragProps;
 
@@ -2782,7 +3045,7 @@ export declare function getDataGridColumnLabel(columnIndex: number): string;
  * `value` / `onChange` (and optionally `aria-controls`) for a text input that filters a column.
  * The label stays app-owned. Read at render time; pair with `useDataGridFilters`.
  */
-export declare function getDataGridFilterInputProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId, options?: {
+export declare function getDataGridFilterInputProps<TColumnId = string>(grid: AnyGrid_2, columnId: TColumnId, options?: {
     readonly controls?: string;
 }): DataGridFilterInputProps;
 
@@ -2790,11 +3053,26 @@ export declare function getDataGridFilterInputProps<TColumnId = string>(grid: An
  * ARIA attributes (`treegrid` pattern) for a displayed row of a grouped grid, from the visible
  * hierarchy, plus a `toggle` command for group rows. `undefined` when the row is not displayed.
  */
-export declare function getDataGridGroupRowProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId | DataGridGroupRowId): {
+export declare function getDataGridGroupRowProps<TRowId = unknown>(grid: AnyGrid_2, rowId: TRowId | DataGridGroupRowId): {
     readonly rowProps: DataGridGroupRowAttributes;
     readonly toggle: () => void;
     readonly info: NonNullable<ReturnType<DataGridGroupingApi<TRowId, unknown>["getRowInfo"]>>;
 } | undefined;
+
+/**
+ * Props for a row checkbox from the current state (call `useDataGridRowChecked` or
+ * `useDataGridRowCheckbox` to re-render on change). Labels stay app-owned.
+ */
+export declare function getDataGridRowCheckboxProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): DataGridRowCheckboxProps;
+
+/**
+ * Pointer drag (temporary window listeners, removed on up/cancel/blur) and Alt+Shift+Arrow keys
+ * for a row handle. Put `data-row-drag-id` on the drop targets (the handle props do). The result
+ * of `moveRows` goes to `onResult`; moves while sorting are reported as `reorder-blocked-by-sort`.
+ */
+export declare function getDataGridRowDragHandleProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId, options?: {
+    readonly onResult?: (result: DataGridRowCommandResult) => void;
+}): DataGridRowDragHandleProps;
 
 /**
  * ARIA props for a row. `rowIndex` is one-based and should only be supplied
@@ -2807,13 +3085,13 @@ export declare function getDataGridRowProps(options?: DataGridRowOptions): DataG
  * Labels stay app-owned. Read at render time, so call `useDataGridSorting` in the same component
  * (or a parent) to re-render when the model changes.
  */
-export declare function getDataGridSortHeaderProps<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): DataGridSortHeaderProps;
+export declare function getDataGridSortHeaderProps<TColumnId = string>(grid: AnyGrid_2, columnId: TColumnId): DataGridSortHeaderProps;
 
 /**
  * ARIA attributes for a tree row (`treegrid` pattern), computed from the visible hierarchy, plus
  * a `toggle` command. Returns `undefined` for a row that is not displayed.
  */
-export declare function getDataGridTreeRowProps<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): {
+export declare function getDataGridTreeRowProps<TRowId = unknown>(grid: AnyGrid_2, rowId: TRowId): {
     readonly rowProps: DataGridTreeRowAttributes;
     readonly toggle: () => void;
 } | undefined;
@@ -3048,6 +3326,13 @@ export declare function pagination<TRow = unknown, TRowId = unknown, TColumnId =
  */
 export declare function regex(cellValue: unknown, filterValue: unknown): boolean;
 
+/**
+ * Row features: checked-row selection (include/exclude), master-detail expansion, pinned rows and
+ * row operations (insert, delete, duplicate, move) with their own conflict-checked undo. Your rows
+ * are never mutated; `commitRowChanges` applies the operations.
+ */
+export declare function rows<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridRowsOptions<TRow, TRowId>): DataGridModule<TRow, TRowId, TColumnId, DataGridRowsApi<TRow, TRowId>, DataGridRowsState<TRowId>>;
+
 /** Find-and-highlight search module (not filtering). */
 export declare function search<TRow = unknown, TRowId = unknown, TColumnId = string>(): DataGridModule<TRow, TRowId, TColumnId, DataGridSearchApi<TRowId, TColumnId>, DataGridSearchState>;
 
@@ -3066,7 +3351,7 @@ export declare function startsWith(cellValue: unknown, filterValue: unknown): bo
 export declare function tree<TRow = unknown, TRowId = unknown, TColumnId = string>(options: DataGridTreeOptions<TRow, TRowId>): DataGridModule<TRow, TRowId, TColumnId, DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>>;
 
 /** A column's aggregate over one group (or the footer); re-renders when it is invalidated. */
-export declare function useDataGridAggregate<TColumnId = string>(grid: AnyGrid, groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
+export declare function useDataGridAggregate<TColumnId = string>(grid: AnyGrid_2, groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
 
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
@@ -3080,10 +3365,10 @@ export declare function useDataGridCell<TRow, TRowId, TColumnId>(grid: DataGrid_
 export declare function useDataGridClipboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridClipboardOptions<TRowId, TColumnId>): DataGridClipboardResult;
 
 /** The live drag (or `null`) for drawing a drop indicator. */
-export declare function useDataGridColumnDragState<TColumnId = string>(grid: AnyGrid): DataGridColumnDragState<TColumnId> | null;
+export declare function useDataGridColumnDragState<TColumnId = string>(grid: AnyGrid_2): DataGridColumnDragState<TColumnId> | null;
 
 /** One column's filter value for wiring an input. */
-export declare function useDataGridColumnFilter<TColumnId = string>(grid: AnyGrid, columnId: TColumnId): {
+export declare function useDataGridColumnFilter<TColumnId = string>(grid: AnyGrid_2, columnId: TColumnId): {
     readonly value: unknown;
     readonly setValue: (value: unknown) => void;
 };
@@ -3094,14 +3379,14 @@ export declare function useDataGridColumnHeader<TRow, TRowId, TColumnId>(grid: D
 export declare function useDataGridColumnIds<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): readonly TColumnId[];
 
 /** The column layout and its commands. Re-renders when it changes. */
-export declare function useDataGridColumnLayout<TColumnId = string>(grid: AnyGrid): DataGridColumnLayoutResult<TColumnId>;
+export declare function useDataGridColumnLayout<TColumnId = string>(grid: AnyGrid_2): DataGridColumnLayoutResult<TColumnId>;
 
 export declare function useDataGridColumnResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnResizeResult;
 
 export declare function useDataGridColumnSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, columnId: TColumnId): DataGridColumnSizeResult;
 
 /** Everything needed for an app-owned "columns" menu: each column with its visibility. */
-export declare function useDataGridColumnVisibility<TColumnId = string>(grid: AnyGrid): {
+export declare function useDataGridColumnVisibility<TColumnId = string>(grid: AnyGrid_2): {
     readonly columns: readonly DataGridColumnVisibilityItem<TColumnId>[];
     readonly toggleColumn: (columnId: TColumnId) => DataGridColumnCommandStatus;
     readonly setColumnHidden: (columnId: TColumnId, hidden: boolean) => DataGridColumnCommandStatus;
@@ -3120,7 +3405,7 @@ export declare function useDataGridColumnVisibility<TColumnId = string>(grid: An
 export declare function useDataGridContainer<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContainerOptions): DataGridContainerResult;
 
 /** Reads the container's width and feeds `grid.setContainerWidth` so `flex` columns fill it. */
-export declare function useDataGridContainerWidth(grid: AnyGrid, element: HTMLElement | null): void;
+export declare function useDataGridContainerWidth(grid: AnyGrid_2, element: HTMLElement | null): void;
 
 export declare function useDataGridContextMenu<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridContextMenuOptions<TRow, TRowId, TColumnId>): DataGridContextMenuResult<TRow, TRowId, TColumnId>;
 
@@ -3151,7 +3436,7 @@ export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref:
 export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;
 
 /** The filter model and commands, with row counts. Re-renders when the model changes. */
-export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid): DataGridFiltersResult<TColumnId>;
+export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid_2): DataGridFiltersResult<TColumnId>;
 
 /**
  * Sticky layout helpers for pinned headers, rows, and columns (by id or index).
@@ -3160,12 +3445,12 @@ export declare function useDataGridFilters<TColumnId = string>(grid: AnyGrid): D
 export declare function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridFrozenLayoutOptions): DataGridFrozenLayout<TRowId, TColumnId>;
 
 /** The grouping model and commands. Re-renders when grouping or expansion changes. */
-export declare function useDataGridGrouping<TRowId = unknown, TColumnId = string>(grid: AnyGrid): DataGridGroupingResult<TRowId, TColumnId>;
+export declare function useDataGridGrouping<TRowId = unknown, TColumnId = string>(grid: AnyGrid_2): DataGridGroupingResult<TRowId, TColumnId>;
 
 export declare function useDataGridHeaderConfig<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHeaderConfig;
 
 /** Header rows (group spans and depth) for multi-level headers. */
-export declare function useDataGridHeaderRows<TColumnId = string>(grid: AnyGrid): readonly DataGridHeaderRow<TColumnId>[];
+export declare function useDataGridHeaderRows<TColumnId = string>(grid: AnyGrid_2): readonly DataGridHeaderRow<TColumnId>[];
 
 /**
  * Granular history availability. Execution lives on the `DataGrid` instance
@@ -3186,13 +3471,22 @@ export declare function useDataGridModule<TApi = unknown, TState = unknown>(grid
 } | undefined;
 
 /** The page model, counts and navigation commands. */
-export declare function useDataGridPagination(grid: AnyGrid): DataGridPaginationResult;
+export declare function useDataGridPagination(grid: AnyGrid_2): DataGridPaginationResult;
 
 /**
  * Sticky offsets for pinned columns from the current widths. Opt in by applying `getStyle` to
  * the cells; headless users can ignore it and lay out with the `data-pinned` attributes instead.
  */
-export declare function useDataGridPinnedOffsets<TColumnId = string>(grid: AnyGrid): DataGridPinnedOffsets<TColumnId>;
+export declare function useDataGridPinnedOffsets<TColumnId = string>(grid: AnyGrid_2): DataGridPinnedOffsets<TColumnId>;
+
+/**
+ * Sticky offsets for top/bottom pinned rows. Heights come from `grid.getRowHeight(id)` or
+ * `defaultRowHeight`; `topOffset` is the header height pinned rows stack below.
+ */
+export declare function useDataGridPinnedRowOffsets<TRowId = unknown>(grid: AnyGrid, options: {
+    readonly defaultRowHeight: number;
+    readonly topOffset?: number;
+}): DataGridPinnedRowOffsets<TRowId>;
 
 export declare function useDataGridRange<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResolvedRange<TRowId, TColumnId> | null;
 
@@ -3215,6 +3509,18 @@ export declare function useDataGridRangeSelection<TRow, TRowId, TColumnId>(grid:
 
 export declare function useDataGridResizeSession<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridResizeSession<TRowId, TColumnId> | null;
 
+/** `getDataGridRowCheckboxProps` that re-renders only when this row's checked state changes. */
+export declare function useDataGridRowCheckbox<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): DataGridRowCheckboxProps;
+
+/** Whether one row is checked. Only that row re-renders when it is toggled. */
+export declare function useDataGridRowChecked<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): boolean;
+
+/** Master-detail state for one row. Rendering the panel is up to the application. */
+export declare function useDataGridRowDetail<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): DataGridRowDetailResult;
+
+/** The live row drag (or `null`) for drawing a drop indicator. */
+export declare function useDataGridRowDragState<TRowId = unknown>(grid: AnyGrid): DataGridRowDragState<TRowId> | null;
+
 export declare function useDataGridRowHeader<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowHeaderResult<TRow, TRowId>;
 
 /**
@@ -3225,21 +3531,27 @@ export declare function useDataGridRowIds<TRow, TRowId, TColumnId>(grid: DataGri
 
 export declare function useDataGridRowResize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowResizeResult;
 
+/** Row selection summary, pinned rows, expansion and the row commands. Re-renders on any change. */
+export declare function useDataGridRows<TRow = unknown, TRowId = unknown>(grid: AnyGrid): DataGridRowsResult<TRow, TRowId>;
+
 export declare function useDataGridRowSize<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, rowId: TRowId): DataGridRowSizeResult;
 
-export declare function useDataGridSearch<TRowId = unknown, TColumnId = string>(grid: AnyGrid): DataGridSearchResult<TRowId, TColumnId>;
+export declare function useDataGridSearch<TRowId = unknown, TColumnId = string>(grid: AnyGrid_2): DataGridSearchResult<TRowId, TColumnId>;
+
+/** Select-all checkbox state: checked, indeterminate (`"mixed"`) or empty. */
+export declare function useDataGridSelectAllCheckbox(grid: AnyGrid): DataGridSelectAllCheckboxProps;
 
 export declare function useDataGridSelection<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSelectionState<TRowId, TColumnId>;
 
 export declare function useDataGridSizing<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridSizingState<TRowId, TColumnId>;
 
 /** The sort model and commands. Re-renders when the model changes. */
-export declare function useDataGridSorting<TColumnId = string>(grid: AnyGrid): DataGridSortingResult<TColumnId>;
+export declare function useDataGridSorting<TColumnId = string>(grid: AnyGrid_2): DataGridSortingResult<TColumnId>;
 
 export declare function useDataGridState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridState<TRowId, TColumnId>;
 
 /** Expand state and commands for tree data. Re-renders when nodes expand or collapse. */
-export declare function useDataGridTree<TRowId = unknown>(grid: AnyGrid): DataGridTreeResult<TRowId>;
+export declare function useDataGridTree<TRowId = unknown>(grid: AnyGrid_2): DataGridTreeResult<TRowId>;
 
 export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridView<TRow, TRowId, TColumnId>;
 

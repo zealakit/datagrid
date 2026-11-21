@@ -109,6 +109,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Column layout (visibility, order, pinning, groups) is a column stage in the pipeline: Core sees only
   displayed columns, source columns stay with the host, and a move re-derives the view once without notifying cell
   subscribers (values are unchanged). Flex widths need `setContainerWidth`; drag uses temporary window listeners.
+- Row features (`rows` module): checked-row selection is separate from the cell range (include/exclude
+  sets, per-row subscriptions); pinned rows are a final `pin` stage; detail panels are not navigation rows;
+  insert/delete/duplicate/move only call `commitRowChanges` and keep their own conflict-checked undo stack.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

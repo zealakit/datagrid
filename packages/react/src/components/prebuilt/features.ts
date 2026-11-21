@@ -1,6 +1,10 @@
 import type { ReactNode } from "react";
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
-import type { DataGridColumnGroup, DataGridColumnViewState } from "../../types/index.js";
+import type {
+  DataGridColumnGroup,
+  DataGridColumnViewState,
+  DataGridRowSelectionState,
+} from "../../types/index.js";
 import type {
   DataGridFormulaGuard,
   DataGridHistoryOptions,
@@ -31,6 +35,7 @@ export type ResolvedSimpleFeatures = ResolvedSimplePresentationFeatures & {
   readonly tree?: ResolvedTreeFeatures;
   readonly grouping?: ResolvedGroupingFeatures;
   readonly columns?: ResolvedColumnLayoutFeatures;
+  readonly rows?: ResolvedRowFeatures;
   readonly pagination?: ResolvedPaginationFeatures;
   readonly history?: DataGridHistoryOptions;
   readonly columnResizing: boolean;
@@ -115,6 +120,48 @@ function requestedHistory(features: DataGridFeatures | undefined): {
  * history options. This is default configuration only; Core remains the
  * enforcement point.
  */
+export type ResolvedRowFeatures = {
+  readonly selection?: {
+    readonly mode: "single" | "multiple";
+    readonly isRowSelectable?: (row: never) => boolean;
+    readonly rowLabel: string | ((rowId: unknown) => string);
+    readonly selectAllLabel: string;
+    readonly onChange?: (selection: DataGridRowSelectionState<unknown>) => void;
+  };
+  readonly detail?: NonNullable<DataGridFeatures["rowDetail"]>;
+  readonly pinned?: NonNullable<DataGridFeatures["pinnedRows"]>;
+  readonly operations?: NonNullable<DataGridFeatures["rowOperations"]>;
+};
+
+/** Row feature configuration; also read in external-instance mode (presentation only). */
+export function resolveRowFeatures(
+  features: DataGridFeatures | undefined,
+): ResolvedRowFeatures | undefined {
+  const request = features?.rowSelection;
+  const options = typeof request === "object" ? request : {};
+  const mode = typeof request === "string" ? request : (options.mode ?? "multiple");
+  const selection = request
+    ? {
+        mode,
+        ...(options.isRowSelectable ? { isRowSelectable: options.isRowSelectable } : {}),
+        rowLabel: options.rowLabel ?? "Select row",
+        selectAllLabel: options.selectAllLabel ?? "Select all rows",
+        ...(options.onChange ? { onChange: options.onChange } : {}),
+      }
+    : undefined;
+
+  if (!selection && !features?.rowDetail && !features?.pinnedRows && !features?.rowOperations) {
+    return undefined;
+  }
+
+  return {
+    ...(selection ? { selection } : {}),
+    ...(features?.rowDetail ? { detail: features.rowDetail } : {}),
+    ...(features?.pinnedRows ? { pinned: features.pinnedRows } : {}),
+    ...(features?.rowOperations ? { operations: features.rowOperations } : {}),
+  };
+}
+
 export type ResolvedColumnLayoutFeatures = {
   readonly initial?: Partial<DataGridColumnViewState<string>>;
   readonly groups?: readonly DataGridColumnGroup<string>[];
@@ -306,6 +353,7 @@ export function resolveSimpleFeatures(
   const tree = resolveTreeFeatures(features);
   const grouping = resolveGroupingFeatures(features);
   const columnLayout = resolveColumnLayoutFeatures(features);
+  const rowFeatures = resolveRowFeatures(features);
   const pagination = resolvePaginationFeatures(features);
   const signature = [
     historySignature,
@@ -315,6 +363,7 @@ export function resolveSimpleFeatures(
     `filtering:${filtering ? "on" : "off"}`,
     `grouping:${grouping ? `${grouping.columns.join(",")}:${String(grouping.defaultExpanded)}:${JSON.stringify(grouping.footer ?? null)}` : "off"}`,
     `columns:${columnLayout ? JSON.stringify([columnLayout.groups ?? null, columnLayout.initial?.order ?? null]) : "off"}`,
+    `rows:${rowFeatures ? `${rowFeatures.selection?.mode ?? ""}:${rowFeatures.detail ? "detail" : ""}:${JSON.stringify(rowFeatures.pinned ?? null)}:${rowFeatures.operations ? "ops" : ""}` : "off"}`,
     `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
     `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
   ].join("|");
@@ -329,6 +378,7 @@ export function resolveSimpleFeatures(
     ...(tree ? { tree } : {}),
     ...(grouping ? { grouping } : {}),
     ...(columnLayout ? { columns: columnLayout } : {}),
+    ...(rowFeatures ? { rows: rowFeatures } : {}),
     ...(pagination ? { pagination } : {}),
     ...(history ? { history } : {}),
     columnResizing,

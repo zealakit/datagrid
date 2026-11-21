@@ -1,4 +1,5 @@
 import { createColumnsModule } from "@zealakit/datagrid-core/columns";
+import { createRowsModule } from "@zealakit/datagrid-core/rows";
 import {
   createFilteringModule,
   createGroupingModule,
@@ -19,6 +20,9 @@ import type {
   DataGridGroupingOptions,
   DataGridGroupingState,
   DataGridModule,
+  DataGridRowsApi,
+  DataGridRowsOptions,
+  DataGridRowsState,
   DataGridPaginationApi,
   DataGridPaginationOptions,
   DataGridPaginationState,
@@ -133,4 +137,21 @@ export function columnLayout<TRow = unknown, TRowId = unknown, TColumnId = strin
   DataGridColumnViewState<TColumnId>
 > {
   return builtIn("columns", createColumnsModule<TRow, TRowId, TColumnId>(options as never));
+}
+
+/**
+ * Row features: checked-row selection (include/exclude), master-detail expansion, pinned rows and
+ * row operations (insert, delete, duplicate, move) with their own conflict-checked undo. Your rows
+ * are never mutated; `commitRowChanges` applies the operations.
+ */
+export function rows<TRow = unknown, TRowId = unknown, TColumnId = string>(
+  options?: DataGridRowsOptions<TRow, TRowId>,
+): DataGridModule<
+  TRow,
+  TRowId,
+  TColumnId,
+  DataGridRowsApi<TRow, TRowId>,
+  DataGridRowsState<TRowId>
+> {
+  return builtIn("rows", createRowsModule<TRow, TRowId, TColumnId>(options as never));
 }

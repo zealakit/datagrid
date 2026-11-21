@@ -2,7 +2,7 @@ import { GridError } from "../foundation/index.js";
 import type { GridColumn } from "../view/index.js";
 import type { ViewStage, ViewStageName } from "./types.js";
 
-const STAGE_ORDER: readonly ViewStageName[] = ["filter", "sort", "group", "paginate"];
+const STAGE_ORDER: readonly ViewStageName[] = ["filter", "sort", "group", "paginate", "pin"];
 
 /** A stage that returns its input unchanged; the pipeline's starting point. */
 export function createIdentityStage<TRow, TRowId>(

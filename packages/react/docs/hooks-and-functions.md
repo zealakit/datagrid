@@ -264,6 +264,20 @@ up/cancel/blur, plus Ctrl/Cmd+Shift+Arrow), `useDataGridColumnDragState`,
 column fixed again). Column definitions accept `hideable`, `reorderable` and `flex`. Move and
 visibility announcements stay app-owned (`onMove` receives the command status).
 
+### Row features
+
+`createDataGrid({ modules: [rows({ selection, detail, pinnedRows, commitRowChanges, createRow, cloneRow })] })`
+or Prebuilt `features.rowSelection`, `rowDetail`, `pinnedRows`, `rowOperations`. Row selection (checked rows) is
+separate from the cell range; select-all is O(1). Hooks: `useDataGridRows` (summary, commands),
+`useDataGridRowChecked` / `useDataGridRowCheckbox` (only that row re-renders), `getDataGridRowCheckboxProps`
+(Shift+click range), `useDataGridSelectAllCheckbox` (`indeterminate`, `aria-checked="mixed"`),
+`useDataGridRowDetail` (`buttonProps`, `panelProps`), `useDataGridPinnedRowOffsets`,
+`getDataGridRowDragHandleProps` + `useDataGridRowDragState` (pointer drag with cleanup, Alt+Shift+Arrow).
+The grid never mutates rows: `commitRowChanges` receives `insert` / `delete` / `move` operations and `undoRows` /
+`redoRows` replay their inverses with conflict checks. Labels, counts and result announcements stay app-owned. In
+Prebuilt the controls column sits after the row header and shifts `aria-colindex`; the detail panel is a plain row
+without `aria-rowindex`.
+
 ### Capabilities and read-only mode
 
 ```ts

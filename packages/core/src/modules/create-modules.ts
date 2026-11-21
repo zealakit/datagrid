@@ -39,6 +39,20 @@ export function createModules<TRow, TRowId, TColumnId>(
   let pipeline: RowPipeline<TRow, TRowId, TColumnId> | null = null;
   const instances = new Map<string, ModuleInstance<TRow, TRowId, unknown, unknown>>();
 
+  function getModuleHandle(name: string): GridModuleHandle | undefined {
+    const instance = instances.get(name);
+
+    if (!instance) {
+      return undefined;
+    }
+
+    return {
+      api: instance.api,
+      getState: () => instance.getState?.(),
+      subscribe: (listener) => instance.subscribe?.(listener) ?? (() => {}),
+    };
+  }
+
   const kernel: ModuleKernel<TRow, TRowId, TColumnId> = {
     getState: () => k.state,
     getNavigationOrder: () => k.navigationOrder,
@@ -52,6 +66,8 @@ export function createModules<TRow, TRowId, TColumnId>(
     getColumn: (columnId) =>
       pipeline?.active ? pipeline.getSourceColumn(columnId) : k.columnsById.get(columnId),
     getColumns: () => (pipeline?.active ? pipeline.getSourceColumns() : k.columns),
+    getRowId: pipelineDeps.getRowId,
+    getModule: (name) => getModuleHandle(name),
     invalidateView: () => pipeline?.invalidate(),
     selectCell: (cell) => hooks.selectCell(cell),
     isCellEditable: (cell) => k.canEditCell(cell),
@@ -126,19 +142,7 @@ export function createModules<TRow, TRowId, TColumnId>(
   );
 
   return {
-    getModule(name: string): GridModuleHandle | undefined {
-      const instance = instances.get(name);
-
-      if (!instance) {
-        return undefined;
-      }
-
-      return {
-        api: instance.api,
-        getState: () => instance.getState?.(),
-        subscribe: (listener) => instance.subscribe?.(listener) ?? (() => {}),
-      };
-    },
+    getModule: getModuleHandle,
     /** Row IDs after every module stage, in canonical stage order. */
     deriveRowOrder(rowIds: readonly TRowId[]): readonly TRowId[] {
       return runViewPipeline(

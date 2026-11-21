@@ -3,7 +3,7 @@ import type { CellAddress } from "../foundation/index.js";
 import type { GridColumn, GridNavigationOrder, ResolvedGridCapabilities } from "../view/index.js";
 import type { GridState } from "../store/index.js";
 
-export type ViewStageName = "filter" | "sort" | "group" | "paginate";
+export type ViewStageName = "filter" | "sort" | "group" | "paginate" | "pin";
 
 /**
  * One row-model stage. Stages are pure and keyed by IDs: they receive the row IDs produced by the
@@ -99,6 +99,10 @@ export type ModuleKernel<TRow, TRowId, TColumnId> = {
   getColumn(columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined;
   /** Every column in order. */
   getColumns(): readonly GridColumn<TRow, TColumnId>[];
+  /** The application's row identity function (`index` is the row's position in the source data). */
+  getRowId(row: TRow, index: number): TRowId;
+  /** Another installed module's handle (read-only use), or `undefined`. */
+  getModule(name: string): GridModuleHandle | undefined;
   /** Re-runs the row pipeline after the module's model changed. */
   invalidateView(): void;
   /** Moves the active cell (rejected while editing, like any selection change). */

@@ -1,4 +1,24 @@
 export {
+  getDataGridRowCheckboxProps,
+  getDataGridRowDragHandleProps,
+  useDataGridPinnedRowOffsets,
+  useDataGridRowCheckbox,
+  useDataGridRowChecked,
+  useDataGridRowDetail,
+  useDataGridRowDragState,
+  useDataGridRows,
+  useDataGridSelectAllCheckbox,
+} from "./row-hooks.js";
+export type {
+  DataGridPinnedRowOffsets,
+  DataGridRowCheckboxProps,
+  DataGridRowDetailResult,
+  DataGridRowDragHandleProps,
+  DataGridRowDragState,
+  DataGridRowsResult,
+  DataGridSelectAllCheckboxProps,
+} from "./row-hooks.js";
+export {
   getDataGridColumnDragProps,
   getDataGridFilterInputProps,
   getDataGridGroupRowProps,
@@ -36,4 +56,13 @@ export type {
   DataGridTreeResult,
   DataGridTreeRowAttributes,
 } from "./hooks.js";
-export { columnLayout, filtering, grouping, pagination, search, sorting, tree } from "./modules.js";
+export {
+  columnLayout,
+  filtering,
+  grouping,
+  pagination,
+  rows,
+  search,
+  sorting,
+  tree,
+} from "./modules.js";

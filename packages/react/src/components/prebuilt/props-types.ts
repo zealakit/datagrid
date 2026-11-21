@@ -7,6 +7,9 @@ import type {
   DataGridEditingBehavior,
   DataGridColumnGroup,
   DataGridColumnViewState,
+  DataGridRowCommandResult,
+  DataGridRowOp,
+  DataGridRowSelectionState,
   DataGridFormulaGuard,
   DataGridSortingModel,
   DataGridFrozenLayoutOptions,
@@ -81,6 +84,49 @@ export type DataGridFeatures = {
    * use the `columnView` props for controlled layouts.
    */
   readonly columns?: boolean | DataGridColumnLayoutFeatures;
+  /**
+   * Checkbox column for checked-row selection (`true` is `"multiple"`), separate from the cell
+   * range. Shift+click checks a range; the header checkbox selects all (O(1) exclude mode).
+   */
+  readonly rowSelection?: boolean | "single" | "multiple" | DataGridRowSelectionFeatures;
+  /** Master-detail: an expand button per row and an app-rendered detail panel below it. */
+  readonly rowDetail?: DataGridRowDetailFeatures;
+  /** Rows pinned to the top/bottom (sticky, outside sort and filter). */
+  readonly pinnedRows?: { readonly top?: readonly unknown[]; readonly bottom?: readonly unknown[] };
+  /** Insert, delete, duplicate and reorder rows through your `commitRowChanges`. */
+  readonly rowOperations?: DataGridRowOperationsFeatures;
+};
+
+export type DataGridRowSelectionFeatures = {
+  readonly mode?: "single" | "multiple";
+  isRowSelectable?(row: never): boolean;
+  /** Accessible label of a row checkbox. Defaults to "Select row". */
+  readonly rowLabel?: string | ((rowId: unknown) => string);
+  /** Accessible label of the header checkbox. Defaults to "Select all rows". */
+  readonly selectAllLabel?: string;
+  /** Called after every change with the checked IDs (exclude mode expands to the source IDs). */
+  onChange?(selection: DataGridRowSelectionState<unknown>): void;
+};
+
+export type DataGridRowDetailFeatures = {
+  render(row: never, rowId: unknown): ReactNode;
+  canExpand?(row: never): boolean;
+  readonly initialExpanded?: Iterable<unknown>;
+  /** Accessible label of the expand button. Defaults to "Expand row" / "Collapse row". */
+  readonly toggleLabel?: (expanded: boolean) => string;
+};
+
+export type DataGridRowOperationsFeatures = {
+  commitRowChanges?(ops: readonly DataGridRowOp<never, never>[]): void | Promise<void>;
+  createRow?(): never;
+  cloneRow?(row: never): never;
+  /** Show a drag handle (and Alt+Shift+Arrow) on each row. Requires `commitRowChanges`. */
+  readonly reorder?: boolean;
+  /** Accessible label of the drag handle. Defaults to "Drag to reorder". */
+  readonly dragLabel?: string;
+  readonly allowReorderWhileSorted?: boolean;
+  /** Called with every command result from the drag handle. */
+  onResult?(result: DataGridRowCommandResult): void;
 };
 
 export type DataGridColumnLayoutFeatures = {
@@ -231,7 +277,16 @@ export type DataGridProps<TRow, TRowId> = Omit<
  */
 export type DataGridExternalFeatures = Pick<
   DataGridFeatures,
-  "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns"
+  | "columnResizing"
+  | "rowResizing"
+  | "rowHeaders"
+  | "filtering"
+  | "grouping"
+  | "columns"
+  | "rowSelection"
+  | "rowDetail"
+  | "pinnedRows"
+  | "rowOperations"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

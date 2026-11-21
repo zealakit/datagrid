@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useOptionalPinnedRows } from "../../../row-model/row-hooks.js";
+import { CONTROLS_WIDTH, PrebuiltSelectAllCell } from "./prebuilt-row-controls.js";
 import type { CSSProperties, ReactElement, ReactNode } from "react";
 import {
   Grid,
@@ -43,6 +45,7 @@ import type {
   ResolvedColumnLayoutFeatures,
   ResolvedFilteringFeatures,
   ResolvedGroupingFeatures,
+  ResolvedRowFeatures,
   ResolvedPaginationFeatures,
   ResolvedTreeFeatures,
 } from "../features.js";
@@ -93,6 +96,7 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly tree?: ResolvedTreeFeatures;
   readonly grouping?: ResolvedGroupingFeatures;
   readonly columnLayout?: ResolvedColumnLayoutFeatures;
+  readonly rowFeatures?: ResolvedRowFeatures;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -133,6 +137,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     tree,
     grouping,
     columnLayout,
+    rowFeatures,
     tableProps,
   } = props;
   // Column layout (hide / order / pin) derives the displayed columns from the resolved ones.
@@ -149,6 +154,38 @@ function PrebuiltGridViewBase<TRow, TRowId>(
   const pinnedOffsets = useOptionalPinnedOffsets<string>(grid);
   const pinnedStyle = (columnId: string) =>
     columnLayout?.pinnedStyles === false ? undefined : pinnedOffsets.getStyle(columnId);
+  const pinnedRows = useOptionalPinnedRows<TRowId>(grid);
+  const hasControls = Boolean(
+    rowFeatures?.selection || rowFeatures?.detail || rowFeatures?.operations?.reorder,
+  );
+  const leading = (rowHeaders ? 1 : 0) + (hasControls ? 1 : 0);
+  const pinnedRowStyle = (
+    rowId: TRowId,
+  ): { side: "top" | "bottom"; style: CSSProperties } | undefined => {
+    const heightOf = (id: TRowId): number => grid.getRowHeight(id) ?? DEFAULT_PINNED_ROW_HEIGHT;
+    const topIndex = pinnedRows.top.findIndex((id) => Object.is(id, rowId));
+
+    if (topIndex >= 0) {
+      const offset =
+        headerRowCount * DEFAULT_PINNED_ROW_HEIGHT +
+        pinnedRows.top.slice(0, topIndex).reduce((sum, id) => sum + heightOf(id), 0);
+
+      return { side: "top", style: { position: "sticky", top: offset, zIndex: 1 } };
+    }
+
+    const bottomIndex = [...pinnedRows.bottom].reverse().findIndex((id) => Object.is(id, rowId));
+
+    if (bottomIndex >= 0) {
+      const offset = [...pinnedRows.bottom]
+        .reverse()
+        .slice(0, bottomIndex)
+        .reduce((sum, id) => sum + heightOf(id), 0);
+
+      return { side: "bottom", style: { position: "sticky", bottom: offset, zIndex: 1 } };
+    }
+
+    return undefined;
+  };
   const [measureTarget, setMeasureTarget] = useState<HTMLElement | null>(null);
 
   useDataGridContainerWidth(
@@ -177,7 +214,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
   const hasRows = rows.length > 0;
   const showEmpty = !hasColumns || !hasRows;
   const rowCount = (showEmpty ? 1 : rows.length) + headerRowCount;
-  const columnCount = Math.max(columns.length, 1) + (rowHeaders ? 1 : 0);
+  const columnCount = Math.max(columns.length, 1) + leading;
   const tableClassName = className
     ? `data-grid-simple__table ${className}`
     : "data-grid-simple__table";
@@ -225,6 +262,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
       >
         <colgroup>
           {rowHeaders ? <col style={{ width: ROW_HEADER_WIDTH }} /> : null}
+          {hasControls ? <col style={{ width: CONTROLS_WIDTH }} /> : null}
           {columns.map((column) => (
             <PrebuiltColumnWidth key={column.id} grid={grid} columnId={column.id} />
           ))}
@@ -238,7 +276,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   rowIndex={level + 1}
                   className="data-grid-simple__head-row data-grid-simple__head-row--group"
                 >
-                  {rowHeaders ? <td role="presentation" /> : null}
+                  {leading > 0 ? <td role="presentation" colSpan={leading} /> : null}
                   {headerRow.cells.map((cell) =>
                     cell.kind === "empty" ? (
                       <td
@@ -252,7 +290,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                         scope="colgroup"
                         colSpan={cell.colSpan}
                         aria-colspan={cell.colSpan}
-                        aria-colindex={cell.colStart + (rowHeaders ? 1 : 0)}
+                        aria-colindex={cell.colStart + leading}
                         className="data-grid-simple__column-group"
                         data-group-id={String(cell.id)}
                         onClick={() => {
@@ -297,6 +335,9 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   data-frozen-gutter="true"
                 />
               )
+            ) : null}
+            {hasControls && rowFeatures ? (
+              <PrebuiltSelectAllCell grid={grid} rows={rowFeatures} />
             ) : null}
             {columns.map((column, columnIndex) => {
               const label = columnLabel(column);
@@ -363,7 +404,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                       onKeyDown: sortProps.onKeyDown,
                     }
                   : {}),
-                columnIndex: columnIndex + (rowHeaders ? 2 : 1),
+                columnIndex: columnIndex + leading + 1,
                 ...(headerLayout
                   ? {
                       "data-frozen-column": headerLayout.frozen ? "true" : undefined,
@@ -424,6 +465,9 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   columnResizing={columnResizing}
                   rowResizing={rowResizing}
                   getPinnedStyle={pinnedStyle}
+                  hasControls={hasControls}
+                  {...(rowFeatures ? { rowFeatures } : {})}
+                  {...(pinnedRowStyle(rowId) ? { pinnedRow: pinnedRowStyle(rowId) as never } : {})}
                   {...(tree ? { toggleLabel: tree.toggleLabel } : {})}
                   {...(grouping ? { toggleLabel: grouping.toggleLabel, grouping } : {})}
                   {...(rowProps ? { rowProps } : {})}
@@ -459,6 +503,8 @@ function PrebuiltGridViewBase<TRow, TRowId>(
  * Prebuilt table renderer. Frozen layout is composed in a dedicated component so
  * grids that do not opt in do not subscribe to sizing/header changes for it.
  */
+const DEFAULT_PINNED_ROW_HEIGHT = 36;
+
 export function PrebuiltGridView<TRow, TRowId>(
   props: PrebuiltGridViewProps<TRow, TRowId>,
 ): ReactElement {
