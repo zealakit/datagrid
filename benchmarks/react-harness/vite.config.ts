@@ -20,6 +20,10 @@ export default defineConfig({
         find: /^@zealakit\/datagrid-core$/,
         replacement: fileURLToPath(new URL("../../packages/core/src/index.ts", import.meta.url)),
       },
+      {
+        find: /^@zealakit\/datagrid-dom\/(.+)$/,
+        replacement: `${fileURLToPath(new URL("../../packages/dom/src", import.meta.url))}/$1.ts`,
+      },
     ],
   },
   server: {

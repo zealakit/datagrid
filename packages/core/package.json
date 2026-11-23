@@ -2,96 +2,100 @@
   "name": "@zealakit/datagrid-core",
   "version": "0.0.0",
   "private": true,
-  "description": "Private, framework-agnostic engine for Zealakit Data Grid (Zealagrid) adapters. Bundled into adapters and never published.",
+  "description": "Private, framework-agnostic engine for Zealakit Data Grid (Zealagrid) adapters. Vendored into the adapter tarball and never published.",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "main": "./src/index.ts",
-  "module": "./src/index.ts",
-  "types": "./src/index.ts",
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./foundation": {
-      "types": "./src/foundation/index.ts",
-      "import": "./src/foundation/index.ts"
+      "types": "./dist/foundation/index.d.ts",
+      "import": "./dist/foundation/index.js"
     },
     "./view": {
-      "types": "./src/view/index.ts",
-      "import": "./src/view/index.ts"
+      "types": "./dist/view/index.d.ts",
+      "import": "./dist/view/index.js"
     },
     "./store": {
-      "types": "./src/store/index.ts",
-      "import": "./src/store/index.ts"
+      "types": "./dist/store/index.d.ts",
+      "import": "./dist/store/index.js"
     },
     "./headers": {
-      "types": "./src/headers/index.ts",
-      "import": "./src/headers/index.ts"
+      "types": "./dist/headers/index.d.ts",
+      "import": "./dist/headers/index.js"
     },
     "./sizing": {
-      "types": "./src/sizing/index.ts",
-      "import": "./src/sizing/index.ts"
+      "types": "./dist/sizing/index.d.ts",
+      "import": "./dist/sizing/index.js"
     },
     "./selection": {
-      "types": "./src/selection/index.ts",
-      "import": "./src/selection/index.ts"
+      "types": "./dist/selection/index.d.ts",
+      "import": "./dist/selection/index.js"
     },
     "./editing": {
-      "types": "./src/editing/index.ts",
-      "import": "./src/editing/index.ts"
+      "types": "./dist/editing/index.d.ts",
+      "import": "./dist/editing/index.js"
     },
     "./history": {
-      "types": "./src/history/index.ts",
-      "import": "./src/history/index.ts"
+      "types": "./dist/history/index.d.ts",
+      "import": "./dist/history/index.js"
     },
     "./clipboard": {
-      "types": "./src/clipboard/index.ts",
-      "import": "./src/clipboard/index.ts"
+      "types": "./dist/clipboard/index.d.ts",
+      "import": "./dist/clipboard/index.js"
     },
     "./keyboard": {
-      "types": "./src/keyboard/index.ts",
-      "import": "./src/keyboard/index.ts"
+      "types": "./dist/keyboard/index.d.ts",
+      "import": "./dist/keyboard/index.js"
     },
     "./grid": {
-      "types": "./src/grid/index.ts",
-      "import": "./src/grid/index.ts"
+      "types": "./dist/grid/index.d.ts",
+      "import": "./dist/grid/index.js"
     },
     "./modules": {
-      "types": "./src/modules/index.ts",
-      "import": "./src/modules/index.ts"
+      "types": "./dist/modules/index.d.ts",
+      "import": "./dist/modules/index.js"
     },
     "./row-model": {
-      "types": "./src/row-model/index.ts",
-      "import": "./src/row-model/index.ts"
+      "types": "./dist/row-model/index.d.ts",
+      "import": "./dist/row-model/index.js"
     },
     "./data-source": {
-      "types": "./src/data-source/index.ts",
-      "import": "./src/data-source/index.ts"
+      "types": "./dist/data-source/index.d.ts",
+      "import": "./dist/data-source/index.js"
     },
     "./serialization": {
-      "types": "./src/serialization/index.ts",
-      "import": "./src/serialization/index.ts"
+      "types": "./dist/serialization/index.d.ts",
+      "import": "./dist/serialization/index.js"
     },
     "./fill": {
-      "types": "./src/fill/index.ts",
-      "import": "./src/fill/index.ts"
+      "types": "./dist/fill/index.d.ts",
+      "import": "./dist/fill/index.js"
     },
     "./rows": {
-      "types": "./src/rows/index.ts",
-      "import": "./src/rows/index.ts"
+      "types": "./dist/rows/index.d.ts",
+      "import": "./dist/rows/index.js"
     },
     "./columns": {
-      "types": "./src/columns/index.ts",
-      "import": "./src/columns/index.ts"
+      "types": "./dist/columns/index.d.ts",
+      "import": "./dist/columns/index.js"
     }
   },
   "scripts": {
-    "build": "tsc --noEmit -p tsconfig.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist"
   },
   "devDependencies": {
     "typescript": "catalog:"
-  }
+  },
+  "files": [
+    "dist"
+  ]
 }

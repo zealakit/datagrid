@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 
 const targets: readonly string[] = [
   "packages/core/dist",
+  "packages/dom/dist",
   "packages/react/dist",
   "packages/vue/dist",
   "packages/svelte/dist",

@@ -1,8 +1,24 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
+
+const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   // Svelte ships separate client and server runtimes; its reactivity needs the client build in jsdom.
-  resolve: { conditions: ["browser"] },
+  resolve: {
+    conditions: ["browser"],
+    alias: [
+      { find: /^@zealakit\/datagrid-core$/, replacement: src("./packages/core/src/index.ts") },
+      {
+        find: /^@zealakit\/datagrid-core\/(.+)$/,
+        replacement: `${src("./packages/core/src")}/$1/index.ts`,
+      },
+      {
+        find: /^@zealakit\/datagrid-dom\/(.+)$/,
+        replacement: `${src("./packages/dom/src")}/$1.ts`,
+      },
+    ],
+  },
   test: {
     include: ["packages/*/tests/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**", "packages/react/tests/browser/**"],
