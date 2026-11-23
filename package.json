@@ -47,8 +47,11 @@
     "clean": "node --experimental-strip-types scripts/clean.ts",
     "changeset": "changeset",
     "version-packages": "changeset version",
-    "release": "changeset publish",
-    "release:beta": "changeset publish --tag beta"
+    "release": "node --experimental-strip-types scripts/publish.ts --publish",
+    "release:beta": "node --experimental-strip-types scripts/publish.ts --publish --tag beta",
+    "pack:packages": "node --experimental-strip-types scripts/pack-packages.ts",
+    "test:scripts": "node --experimental-strip-types --test scripts/tests/*.test.ts",
+    "release:check": "node --experimental-strip-types scripts/publish.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
