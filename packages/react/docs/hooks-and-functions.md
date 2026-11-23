@@ -518,6 +518,31 @@ const result = setDataGridLayoutState(grid, JSON.parse(localStorage.getItem("gri
 - **Prebuilt.** `features.export: true | { filename, delimiter, scope }` adds "Export CSV" to the context menu
   (needs `contextMenu`); its label comes from `messages.exportCsv`.
 
+### TanStack Table interop
+
+TanStack Table keeps the row model (sorting, filtering, grouping, pagination) and the column definitions; the grid
+adds editing, range selection, clipboard, history and focus. Pick one row model: do not install the grid's
+`sorting`/`filtering`/`grouping`/`pagination` modules next to TanStack's.
+
+```ts
+const table = useReactTable({ data, columns, state, getCoreRowModel: getCoreRowModel(), /* … */ });
+const binding = useMemo(
+  () =>
+    fromTanStackTable(table, {
+      commitCellChanges: (changes) => save(changes),
+      columns: { name: { component: NameEditor } }, // editors and codecs by column id
+    }),
+  [], // create once
+);
+
+useEffect(() => binding.sync(), [table.getRowModel().rows, table.getVisibleLeafColumns().length]);
+```
+
+`fromTanStackTable(table, options)` returns `{ grid, sync, dispose }`. Row IDs are TanStack row IDs, columns are
+`table.getVisibleLeafColumns()` (their `accessorFn` reads the value), and `sync()` calls `updateView`, so the
+selection and an active edit survive by ID (a selection on a row that left the page moves onto a displayed
+row). Only a structural `TanStackTableLike` is required, so there is no `@tanstack/*` dependency.
+
 ## When to use this layer
 
 Use Hooks & Functions when:

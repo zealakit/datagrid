@@ -20,8 +20,8 @@ Read these before making changes:
 ## Project in one paragraph
 
 Zealakit Data Grid (`zealakit-datagrid`) is a pnpm workspace for a headless data grid. A private, framework-agnostic core
-is bundled into framework adapters. React is the first public adapter; Vue and Svelte are
-private skeletons. Live demos ship in `apps/docs`.
+is bundled into framework adapters through a private, framework-free DOM layer. React is the first
+public adapter; Vue and Svelte are private, unpublished adapters. Live demos ship in `apps/docs`.
 
 **Current phase: Phase 13 — v1.0.0-beta.1 release-candidate validation.** Identity, immutable store
 snapshots, selection, editing, clipboard, history, performance work, and the React adapter
@@ -55,13 +55,30 @@ implemented. Do not begin them without an explicit request.
 | --------------------------------- | ------------------------------------------------------------------------- |
 | `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
 | `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
-| `packages/vue`, `packages/svelte` | Private skeletons; no implementations yet                                 |
+| `packages/dom`                    | Private, source-only, framework-free runtime + types shared by adapters   |
+| `packages/vue`, `packages/svelte` | Private adapters (not published yet); pass the shared conformance suite   |
 | `apps/docs`                       | Astro Starlight documentation website and live demos                      |
 
 Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
 it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.
 
 ## Architecture guardrails
+
+### Layers
+
+- `core → dom → {react, vue, svelte}`. `dom` holds the grid instance runtime (`createDataGrid`, focus manager,
+  clipboard/fill/sizing methods, announcements), the framework-neutral public types, the shared keyboard bridge
+  (`handleGridKeyDown`), the cell-state reader, `attachGridInteractions` (pointer/clipboard/keyboard wiring for
+  Vue/Svelte/plain DOM) and the TanStack interop. It imports Core only. No adapter imports another adapter;
+  `pnpm check:domains` enforces it.
+- Public declarations of every adapter inline the `dom` types and never mention `dom` or `core`. A runtime
+  function from `dom` that an adapter exports must be wrapped in the adapter's own source file (the d.ts bundler
+  would otherwise emit the implementation).
+- All adapters must pass `packages/dom/tests/conformance` (roving tabindex, arrow/Shift+Arrow focus + minimal
+  re-renders, editor lifecycle across unmount, paste validation failure). Add a scenario there before adding
+  adapter-specific behavior.
+- TanStack Table: interop helper only (`fromTanStackTable(table).sync()`); pick one row model, never install the
+  grid's row-model modules next to TanStack's.
 
 ### Core
 

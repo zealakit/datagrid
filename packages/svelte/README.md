@@ -1,27 +1,37 @@
 # @zealakit/datagrid-svelte
 
-**Planned — not implemented.** Placeholder for the planned Zealakit Data Grid (Zealagrid) Svelte adapter built on the
-same private core.
+Svelte 5 adapter for Zealakit Data Grid (Zealagrid). **Private and unpublished for now**: it passes the shared
+adapter conformance suite. It ships readers, actions and editor bindings as plain TypeScript (no `.svelte`
+components yet), so it works with runes without a compiler step of its own.
 
-## Goal
+```svelte
+<script lang="ts">
+  import { createDataGrid, dataGridCell, dataGridCellAction, dataGridContainer, dataGridEditing } from "@zealakit/datagrid-svelte";
 
-Parity with `@zealakit/datagrid-react`: headless markup, explicit editing, selection, range,
-clipboard and history, with Svelte idioms instead of React hooks.
+  const grid = createDataGrid({ rows, columns, getRowId: (row) => row.id }); // once
+  const editing = dataGridEditing(grid);
+</script>
 
-| Concern    | Svelte adapter would own                                 |
-| ---------- | -------------------------------------------------------- |
-| Reactivity | A store/`$state` bridge over immutable core snapshots    |
-| Editable   | Column editor components with the same explicit contract |
-| Keyboard   | DOM normalization, composition guards, focus movement    |
-| Clipboard  | Clipboard events and the typed cache                     |
-| A11y       | The same composable props, adapted to Svelte actions     |
+<div role="grid" use:dataGridContainer={{ grid, rowCount: rows.length, columnCount: columns.length }}>
+  {#each rows as row, index}
+    <div role="row" aria-rowindex={index + 1}>
+      {#each columns as column}
+        <div use:dataGridCellAction={{ grid, cell: { rowId: row.id, columnId: column.id } }}>
+          {column.getValue(row)}
+        </div>
+      {/each}
+    </div>
+  {/each}
+</div>
+```
 
-## Status
-
-Nothing is published, and the public API is not frozen. The React adapter is the reference
-implementation.
-
-## Contributing
-
-Start with [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) (engine contract) and
-[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) (reference adapter).
+- **Readers** (`createSubscriber` based; reading `.current` inside `$derived`/`$effect`/template subscribes that
+  reaction): `dataGridState`, `dataGridView`, `dataGridEditing`, `dataGridRange`, `dataGridCell(grid, cell)`
+  (`state`, `attrs`; only that cell's own changes invalidate it).
+- **Actions**: `use:dataGridContainer` (role/ARIA attributes, focus-fallback registration, keyboard bridge,
+  pointer range selection, clipboard events) and `use:dataGridCellAction` (roving tabindex and state attributes,
+  focus registration, focus fallback when a focused cell is destroyed; it keeps working without reactivity).
+- **Editors**: `getDataGridEditorBindings(grid, cell)` returns `null` unless that cell is being edited, otherwise
+  `{ component, props, focusTarget }` to spread into the column's editor component. Unmounting never commits.
+- `fromTanStackTable(table).sync()` binds a TanStack Table (pick one row model).
+- Not yet: `.svelte` Base/Prebuilt components with snippets, virtualizer reader, published build.

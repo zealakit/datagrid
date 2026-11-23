@@ -321,6 +321,11 @@ for (const rules of [coreRules, reactRules]) {
     if (adapter && adapter[1] !== rules.name) {
       report("adapters: cross import", `${rel(edge.from)} -> ${edge.specifier}`);
     }
+
+    // Rule 6: Core stays below the DOM layer and the adapters.
+    if (rules.name === "core" && /^@zealakit\/datagrid-(dom|react|vue|svelte)\b/.test(edge.specifier)) {
+      report("core: imports a higher layer", `${rel(edge.from)} -> ${edge.specifier}`);
+    }
   }
 
   // Rule 2: the root entry only re-exports.
@@ -342,6 +347,27 @@ for (const rules of [coreRules, reactRules]) {
   console.log(
     `${rules.name}: ${files.length} files, ${edges.length} imports, ${unassigned} files not in a domain folder yet`,
   );
+}
+
+// Rules 5 and 6 for the packages without folder tables: dom sits between core and the adapters,
+// and no adapter imports another adapter.
+for (const name of ["dom", "vue", "svelte"] as const) {
+  const srcRoot = join(repoRoot, "packages", name, "src");
+  const files = listSourceFiles(srcRoot);
+  const edges = files.flatMap(readEdges);
+
+  for (const edge of edges) {
+    const adapter = /^@zealakit\/datagrid-(react|vue|svelte)\b/.exec(edge.specifier);
+
+    if (adapter && (name === "dom" || adapter[1] !== name)) {
+      report(
+        name === "dom" ? "dom: imports an adapter" : "adapters: cross import",
+        `${relative(repoRoot, edge.from)} -> ${edge.specifier}`,
+      );
+    }
+  }
+
+  console.log(`${name}: ${files.length} files, ${edges.length} imports`);
 }
 
 console.log("");

@@ -1,12 +1,13 @@
 import { useCallback, useId, useRef } from "react";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
-import type { ReactElement } from "react";
+import type { ComponentType, ReactElement } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { useDataGridCell, useDataGridEditing, useDataGridView } from "../../state/hooks.js";
 import { getInternal } from "../../shared/internal.js";
 import type {
   DataGridColumn,
   DataGridEditorA11y,
+  DataGridEditorProps,
   DataGridEditorSlotProps,
 } from "../../types/index.js";
 
@@ -142,7 +143,8 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
     TRowId,
     TColumnId
   >;
-  const Editor = column.component;
+  // The shared type is framework-neutral; React renders function and class components alike.
+  const Editor = column.component as ComponentType<DataGridEditorProps<TRow, TRowId, TColumnId>>;
 
   if (!Editor) {
     return null;

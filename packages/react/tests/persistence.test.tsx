@@ -136,9 +136,7 @@ describe("layout state", () => {
     const source = make({}, "grouping");
 
     act(() => {
-      (
-        source.getModule("grouping")?.api as never as { setGrouping(c: string[]): void }
-      ).setGrouping(["qty"]);
+      moduleApi<{ setGrouping(c: string[]): void }>(source, "grouping").setGrouping(["qty"]);
     });
 
     const state = getDataGridLayoutState(source);
@@ -252,10 +250,9 @@ describe("layout state", () => {
         (input) => {
           expect(() => setDataGridLayoutState(grid, input)).not.toThrow();
 
-          const columns = (
-            grid.getModule("columns")?.api as never as {
-              getColumnView(): { order: string[] };
-            }
+          const columns = moduleApi<{ getColumnView(): { order: string[] } }>(
+            grid,
+            "columns",
           ).getColumnView();
 
           // Unknown or duplicated columns never enter the layout.
@@ -288,9 +285,9 @@ describe("layout state", () => {
       vi.advanceTimersByTime(100);
     });
     expect(onChange).toHaveBeenCalledTimes(1);
-    expect((onChange.mock.calls[0]?.[0] as DataGridLayoutState).columnWidths).toEqual({
-      name: 210,
-    });
+    const [reported] = onChange.mock.calls[0] as [DataGridLayoutState];
+
+    expect(reported.columnWidths).toEqual({ name: 210 });
 
     const state = (controls as unknown as ReturnType<typeof useDataGridLayoutState>).getState();
 
@@ -339,9 +336,10 @@ describe("csv export and import", () => {
     const grid = make();
 
     act(() => {
-      (
-        grid.getModule("columns")?.api as never as { setColumnHidden(id: string, h: boolean): void }
-      ).setColumnHidden("extra", true);
+      moduleApi<{ setColumnHidden(id: string, h: boolean): void }>(grid, "columns").setColumnHidden(
+        "extra",
+        true,
+      );
     });
 
     expect(getDataGridExportMatrix(grid, { scope: "all" }).columnIds).toEqual([

@@ -18,6 +18,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
-    "typescript": "catalog:"
+    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid-dom": "workspace:*",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vue": "^3.5.46"
   }
 }

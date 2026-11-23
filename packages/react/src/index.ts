@@ -204,6 +204,12 @@ export { useDataGridFrozenLayout } from "./frozen-layout/index.js";
 export { useDataGridHistory } from "./history/index.js";
 export { useDataGridKeyboard } from "./keyboard/index.js";
 export { useDataGridRangeSelection } from "./selection/index.js";
+export { fromTanStackTable } from "./tanstack/tanstack.js";
+export type {
+  TanStackGridBinding,
+  TanStackGridOptions,
+  TanStackTableLike,
+} from "./tanstack/tanstack.js";
 export { useDataGridLoading, useDataGridPendingWrites } from "./server/index.js";
 export {
   getDataGridLayoutState,

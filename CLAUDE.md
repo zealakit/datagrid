@@ -22,7 +22,7 @@ React 18 plus TypeScript 7 and 5.9. Nothing is published. Public APIs, docs, exa
 package metadata, and validation commands are release-critical.
 
 Rich/Excel-only clipboard formats, multi-range selection, collaborative/persistent/time-travel history,
-Vue/Svelte adapters, a disabled/read-only capability system, a
+a disabled/read-only capability system, publishing the Vue/Svelte adapters, a
 floating editor layer, and Phase 14+ work are not implemented. Do not start them without an
 explicit request. Editor layer placement and the TanStack Table adapter remain open decisions.
 

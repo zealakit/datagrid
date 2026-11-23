@@ -1,5 +1,3 @@
-import type { ComponentType } from "react";
-
 /**
  * Adapter-owned cell identity. It intentionally mirrors the Core shape so the
  * public declaration does not import the private Core package.
@@ -283,9 +281,15 @@ export type DataGridEditorProps<TRow, TRowId, TColumnId> = {
   readonly registerFocusTarget: (element: HTMLElement | null) => void;
 };
 
-export type DataGridEditorComponent<TRow, TRowId, TColumnId> = ComponentType<
-  DataGridEditorProps<TRow, TRowId, TColumnId>
->;
+/**
+ * An editor component of the adapter's framework. React function and class components satisfy this
+ * shape; each adapter renders it with its own mechanism.
+ */
+export type DataGridEditorComponent<TRow, TRowId, TColumnId> =
+  | ((props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown)
+  | (new (
+      props: DataGridEditorProps<TRow, TRowId, TColumnId>,
+    ) => unknown);
 
 import type {
   DataGridAggregateFn,

@@ -1,46 +1,20 @@
 import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { useIsomorphicLayoutEffect } from "../shared/use-isomorphic-layout-effect.js";
-import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { createCellAddress } from "@zealakit/datagrid-core/foundation";
 import { getInternal } from "../shared/internal.js";
+import { createCellStateReader, formatEdges } from "@zealakit/datagrid-dom/state/cell-state";
 import type {
   DataGrid,
   DataGridCellAddress,
   DataGridCellProps,
   DataGridCellResult,
-  DataGridCellState,
   DataGridEditingSession,
-  DataGridRangeEdges,
   DataGridResolvedCapabilities,
   DataGridResolvedRange,
   DataGridSelectionState,
   DataGridState,
   DataGridView,
 } from "../types/index.js";
-
-type CellSnapshot = DataGridCellState & {
-  readonly dataVersion: number;
-  readonly pinned: "left" | "right" | undefined;
-  readonly pinnedEdge: boolean;
-};
-
-function sameEdges(a: DataGridRangeEdges | null, b: DataGridRangeEdges | null): boolean {
-  if (a === null || b === null) {
-    return a === b;
-  }
-
-  return a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
-}
-
-function formatEdges(edges: DataGridRangeEdges): string | undefined {
-  const sides: string[] = [];
-
-  if (edges.top) sides.push("top");
-  if (edges.right) sides.push("right");
-  if (edges.bottom) sides.push("bottom");
-  if (edges.left) sides.push("left");
-
-  return sides.length > 0 ? sides.join(" ") : undefined;
-}
 
 export function useDataGridState<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
@@ -164,87 +138,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     (listener: () => void) => internal.store.subscribeCell(address, listener),
     [internal, address],
   );
-  const snapshotRef = useRef<CellSnapshot | null>(null);
-
-  const getSnapshot = useCallback((): CellSnapshot => {
-    const dataVersion = internal.store.getCellVersion(address);
-    const state = internal.store.getState();
-    const active = cellAddressesEqual(state.activeCell, address);
-    const isSelectedCell = cellAddressesEqual(state.selectedCell, address);
-    const rangeInfo = internal.store.getCellRangeInfo(address);
-    const selected = isSelectedCell || rangeInfo.inRange;
-    const editing = state.editing !== null && cellAddressesEqual(state.editing.cell, address);
-    const editable = internal.store.isCellEditable(address);
-    const search = internal.store.getModule("search")?.api as
-      | { isMatch(cell: typeof address): boolean; isCurrent(cell: typeof address): boolean }
-      | undefined;
-    const layout = internal.store.getModule("columns")?.api as
-      | {
-          getColumnView(): {
-            hidden: ReadonlySet<unknown>;
-            pinned: { left: readonly unknown[]; right: readonly unknown[] };
-          };
-        }
-      | undefined;
-    let pinned: "left" | "right" | undefined;
-    let pinnedEdge = false;
-
-    if (layout) {
-      const { hidden, pinned: groups } = layout.getColumnView();
-      const left = groups.left.filter((id) => !hidden.has(id));
-      const right = groups.right.filter((id) => !hidden.has(id));
-
-      if (left.includes(address.columnId)) {
-        pinned = "left";
-        pinnedEdge = Object.is(left[left.length - 1], address.columnId);
-      } else if (right.includes(address.columnId)) {
-        pinned = "right";
-        pinnedEdge = Object.is(right[0], address.columnId);
-      }
-    }
-
-    const searchMatch = search ? search.isMatch(address) : false;
-    const searchCurrent = search ? search.isCurrent(address) : false;
-    const cached = snapshotRef.current;
-
-    if (
-      cached &&
-      cached.dataVersion === dataVersion &&
-      cached.active === active &&
-      cached.selected === selected &&
-      cached.isSelectedCell === isSelectedCell &&
-      cached.inRange === rangeInfo.inRange &&
-      cached.isRangeAnchor === rangeInfo.isAnchor &&
-      sameEdges(cached.rangeEdges, rangeInfo.edges) &&
-      cached.editing === editing &&
-      cached.pinned === pinned &&
-      cached.pinnedEdge === pinnedEdge &&
-      cached.searchMatch === searchMatch &&
-      cached.searchCurrent === searchCurrent &&
-      cached.editable === editable
-    ) {
-      return cached;
-    }
-
-    const next = Object.freeze({
-      active,
-      selected,
-      isSelectedCell,
-      inRange: rangeInfo.inRange,
-      isRangeAnchor: rangeInfo.isAnchor,
-      rangeEdges: rangeInfo.edges,
-      editing,
-      editable,
-      searchMatch,
-      searchCurrent,
-      pinned,
-      pinnedEdge,
-      dataVersion,
-    });
-    snapshotRef.current = next;
-
-    return next;
-  }, [internal, address]);
+  const readSnapshot = useMemo(() => createCellStateReader(internal, address), [internal, address]);
+  const getSnapshot = readSnapshot;
 
   const cellState = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const id = useId();

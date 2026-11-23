@@ -1,6 +1,6 @@
 import type { KeyboardEventHandler, MouseEvent as ReactMouseEvent, MouseEventHandler } from "react";
-import type { DataGridCellAddress } from "./editing.js";
-import type { DataGrid } from "./data-grid.js";
+import type { DataGridCellAddress } from "@zealakit/datagrid-dom/types/index";
+import type { DataGrid } from "@zealakit/datagrid-dom/types/index";
 
 export type DataGridContextMenuState<TRowId, TColumnId> = {
   readonly cell: DataGridCellAddress<TRowId, TColumnId>;

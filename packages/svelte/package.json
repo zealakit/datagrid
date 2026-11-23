@@ -18,6 +18,10 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid-dom": "workspace:*",
+    "jsdom": "catalog:",
+    "svelte": "^5.59.1",
     "typescript": "catalog:"
   }
 }

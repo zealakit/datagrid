@@ -99,6 +99,7 @@ const expectedRuntimeExports = [
   "useDataGridRange",
   "useDataGridRangeSelection",
   "useDataGridAutoScroll",
+  "fromTanStackTable",
   "downloadText",
   "exportDataGridCsv",
   "exportDataGridCsvChunks",

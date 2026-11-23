@@ -28,8 +28,9 @@ data-grid/
 ├── apps/docs/                   # Astro Starlight docs + live demos
 ├── packages/core/               # Private, framework-agnostic core (source-only)
 ├── packages/react/              # Public React adapter, ESM, built with Rslib
-├── packages/vue/                # Vue adapter skeleton (private)
-├── packages/svelte/             # Svelte adapter skeleton (private)
+├── packages/dom/                # Framework-free runtime + types shared by adapters (private)
+├── packages/vue/                # Vue adapter (private, unpublished)
+├── packages/svelte/             # Svelte 5 adapter (private, unpublished)
 ├── benchmarks/                  # Core + React browser benchmarks
 ├── .agent/                      # Canonical agent instructions and skills
 │   └── skills/                  # Focused core-development, React, and testing skills
@@ -61,7 +62,7 @@ data-grid/
 9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
    for release-candidate validation, external consumer checks, compatibility verification, and
    publishing readiness. Do not add product features, fill handles, HTML/rich/Excel clipboard
-   formats, collaborative/persistent/time-travel history, Vue/Svelte adapters, a built-in
+   formats, collaborative/persistent/time-travel history, publishing the Vue/Svelte adapters, a built-in
    virtualization engine, a floating editor layer, a disabled/read-only permission system, or
    Phase 14+ work without an explicit request. Do not publish packages, create tags, or deploy.
 
@@ -78,8 +79,9 @@ are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 | --------------------------- | -------------------------------------------------- | ------- |
 | `@zealakit/datagrid-core`   | Framework-independent logic, bundled into adapters | No      |
 | `@zealakit/datagrid-react`  | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealakit/datagrid-vue`    | Future Vue adapter skeleton                        | No      |
-| `@zealakit/datagrid-svelte` | Future Svelte adapter skeleton                     | No      |
+| `@zealakit/datagrid-dom`    | Framework-free DOM layer shared by adapters        | No      |
+| `@zealakit/datagrid-vue`    | Vue adapter (conformance suite green, unpublished) | No      |
+| `@zealakit/datagrid-svelte` | Svelte adapter (conformance suite green, unpublished) | No   |
 | `@zealakit/datagrid-docs`   | Astro Starlight documentation website + demos      | No      |
 
 ### Core packaging rules

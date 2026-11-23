@@ -1,0 +1,23 @@
+{
+  "name": "@zealakit/datagrid-dom",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Private, framework-free DOM layer shared by the Zealakit Data Grid adapters. Bundled into adapters and never published.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    "./*": {
+      "types": "./src/*.ts",
+      "import": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@tanstack/table-core": "^8.21.3",
+    "@zealakit/datagrid-core": "workspace:*",
+    "typescript": "catalog:"
+  }
+}
