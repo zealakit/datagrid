@@ -2,18 +2,22 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { distJsText } from "./lib-dist.ts";
 
 /**
- * Bundle size budget for `dist/index.js` (gzip). Fails when growth exceeds `toleranceRatio`
- * over the committed baseline. `--update` records the current size as the new baseline.
+ * Shipped size budget (gzip of every `.js` file in the core, dom and react dists, which is what the
+ * vendored tarball contains). Fails when growth exceeds `toleranceRatio` over the committed
+ * baseline. `--update` records the current size as the new baseline.
  */
 const root = process.cwd();
-const bundle = join(root, "packages/react/dist/index.js");
 const budgetPath = join(root, "scripts/size-budget.json");
 
-assert.ok(existsSync(bundle), "Run `pnpm build` before checking the size budget.");
+assert.ok(
+  existsSync(join(root, "packages/react/dist")),
+  "Run `pnpm build` before checking the size budget.",
+);
 
-const size = gzipSync(readFileSync(bundle)).length;
+const size = gzipSync(distJsText(root)).length;
 
 if (process.argv.includes("--update") || !existsSync(budgetPath)) {
   writeFileSync(
@@ -30,7 +34,7 @@ if (process.argv.includes("--update") || !existsSync(budgetPath)) {
 
   assert.ok(
     size <= limit,
-    `dist/index.js is ${size} bytes gzip, over the ${limit} limit (${budget.gzipBytes} +${budget.toleranceRatio * 100}%). Reduce it or run \`pnpm size:update\`.`,
+    `shipped dist (core+dom+react) is ${size} bytes gzip, over the ${limit} limit (${budget.gzipBytes} +${budget.toleranceRatio * 100}%). Reduce it or run \`pnpm size:update\`.`,
   );
   console.log(`Size OK: ${size} bytes gzip (limit ${limit}).`);
 }

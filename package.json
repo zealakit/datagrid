@@ -29,8 +29,8 @@
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "check:domains": "node --experimental-strip-types scripts/check-domains.ts",
-    "api:check": "node --experimental-strip-types scripts/check-api.ts",
-    "api:update": "node --experimental-strip-types scripts/check-api.ts --update",
+    "api:check": "pnpm --filter @zealakit/datagrid-react api:rollup && node --experimental-strip-types scripts/check-api.ts",
+    "api:update": "pnpm --filter @zealakit/datagrid-react api:rollup && node --experimental-strip-types scripts/check-api.ts --update",
     "size:check": "node --experimental-strip-types scripts/check-size.ts",
     "size:update": "node --experimental-strip-types scripts/check-size.ts --update",
     "check:install-scripts": "node --experimental-strip-types scripts/check-install-scripts.ts",
@@ -51,7 +51,8 @@
     "release:beta": "node --experimental-strip-types scripts/publish.ts --publish --tag beta",
     "pack:packages": "node --experimental-strip-types scripts/pack-packages.ts",
     "test:scripts": "node --experimental-strip-types --test scripts/tests/*.test.ts",
-    "release:check": "node --experimental-strip-types scripts/publish.ts"
+    "release:check": "node --experimental-strip-types scripts/publish.ts",
+    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm test:scripts && pnpm lint && pnpm format:check && pnpm check:domains && pnpm validate:package && pnpm api:check && pnpm size:check"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",

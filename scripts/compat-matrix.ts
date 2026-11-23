@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { packVendoredTarball } from "./pack-packages.ts";
 
 /**
  * Installs the packed React adapter into a clean consumer with a specific React and TypeScript
@@ -18,8 +19,6 @@ function arg(name: string, fallback: string): string {
 
 const react = arg("react", "19");
 const typescript = arg("typescript", "5.9");
-const root = process.cwd();
-const reactDir = join(root, "packages/react");
 const run = (command: string, args: string[], cwd: string): string =>
   execFileSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
 
@@ -27,11 +26,7 @@ const packDir = mkdtempSync(join(tmpdir(), "datagrid-pack-"));
 const consumer = mkdtempSync(join(tmpdir(), "datagrid-compat-"));
 
 try {
-  run("pnpm", ["pack", "--pack-destination", packDir], reactDir);
-
-  const tarball = readdirSync(packDir).find((file) => file.endsWith(".tgz"));
-
-  assert.ok(tarball, "pnpm pack produced no tarball");
+  const tarball = packVendoredTarball(packDir);
 
   writeFileSync(
     join(consumer, "package.json"),
@@ -43,7 +38,7 @@ try {
       "install",
       "--no-audit",
       "--no-fund",
-      join(packDir, tarball),
+      tarball,
       `react@${react}`,
       `react-dom@${react}`,
       `@types/react@${react}`,

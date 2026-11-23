@@ -11,11 +11,12 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
+import { distJsText } from "./lib-dist.ts";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
 const distPath = join(reactDir, "dist/index.js");
-const distDeclaration = join(reactDir, "dist/index.d.ts");
+const distDeclaration = join(reactDir, ".api/index.d.ts");
 const viteBin = join(root, "node_modules/vite/bin/vite.js");
 const fixtureParent = join(root, "scripts");
 const skipBuild = process.argv.includes("--skip-build");
@@ -221,11 +222,17 @@ const markerSources = {
 } as const;
 
 function buildPackage(): void {
-  execFileSync("pnpm", ["--filter", "@zealakit/datagrid-react", "build"], {
+  execFileSync("pnpm", ["build"], {
+    cwd: root,
+    stdio: "inherit",
+  });
+  execFileSync("pnpm", ["--filter", "@zealakit/datagrid-react", "api:rollup"], {
     cwd: root,
     stdio: "inherit",
   });
 }
+
+const isPackageModule = (id: string): boolean => /\/packages\/(react|core|dom)\/dist\//.test(id);
 
 function writeFixture(directory: string, scenario: Scenario): void {
   mkdirSync(directory, { recursive: true });
@@ -255,14 +262,8 @@ export default defineConfig({
           renderedExports: info.renderedExports ?? [],
           renderedLength: info.renderedLength ?? 0,
         }));
-        const packageEntry =
-          modules.find((module) => module.id === packageModule) ??
-          modules.find((module) => module.id.endsWith("/packages/react/dist/index.js"));
         mkdirSync("dist", { recursive: true });
-        writeFileSync(
-          "dist/module-info.json",
-          JSON.stringify({ modules, packageEntry }, null, 2),
-        );
+        writeFileSync("dist/module-info.json", JSON.stringify({ modules }, null, 2));
       },
     },
   ],
@@ -310,21 +311,15 @@ function buildScenario(fixtureRoot: string, scenario: Scenario): ScenarioResult 
   const bundle = readFileSync(bundlePath);
   const info = JSON.parse(readFileSync(infoPath, "utf8")) as {
     modules: Array<{ id: string; renderedExports: string[] }>;
-    packageEntry?: { id: string; renderedExports: string[] };
   };
-  const packageEntry = info.packageEntry;
 
-  assert.ok(packageEntry, `${scenario.name} did not include the package module`);
+  const packageModules = info.modules.filter((module) => isPackageModule(module.id));
 
-  const packageModules = info.modules.filter((module) =>
-    module.id.endsWith("/packages/react/dist/index.js"),
-  );
+  assert.ok(packageModules.length >= 1, `${scenario.name} did not include any package module`);
 
-  assert.equal(
-    packageModules.length,
-    1,
-    `${scenario.name} included the package module more than once`,
-  );
+  // The public barrel is a pure re-export module, so the bundler flattens it into the entry.
+  // Collect the retained exports of every shipped package module instead.
+  const renderedExports = [...new Set(packageModules.flatMap((module) => module.renderedExports))];
   assert.equal(
     new Set(info.modules.map((module) => module.id)).size,
     info.modules.length,
@@ -332,16 +327,10 @@ function buildScenario(fixtureRoot: string, scenario: Scenario): ScenarioResult 
   );
 
   for (const exported of scenario.includeExports) {
-    assert.ok(
-      packageEntry.renderedExports.includes(exported),
-      `${scenario.name} should retain ${exported}`,
-    );
+    assert.ok(renderedExports.includes(exported), `${scenario.name} should retain ${exported}`);
   }
   for (const exported of scenario.excludeExports) {
-    assert.ok(
-      !packageEntry.renderedExports.includes(exported),
-      `${scenario.name} should eliminate ${exported}`,
-    );
+    assert.ok(!renderedExports.includes(exported), `${scenario.name} should eliminate ${exported}`);
   }
 
   const bundleText = bundle.toString("utf8");
@@ -359,7 +348,7 @@ function buildScenario(fixtureRoot: string, scenario: Scenario): ScenarioResult 
 
   return {
     scenario,
-    renderedExports: packageEntry.renderedExports,
+    renderedExports,
     moduleIds: info.modules.map((module) => module.id),
     packageModuleCount: packageModules.length,
     size: statSync(bundlePath).size,
@@ -369,7 +358,9 @@ function buildScenario(fixtureRoot: string, scenario: Scenario): ScenarioResult 
 }
 
 if (!existsSync(distPath) || !existsSync(distDeclaration)) {
-  throw new Error("Build the React package first: pnpm build");
+  throw new Error(
+    "Build the packages first: pnpm build && pnpm --filter @zealakit/datagrid-react api:rollup",
+  );
 }
 if (!existsSync(viteBin)) {
   throw new Error("Vite is required at the workspace root (pnpm install)");
@@ -379,7 +370,7 @@ if (!skipBuild) {
   buildPackage();
 }
 
-const packageBundleText = readFileSync(distPath, "utf8");
+const packageBundleText = distJsText(root);
 for (const [name, marker] of Object.entries(markerSources)) {
   assert.ok(
     packageBundleText.includes(marker),

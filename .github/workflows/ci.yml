@@ -1,5 +1,5 @@
 # Validation-only CI. This workflow never publishes or creates release tags.
-# Publishing is manual: pnpm changeset publish (or pnpm release:beta for a beta)
+# Publishing is manual: pnpm release (or pnpm release:beta for a beta); both run scripts/publish.ts
 name: CI
 
 on:
@@ -34,6 +34,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm check:domains
       - run: pnpm test
+      - run: pnpm test:scripts
       - run: pnpm build
       - run: pnpm validate:package
       - run: pnpm validate:tree-shaking --skip-build

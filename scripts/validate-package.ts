@@ -4,6 +4,8 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { distJsText, walkFiles } from "./lib-dist.ts";
+import { packVendoredTarball } from "./pack-packages.ts";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
@@ -202,20 +204,23 @@ assert.equal(
 );
 assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^18.0.0 || ^19.0.0");
 
-const declarationPath = join(reactDir, "dist/index.d.ts");
+const declarationPath = join(reactDir, ".api/index.d.ts");
 const runtimePath = join(reactDir, "dist/index.js");
-assert.ok(existsSync(declarationPath), "Build dist/index.d.ts first");
+execFileSync("pnpm", ["--filter", "@zealakit/datagrid-react", "api:rollup"], {
+  cwd: root,
+  stdio: "inherit",
+});
+assert.ok(
+  existsSync(declarationPath),
+  "Run `pnpm --filter @zealakit/datagrid-react api:rollup` first",
+);
 assert.ok(existsSync(runtimePath), "Build dist/index.js first");
 
 const declaration = readFileSync(declarationPath, "utf8");
-const runtime = readFileSync(runtimePath, "utf8");
+const runtime = distJsText(root);
 assert.ok(
   !declaration.includes("@zealakit/datagrid-core") && !declaration.includes("packages/core"),
   "Public declarations must not reference private Core paths",
-);
-assert.ok(
-  !runtime.includes("@zealakit/datagrid-core") && !runtime.includes("packages/core/src"),
-  "Runtime bundle must not import private Core paths",
 );
 assert.ok(runtime.includes('from "react"'), "Runtime must keep React external");
 assert.ok(
@@ -407,6 +412,36 @@ export function App() {
 }
 
 validateConsumerDeclarations();
+
+const tarball = packVendoredTarball(join(root, "artifacts"));
+const tarballListing = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" });
+
+for (const required of [
+  "package/dist/vendor/core/index.js",
+  "package/dist/vendor/dom/types/index.js",
+]) {
+  assert.ok(tarballListing.includes(required), `Vendored tarball missing ${required}`);
+}
+
+// The packed tarball is the artifact consumers install: it must be self-contained.
+const unpacked = mkdtempSync(join(tmpdir(), "datagrid-vendored-"));
+try {
+  execFileSync("tar", ["-xzf", tarball, "-C", unpacked], { cwd: root });
+  for (const file of walkFiles(join(unpacked, "package"))) {
+    if (!/\.(js|d\.ts)$/.test(file)) continue;
+    const text = readFileSync(file, "utf8");
+    assert.ok(
+      !/["']@zealakit\/datagrid-(core|dom)/.test(text),
+      `Vendored tarball still imports a private package: ${file}`,
+    );
+  }
+  assert.ok(
+    !existsSync(join(unpacked, "package", "packages/core/src")),
+    "Vendored tarball must not contain private sources",
+  );
+} finally {
+  rmSync(unpacked, { recursive: true, force: true });
+}
 
 const packOutput = execFileSync("pnpm", ["pack", "--dry-run"], {
   cwd: reactDir,

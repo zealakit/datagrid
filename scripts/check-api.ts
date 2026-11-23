@@ -3,14 +3,17 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
- * Public API guard. The committed report is the bundled declaration file, so any change to the
- * published type surface shows up as a reviewable diff. `--update` rewrites it.
+ * Public API guard. The committed report is the api-extractor rollup of the declaration files, so
+ * any change to the published type surface shows up as a reviewable diff. `--update` rewrites it.
  */
 const root = process.cwd();
-const declaration = join(root, "packages/react/dist/index.d.ts");
+const declaration = join(root, "packages/react/.api/index.d.ts");
 const report = join(root, "packages/react/etc/public-api.d.ts");
 
-assert.ok(existsSync(declaration), "Run `pnpm build` before checking the API report.");
+assert.ok(
+  existsSync(declaration),
+  "Run `pnpm --filter @zealakit/datagrid-react api:rollup` first.",
+);
 
 const current = readFileSync(declaration, "utf8").replace(/\r\n/g, "\n");
 
