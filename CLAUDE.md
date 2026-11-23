@@ -54,7 +54,9 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
   focus fallback only.
 - Emit only app-supplied counts/positions; never invent labels, counts, or disabled states.
 - Editor `a11y` associates validation errors via stable IDs; labels/messages remain app-owned.
-- Tab remains a grid-navigation key and does not exit the grid; document the tradeoff.
+- Tab remains a grid-navigation key by default; `tabBehavior: "exit"` is opt-in. Arrow keys swap in RTL.
+  Prebuilt text comes only from `messages`; Hooks/Base ship no new strings. Touch/pen long-press
+  starts a range; mouse behavior is unchanged.
 - Range uses `{anchor, focus}` in the existing selection snapshot; resolve bounds from
   navigation order, never indices. Shift+Arrow extends; normal arrows/Tab clear.
 - Range notifications are membership-only for observed cells; no second range store.

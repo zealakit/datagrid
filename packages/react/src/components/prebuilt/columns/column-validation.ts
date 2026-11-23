@@ -1,3 +1,5 @@
+import { dataGridMessagesEn } from "../messages/en.js";
+import type { DataGridMessages } from "../messages/types.js";
 import type {
   DataGridCellChange,
   DataGridEditContext,
@@ -46,6 +48,7 @@ export function validateSimpleValue(
   type: DataGridColumnType,
   value: unknown,
   options: readonly DataGridSelectOption<unknown>[] | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): DataGridEditValidationResult {
   if (value == null) {
     return { valid: true };
@@ -53,15 +56,17 @@ export function validateSimpleValue(
 
   switch (type) {
     case "text":
-      return typeof value === "string" ? { valid: true } : { valid: false, error: "Enter text." };
+      return typeof value === "string"
+        ? { valid: true }
+        : { valid: false, error: messages.enterText };
     case "number":
       return typeof value === "number" && Number.isFinite(value)
         ? { valid: true }
-        : { valid: false, error: "Enter a valid number." };
+        : { valid: false, error: messages.enterNumber };
     case "date":
       return typeof value === "string" && isIsoDateString(value)
         ? { valid: true }
-        : { valid: false, error: "Enter a valid date." };
+        : { valid: false, error: messages.enterDate };
     case "select":
       if (!options || options.length === 0) {
         return { valid: true };
@@ -69,11 +74,11 @@ export function validateSimpleValue(
 
       return selectOptionIndex(options, value) >= 0
         ? { valid: true }
-        : { valid: false, error: "Select a valid option." };
+        : { valid: false, error: messages.selectOption };
     case "boolean":
       return typeof value === "boolean"
         ? { valid: true }
-        : { valid: false, error: "Select true or false." };
+        : { valid: false, error: messages.selectBoolean };
     default:
       return { valid: true };
   }
@@ -81,13 +86,14 @@ export function validateSimpleValue(
 
 export function normalizeSimpleValidationResult(
   result: DataGridColumnValidationResult,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): DataGridEditValidationResult {
   if (result === true) {
     return { valid: true };
   }
 
   if (result === false) {
-    return { valid: false, error: "Invalid value." };
+    return { valid: false, error: messages.invalidValue };
   }
 
   if (typeof result === "string") {
@@ -100,14 +106,20 @@ export function normalizeSimpleValidationResult(
 export function validateSimpleEdit<TRow, TRowId>(
   model: SimpleColumnModel<TRow, TRowId>,
   context: DataGridEditContext<TRow, TRowId, string>,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): DataGridEditValidationResult | Promise<DataGridEditValidationResult> {
   const column = model.byId.get(context.column.id);
 
   if (!column) {
-    return { valid: false, error: `Unknown column '${String(context.column.id)}'.` };
+    return { valid: false, error: messages.unknownColumn(String(context.column.id)) };
   }
 
-  const builtIn = validateSimpleValue(column.type ?? "text", context.value, column.options);
+  const builtIn = validateSimpleValue(
+    column.type ?? "text",
+    context.value,
+    column.options,
+    messages,
+  );
 
   if (!builtIn.valid) {
     return builtIn;
@@ -127,21 +139,27 @@ export function validateSimpleEdit<TRow, TRowId>(
   });
 
   return result instanceof Promise
-    ? result.then(normalizeSimpleValidationResult)
-    : normalizeSimpleValidationResult(result);
+    ? result.then((value) => normalizeSimpleValidationResult(value, messages))
+    : normalizeSimpleValidationResult(result, messages);
 }
 
 export function validateSimpleCellChange<TRow, TRowId>(
   model: SimpleColumnModel<TRow, TRowId>,
   change: DataGridCellChange<TRow, TRowId, string>,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): DataGridEditValidationResult | Promise<DataGridEditValidationResult> {
   const column = model.byId.get(change.cell.columnId);
 
   if (!column) {
-    return { valid: false, error: `Unknown column '${String(change.cell.columnId)}'.` };
+    return { valid: false, error: messages.unknownColumn(String(change.cell.columnId)) };
   }
 
-  const builtIn = validateSimpleValue(column.type ?? "text", change.value, column.options);
+  const builtIn = validateSimpleValue(
+    column.type ?? "text",
+    change.value,
+    column.options,
+    messages,
+  );
 
   if (!builtIn.valid) {
     return builtIn;
@@ -161,8 +179,8 @@ export function validateSimpleCellChange<TRow, TRowId>(
   });
 
   return result instanceof Promise
-    ? result.then(normalizeSimpleValidationResult)
-    : normalizeSimpleValidationResult(result);
+    ? result.then((value) => normalizeSimpleValidationResult(value, messages))
+    : normalizeSimpleValidationResult(result, messages);
 }
 
 export function isSimpleColumnEditable<TRow, TRowId>(

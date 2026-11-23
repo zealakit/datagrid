@@ -403,6 +403,37 @@ totalWidth, rowScale, columnScale, scrollToCell, measureRow, measureRowRef }`.
 **App-owned.** Use TanStack Virtual / react-window and `virtualization.scrollToCell` plus `focusTimeoutMs` for
 unmounted focus targets. Prefer the built-in hook when you do not already have a virtualizer.
 
+### Accessibility, RTL, touch and messages
+
+- **State markers.** Cells carry `data-active`, `data-selected` (the single selected cell), `data-in-range` and
+  `data-editing` next to `data-range-edge`/`data-range-anchor`, so high-contrast CSS can target every state:
+
+  ```css
+  @media (forced-colors: active) {
+    [data-active] { outline: 2px solid Highlight; }
+    [data-in-range] { background: Highlight; color: HighlightText; forced-color-adjust: none; }
+    [data-editing] { outline: 2px solid CanvasText; }
+  }
+  ```
+
+- **ARIA selection pattern** (APG grid): cells carry `aria-selected` for the selected cell and the range; row
+  selection (checkbox column) is separate state, so rows are not given `aria-selected` by the headless layers.
+- **Tab.** `keyboardOptions.tabBehavior: "navigate"` (default) keeps Tab/Shift+Tab as grid navigation;
+  `"exit"` leaves them to the browser while not editing. Prebuilt keeps `navigate`.
+- **RTL.** `keyboardOptions.direction` (`"auto"` reads the computed `direction`) swaps ArrowLeft/ArrowRight before
+  Core sees them; Home/End stay logical. Column resize deltas and keys flip in RTL, handles and the fill handle use
+  logical insets, and `useDataGridPinnedOffsets(grid, { direction: "rtl" })` swaps the physical sticky side
+  (`start`/`end` map aliases mirror `left`/`right`). `data-range-edge` sides are in displayed (logical) order.
+- **Touch and pen.** A tap selects; pressing and holding for `longPressMs` (default 500, `Grid` prop /
+  `useDataGridRangeSelection(grid, { longPressMs })`) starts a range that extends as you drag. Moving first leaves
+  the gesture to native panning, and `touch-action: none` is set on the grid only while the range drag runs.
+  Give resize handles a 24 px hit target on coarse pointers with `@media (pointer: coarse)`.
+- **Messages (Prebuilt only).** `<DataGrid messages={dataGridMessagesVi} />` or a partial override
+  (`messages={{ noRows: "Nothing here" }}`) replaces every Prebuilt string: empty states, row/group/detail labels,
+  pager, filters, resize labels, editor labels, Yes/No, context-menu labels and built-in validation errors.
+  `dataGridMessagesEn`, `dataGridMessagesVi` and `dataGridMessagesZhCN` are separate root exports. The
+  context-menu hook accepts `labels` for its built-in actions; Hooks and Base add no new strings.
+
 ## When to use this layer
 
 Use Hooks & Functions when:

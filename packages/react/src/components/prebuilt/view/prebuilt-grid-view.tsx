@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from "react";
+import { DataGridMessagesContext, useDataGridMessages } from "../messages/resolve.js";
+import type { DataGridMessages } from "../messages/types.js";
 import { useDataGridVirtualizer } from "../../../virtualization/virtualizer.js";
 import { AUTO_VIRTUALIZATION_ROW_THRESHOLD } from "../features.js";
 import { useOptionalPinnedRows } from "../../../row-model/row-hooks.js";
@@ -89,6 +91,8 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   }) => DataGridRowCustomProps;
   readonly getRowHeader?: (context: DataGridRowHeaderContext<TRow, TRowId>) => ReactNode;
   readonly emptyState?: ReactNode;
+  /** Resolved messages (defaults to English). */
+  readonly messages?: DataGridMessages;
   readonly className?: string;
   readonly style?: CSSProperties;
   readonly editingBehavior?: DataGridEditingBehavior;
@@ -160,6 +164,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     windowing,
     tableProps,
   } = props;
+  const messages = useDataGridMessages();
   // Column layout (hide / order / pin) derives the displayed columns from the resolved ones.
   useOptionalModuleState(grid, "columns");
   const layoutApi = grid.getModule<DataGridColumnLayoutApi<string>>("columns")?.api;
@@ -223,6 +228,14 @@ function PrebuiltGridViewBase<TRow, TRowId>(
   const contextMenuEnabled = contextMenu !== undefined && contextMenu.enabled !== false;
   const contextMenuAdapter = useDataGridContextMenu(grid, {
     enabled: contextMenuEnabled,
+    labels: {
+      copy: messages.copy,
+      paste: messages.paste,
+      cut: messages.cut,
+      clear: messages.clearContents,
+      "select-all": messages.selectAll,
+      ...contextMenu?.labels,
+    },
     ...(contextMenu?.actions !== undefined ? { actions: contextMenu.actions } : {}),
     ...(contextMenu?.shouldOpen !== undefined ? { shouldOpen: contextMenu.shouldOpen } : {}),
     ...(contextMenu?.onOpen !== undefined ? { onOpen: contextMenu.onOpen } : {}),
@@ -238,7 +251,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
   const tableClassName = className
     ? `data-grid-simple__table ${className}`
     : "data-grid-simple__table";
-  const emptyContent = emptyState ?? (hasColumns ? "No rows" : "No columns");
+  const emptyContent = emptyState ?? (hasColumns ? messages.noRows : messages.noColumns);
   const safeTableProps: Record<string, unknown> = { ...tableProps };
 
   for (const property of GRID_MANAGED_TABLE_PROPERTIES) {
@@ -412,11 +425,11 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                     frozenEnabled ? frozen.getCornerStyle() : undefined,
                   )}
                   data-frozen-gutter="true"
-                  aria-label="Select entire grid"
+                  aria-label={messages.selectEntireGrid}
                 />
               ) : (
-                <th
-                  scope="col"
+                <td
+                  role="presentation"
                   className="data-grid-simple__corner-head"
                   style={mergeStyles(
                     { width: ROW_HEADER_WIDTH },
@@ -447,7 +460,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
                   {columnResizing ? (
                     <GridColumnResizeHandle
                       className="data-grid-simple__column-resize"
-                      aria-label={`Resize ${label} column`}
+                      aria-label={messages.resizeColumn(label)}
                       style={columnResizeHandleStyle}
                     />
                   ) : null}
@@ -563,16 +576,23 @@ const DEFAULT_PINNED_ROW_HEIGHT = 36;
 export function PrebuiltGridView<TRow, TRowId>(
   props: PrebuiltGridViewProps<TRow, TRowId>,
 ): ReactElement {
-  const { virtualization, ...rest } = props;
+  const { virtualization, messages, ...rest } = props;
   const enabled = virtualization
     ? virtualization.enabled
     : props.rows.length > AUTO_VIRTUALIZATION_ROW_THRESHOLD;
 
-  if (enabled && props.rows.length > 0) {
-    return <PrebuiltVirtualGridView<TRow, TRowId> {...rest} virtualization={virtualization} />;
-  }
+  const content =
+    enabled && props.rows.length > 0 ? (
+      <PrebuiltVirtualGridView<TRow, TRowId> {...rest} virtualization={virtualization} />
+    ) : (
+      <PrebuiltFrozenOrPlainView<TRow, TRowId> {...rest} />
+    );
 
-  return <PrebuiltFrozenOrPlainView<TRow, TRowId> {...rest} />;
+  return messages ? (
+    <DataGridMessagesContext.Provider value={messages}>{content}</DataGridMessagesContext.Provider>
+  ) : (
+    content
+  );
 }
 
 function PrebuiltFrozenOrPlainView<TRow, TRowId>(

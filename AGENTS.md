@@ -172,8 +172,12 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Focused cells/editors must not drop focus to body on unmount; layout cleanup focuses a
   duplicate, or the registered container only after focus falls to body. Do not steal focus
   from a newer target.
-- Tab/Shift+Tab remain grid navigation keys and clamp. This is a documented tradeoff; do not
-  silently redesign it.
+- Tab/Shift+Tab remain grid navigation keys and clamp by default (documented tradeoff). The opt-in
+  `keyboard.tabBehavior: "exit"` leaves Tab to the browser while not editing; Prebuilt keeps `navigate`.
+  ArrowLeft/Right swap in RTL (`direction`, default `"auto"` from computed style) before Core sees them.
+- Prebuilt user-facing text lives only in `components/prebuilt/messages` (`messages` prop, EN/vi/zh-CN
+  packs). Hooks and Base never import it; the context-menu hook keeps English defaults overridable by
+  `labels`.
 - No disabled/read-only ARIA without a capability model.
 - Range selection extends the existing selection snapshot with `{ anchor, focus }`; never add
   a second range store or use indices as identity. Resolve bounds against navigation order.

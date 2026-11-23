@@ -72,7 +72,7 @@ export type DataGridContextMenuRenderProps<TRow, TRowId, TColumnId> = {
  */
 export type DataGridContextMenuConfig<TRow, TRowId, TColumnId> = Pick<
   DataGridContextMenuOptions<TRow, TRowId, TColumnId>,
-  "enabled" | "actions" | "shouldOpen" | "onOpen" | "onClose" | "onResult"
+  "enabled" | "actions" | "labels" | "shouldOpen" | "onOpen" | "onClose" | "onResult"
 > & {
   /** Accessible name for the menu surface. Defaults to "Cell actions". */
   readonly label?: string;

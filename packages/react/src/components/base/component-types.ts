@@ -45,6 +45,8 @@ export type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps &
     readonly pasteFill?: "none" | "tile";
     /** Scrolls the container during a range drag (create with `useDataGridAutoScroll`). */
     readonly autoScroll?: DataGridAutoScroll;
+    /** Touch/pen long-press duration that starts a range (default 500 ms, `0` disables). */
+    readonly longPressMs?: number;
     readonly onClipboardResult?: (
       result: DataGridClipboardOperationResult<TRowId, TColumnId>,
     ) => void;

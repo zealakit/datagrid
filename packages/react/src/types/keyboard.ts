@@ -171,6 +171,17 @@ export type DataGridKeyboardOptions<TRowId, TColumnId> = {
    * A virtualized grid can pass its viewport row count.
    */
   readonly pageRowCount?: number;
+  /**
+   * `"navigate"` (default) keeps Tab/Shift+Tab as grid navigation (the documented tradeoff).
+   * `"exit"` leaves them to the browser while not editing, so focus moves out of the grid (the
+   * WAI-ARIA data-grid default); the roving tabIndex makes the active cell the only tab stop.
+   */
+  readonly tabBehavior?: "navigate" | "exit";
+  /**
+   * Text direction used to swap ArrowLeft/ArrowRight before Core sees them. `"auto"` (default)
+   * reads the computed `direction` of the focused container; Home/End stay logical.
+   */
+  readonly direction?: "ltr" | "rtl" | "auto";
   /** Where Enter moves after committing an edit (Shift+Enter reverses). Defaults to `"down"`. */
   readonly enterDirection?: "down" | "right" | "none";
   /**

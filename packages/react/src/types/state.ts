@@ -55,6 +55,11 @@ export type DataGridCellProps = {
   readonly role: "gridcell";
   readonly "aria-selected": boolean;
   readonly "aria-readonly"?: true;
+  /** State markers for CSS (also for `forced-colors`): active cell, selected cell, inside the range, editing. */
+  readonly "data-active"?: "";
+  readonly "data-selected"?: "";
+  readonly "data-in-range"?: "";
+  readonly "data-editing"?: "";
   /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
   readonly "data-range-edge"?: string;
   /** `"left"` / `"right"` for a pinned column (needs the column layout module). */

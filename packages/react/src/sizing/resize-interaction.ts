@@ -6,6 +6,11 @@ import type {
   DataGridResizeSessionId,
 } from "../types/index.js";
 
+/** True when the element lays out right-to-left (column resize deltas then flip). */
+function isRtlElement(element: Element): boolean {
+  return typeof getComputedStyle !== "undefined" && getComputedStyle(element).direction === "rtl";
+}
+
 export type DataGridResizeHandleProps = {
   readonly role: "separator";
   /**
@@ -96,6 +101,8 @@ export function useResizeInteraction<TRowId, TColumnId>(
       const pointerId = event.pointerId;
       const target = event.currentTarget;
       const startCoordinate = axis === "column" ? event.clientX : event.clientY;
+      // In RTL a column grows towards the left, so the pointer delta flips.
+      const directionSign = axis === "column" && isRtlElement(target) ? -1 : 1;
       const previousUserSelect = document.body.style.userSelect;
       const previousCursor = document.body.style.cursor;
       let sessionId: DataGridResizeSessionId | null = null;
@@ -173,7 +180,7 @@ export function useResizeInteraction<TRowId, TColumnId>(
 
         update(
           sessionId as DataGridResizeSessionId,
-          sessionStartSize + coordinate - startCoordinate,
+          sessionStartSize + (coordinate - startCoordinate) * directionSign,
         );
       };
 
@@ -247,10 +254,13 @@ export function useResizeInteraction<TRowId, TColumnId>(
       let delta = 0;
 
       if (axis === "column") {
+        // Arrow keys are physical: in RTL the right arrow shrinks the column.
+        const sign = isRtlElement(event.currentTarget) ? -1 : 1;
+
         if (event.key === "ArrowLeft") {
-          delta = -step;
+          delta = -step * sign;
         } else if (event.key === "ArrowRight") {
-          delta = step;
+          delta = step * sign;
         }
       } else if (event.key === "ArrowUp") {
         delta = -step;

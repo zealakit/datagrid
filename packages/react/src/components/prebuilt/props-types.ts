@@ -1,3 +1,4 @@
+import type { DataGridMessages } from "./messages/types.js";
 import type { HTMLAttributes, ReactNode } from "react";
 import type {
   DataGrid,
@@ -297,6 +298,8 @@ export type DataGridProps<TRow, TRowId> = Omit<
    */
   readonly defaultActiveCell?: DataGridCellAddress<TRowId, string> | "first" | null;
   readonly emptyState?: ReactNode;
+  /** Text for every Prebuilt string (English defaults; see `dataGridMessagesVi` / `dataGridMessagesZhCN`). */
+  readonly messages?: Partial<DataGridMessages>;
 };
 
 /**
@@ -361,6 +364,7 @@ export type DataGridExternalProps<TRow, TRowId> = Omit<
     /** Called once with the external instance after it is mounted. */
     readonly onGridReady?: (grid: DataGrid<TRow, TRowId, string>) => void;
     readonly emptyState?: ReactNode;
+    readonly messages?: Partial<DataGridMessages>;
     readonly onCellChange?: never;
     readonly onCellsChange?: never;
     readonly defaultActiveCell?: never;

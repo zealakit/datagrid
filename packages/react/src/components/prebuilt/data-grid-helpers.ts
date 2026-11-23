@@ -1,3 +1,4 @@
+import type { DataGridMessages } from "./messages/types.js";
 import { createDataGrid } from "../../grid/create-data-grid.js";
 import {
   columnLayout as columnLayoutModule,
@@ -64,6 +65,7 @@ export function createSimpleGrid<TRow, TRowId>(
   getRowId: (row: TRow, index: number) => TRowId,
   cellWriterRef: { current: SimpleCellChangeWriter<TRow, TRowId> | undefined },
   cellsWriterRef: { current: SimpleCellsChangeWriter<TRow, TRowId> | undefined },
+  messagesRef?: { current: DataGridMessages },
 ): DataGridInstance<TRow, TRowId, string> {
   const batchWriterAvailable = cellsWriterRef.current !== undefined;
 
@@ -189,7 +191,7 @@ export function createSimpleGrid<TRow, TRowId>(
     getRowId,
     // Always installed: whether editing is allowed is a runtime capability, not a creation option.
     validateEdit: (context: DataGridEditContext<TRow, TRowId, string>) =>
-      validateSimpleEdit(modelRef.current, context),
+      validateSimpleEdit(modelRef.current, context, messagesRef?.current),
     isCellEditable: ({
       row,
       columnId,
@@ -219,7 +221,7 @@ export function createSimpleGrid<TRow, TRowId>(
     ...(batchWriterAvailable
       ? {
           validateCellChange: (change: DataGridCellChange<TRow, TRowId, string>) =>
-            validateSimpleCellChange(modelRef.current, change),
+            validateSimpleCellChange(modelRef.current, change, messagesRef?.current),
           commitCellChanges: (changes: readonly DataGridCellChange<TRow, TRowId, string>[]) => {
             const batch = cellsWriterRef.current;
 

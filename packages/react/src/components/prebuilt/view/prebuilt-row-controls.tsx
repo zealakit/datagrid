@@ -1,3 +1,4 @@
+import { useDataGridMessages } from "../messages/resolve.js";
 import type { ReactElement, ReactNode } from "react";
 import { useEffect, useRef } from "react";
 import {
@@ -112,11 +113,12 @@ function RowCheckbox({
   readonly rows: ResolvedRowFeatures;
 }): ReactElement {
   const props = useDataGridRowCheckbox(grid, rowId);
+  const messages = useDataGridMessages();
 
   return (
     <input
       {...props}
-      aria-label={labelOf(rows.selection?.rowLabel ?? "Select row", rowId)}
+      aria-label={labelOf(rows.selection?.rowLabel ?? messages.selectRow, rowId)}
       data-row-checkbox=""
     />
   );
@@ -134,12 +136,13 @@ function RowDragHandle({
   const props = getDataGridRowDragHandleProps(grid, rowId, {
     ...(rows.operations?.onResult ? { onResult: rows.operations.onResult } : {}),
   });
+  const messages = useDataGridMessages();
 
   return (
     <button
       type="button"
       className="data-grid-simple__drag-handle"
-      aria-label={rows.operations?.dragLabel ?? "Drag to reorder"}
+      aria-label={rows.operations?.dragLabel ?? messages.dragToReorder}
       {...props}
     >
       ⋮⋮
@@ -157,6 +160,7 @@ function DetailToggle({
   readonly rows: ResolvedRowFeatures;
 }): ReactElement | null {
   const { expanded, canExpand, buttonProps } = useDataGridRowDetail(grid, rowId);
+  const messages = useDataGridMessages();
 
   if (!canExpand) {
     return null;
@@ -165,8 +169,8 @@ function DetailToggle({
   const label = rows.detail?.toggleLabel
     ? rows.detail.toggleLabel(expanded)
     : expanded
-      ? "Collapse row"
-      : "Expand row";
+      ? messages.collapseRow
+      : messages.expandRow;
 
   return (
     <button

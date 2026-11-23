@@ -1,3 +1,4 @@
+import { useDataGridMessages } from "../messages/resolve.js";
 import {
   getDataGridGroupRowProps,
   getDataGridTreeRowProps,
@@ -255,6 +256,8 @@ export function PrebuiltRow<TRow, TRowId>({
   /** Set for rows pinned to the top or bottom. */
   readonly pinnedRow?: { readonly side: "top" | "bottom"; readonly style: CSSProperties };
 }): ReactElement {
+  const messages = useDataGridMessages();
+
   useOptionalModuleState(grid, "grouping");
   const groupRow = grouping ? getDataGridGroupRowProps(grid, rowId) : undefined;
   const synthetic = groupRow !== undefined && groupRow.info.kind !== "data";
@@ -341,7 +344,7 @@ export function PrebuiltRow<TRow, TRowId>({
                 {rowResizing ? (
                   <GridRowResizeHandle
                     className="data-grid-simple__row-resize"
-                    aria-label={`Resize row ${rowLabel}`}
+                    aria-label={messages.resizeRow(rowLabel)}
                     style={rowResizeHandleStyle}
                   />
                 ) : null}

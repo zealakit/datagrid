@@ -46,6 +46,7 @@ export type {
   DataGridColumnVisibilityItem,
   DataGridFilterInputProps,
   DataGridPinnedOffsets,
+  DataGridPinnedOffsetsOptions,
   DataGridFiltersResult,
   DataGridGroupRowAttributes,
   DataGridGroupingResult,

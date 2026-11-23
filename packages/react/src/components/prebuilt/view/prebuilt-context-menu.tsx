@@ -1,3 +1,4 @@
+import { useDataGridMessages } from "../messages/resolve.js";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
@@ -45,6 +46,7 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
   config,
   menu,
 }: PrebuiltContextMenuProps<TRow, TRowId, TColumnId>): ReactElement | null {
+  const messages = useDataGridMessages();
   const surfaceRef = useRef<HTMLDivElement>(null);
   const state = menu.state;
 
@@ -151,7 +153,7 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
       className="data-grid-context-menu"
       data-datagrid-context-menu=""
       role="menu"
-      aria-label={config.label ?? "Cell actions"}
+      aria-label={config.label ?? messages.cellActions}
       style={positionMenu(state)}
       onKeyDown={handleKeyDown}
     >

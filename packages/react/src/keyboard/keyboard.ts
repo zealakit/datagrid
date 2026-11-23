@@ -41,12 +41,38 @@ function getHistoryShortcut(event: KeyboardEvent<HTMLElement>): "undo" | "redo" 
   return null;
 }
 
-function normalizeKeyboardInput(event: KeyboardEvent<HTMLElement>): KeyboardInput {
+function isRtl(
+  event: KeyboardEvent<HTMLElement>,
+  direction: "ltr" | "rtl" | "auto" | undefined,
+): boolean {
+  if (direction === "rtl") {
+    return true;
+  }
+
+  if (direction === "ltr" || typeof getComputedStyle === "undefined") {
+    return false;
+  }
+
+  const element = event.currentTarget ?? (event.target instanceof Element ? event.target : null);
+
+  return element instanceof Element && getComputedStyle(element).direction === "rtl";
+}
+
+/** Logical arrow keys: in RTL the physical left/right arrows swap. */
+function logicalKey(key: string, rtl: boolean): string {
+  if (!rtl) {
+    return key;
+  }
+
+  return key === "ArrowLeft" ? "ArrowRight" : key === "ArrowRight" ? "ArrowLeft" : key;
+}
+
+function normalizeKeyboardInput(event: KeyboardEvent<HTMLElement>, key: string): KeyboardInput {
   const isComposing = event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229;
   const isPrintable = !isComposing && Array.from(event.key).length === 1;
 
   return {
-    key: event.key,
+    key,
     shiftKey: event.shiftKey,
     ctrlKey: event.ctrlKey,
     altKey: event.altKey,
@@ -86,9 +112,10 @@ function handleTreeKey<TRow, TRowId, TColumnId>(
   internal: ReturnType<typeof getInternal<TRow, TRowId, TColumnId>>,
   event: KeyboardEvent<HTMLElement>,
   state: ReturnType<typeof internal.store.getState>,
+  key: string,
 ): boolean {
   if (
-    (event.key !== "ArrowRight" && event.key !== "ArrowLeft") ||
+    (key !== "ArrowRight" && key !== "ArrowLeft") ||
     event.shiftKey ||
     event.ctrlKey ||
     event.metaKey ||
@@ -116,13 +143,13 @@ function handleTreeKey<TRow, TRowId, TColumnId>(
     return false;
   }
 
-  if (event.key === "ArrowRight" && info.canExpand && !info.expanded) {
+  if (key === "ArrowRight" && info.canExpand && !info.expanded) {
     event.preventDefault();
     setExpanded(rowId, true);
     return true;
   }
 
-  if (event.key === "ArrowLeft") {
+  if (key === "ArrowLeft") {
     if (info.canExpand && info.expanded) {
       event.preventDefault();
       setExpanded(rowId, false);
@@ -231,6 +258,8 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
   const pageRowCount = options.pageRowCount;
   const bindings = options.bindings;
   const enterDirection = options.enterDirection;
+  const tabBehavior = options.tabBehavior;
+  const direction = options.direction;
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
@@ -277,7 +306,22 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
       }
 
       const state = internal.store.getState();
-      const input = normalizeKeyboardInput(event);
+      const key = logicalKey(event.key, isRtl(event, direction));
+      const input = normalizeKeyboardInput(event, key);
+
+      if (
+        tabBehavior === "exit" &&
+        input.key === "Tab" &&
+        state.editing === null &&
+        !input.isComposing &&
+        !input.editorClaimsKey &&
+        !input.ctrlKey &&
+        !input.altKey &&
+        !input.metaKey
+      ) {
+        // Leave Tab to the browser: the roving tabIndex lets focus move out of the grid.
+        return;
+      }
 
       if (
         state.activeCell === null &&
@@ -302,7 +346,7 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
         }
       }
 
-      if (handleTreeKey(grid, internal, event, state)) {
+      if (handleTreeKey(grid, internal, event, state, key)) {
         return;
       }
 
@@ -358,6 +402,16 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
           // user-facing error channel for keyboard dispatch.
         });
     },
-    [bindings, enterDirection, grid, internal, onCommitBlocked, onResult, pageRowCount],
+    [
+      bindings,
+      direction,
+      enterDirection,
+      grid,
+      internal,
+      onCommitBlocked,
+      onResult,
+      pageRowCount,
+      tabBehavior,
+    ],
   );
 }

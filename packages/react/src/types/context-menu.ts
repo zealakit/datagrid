@@ -47,6 +47,11 @@ export type DataGridContextMenuActionResult =
 export type DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {
   readonly enabled?: boolean;
   /**
+   * Replaces the built-in action labels (the hook ships English defaults; Prebuilt passes its
+   * localized messages here).
+   */
+  readonly labels?: Partial<Record<"copy" | "paste" | "cut" | "clear" | "select-all", string>>;
+  /**
    * Additional actions. Built-in IDs are reserved; duplicate custom IDs are
    * ignored deterministically. The array is reactive: add or remove actions by
    * changing it.

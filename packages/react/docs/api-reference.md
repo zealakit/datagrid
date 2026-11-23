@@ -234,7 +234,8 @@ removable in supported production bundlers; verify with your own bundler and pro
   programmatic fallback and the initial entry point before a cell is active.
 - Only the first header on each axis is a page tab stop; arrows move between headers.
 - Tab/Shift+Tab stay inside the grid as navigation keys and clamp at boundaries. This is a
-  deliberate tradeoff; provide an explicit exit control if your users need one.
+  deliberate default; pass `keyboardOptions={{ tabBehavior: "exit" }}` (or `useDataGridKeyboard(grid, { tabBehavior: "exit" })`)
+  to let Tab/Shift+Tab leave the grid while not editing (the roving tabIndex makes the active cell the only tab stop).
 - Managed roles, selection/readonly ARIA, indices, and resize separator ARIA are emitted by the
   grid. Labels, counts, descriptions, and editor error text remain application-owned.
 - Read-only cells/grids emit `aria-readonly`; no disabled ARIA is invented.

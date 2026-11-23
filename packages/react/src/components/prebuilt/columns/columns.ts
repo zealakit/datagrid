@@ -1,3 +1,4 @@
+import { booleanLabelNode } from "../messages/boolean-label.js";
 import type { ReactNode } from "react";
 import type { DataGridClipboardCodec, DataGridColumn } from "../../../types/index.js";
 import { registerSimpleEditorMetadata } from "../editors/editor-metadata.js";
@@ -37,7 +38,7 @@ function defaultFormat(
   options: readonly DataGridSelectOption<unknown>[] | undefined,
 ): ReactNode {
   if (type === "boolean") {
-    return value === true ? "Yes" : value === false ? "No" : "";
+    return booleanLabelNode(value);
   }
 
   if (type === "select") {

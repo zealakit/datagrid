@@ -126,6 +126,7 @@ export type {
   DataGridColumnVisibilityItem,
   DataGridFilterInputProps,
   DataGridPinnedOffsets,
+  DataGridPinnedOffsetsOptions,
   DataGridFiltersResult,
   DataGridPinnedRowOffsets,
   DataGridRowCheckboxProps,
@@ -203,6 +204,13 @@ export { useDataGridFrozenLayout } from "./frozen-layout/index.js";
 export { useDataGridHistory } from "./history/index.js";
 export { useDataGridKeyboard } from "./keyboard/index.js";
 export { useDataGridRangeSelection } from "./selection/index.js";
+export type { DataGridRangeSelectionOptions } from "./selection/index.js";
+export {
+  dataGridMessagesEn,
+  dataGridMessagesVi,
+  dataGridMessagesZhCN,
+} from "./components/prebuilt/messages/index.js";
+export type { DataGridMessages } from "./components/prebuilt/messages/index.js";
 export {
   DATA_GRID_DEFAULT_MAX_SCROLL_SIZE,
   useDataGridAutoScroll,

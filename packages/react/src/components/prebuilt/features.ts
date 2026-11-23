@@ -1,3 +1,5 @@
+import { dataGridMessagesEn } from "./messages/en.js";
+import type { DataGridMessages } from "./messages/types.js";
 import type { ReactNode } from "react";
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
 import type { DataGridFillHandleFeatures } from "./props-types.js";
@@ -51,6 +53,7 @@ type FeatureContext = {
   readonly hasEditableColumns: boolean;
   readonly hasSingleWriter: boolean;
   readonly hasBatchWriter: boolean;
+  readonly messages?: DataGridMessages;
 };
 
 /**
@@ -195,6 +198,7 @@ export type ResolvedRowFeatures = {
 /** Row feature configuration; also read in external-instance mode (presentation only). */
 export function resolveRowFeatures(
   features: DataGridFeatures | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedRowFeatures | undefined {
   const request = features?.rowSelection;
   const options = typeof request === "object" ? request : {};
@@ -203,8 +207,8 @@ export function resolveRowFeatures(
     ? {
         mode,
         ...(options.isRowSelectable ? { isRowSelectable: options.isRowSelectable } : {}),
-        rowLabel: options.rowLabel ?? "Select row",
-        selectAllLabel: options.selectAllLabel ?? "Select all rows",
+        rowLabel: options.rowLabel ?? messages.selectRow,
+        selectAllLabel: options.selectAllLabel ?? messages.selectAllRows,
         ...(options.onChange ? { onChange: options.onChange } : {}),
       }
     : undefined;
@@ -261,6 +265,7 @@ export type ResolvedGroupingFeatures = {
 /** Grouping configuration; also read in external-instance mode (presentation only). */
 export function resolveGroupingFeatures(
   features: DataGridFeatures | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedGroupingFeatures | undefined {
   const request = features?.grouping;
 
@@ -273,7 +278,8 @@ export function resolveGroupingFeatures(
     defaultExpanded: request.defaultExpanded ?? false,
     ...(request.footer !== undefined ? { footer: request.footer } : {}),
     toggleLabel:
-      request.toggleLabel ?? ((expanded) => (expanded ? "Collapse group" : "Expand group")),
+      request.toggleLabel ??
+      ((expanded) => (expanded ? messages.collapseGroup : messages.expandGroup)),
     ...(request.groupLabel ? { groupLabel: request.groupLabel } : {}),
   };
 }
@@ -298,6 +304,7 @@ export type ResolvedPaginationFeatures = {
 
 function resolveTreeFeatures(
   features: DataGridFeatures | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedTreeFeatures | undefined {
   const request = features?.tree;
 
@@ -309,12 +316,14 @@ function resolveTreeFeatures(
     getParentId: request.getParentId,
     ...(request.defaultExpanded !== undefined ? { defaultExpanded: request.defaultExpanded } : {}),
     ...(request.filterMode ? { filterMode: request.filterMode } : {}),
-    toggleLabel: request.toggleLabel ?? ((expanded) => (expanded ? "Collapse row" : "Expand row")),
+    toggleLabel:
+      request.toggleLabel ?? ((expanded) => (expanded ? messages.collapseRow : messages.expandRow)),
   };
 }
 
 function resolvePaginationFeatures(
   features: DataGridFeatures | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedPaginationFeatures | undefined {
   const request = features?.pagination;
 
@@ -330,10 +339,9 @@ function resolvePaginationFeatures(
     manual: options.manual === true,
     ...(options.rowCount !== undefined ? { rowCount: options.rowCount } : {}),
     pager: options.pager !== false,
-    previousLabel: options.previousLabel ?? "Previous page",
-    nextLabel: options.nextLabel ?? "Next page",
-    statusLabel:
-      options.statusLabel ?? ((pageNumber, pageCount) => `Page ${pageNumber} of ${pageCount}`),
+    previousLabel: options.previousLabel ?? messages.previousPage,
+    nextLabel: options.nextLabel ?? messages.nextPage,
+    statusLabel: options.statusLabel ?? messages.pageStatus,
   };
 }
 
@@ -347,6 +355,7 @@ export type ResolvedFilteringFeatures = {
 /** Filtering UI configuration; also read in external-instance mode (presentation only). */
 export function resolveFilteringFeatures(
   features: DataGridFeatures | undefined,
+  messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedFilteringFeatures | undefined {
   const request = features?.filtering;
 
@@ -357,10 +366,10 @@ export function resolveFilteringFeatures(
   return {
     quickFilter: request === true || request.quickFilter !== false,
     columnFilters: request === true || request.columnFilters !== false,
-    quickFilterLabel: (typeof request === "object" && request.quickFilterLabel) || "Filter rows",
+    quickFilterLabel:
+      (typeof request === "object" && request.quickFilterLabel) || messages.filterRows,
     columnFilterLabel:
-      (typeof request === "object" && request.columnFilterLabel) ||
-      ((columnLabel: string) => `Filter ${columnLabel}`),
+      (typeof request === "object" && request.columnFilterLabel) || messages.filterColumn,
   };
 }
 
@@ -408,13 +417,14 @@ export function resolveSimpleFeatures(
             ? { locale: sortingRequest.locale }
             : {}),
         };
-  const filtering = resolveFilteringFeatures(features);
-  const tree = resolveTreeFeatures(features);
-  const grouping = resolveGroupingFeatures(features);
+  const messages = context.messages ?? dataGridMessagesEn;
+  const filtering = resolveFilteringFeatures(features, messages);
+  const tree = resolveTreeFeatures(features, messages);
+  const grouping = resolveGroupingFeatures(features, messages);
   const columnLayout = resolveColumnLayoutFeatures(features);
-  const rowFeatures = resolveRowFeatures(features);
+  const rowFeatures = resolveRowFeatures(features, messages);
   const fillHandle = resolveFillHandle(features);
-  const pagination = resolvePaginationFeatures(features);
+  const pagination = resolvePaginationFeatures(features, messages);
   const signature = [
     historySignature,
     `batch:${context.hasBatchWriter ? "on" : "off"}`,

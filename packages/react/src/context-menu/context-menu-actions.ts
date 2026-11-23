@@ -183,9 +183,12 @@ function selectionIsEditable<TRow, TRowId, TColumnId>(
   return true;
 }
 
+type ActionLabels = Partial<Record<"copy" | "paste" | "cut" | "clear" | "select-all", string>>;
+
 function createBuiltInActions<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   state: DataGridContextMenuState<TRowId, TColumnId>,
+  labels: ActionLabels | undefined,
 ): DataGridContextMenuAction<TRow, TRowId, TColumnId>[] {
   const capabilities = grid.getCapabilities();
   const clipboard = clipboardApi();
@@ -197,7 +200,7 @@ function createBuiltInActions<TRow, TRowId, TColumnId>(
   return [
     {
       id: "copy",
-      label: "Copy",
+      label: labels?.["copy"] ?? "Copy",
       group: "clipboard",
       order: 10,
       shortcut: "Ctrl/Cmd+C",
@@ -206,7 +209,7 @@ function createBuiltInActions<TRow, TRowId, TColumnId>(
     },
     {
       id: "paste",
-      label: "Paste",
+      label: labels?.["paste"] ?? "Paste",
       group: "clipboard",
       order: 20,
       shortcut: "Ctrl/Cmd+V",
@@ -219,7 +222,7 @@ function createBuiltInActions<TRow, TRowId, TColumnId>(
     },
     {
       id: "cut",
-      label: "Cut",
+      label: labels?.["cut"] ?? "Cut",
       group: "clipboard",
       order: 30,
       shortcut: "Ctrl/Cmd+X",
@@ -232,7 +235,7 @@ function createBuiltInActions<TRow, TRowId, TColumnId>(
     },
     {
       id: "clear",
-      label: "Clear contents",
+      label: labels?.["clear"] ?? "Clear contents",
       group: "clipboard",
       order: 40,
       shortcut: "Delete",
@@ -241,7 +244,7 @@ function createBuiltInActions<TRow, TRowId, TColumnId>(
     },
     {
       id: "select-all",
-      label: "Select all",
+      label: labels?.["select-all"] ?? "Select all",
       group: "selection",
       order: 100,
       shortcut: "Ctrl/Cmd+A",
@@ -255,10 +258,11 @@ export function mergeActions<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   state: DataGridContextMenuState<TRowId, TColumnId>,
   custom: readonly DataGridContextMenuAction<TRow, TRowId, TColumnId>[],
+  labels?: ActionLabels | undefined,
 ): DataGridContextMenuAction<TRow, TRowId, TColumnId>[] {
   const merged = new Map<string, DataGridContextMenuAction<TRow, TRowId, TColumnId>>();
 
-  for (const action of createBuiltInActions(grid, state)) {
+  for (const action of createBuiltInActions(grid, state, labels)) {
     merged.set(action.id, action);
   }
 

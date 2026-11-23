@@ -772,6 +772,9 @@ export type DataGridPinnedOffsets<TColumnId> = {
   readonly right: ReadonlyMap<TColumnId, number>;
   readonly leftWidth: number;
   readonly rightWidth: number;
+  /** Logical aliases: columns pinned to the start / end of the row (left / right in LTR). */
+  readonly start: ReadonlyMap<TColumnId, number>;
+  readonly end: ReadonlyMap<TColumnId, number>;
   /** Sticky style for a pinned column's cells and header (empty for unpinned columns). */
   readonly getStyle: (columnId: TColumnId) => CSSProperties | undefined;
 };
@@ -782,11 +785,20 @@ export type DataGridPinnedOffsets<TColumnId> = {
  */
 export function useDataGridPinnedOffsets<TColumnId = string>(
   grid: AnyGrid,
+  options?: DataGridPinnedOffsetsOptions,
 ): DataGridPinnedOffsets<TColumnId> {
   requireModule(grid, "columns");
 
-  return usePinnedOffsets<TColumnId>(grid);
+  return usePinnedOffsets<TColumnId>(grid, options?.direction);
 }
+
+export type DataGridPinnedOffsetsOptions = {
+  /**
+   * `"rtl"` swaps the physical sticky sides (start-pinned columns stick to the right) while
+   * `left`/`right` keep meaning "start"/"end" of the displayed order. Defaults to `"ltr"`.
+   */
+  readonly direction?: "ltr" | "rtl";
+};
 
 /** Like `useDataGridPinnedOffsets` but inert (no pinned columns) when the module is not installed. */
 export function useOptionalPinnedOffsets<TColumnId = string>(
@@ -795,7 +807,10 @@ export function useOptionalPinnedOffsets<TColumnId = string>(
   return usePinnedOffsets<TColumnId>(grid);
 }
 
-function usePinnedOffsets<TColumnId>(grid: AnyGrid): DataGridPinnedOffsets<TColumnId> {
+function usePinnedOffsets<TColumnId>(
+  grid: AnyGrid,
+  direction: "ltr" | "rtl" = "ltr",
+): DataGridPinnedOffsets<TColumnId> {
   const view = useOptionalModuleState(grid, "columns") as
     | DataGridColumnViewState<TColumnId>
     | undefined;
@@ -831,19 +846,24 @@ function usePinnedOffsets<TColumnId>(grid: AnyGrid): DataGridPinnedOffsets<TColu
       right,
       leftWidth,
       rightWidth,
+      start: left,
+      end: right,
       getStyle(columnId) {
+        const startSide = direction === "rtl" ? "right" : "left";
+        const endSide = direction === "rtl" ? "left" : "right";
+
         if (left.has(columnId)) {
-          return { position: "sticky", left: left.get(columnId) as number, zIndex: 1 };
+          return { position: "sticky", [startSide]: left.get(columnId) as number, zIndex: 1 };
         }
 
         if (right.has(columnId)) {
-          return { position: "sticky", right: right.get(columnId) as number, zIndex: 1 };
+          return { position: "sticky", [endSide]: right.get(columnId) as number, zIndex: 1 };
         }
 
         return undefined;
       },
     };
-  }, [grid, view, sizingVersion]);
+  }, [grid, view, sizingVersion, direction]);
 }
 
 /** Reads the container's width and feeds `grid.setContainerWidth` so `flex` columns fill it. */

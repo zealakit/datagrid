@@ -294,6 +294,11 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       role: "gridcell",
       "aria-selected": cellState.selected,
       ...(cellState.editable ? {} : { "aria-readonly": true as const }),
+      // State markers for CSS, including `forced-colors` / high-contrast styling.
+      ...(cellState.active ? { "data-active": "" as const } : {}),
+      ...(cellState.isSelectedCell ? { "data-selected": "" as const } : {}),
+      ...(cellState.inRange ? { "data-in-range": "" as const } : {}),
+      ...(cellState.editing ? { "data-editing": "" as const } : {}),
       ...(edgeAttribute ? { "data-range-edge": edgeAttribute } : {}),
       ...(cellState.isRangeAnchor ? { "data-range-anchor": "" as const } : {}),
       ...(cellState.pinned
@@ -313,6 +318,9 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cellState.active,
       cellState.editable,
       cellState.selected,
+      cellState.isSelectedCell,
+      cellState.inRange,
+      cellState.editing,
       cellState.isRangeAnchor,
       cellState.pinned,
       cellState.pinnedEdge,

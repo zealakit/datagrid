@@ -39,9 +39,10 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   const mountedRef = useRef(true);
   const executingRef = useRef(false);
   const customActions = options.actions ?? [];
+  const labels = options.labels;
   const actions = useMemo(
-    () => (state ? mergeActions(grid, state, customActions) : []),
-    [customActions, grid, state],
+    () => (state ? mergeActions(grid, state, customActions, labels) : []),
+    [customActions, grid, labels, state],
   );
   const actionsRef = useRef(actions);
   actionsRef.current = actions;

@@ -11,7 +11,16 @@ import type {
 } from "../types/index.js";
 import type { DataGridAutoScroll } from "../virtualization/auto-scroll.js";
 
+const TOUCH_SLOP_PX = 10;
+const DEFAULT_LONG_PRESS_MS = 500;
+
 export type DataGridRangeSelectionOptions = {
+  /**
+   * Touch and pen: a tap selects the cell; pressing and holding this long (default 500 ms) starts a
+   * range, which then extends as the pointer drags. Moving first leaves the gesture to native
+   * panning. `0` disables the long-press range.
+   */
+  readonly longPressMs?: number;
   /** Scrolls the container while a drag is held near or past its edge (see `useDataGridAutoScroll`). */
   readonly autoScroll?: DataGridAutoScroll;
 };
@@ -68,6 +77,7 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
 ): DataGridRangeSelectionResult {
   const internal = getInternal(grid);
   const autoScroll = options?.autoScroll;
+  const longPressMs = options?.longPressMs ?? DEFAULT_LONG_PRESS_MS;
   const capabilities = useDataGridCapabilities(grid);
   const cleanupRef = useRef<(() => void) | null>(null);
 
@@ -96,6 +106,124 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
       const cell = internal.focus.getCellForElement(element);
 
       if (!cell) {
+        return;
+      }
+
+      if (
+        (event.pointerType === "touch" || event.pointerType === "pen") &&
+        capabilities.rangeSelectable &&
+        !event.shiftKey &&
+        longPressMs > 0
+      ) {
+        finish();
+
+        const pointerId = event.pointerId;
+        const host = event.currentTarget;
+        const startX = event.clientX;
+        const startY = event.clientY;
+        const previousTouchAction = host.style.touchAction;
+        const activation = grid.getCellActivationMode();
+        let rangeStarted = false;
+        let moved = false;
+        let lastCell: DataGridCellAddress<TRowId, TColumnId> = cell;
+
+        const extendTo = (target: EventTarget | null): void => {
+          const element = findCellElement(target);
+          const next = element ? internal.focus.getCellForElement(element) : null;
+
+          if (!next || cellAddressesEqual(next, lastCell)) {
+            return;
+          }
+
+          const result = grid.extendRange(next);
+
+          if (result.status === "invalid-cell" || result.status === "disabled") {
+            return;
+          }
+
+          lastCell = next;
+          void internal.focus.requestFocus(next, "navigation");
+        };
+
+        const timer = setTimeout(() => {
+          if (moved || internal.store.getState().editing !== null) {
+            return;
+          }
+
+          const result = grid.setRange(cell, cell);
+
+          if (result.status === "invalid-cell" || result.status === "disabled") {
+            return;
+          }
+
+          rangeStarted = true;
+          // The range drag owns the gesture from here on.
+          host.style.touchAction = "none";
+          void internal.focus.requestFocus(cell, "navigation");
+          autoScroll?.start({ x: startX, y: startY }, (point) => extendTo(hitTest(point)));
+        }, longPressMs);
+
+        const handleMove = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId !== pointerId) {
+            return;
+          }
+
+          if (!rangeStarted) {
+            if (
+              Math.hypot(nativeEvent.clientX - startX, nativeEvent.clientY - startY) > TOUCH_SLOP_PX
+            ) {
+              moved = true;
+              clearTimeout(timer);
+            }
+
+            return;
+          }
+
+          nativeEvent.preventDefault();
+          autoScroll?.update({ x: nativeEvent.clientX, y: nativeEvent.clientY });
+          extendTo(hitTest({ x: nativeEvent.clientX, y: nativeEvent.clientY }));
+        };
+
+        const handleUp = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId !== pointerId) {
+            return;
+          }
+
+          const tap = !rangeStarted && !moved;
+
+          finish();
+
+          if (tap && activation !== "double-click" && internal.store.getState().editing === null) {
+            grid.selectCell(cell);
+            void internal.focus.requestFocus(cell, "navigation");
+          }
+        };
+
+        const handleCancel = (nativeEvent: PointerEvent): void => {
+          if (nativeEvent.pointerId === pointerId) {
+            finish();
+          }
+        };
+
+        const handleBlur = (): void => {
+          finish();
+        };
+
+        window.addEventListener("pointermove", handleMove, { passive: false });
+        window.addEventListener("pointerup", handleUp);
+        window.addEventListener("pointercancel", handleCancel);
+        window.addEventListener("blur", handleBlur);
+
+        cleanupRef.current = () => {
+          clearTimeout(timer);
+          window.removeEventListener("pointermove", handleMove);
+          window.removeEventListener("pointerup", handleUp);
+          window.removeEventListener("pointercancel", handleCancel);
+          window.removeEventListener("blur", handleBlur);
+          host.style.touchAction = previousTouchAction;
+          autoScroll?.stop();
+        };
+
         return;
       }
 
@@ -310,7 +438,7 @@ export function useDataGridRangeSelection<TRow, TRowId, TColumnId>(
 
       void internal.focus.requestFocus(cell, "navigation");
     },
-    [autoScroll, capabilities, finish, grid, internal],
+    [autoScroll, capabilities, finish, grid, internal, longPressMs],
   );
 
   const onDoubleClick = useCallback(

@@ -1,3 +1,4 @@
+import { useDataGridMessages } from "../messages/resolve.js";
 import { useEffect, useRef } from "react";
 import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from "react";
 import { getSimpleEditorMetadata } from "./editor-metadata.js";
@@ -93,6 +94,7 @@ function TextEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
   const inputRef = useRef<HTMLInputElement>(null);
   const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
     props;
+  const messages = useDataGridMessages();
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -106,7 +108,7 @@ function TextEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
         ref={inputRef}
         className="data-grid-simple__editor-input"
         type="text"
-        aria-label={`Edit ${label}`}
+        aria-label={messages.editCell(label)}
         value={value}
         onChange={(event) => setValue(event.target.value)}
         onKeyDown={(event) =>
@@ -131,6 +133,7 @@ function NumberEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Rea
   const inputRef = useRef<HTMLInputElement>(null);
   const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
     props;
+  const messages = useDataGridMessages();
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -162,7 +165,7 @@ function NumberEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Rea
         type="number"
         inputMode="decimal"
         step="any"
-        aria-label={`Edit ${label}`}
+        aria-label={messages.editCell(label)}
         value={value}
         onChange={(event) => {
           const raw = event.target.value;
@@ -198,6 +201,7 @@ function DateEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
   const inputRef = useRef<HTMLInputElement>(null);
   const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
     props;
+  const messages = useDataGridMessages();
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -210,7 +214,7 @@ function DateEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): React
         ref={inputRef}
         className="data-grid-simple__editor-input"
         type="date"
-        aria-label={`Edit ${label}`}
+        aria-label={messages.editCell(label)}
         value={value}
         onChange={(event) => {
           const raw = event.target.value;
@@ -251,6 +255,7 @@ function SelectEditor<TRow, TRowId>({
   const selectRef = useRef<HTMLSelectElement>(null);
   const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
     props;
+  const messages = useDataGridMessages();
 
   useSimpleEditorFocus(selectRef, registerFocusTarget);
 
@@ -262,7 +267,7 @@ function SelectEditor<TRow, TRowId>({
         {...a11y.editorProps}
         ref={selectRef}
         className="data-grid-simple__editor-input"
-        aria-label={`Edit ${label}`}
+        aria-label={messages.editCell(label)}
         value={selectedIndex >= 0 ? String(selectedIndex) : ""}
         onChange={(event) => {
           const index = Number(event.target.value);
@@ -306,6 +311,7 @@ function BooleanEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Re
   const inputRef = useRef<HTMLInputElement>(null);
   const { a11y, error, label, setValue, commit, commitToRange, cancel, registerFocusTarget } =
     props;
+  const messages = useDataGridMessages();
 
   useSimpleEditorFocus(inputRef, registerFocusTarget);
 
@@ -318,7 +324,7 @@ function BooleanEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Re
           {...a11y.editorProps}
           ref={inputRef}
           type="checkbox"
-          aria-label={`Edit ${label}`}
+          aria-label={messages.editCell(label)}
           checked={checked}
           onChange={(event) => {
             setValue(event.target.checked);
@@ -338,7 +344,7 @@ function BooleanEditor<TRow, TRowId>(props: SimpleEditorProps<TRow, TRowId>): Re
             })
           }
         />
-        <span>{checked ? "Yes" : "No"}</span>
+        <span>{checked ? messages.yes : messages.no}</span>
       </label>
     </SimpleEditorFrame>
   );

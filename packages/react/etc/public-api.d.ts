@@ -429,6 +429,11 @@ export declare type DataGridCellProps = {
     readonly role: "gridcell";
     readonly "aria-selected": boolean;
     readonly "aria-readonly"?: true;
+    /** State markers for CSS (also for `forced-colors`): active cell, selected cell, inside the range, editing. */
+    readonly "data-active"?: "";
+    readonly "data-selected"?: "";
+    readonly "data-in-range"?: "";
+    readonly "data-editing"?: "";
     /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
     readonly "data-range-edge"?: string;
     /** `"left"` / `"right"` for a pinned column (needs the column layout module). */
@@ -1062,7 +1067,7 @@ export declare type DataGridContextMenuCloseOptions = {
  * focus, keyboard, outside-click, capability checks, and built-in actions; the
  * application keeps the visual menu UI through `render`.
  */
-export declare type DataGridContextMenuConfig<TRow, TRowId, TColumnId> = Pick<DataGridContextMenuOptions<TRow, TRowId, TColumnId>, "enabled" | "actions" | "shouldOpen" | "onOpen" | "onClose" | "onResult"> & {
+export declare type DataGridContextMenuConfig<TRow, TRowId, TColumnId> = Pick<DataGridContextMenuOptions<TRow, TRowId, TColumnId>, "enabled" | "actions" | "labels" | "shouldOpen" | "onOpen" | "onClose" | "onResult"> & {
     /** Accessible name for the menu surface. Defaults to "Cell actions". */
     readonly label?: string;
     readonly render: (props: DataGridContextMenuRenderProps<TRow, TRowId, TColumnId>) => ReactNode;
@@ -1077,6 +1082,11 @@ export declare type DataGridContextMenuItemProps = {
 
 export declare type DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {
     readonly enabled?: boolean;
+    /**
+     * Replaces the built-in action labels (the hook ships English defaults; Prebuilt passes its
+     * localized messages here).
+     */
+    readonly labels?: Partial<Record<"copy" | "paste" | "cut" | "clear" | "select-all", string>>;
     /**
      * Additional actions. Built-in IDs are reserved; duplicate custom IDs are
      * ignored deterministically. The array is reactive: add or remove actions by
@@ -1402,6 +1412,7 @@ export declare type DataGridExternalProps<TRow, TRowId> = Omit<HTMLAttributes<HT
     /** Called once with the external instance after it is mounted. */
     readonly onGridReady?: (grid: DataGrid_2<TRow, TRowId, string>) => void;
     readonly emptyState?: ReactNode;
+    readonly messages?: Partial<DataGridMessages>;
     readonly onCellChange?: never;
     readonly onCellsChange?: never;
     readonly defaultActiveCell?: never;
@@ -2005,6 +2016,17 @@ export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
      * A virtualized grid can pass its viewport row count.
      */
     readonly pageRowCount?: number;
+    /**
+     * `"navigate"` (default) keeps Tab/Shift+Tab as grid navigation (the documented tradeoff).
+     * `"exit"` leaves them to the browser while not editing, so focus moves out of the grid (the
+     * WAI-ARIA data-grid default); the roving tabIndex makes the active cell the only tab stop.
+     */
+    readonly tabBehavior?: "navigate" | "exit";
+    /**
+     * Text direction used to swap ArrowLeft/ArrowRight before Core sees them. `"auto"` (default)
+     * reads the computed `direction` of the focused container; Home/End stay logical.
+     */
+    readonly direction?: "ltr" | "rtl" | "auto";
     /** Where Enter moves after committing an edit (Shift+Enter reverses). Defaults to `"down"`. */
     readonly enterDirection?: "down" | "right" | "none";
     /**
@@ -2070,6 +2092,64 @@ export declare type DataGridKeyChord = {
     /** Ctrl or Cmd. */
     readonly mod?: boolean;
 };
+
+/**
+ * Every user-facing string that Prebuilt Components render. Hooks & Functions and Base
+ * Components never ship strings; Prebuilt resolves this tree (English defaults) and any
+ * `messages` override you pass. Functions receive the dynamic part (a column label, a page).
+ */
+export declare type DataGridMessages = {
+    /** Empty states. */
+    readonly noRows: string;
+    readonly noColumns: string;
+    /** Row selection, detail, groups, reorder. */
+    readonly selectRow: string;
+    readonly selectAllRows: string;
+    readonly expandRow: string;
+    readonly collapseRow: string;
+    readonly expandGroup: string;
+    readonly collapseGroup: string;
+    readonly dragToReorder: string;
+    /** Pager. */
+    readonly previousPage: string;
+    readonly nextPage: string;
+    readonly pageStatus: (pageNumber: number, pageCount: number) => string;
+    /** Filtering. */
+    readonly filterRows: string;
+    readonly filterColumn: (columnLabel: string) => string;
+    /** Header and handles. */
+    readonly selectEntireGrid: string;
+    readonly resizeColumn: (columnLabel: string) => string;
+    readonly resizeRow: (rowLabel: string) => string;
+    /** Editors. */
+    readonly editCell: (columnLabel: string) => string;
+    readonly yes: string;
+    readonly no: string;
+    /** Context menu surface and built-in actions. */
+    readonly cellActions: string;
+    readonly copy: string;
+    readonly paste: string;
+    readonly cut: string;
+    readonly clearContents: string;
+    readonly selectAll: string;
+    /** Built-in validation errors. */
+    readonly enterText: string;
+    readonly enterNumber: string;
+    readonly enterDate: string;
+    readonly selectOption: string;
+    readonly selectBoolean: string;
+    readonly invalidValue: string;
+    readonly unknownColumn: (columnId: string) => string;
+};
+
+/** English defaults. Keep every Prebuilt string here so apps that override all of them tree-shake the rest. */
+export declare const dataGridMessagesEn: DataGridMessages;
+
+/** Vietnamese pack. */
+export declare const dataGridMessagesVi: DataGridMessages;
+
+/** Simplified Chinese pack. */
+export declare const dataGridMessagesZhCN: DataGridMessages;
 
 /**
  * A feature module composed at creation: `createDataGrid({ modules: [...] })`. Each module is a
@@ -2271,8 +2351,19 @@ export declare type DataGridPinnedOffsets<TColumnId> = {
     readonly right: ReadonlyMap<TColumnId, number>;
     readonly leftWidth: number;
     readonly rightWidth: number;
+    /** Logical aliases: columns pinned to the start / end of the row (left / right in LTR). */
+    readonly start: ReadonlyMap<TColumnId, number>;
+    readonly end: ReadonlyMap<TColumnId, number>;
     /** Sticky style for a pinned column's cells and header (empty for unpinned columns). */
     readonly getStyle: (columnId: TColumnId) => CSSProperties | undefined;
+};
+
+export declare type DataGridPinnedOffsetsOptions = {
+    /**
+     * `"rtl"` swaps the physical sticky sides (start-pinned columns stick to the right) while
+     * `left`/`right` keep meaning "start"/"end" of the displayed order. Defaults to `"ltr"`.
+     */
+    readonly direction?: "ltr" | "rtl";
 };
 
 export declare type DataGridPinnedRowOffsets<TRowId> = {
@@ -2337,6 +2428,8 @@ export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableE
      */
     readonly defaultActiveCell?: DataGridCellAddress<TRowId, string> | "first" | null;
     readonly emptyState?: ReactNode;
+    /** Text for every Prebuilt string (English defaults; see `dataGridMessagesVi` / `dataGridMessagesZhCN`). */
+    readonly messages?: Partial<DataGridMessages>;
 };
 
 export declare type DataGridRange<TRowId, TColumnId> = {
@@ -2366,7 +2459,13 @@ export declare type DataGridRangeEdges = {
     readonly left: boolean;
 };
 
-declare type DataGridRangeSelectionOptions = {
+export declare type DataGridRangeSelectionOptions = {
+    /**
+     * Touch and pen: a tap selects the cell; pressing and holding this long (default 500 ms) starts a
+     * range, which then extends as the pointer drags. Moving first leaves the gesture to native
+     * panning. `0` disables the long-press range.
+     */
+    readonly longPressMs?: number;
     /** Scrolls the container while a drag is held near or past its edge (see `useDataGridAutoScroll`). */
     readonly autoScroll?: DataGridAutoScroll;
 };
@@ -3518,6 +3617,8 @@ export declare type GridProps<TRow, TRowId, TColumnId> = DataGridElementProps & 
     readonly pasteFill?: "none" | "tile";
     /** Scrolls the container during a range drag (create with `useDataGridAutoScroll`). */
     readonly autoScroll?: DataGridAutoScroll;
+    /** Touch/pen long-press duration that starts a range (default 500 ms, `0` disables). */
+    readonly longPressMs?: number;
     readonly onClipboardResult?: (result: DataGridClipboardOperationResult<TRowId, TColumnId>) => void;
     readonly keyboardOptions?: DataGridKeyboardOptions<TRowId, TColumnId>;
     readonly children?: ReactNode;
@@ -3773,7 +3874,7 @@ export declare function useDataGridPagination(grid: AnyGrid_2): DataGridPaginati
  * Sticky offsets for pinned columns from the current widths. Opt in by applying `getStyle` to
  * the cells; headless users can ignore it and lay out with the `data-pinned` attributes instead.
  */
-export declare function useDataGridPinnedOffsets<TColumnId = string>(grid: AnyGrid_2): DataGridPinnedOffsets<TColumnId>;
+export declare function useDataGridPinnedOffsets<TColumnId = string>(grid: AnyGrid_2, options?: DataGridPinnedOffsetsOptions): DataGridPinnedOffsets<TColumnId>;
 
 /**
  * Sticky offsets for top/bottom pinned rows. Heights come from `grid.getRowHeight(id)` or

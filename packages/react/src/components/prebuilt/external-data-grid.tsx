@@ -11,6 +11,7 @@ import {
   resolveVirtualization,
   resolveRowFeatures,
 } from "./features.js";
+import { resolveDataGridMessages } from "./messages/resolve.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimplePresentationFeatures } from "./features.js";
 import { toExternalColumn } from "./data-grid-helpers.js";
@@ -34,6 +35,7 @@ export function ExternalDataGrid<TRow, TRowId>(
     getRowHeader,
     onGridReady,
     emptyState,
+    messages: messageOverrides,
     className,
     style,
     ...rest
@@ -54,6 +56,7 @@ export function ExternalDataGrid<TRow, TRowId>(
       ? "range"
       : "cell";
   const { rowResizing, rowHeaders, columnResizing } = resolveSimplePresentationFeatures(features);
+  const messages = useMemo(() => resolveDataGridMessages(messageOverrides), [messageOverrides]);
   const onGridReadyRef = useRef(onGridReady);
   onGridReadyRef.current = onGridReady;
   const readyGridRef = useRef<DataGridInstance<TRow, TRowId, string> | null>(null);
@@ -81,23 +84,24 @@ export function ExternalDataGrid<TRow, TRowId>(
         ? { virtualization: resolveVirtualization(features) as never }
         : {})}
       {...(resolveFillHandle(features) ? { fillHandle: resolveFillHandle(features) as never } : {})}
-      {...(resolveRowFeatures(features)
-        ? { rowFeatures: resolveRowFeatures(features) as never }
+      {...(resolveRowFeatures(features, messages)
+        ? { rowFeatures: resolveRowFeatures(features, messages) as never }
         : {})}
       {...(resolveColumnLayoutFeatures(features)
         ? { columnLayout: resolveColumnLayoutFeatures(features) as never }
         : {})}
-      {...(resolveGroupingFeatures(features)
-        ? { grouping: resolveGroupingFeatures(features) as never }
+      {...(resolveGroupingFeatures(features, messages)
+        ? { grouping: resolveGroupingFeatures(features, messages) as never }
         : {})}
-      {...(resolveFilteringFeatures(features)
-        ? { filtering: resolveFilteringFeatures(features) as never }
+      {...(resolveFilteringFeatures(features, messages)
+        ? { filtering: resolveFilteringFeatures(features, messages) as never }
         : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}
       {...(contextMenu !== undefined ? { contextMenu } : {})}
       {...(frozenLayout !== undefined ? { frozenLayout } : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
+      messages={messages}
       {...(emptyState !== undefined ? { emptyState } : {})}
       {...(className !== undefined ? { className } : {})}
       {...(style !== undefined ? { style } : {})}

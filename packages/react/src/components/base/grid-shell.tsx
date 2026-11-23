@@ -43,6 +43,7 @@ function GridInner<TRow, TRowId, TColumnId>(
     clipboardFormats,
     pasteFill,
     autoScroll,
+    longPressMs,
     keyboardOptions,
     children,
     onKeyDown,
@@ -70,7 +71,12 @@ function GridInner<TRow, TRowId, TColumnId>(
   const onGridKeyDown = useDataGridKeyboard(grid, keyboardOptions);
   const { selectionProps } = useDataGridRangeSelection(
     grid,
-    autoScroll ? { autoScroll } : undefined,
+    autoScroll || longPressMs !== undefined
+      ? {
+          ...(autoScroll ? { autoScroll } : {}),
+          ...(longPressMs !== undefined ? { longPressMs } : {}),
+        }
+      : undefined,
   );
   const { clipboardProps } = useDataGridClipboard(
     grid,

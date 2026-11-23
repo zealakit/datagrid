@@ -6,6 +6,7 @@ import type { DataGrid as DataGridInstance } from "../../types/index.js";
 import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimpleColumns } from "./columns/columns.js";
 import { sameColumnDefinitions, warnOnce } from "../../diagnostics/diagnostics.js";
+import { resolveDataGridMessages } from "./messages/resolve.js";
 import { resolveSimpleFeatures, resolveVirtualization } from "./features.js";
 import {
   createSimpleGrid,
@@ -41,6 +42,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
     onGridReady,
     defaultActiveCell,
     emptyState,
+    messages: messageOverrides,
     className,
     style,
     ...rest
@@ -67,7 +69,13 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       ...(history !== undefined && features?.history === undefined ? { history } : {}),
     };
   }, [clipboard, editable, features, history]);
+  const messages = useMemo(() => resolveDataGridMessages(messageOverrides), [messageOverrides]);
+  const messagesRef = useRef(messages);
+
+  messagesRef.current = messages;
+
   const resolvedFeatures = resolveSimpleFeatures(requestedFeatures, {
+    messages,
     hasEditableColumns: model.hasEditableColumns,
     hasSingleWriter: onCellChange !== undefined,
     hasBatchWriter: onCellsChange !== undefined,
@@ -82,6 +90,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       (row, index) => getRowIdRef.current(row, index),
       cellWriterRef,
       cellsWriterRef,
+      messagesRef,
     ),
   );
   const [activeModel, setActiveModel] = useState(model);
@@ -172,6 +181,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       (row, index) => getRowIdRef.current(row, index),
       cellWriterRef,
       cellsWriterRef,
+      messagesRef,
     );
 
     if (latest.features.selection !== false && oldState.activeCell) {
@@ -370,6 +380,7 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}
       {...(contextMenu !== undefined ? { contextMenu } : {})}
       {...(frozenLayout !== undefined ? { frozenLayout } : {})}
+      messages={messages}
       {...(emptyState !== undefined ? { emptyState } : {})}
       {...(className !== undefined ? { className } : {})}
       {...(style !== undefined ? { style } : {})}
