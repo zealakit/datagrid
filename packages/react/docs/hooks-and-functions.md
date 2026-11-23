@@ -434,6 +434,52 @@ unmounted focus targets. Prefer the built-in hook when you do not already have a
   `dataGridMessagesEn`, `dataGridMessagesVi` and `dataGridMessagesZhCN` are separate root exports. The
   context-menu hook accepts `labels` for its built-in actions; Hooks and Base add no new strings.
 
+### Server-side data
+
+```ts
+const grid = createDataGrid<Row, number, string>({
+  dataSource: {
+    async getRows({ start, end, sorting, filters, signal }) {
+      const res = await fetch(`/api/rows?${toQuery({ start, end, sorting, filters })}`, { signal });
+      const body = await res.json();
+      return { rows: body.rows, rowCount: body.total }; // omit rowCount for infinite mode
+    },
+  },
+  rowCount: "unknown", // or the known total
+  blockSize: 100,
+  maxBlocksInCache: 50,
+  columns,
+  getRowId: (row) => row.id,
+  modules: [sorting({ manual: true }), filtering({ manual: true })],
+  writes: "optimistic",
+  commitEdit: ({ cell, value }) => save(cell, value), // reject to roll back
+  onWriteError: ({ cells, error }) => toast(error),
+  applyCellChange: (row, columnId, value) => ({ ...row, [columnId]: value }), // else the block refetches
+});
+```
+
+- Rows load in blocks; unloaded positions are placeholder rows with IDs `{ kind: "placeholder", index }`
+  (`grid.server.isPlaceholder(id)`). They are navigable, never editable, copy as empty and cells expose
+  `loading` / `data-loading` for skeletons. When a block loads, an active cell on a placeholder moves to the real
+  row at the same position (positions are a placeholder's only identity).
+- Changing the sorting/filter model aborts in-flight requests (`signal`), clears the cache and requests the visible
+  range again; stale or out-of-order responses are discarded. The active/editing row's block is never evicted.
+- `grid.server`: `ensureRange`, `getLoadingState`/`useDataGridLoading(grid)`, `retryBlock`, `refresh({ purge })`,
+  `getRowCount`, `getPendingWrites`/`useDataGridPendingWrites(grid)`. `useDataGridVirtualizer` requests the blocks
+  under its window automatically.
+- **Writes.** `commitEdit`/`commitCellChanges` stay yours. `writes: "optimistic"` shows the written value through a
+  per-cell overlay while the call is in flight. A rejected call drops the overlay, calls `onWriteError` and is a
+  failed commit for Core, so nothing is recorded in history. The commit resolves only after the server did, so
+  an edit stays open until then; a confirmed write patches the cache (`applyCellChange`) or refetches the block
+  and keeps the overlay until the server row arrives.
+- **Recipes.** REST: put `start/end/sorting/filters` in the query string and forward `signal`. GraphQL cursor
+  pagination: keep a `cursor` per block index in the source and fetch sequentially for `start`. TanStack Query:
+  call `queryClient.fetchQuery({ queryKey: [..., start, end, sorting, filters], queryFn })` inside `getRows` and
+  invalidate with `grid.server.refresh()`.
+- Limits: find/search covers loaded rows only; copy of unloaded rows copies empty cells; select-all uses the rows
+  module's exclude mode; rows beyond the loaded ones cannot be pasted into (placeholders are not editable). Do not
+  replace columns with `updateView({ columns })` in server mode (the wrapped accessors would be lost).
+
 ## When to use this layer
 
 Use Hooks & Functions when:

@@ -69,6 +69,8 @@ export declare type DataGrid<TRow, TRowId, TColumnId = string> = DataGrid_2<TRow
  */
 declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     readonly rows: readonly TRow[];
+    /** Present when the grid was created with a `dataSource` (server-side rows). */
+    readonly server?: DataGridServerApi<TRowId, TColumnId>;
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
     getState(): DataGridState<TRowId, TColumnId>;
     getCapabilities(): DataGridResolvedCapabilities;
@@ -434,6 +436,8 @@ export declare type DataGridCellProps = {
     readonly "data-selected"?: "";
     readonly "data-in-range"?: "";
     readonly "data-editing"?: "";
+    /** Present on cells of a server-side row that has not loaded yet (skeleton styling). */
+    readonly "data-loading"?: "";
     /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
     readonly "data-range-edge"?: string;
     /** `"left"` / `"right"` for a pinned column (needs the column layout module). */
@@ -461,6 +465,8 @@ export declare type DataGridCellRenderContext<TRow, TValue> = {
 };
 
 export declare type DataGridCellResult = DataGridCellState & {
+    /** True for a server-side placeholder row (its block is not loaded). */
+    readonly loading: boolean;
     readonly cellProps: DataGridCellProps;
 };
 
@@ -1183,6 +1189,27 @@ export declare type DataGridCutSelectionResult<TRowId, TColumnId> = {
     readonly columns?: number;
     readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];
     readonly error?: unknown;
+};
+
+/** Everything the grid asks of the application: rows for a window, sorted and filtered by the server. */
+export declare type DataGridDataSource<TRow, TColumnId> = {
+    getRows(request: DataGridDataSourceRequest<TColumnId>): Promise<DataGridDataSourceResponse<TRow>>;
+};
+
+/** One block request. `end` is exclusive. Aborts when the model changes or the grid is disposed. */
+export declare type DataGridDataSourceRequest<TColumnId> = {
+    readonly start: number;
+    readonly end: number;
+    readonly sorting: DataGridSortingModel<TColumnId>;
+    readonly filters: DataGridFilterModel<TColumnId>;
+    /** Pass it to `fetch` to cancel stale requests. */
+    readonly signal: AbortSignal;
+};
+
+export declare type DataGridDataSourceResponse<TRow> = {
+    readonly rows: readonly TRow[];
+    /** The total when known; `"unknown"` (or omitted) keeps an infinite result going. */
+    readonly rowCount?: number | "unknown";
 };
 
 export declare type DataGridEditChange<TRowId, TColumnId> = {
@@ -2093,6 +2120,13 @@ export declare type DataGridKeyChord = {
     readonly mod?: boolean;
 };
 
+export declare type DataGridLoadingState = {
+    /** Blocks in flight (`loading`) or failed (`error`); loaded blocks are absent. */
+    readonly blocks: ReadonlyMap<number, "loading" | "error">;
+    /** The most recent block error, cleared once the failed block loads. */
+    readonly error?: unknown;
+};
+
 /**
  * Every user-facing string that Prebuilt Components render. Hooks & Functions and Base
  * Components never ship strings; Prebuilt resolves this tree (English defaults) and any
@@ -2219,7 +2253,15 @@ export declare type DataGridOperationContext = {
 };
 
 export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
-    readonly rows: readonly TRow[];
+    /** Required unless `dataSource` is set (see `DataGridServerOptions`). */
+    readonly rows?: readonly TRow[];
+    readonly dataSource?: DataGridServerOptions<TRow, TRowId, TColumnId>["dataSource"];
+    readonly rowCount?: DataGridServerOptions<TRow, TRowId, TColumnId>["rowCount"];
+    readonly blockSize?: number;
+    readonly maxBlocksInCache?: number;
+    readonly writes?: DataGridServerOptions<TRow, TRowId, TColumnId>["writes"];
+    readonly onWriteError?: DataGridServerOptions<TRow, TRowId, TColumnId>["onWriteError"];
+    readonly applyCellChange?: DataGridServerOptions<TRow, TRowId, TColumnId>["applyCellChange"];
     readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
     readonly getRowId: (row: TRow, index: number) => TRowId;
     readonly validateEdit?: DataGridValidator<TRow, TRowId, TColumnId>;
@@ -2346,6 +2388,11 @@ export declare type DataGridPasteTextResult<TRowId, TColumnId> = {
     readonly error?: unknown;
 };
 
+export declare type DataGridPendingWrite<TRowId, TColumnId> = {
+    readonly id: number;
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+};
+
 export declare type DataGridPinnedOffsets<TColumnId> = {
     readonly left: ReadonlyMap<TColumnId, number>;
     readonly right: ReadonlyMap<TColumnId, number>;
@@ -2371,6 +2418,12 @@ export declare type DataGridPinnedRowOffsets<TRowId> = {
     readonly bottom: ReadonlyMap<TRowId, number>;
     /** Sticky style for a pinned row's cells (undefined for body rows). */
     readonly getStyle: (rowId: TRowId) => CSSProperties | undefined;
+};
+
+/** Identity of a row that has not loaded yet (the only identity a placeholder has is its position). */
+export declare type DataGridPlaceholderRowId = {
+    readonly kind: "placeholder";
+    readonly index: number;
 };
 
 export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
@@ -3005,6 +3058,51 @@ export declare type DataGridSelectOption<TValue> = TValue | {
     readonly disabled?: boolean;
 };
 
+export declare type DataGridServerApi<TRowId, TColumnId> = {
+    /** Requests every block overlapping `[start, end)` that is not loaded, loading or failed. */
+    ensureRange(start: number, end: number): void;
+    getLoadingState(): DataGridLoadingState;
+    subscribeLoading(listener: () => void): () => void;
+    retryBlock(blockIndex: number): void;
+    /** `purge` drops every block (placeholders again); otherwise loaded blocks refetch in place. */
+    refresh(options?: {
+        readonly purge?: boolean;
+    }): void;
+    /** Known total, the finalized length, or `"unknown"` while an infinite result still grows. */
+    getRowCount(): number | "unknown";
+    /** True for the ID of a row that has not loaded. */
+    isPlaceholder(rowId: unknown): boolean;
+    /** Writes sent to the server and not yet settled (for "saving…" indicators). */
+    getPendingWrites(): readonly DataGridPendingWrite<TRowId, TColumnId>[];
+    subscribePendingWrites(listener: () => void): () => void;
+};
+
+/** Options of `createDataGrid` that switch the grid to server-side rows. */
+export declare type DataGridServerOptions<TRow, TRowId, TColumnId> = {
+    /**
+     * Rows come from here in blocks. Install `sorting({ manual: true })` and `filtering({ manual: true })`
+     * so their models are sent in each request. `rows` is ignored.
+     */
+    readonly dataSource: DataGridDataSource<TRow, TColumnId>;
+    /** Known total, or `"unknown"` for infinite mode (default). */
+    readonly rowCount?: number | "unknown";
+    /** Rows per request. Defaults to 100. */
+    readonly blockSize?: number;
+    /** Loaded blocks kept before the least recently used ones are dropped. Defaults to 50. */
+    readonly maxBlocksInCache?: number;
+    /**
+     * `"optimistic"` shows written values at once (a per-cell overlay) while the server call is in
+     * flight; a rejected write drops the overlay and calls `onWriteError`. Defaults to `"confirmed"`.
+     */
+    readonly writes?: "optimistic" | "confirmed";
+    readonly onWriteError?: (error: DataGridWriteError<TRowId, TColumnId>) => void;
+    /**
+     * Builds the updated row after a confirmed write so the cache can be patched without a refetch.
+     * Without it the affected blocks are refetched.
+     */
+    readonly applyCellChange?: (row: TRow, columnId: TColumnId, value: DataGridCellValue) => TRow;
+};
+
 export declare type DataGridSetColumnWidthResult<TColumnId> = {
     readonly status: "set";
     readonly columnId: TColumnId;
@@ -3340,6 +3438,11 @@ export declare type DataGridVirtualizerOptions<TRowId, TColumnId> = {
         readonly height: number;
         readonly width: number;
     };
+};
+
+export declare type DataGridWriteError<TRowId, TColumnId> = {
+    readonly cells: readonly DataGridCellAddress<TRowId, TColumnId>[];
+    readonly error: unknown;
 };
 
 /** Result of a grouped write (transaction, fill, replace, range edit). */
@@ -3858,6 +3961,9 @@ export declare function useDataGridHistory<TRow, TRowId, TColumnId>(grid: DataGr
 
 export declare function useDataGridKeyboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridKeyboardOptions<TRowId, TColumnId>): DataGridKeyboardHandler;
 
+/** Block loading/error state of a grid created with `dataSource` (always idle otherwise). */
+export declare function useDataGridLoading<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridLoadingState;
+
 /**
  * Reads a module registered through `createDataGrid({ modules })`. Returns `undefined` when no
  * module has that name. The state re-renders on the module's own `subscribe`.
@@ -3869,6 +3975,9 @@ export declare function useDataGridModule<TApi = unknown, TState = unknown>(grid
 
 /** The page model, counts and navigation commands. */
 export declare function useDataGridPagination(grid: AnyGrid_2): DataGridPaginationResult;
+
+/** Writes sent to the server and not yet confirmed, for "saving…" indicators. */
+export declare function useDataGridPendingWrites<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): readonly DataGridPendingWrite<TRowId, TColumnId>[];
 
 /**
  * Sticky offsets for pinned columns from the current widths. Opt in by applying `getStyle` to

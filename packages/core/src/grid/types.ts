@@ -320,6 +320,11 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   >;
   /** Last validation error of a failed paste/fill/replace on this cell (until its next write). */
   getCellError(cell: CellAddress<TRowId, TColumnId>): unknown;
+  /**
+   * Marks cells as data-changed (their displayed value is re-read) and notifies exactly them.
+   * For adapters whose column accessors read state outside the rows (for example a pending-write overlay).
+   */
+  touchCells(cells: readonly CellAddress<TRowId, TColumnId>[]): void;
   getHistoryState(): HistoryState;
   subscribeHistory(listener: () => void): () => void;
   undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;

@@ -60,6 +60,8 @@ export type DataGridCellProps = {
   readonly "data-selected"?: "";
   readonly "data-in-range"?: "";
   readonly "data-editing"?: "";
+  /** Present on cells of a server-side row that has not loaded yet (skeleton styling). */
+  readonly "data-loading"?: "";
   /** Space-separated perimeter sides (`top right bottom left`) for CSS-only range styling. */
   readonly "data-range-edge"?: string;
   /** `"left"` / `"right"` for a pinned column (needs the column layout module). */
@@ -74,5 +76,7 @@ export type DataGridCellProps = {
 };
 
 export type DataGridCellResult = DataGridCellState & {
+  /** True for a server-side placeholder row (its block is not loaded). */
+  readonly loading: boolean;
   readonly cellProps: DataGridCellProps;
 };

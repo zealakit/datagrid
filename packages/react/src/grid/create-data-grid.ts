@@ -19,12 +19,25 @@ import {
   trackGridDisposed,
   warnOnce,
 } from "../diagnostics/diagnostics.js";
-import type { DataGridOperationContext } from "../types/index.js";
+import { createServerDataGrid } from "../server/server-data.js";
+import type { DataGridOperationContext, DataGridServerApi } from "../types/index.js";
 import type { DataGrid, DataGridColumn, DataGridOptions, DataGridView } from "../types/index.js";
 
 export function createDataGrid<TRow, TRowId, TColumnId>(
   options: DataGridOptions<TRow, TRowId, TColumnId>,
 ): DataGrid<TRow, TRowId, TColumnId> {
+  if (options.dataSource) {
+    return createServerDataGrid(options, createBaseDataGrid);
+  }
+
+  return createBaseDataGrid(options);
+}
+
+function createBaseDataGrid<TRow, TRowId, TColumnId>(
+  options: DataGridOptions<TRow, TRowId, TColumnId>,
+  extra?: { readonly server?: DataGridServerApi<TRowId, TColumnId> },
+): DataGrid<TRow, TRowId, TColumnId> {
+  const initialRows: readonly TRow[] = options.rows ?? [];
   let trackedLive = isDevelopment();
   const diagnosticsOwner = {};
   const auditRowIds = createRowIdAuditor(options.getRowId, diagnosticsOwner);
@@ -42,7 +55,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     }
   }
 
-  auditRowIds(options.rows);
+  auditRowIds(initialRows);
 
   const columnsById = new Map<TColumnId, DataGridColumn<TRow, TRowId, TColumnId>>();
   options.columns.forEach((column) => {
@@ -57,7 +70,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
     options.cellActivationMode === "double-click" ? "double-click" : "single-click";
   const disposeListeners = new Set<() => void>();
 
-  let currentRows = options.rows;
+  let currentRows = initialRows;
   let currentColumns = options.columns;
   let currentCoreColumns = toCoreColumns(options.columns);
   let currentView: DataGridView<TRow, TRowId, TColumnId> = Object.freeze({
@@ -237,6 +250,7 @@ export function createDataGrid<TRow, TRowId, TColumnId>(
   const sizingMethods = createSizingMethods(store);
 
   grid = {
+    ...(extra?.server ? { server: extra.server } : {}),
     get rows() {
       return currentView.rows;
     },

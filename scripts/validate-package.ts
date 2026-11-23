@@ -99,6 +99,8 @@ const expectedRuntimeExports = [
   "useDataGridRange",
   "useDataGridRangeSelection",
   "useDataGridAutoScroll",
+  "useDataGridLoading",
+  "useDataGridPendingWrites",
   "dataGridMessagesEn",
   "dataGridMessagesVi",
   "dataGridMessagesZhCN",

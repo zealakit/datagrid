@@ -285,6 +285,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
     [internal, rowId, columnId],
   );
 
+  // A server-side placeholder row: its block has not loaded (the ID changes once it does).
+  const loading = grid.server?.isPlaceholder(rowId) ?? false;
   const edgeAttribute = cellState.rangeEdges ? formatEdges(cellState.rangeEdges) : undefined;
   const cellProps = useMemo<DataGridCellProps>(
     () => ({
@@ -299,6 +301,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       ...(cellState.isSelectedCell ? { "data-selected": "" as const } : {}),
       ...(cellState.inRange ? { "data-in-range": "" as const } : {}),
       ...(cellState.editing ? { "data-editing": "" as const } : {}),
+      ...(loading ? { "data-loading": "" as const } : {}),
       ...(edgeAttribute ? { "data-range-edge": edgeAttribute } : {}),
       ...(cellState.isRangeAnchor ? { "data-range-anchor": "" as const } : {}),
       ...(cellState.pinned
@@ -321,6 +324,7 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cellState.isSelectedCell,
       cellState.inRange,
       cellState.editing,
+      loading,
       cellState.isRangeAnchor,
       cellState.pinned,
       cellState.pinnedEdge,
@@ -342,8 +346,9 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       editable: cellState.editable,
       searchMatch: cellState.searchMatch,
       searchCurrent: cellState.searchCurrent,
+      loading,
       cellProps,
     }),
-    [cellState, cellProps],
+    [cellState, cellProps, loading],
   );
 }

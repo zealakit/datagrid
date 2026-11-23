@@ -115,6 +115,11 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 - Grouped writes (transaction, fill, replace, range edit) share one path in the `fill` domain: one commit, one
   history operation, validation like paste; the fill handle, HTML `<table>` clipboard (DOM-free parser) and tiling
   paste are implemented; Ctrl+D/R/F/H stay opt-in.
+- Server rows (`data-source` domain): a DOM-free block cache owns loading, LRU eviction (never the active/
+  editing row's block), abort-on-model-change and stale-response guards, and interned placeholder IDs
+  `{kind:'placeholder', index}`. The React adapter feeds its row array to the one store via `updateView`;
+  placeholders are navigable, never editable, copy empty. Writes are `commitEdit`/`commitCellChanges` wrappers
+  with an optional optimistic overlay; history records only after the commit promise (the server) resolved.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

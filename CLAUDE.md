@@ -62,6 +62,8 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
 - Range notifications are membership-only for observed cells; no second range store.
 - Pointer drag uses temporary window listeners with cleanup; no competing click selection.
   Edge auto-scroll is opt-in (`useDataGridAutoScroll`, rAF, stops on up/cancel/blur/unmount).
+- Server data: `createDataGrid({ dataSource })` (manual sorting/filtering modules send their models); placeholder
+  rows are never editable; failed optimistic writes drop the overlay and record no history.
 - Clipboard Core owns tagged data/TSV/planning; React owns ClipboardEvents and the typed cache.
 - Cut/paste use `commitCellChanges`; paste uses optional `validateCellChange`. Never mutate
   rows in Core or simulate cut with per-cell edit sessions.

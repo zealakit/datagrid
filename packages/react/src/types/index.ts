@@ -267,3 +267,14 @@ export type {
   DataGridRowsOptions,
   DataGridRowsState,
 } from "./row-model.js";
+export type {
+  DataGridDataSource,
+  DataGridDataSourceRequest,
+  DataGridDataSourceResponse,
+  DataGridLoadingState,
+  DataGridPendingWrite,
+  DataGridPlaceholderRowId,
+  DataGridServerApi,
+  DataGridServerOptions,
+  DataGridWriteError,
+} from "./server.js";

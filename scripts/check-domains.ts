@@ -43,6 +43,7 @@ const coreRules: PackageRules = {
     columns: ["foundation", "view", "modules"],
     rows: ["foundation", "view", "modules"],
     fill: ["foundation", "view", "store", "editing", "clipboard"],
+    "data-source": ["foundation", "row-model"],
     clipboard: ["foundation", "view", "store", "selection", "editing"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [
@@ -82,6 +83,7 @@ const reactAllowed: Record<string, readonly string[]> = {
   clipboard: [...lowerLayers, ...domainFolders],
   "context-menu": [...lowerLayers, ...domainFolders, "clipboard", "history"],
   "frozen-layout": [...lowerLayers, ...domainFolders],
+  server: [...lowerLayers, ...domainFolders],
 };
 
 for (const folder of domainFolders) {

@@ -172,6 +172,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     applyFill: fill.applyFill,
     fillSelection: fill.fillSelection,
     getCellError: fill.getCellError,
+    touchCells(cells) {
+      k.touchDataCells(cells.map((cell) => ({ cell })));
+    },
     async commitEditToRange(sessionId) {
       const session = k.state.editing;
 

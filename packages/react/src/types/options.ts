@@ -13,6 +13,7 @@ import type {
   DataGridVirtualizationOptions,
 } from "./editing.js";
 import type { DataGridModule } from "./modules.js";
+import type { DataGridServerOptions } from "./server.js";
 import type { DataGridRowModelOptions } from "./row-model.js";
 import type { DataGridHeaderOptions } from "./headers.js";
 import type { DataGridHistoryOptions } from "./history.js";
@@ -53,7 +54,15 @@ export type DataGridCellEditabilityResolver<TRow, TRowId, TColumnId> = (
 export type CellActivationMode = "single-click" | "double-click";
 
 export type DataGridOptions<TRow, TRowId, TColumnId> = {
-  readonly rows: readonly TRow[];
+  /** Required unless `dataSource` is set (see `DataGridServerOptions`). */
+  readonly rows?: readonly TRow[];
+  readonly dataSource?: DataGridServerOptions<TRow, TRowId, TColumnId>["dataSource"];
+  readonly rowCount?: DataGridServerOptions<TRow, TRowId, TColumnId>["rowCount"];
+  readonly blockSize?: number;
+  readonly maxBlocksInCache?: number;
+  readonly writes?: DataGridServerOptions<TRow, TRowId, TColumnId>["writes"];
+  readonly onWriteError?: DataGridServerOptions<TRow, TRowId, TColumnId>["onWriteError"];
+  readonly applyCellChange?: DataGridServerOptions<TRow, TRowId, TColumnId>["applyCellChange"];
   readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
   readonly getRowId: (row: TRow, index: number) => TRowId;
   readonly validateEdit?: DataGridValidator<TRow, TRowId, TColumnId>;

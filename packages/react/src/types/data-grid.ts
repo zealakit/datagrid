@@ -1,3 +1,4 @@
+import type { DataGridServerApi } from "./server.js";
 import type {
   DataGridBeginEditOptions,
   DataGridCancelResult,
@@ -67,6 +68,8 @@ import type { DataGridState } from "./state.js";
  */
 export type DataGrid<TRow, TRowId, TColumnId> = {
   readonly rows: readonly TRow[];
+  /** Present when the grid was created with a `dataSource` (server-side rows). */
+  readonly server?: DataGridServerApi<TRowId, TColumnId>;
   readonly columns: readonly DataGridColumn<TRow, TRowId, TColumnId>[];
   getState(): DataGridState<TRowId, TColumnId>;
   getCapabilities(): DataGridResolvedCapabilities;

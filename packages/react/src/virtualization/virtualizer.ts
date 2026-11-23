@@ -531,6 +531,15 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
   const rowShift = active.scrollTop * (rowScale - 1);
   const columnShift = active.scrollLeft * (columnScale - 1);
 
+  // Server-side rows: ask for the blocks under the rendered window.
+  const server = grid.server;
+
+  useEffect(() => {
+    if (server && active.rows.end >= active.rows.start) {
+      server.ensureRange(active.rows.start, active.rows.end + 1);
+    }
+  }, [server, active.rows.start, active.rows.end]);
+
   // `active.version` changes whenever sizes or the order change; the axes mutate in place.
   // biome-ignore lint/correctness/useExhaustiveDependencies: version drives invalidation
   const rowItems = useMemo(

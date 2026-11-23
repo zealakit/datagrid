@@ -204,6 +204,18 @@ export { useDataGridFrozenLayout } from "./frozen-layout/index.js";
 export { useDataGridHistory } from "./history/index.js";
 export { useDataGridKeyboard } from "./keyboard/index.js";
 export { useDataGridRangeSelection } from "./selection/index.js";
+export { useDataGridLoading, useDataGridPendingWrites } from "./server/index.js";
+export type {
+  DataGridDataSource,
+  DataGridDataSourceRequest,
+  DataGridDataSourceResponse,
+  DataGridLoadingState,
+  DataGridPendingWrite,
+  DataGridPlaceholderRowId,
+  DataGridServerApi,
+  DataGridServerOptions,
+  DataGridWriteError,
+} from "./types/index.js";
 export type { DataGridRangeSelectionOptions } from "./selection/index.js";
 export {
   dataGridMessagesEn,
