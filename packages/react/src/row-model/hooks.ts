@@ -27,7 +27,7 @@ import type {
   DataGridTreeState,
 } from "../types/index.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: any grid instance; only getModule is used.
+// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only getModule is used
 type AnyGrid = DataGrid<any, any, any>;
 
 const HINT: Record<string, string> = {

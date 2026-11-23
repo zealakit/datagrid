@@ -3,7 +3,7 @@ import { getDataGridFillHandleProps } from "../../../fill/fill-hooks.js";
 import type { DataGrid as DataGridInstance } from "../../../types/index.js";
 import type { ResolvedFillHandle } from "../features.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: the handle only uses identity-agnostic grid methods.
+// oxlint-disable-next-line typescript/no-explicit-any -- the handle only uses identity-agnostic grid methods
 type AnyGrid = DataGridInstance<any, any, any>;
 
 /** The cell that carries the handle: the range's bottom-right corner, or the lone active cell. */

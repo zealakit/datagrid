@@ -40,7 +40,7 @@ export function useDataGridCapabilities<TRow, TRowId, TColumnId>(
  * module has that name. The state re-renders on the module's own `subscribe`.
  */
 export function useDataGridModule<TApi = unknown, TState = unknown>(
-  // biome-ignore lint/suspicious/noExplicitAny: any grid instance; only getModule is used.
+  // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only getModule is used
   grid: DataGrid<any, any, any>,
   name: string,
 ): { readonly api: TApi; readonly state: TState | undefined } | undefined {

@@ -65,8 +65,9 @@ in `packages/core/README.md` (engine) and `packages/react/README.md` (adapter) b
   must not notify. Cell subscribers must not be notified for unrelated cells.
 - Open decisions: editor layer placement (ADR-0006) and first-release TanStack Table
   adapter (ADR-0007). Do not treat the recommendations as final.
-- Verify with `pnpm typecheck`, `pnpm test`, and `pnpm build` when runtime UI changes.
-  Run `pnpm build:docs` when docs demos change.
+- Verify with `pnpm lint`, `pnpm format:check`, `pnpm typecheck`, `pnpm test`, and
+  `pnpm build` when runtime UI changes. Run `pnpm build:docs` when docs demos change.
+  Lint suppressions need a reason (`// oxlint-disable-next-line <rule> -- why`).
 
 Core implementation rules: `.agent/skills/core-development/SKILL.md`.
 React adapter rules: `.agent/skills/react-adapter/SKILL.md`.

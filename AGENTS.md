@@ -246,6 +246,7 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
 pnpm install
 pnpm dev
 pnpm lint
+pnpm lint:fix
 pnpm format
 pnpm format:check
 pnpm typecheck
@@ -263,6 +264,11 @@ pnpm compat --react 19 --typescript 5.9
 pnpm bench
 pnpm clean
 ```
+
+`pnpm lint` / `pnpm lint:fix` run oxlint (`.oxlintrc.json`). `pnpm format` / `pnpm format:check`
+run oxfmt (`.oxfmtrc.json`). A suppression needs a reason and the rule name:
+`// oxlint-disable-next-line <rule> -- why`. Unused suppressions fail the lint.
+`apps/**` is ignored by both tools until a separate docs formatting pass.
 
 Install Playwright browsers once before browser tests/benchmarks: `pnpm exec playwright install chromium`
 (`BROWSER=firefox|webkit pnpm test:browser` for the others). After an intended public type change run

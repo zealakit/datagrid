@@ -10,7 +10,7 @@ import type {
   DataGridRange,
 } from "../types/index.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: any grid instance.
+// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
 type AnyGrid = DataGrid<any, any, any>;
 
 export type DataGridFillPreview<TRowId, TColumnId> = {

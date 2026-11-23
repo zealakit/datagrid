@@ -38,7 +38,7 @@ export type ConformanceHarness = {
 type TestApi = {
   readonly describe: (name: string, body: () => void) => void;
   readonly it: (name: string, body: () => Promise<void> | void) => void;
-  // biome-ignore lint/suspicious/noExplicitAny: vitest's expect is passed through untyped.
+  // oxlint-disable-next-line typescript/no-explicit-any -- vitest's expect is passed through untyped
   readonly expect: (value: unknown) => any;
 };
 

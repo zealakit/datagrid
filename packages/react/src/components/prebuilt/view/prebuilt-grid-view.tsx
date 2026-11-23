@@ -1,3 +1,4 @@
+/* oxlint-disable jsx-a11y/no-interactive-element-to-noninteractive-role -- presentational spacer and gutter cells inside the table are not interactive */
 import { useMemo, useRef, useState } from "react";
 import { exportDataGridCsv } from "../../../data-export/export.js";
 import { downloadText } from "../../../data-export/export-hooks.js";

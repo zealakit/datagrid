@@ -16,7 +16,7 @@ import type {
   DataGridRowsState,
 } from "../types/index.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: any grid instance; only modules and the view are used.
+// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only modules and the view are used
 type AnyGrid = DataGrid<any, any, any>;
 
 function requireRows<TRow, TRowId>(
@@ -78,7 +78,7 @@ export function useDataGridRows<TRow = unknown, TRowId = unknown>(
   const { api, state } = useRowsState<TRow, TRowId>(grid);
   const viewVersion = useViewVersion(grid);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: the summary depends on the row count.
+  /* oxlint-disable react-hooks/exhaustive-deps -- the summary depends on the row count */
   return useMemo(
     () => ({
       ...state,
@@ -98,6 +98,7 @@ export function useDataGridRows<TRow = unknown, TRowId = unknown>(
     }),
     [api, state, viewVersion],
   );
+  /* oxlint-enable react-hooks/exhaustive-deps */
 }
 
 /** Whether one row is checked. Only that row re-renders when it is toggled. */
@@ -178,8 +179,9 @@ export function useDataGridRowCheckbox<TRowId = unknown>(
 ): DataGridRowCheckboxProps {
   const checked = useDataGridRowChecked(grid, rowId);
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `checked` invalidates the snapshot.
+  /* oxlint-disable react-hooks/exhaustive-deps -- `checked` invalidates the snapshot */
   return useMemo(() => getDataGridRowCheckboxProps(grid, rowId), [grid, rowId, checked]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
 }
 
 export type DataGridSelectAllCheckboxProps = {
@@ -273,7 +275,7 @@ export function useDataGridPinnedRowOffsets<TRowId = unknown>(
   const sizingVersion = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const { defaultRowHeight, topOffset = 0 } = options;
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: sizing version invalidates heights.
+  /* oxlint-disable react-hooks/exhaustive-deps -- sizing version invalidates heights */
   return useMemo(() => {
     const heightOf = (id: TRowId): number => grid.getRowHeight(id) ?? defaultRowHeight;
     const top = new Map<TRowId, number>();
@@ -307,6 +309,7 @@ export function useDataGridPinnedRowOffsets<TRowId = unknown>(
       },
     };
   }, [grid, state.pinned, sizingVersion, defaultRowHeight, topOffset]);
+  /* oxlint-enable react-hooks/exhaustive-deps */
 }
 
 // --- row drag -------------------------------------------------------------------------------

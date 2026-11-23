@@ -330,5 +330,6 @@ export function useDataGridFrozenLayout<TRow, TRowId, TColumnId>(
         return cornerStyle;
       },
     };
+    /* oxlint-disable-next-line react-hooks/exhaustive-deps -- requestedColumnsKey is the stable key of the requested columns */
   }, [grid, headerHeight, requestedColumnsKey, requestedRows, rowHeaderWidth, sizingVersion, view]);
 }

@@ -11,7 +11,7 @@ import type {
 } from "@zealakit/datagrid-dom/types/index";
 import { useDataGridCell, useDataGridContainer, useDataGridEditing } from "./composables.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: components are generic over the application's IDs.
+// oxlint-disable-next-line typescript/no-explicit-any -- components are generic over the application's IDs
 type AnyGrid = DataGrid<any, any, any>;
 
 const GRID_KEY: InjectionKey<AnyGrid> = Symbol("data-grid");

@@ -12,7 +12,7 @@ import type { ResolvedRowFeatures } from "../features.js";
 
 export const CONTROLS_WIDTH = 64;
 
-// biome-ignore lint/suspicious/noExplicitAny: the controls only call the identity-agnostic row hooks.
+// oxlint-disable-next-line typescript/no-explicit-any -- the controls only call the identity-agnostic row hooks
 type AnyGrid = DataGridInstance<any, any, any>;
 
 function labelOf(label: string | ((rowId: unknown) => string), rowId: unknown): string {

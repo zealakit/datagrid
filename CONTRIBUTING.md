@@ -21,9 +21,9 @@ pnpm dev:docs            # same as pnpm dev
 pnpm sync:docs           # Sync package markdown guides into the docs site
 pnpm typecheck           # packages, docs, scripts, tooling
 pnpm test                # Core + React Vitest suites
-pnpm lint                # Biome lint
-pnpm format              # Biome format (writes double quotes)
-pnpm format:check        # Biome format check
+pnpm lint                # oxlint
+pnpm format              # oxfmt (writes double quotes)
+pnpm format:check        # oxfmt check
 pnpm build               # package builds
 pnpm build:docs          # production docs site build
 pnpm validate:package    # package metadata/declarations/tarball checks
@@ -31,9 +31,10 @@ pnpm bench:core          # Node/Vitest benchmarks
 pnpm bench:react         # Playwright browser benchmark (benchmarks/react-harness)
 ```
 
-Biome is the source of truth for formatting. JavaScript/TypeScript/JSX use double quotes,
+oxfmt is the source of truth for formatting. JavaScript/TypeScript/JSX use double quotes,
 two-space indentation, and a 100-column line width. `pnpm format` writes formatting;
-`pnpm format:check` verifies it.
+`pnpm format:check` verifies it. `pnpm lint` runs oxlint (`.oxlintrc.json`); a suppression needs a reason:
+`// oxlint-disable-next-line <rule> -- why`. Unused suppressions fail the lint.
 
 ## Architecture rules
 

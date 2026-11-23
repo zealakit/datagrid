@@ -50,25 +50,27 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
   const surfaceRef = useRef<HTMLDivElement>(null);
   const state = menu.state;
 
+  const closeMenu = menu.close;
+
   useEffect(() => {
     if (!state) {
       return;
     }
 
     const restoreFocusIfMenuOwnsIt = (): void => {
-      menu.close({ restoreFocus: surfaceRef.current?.contains(document.activeElement) === true });
+      closeMenu({ restoreFocus: surfaceRef.current?.contains(document.activeElement) === true });
     };
     const handlePointerDown = (event: PointerEvent): void => {
       if (event.target instanceof Element && event.target.closest("[data-datagrid-context-menu]")) {
         return;
       }
 
-      menu.close({ restoreFocus: false });
+      closeMenu({ restoreFocus: false });
     };
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.key === "Escape") {
         event.preventDefault();
-        menu.close();
+        closeMenu();
       }
     };
     const handleResize = (): void => {
@@ -95,7 +97,7 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
       document.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("resize", handleResize);
     };
-  }, [menu.close, state]);
+  }, [closeMenu, state]);
 
   useLayoutEffect(() => {
     if (!state) {
@@ -148,6 +150,7 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
   };
 
   return createPortal(
+    // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- the menu items take focus, not the surface
     <div
       ref={surfaceRef}
       className="data-grid-context-menu"

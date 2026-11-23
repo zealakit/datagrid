@@ -1450,9 +1450,7 @@ export declare type DataGridEditorA11y = {
  */
 export declare type DataGridEditorComponent<TRow, TRowId, TColumnId> =
 | ((props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown)
-| (new (
-props: DataGridEditorProps<TRow, TRowId, TColumnId>,
-) => unknown);
+| (new (props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown);
 
 export declare type DataGridEditorKeyboardOptions = {
     readonly commit: () => void | Promise<void>;

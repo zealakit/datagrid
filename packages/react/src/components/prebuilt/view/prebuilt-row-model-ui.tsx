@@ -6,7 +6,7 @@ import {
 } from "../../../row-model/hooks.js";
 import type { DataGrid } from "../../../types/index.js";
 
-// biome-ignore lint/suspicious/noExplicitAny: any grid instance; only module lookups are used.
+// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only module lookups are used
 type AnyGrid = DataGrid<any, any, any>;
 
 /** Plain `<input>` that drives the quick (global) filter. Class hooks only; no styling. */

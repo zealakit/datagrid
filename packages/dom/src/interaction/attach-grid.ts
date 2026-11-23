@@ -7,7 +7,7 @@ import type { DataGrid, DataGridCellAddress, DataGridKeyboardOptions } from "../
 const INTERACTIVE =
   'input,textarea,select,button,a,[contenteditable="true"],[role="textbox"],[role="button"]';
 
-// biome-ignore lint/suspicious/noExplicitAny: the handlers are generic over the application's IDs.
+// oxlint-disable-next-line typescript/no-explicit-any -- the handlers are generic over the application's IDs
 type AnyGrid = DataGrid<any, any, any>;
 
 function findCell(

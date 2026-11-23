@@ -12,7 +12,7 @@ import type {
   DataGridKeyboardOptions,
 } from "@zealakit/datagrid-dom/types/index";
 
-// biome-ignore lint/suspicious/noExplicitAny: actions are generic over the application's IDs.
+// oxlint-disable-next-line typescript/no-explicit-any -- actions are generic over the application's IDs
 type AnyGrid = DataGrid<any, any, any>;
 
 type Action<TParams> = {

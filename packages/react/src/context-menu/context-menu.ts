@@ -28,6 +28,9 @@ const INTERACTIVE_SELECTOR = [
   '[role="separator"]',
 ].join(",");
 
+/** A stable fallback so the actions memo is not rebuilt every render. */
+const NO_ACTIONS: readonly never[] = Object.freeze([]);
+
 export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   options: DataGridContextMenuOptions<TRow, TRowId, TColumnId> = {},
@@ -38,7 +41,7 @@ export function useDataGridContextMenu<TRow, TRowId, TColumnId>(
   const optionsRef = useRef(options);
   const mountedRef = useRef(true);
   const executingRef = useRef(false);
-  const customActions = options.actions ?? [];
+  const customActions = options.actions ?? NO_ACTIONS;
   const labels = options.labels;
   const actions = useMemo(
     () => (state ? mergeActions(grid, state, customActions, labels) : []),

@@ -7,7 +7,7 @@ import type {
   DataGridEditorA11y,
 } from "@zealakit/datagrid-dom/types/index";
 
-// biome-ignore lint/suspicious/noExplicitAny: generic over the application's IDs.
+// oxlint-disable-next-line typescript/no-explicit-any -- generic over the application's IDs
 type AnyGrid = DataGrid<any, any, any>;
 
 export type DataGridEditorBindings = {

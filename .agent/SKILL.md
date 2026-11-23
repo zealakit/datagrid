@@ -242,12 +242,18 @@ Prefer kebab-case folders per demo. Do not revive a separate playground package.
 Run from the repository root:
 
 ```bash
+pnpm lint            # oxlint (.oxlintrc.json)
+pnpm format:check    # oxfmt (.oxfmtrc.json)
 pnpm typecheck       # all packages, docs, scripts, and tooling
 pnpm test            # Vitest unit tests
 pnpm build           # Rslib packages
 pnpm build:docs      # Astro docs site
 pnpm clean
 ```
+
+Lint suppressions need a reason: `// oxlint-disable-next-line <rule> -- why`. Unused
+suppressions fail (`reportUnusedDisableDirectives`). Do not reintroduce Biome or
+`biome-ignore` comments. `apps/**` stays outside oxlint/oxfmt until a separate docs pass.
 
 Testing requirements, including implemented identity/store/editing/keyboard coverage and
 React/browser requirements, are in [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md)

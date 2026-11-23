@@ -541,16 +541,18 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
   }, [server, active.rows.start, active.rows.end]);
 
   // `active.version` changes whenever sizes or the order change; the axes mutate in place.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version drives invalidation
+  /* oxlint-disable react-hooks/exhaustive-deps -- version drives invalidation */
   const rowItems = useMemo(
     () => itemsOf(current.rows, active.rows, options.keepRowIds, rowShift),
     [active.rows, active.version, options.keepRowIds, rowShift],
   );
-  // biome-ignore lint/correctness/useExhaustiveDependencies: version drives invalidation
+  /* oxlint-enable react-hooks/exhaustive-deps */
+  /* oxlint-disable react-hooks/exhaustive-deps -- version drives invalidation */
   const columnItems = useMemo(
     () => itemsOf(current.columns, active.columns, options.keepColumnIds, columnShift),
     [active.columns, active.version, options.keepColumnIds, columnShift],
   );
+  /* oxlint-enable react-hooks/exhaustive-deps */
 
   return {
     rowItems,
