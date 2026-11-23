@@ -23,6 +23,7 @@ export type {
   DataGridHeaderCustomProps,
   DataGridHistoryFeatures,
   DataGridVirtualizationFeatures,
+  DataGridExportFeatures,
   DataGridProps,
   DataGridResolvedColumn,
   DataGridRowContext,

@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from "react";
+import { exportDataGridCsv } from "../../../data-export/export.js";
+import { downloadText } from "../../../data-export/export-hooks.js";
 import { DataGridMessagesContext, useDataGridMessages } from "../messages/resolve.js";
 import type { DataGridMessages } from "../messages/types.js";
 import { useDataGridVirtualizer } from "../../../virtualization/virtualizer.js";
@@ -51,6 +53,7 @@ import type {
   ResolvedGroupingFeatures,
   ResolvedFillHandle,
   ResolvedVirtualization,
+  ResolvedExport,
   ResolvedRowFeatures,
   ResolvedPaginationFeatures,
   ResolvedTreeFeatures,
@@ -108,6 +111,8 @@ export type PrebuiltGridViewProps<TRow, TRowId> = {
   readonly fillHandle?: ResolvedFillHandle;
   /** Built-in row virtualization; automatic above `AUTO_VIRTUALIZATION_ROW_THRESHOLD` rows. */
   readonly virtualization?: ResolvedVirtualization;
+  /** Adds an "Export CSV" context-menu action. */
+  readonly exportCsv?: ResolvedExport;
   readonly tableProps: Omit<DataGridElementProps, "as" | "children">;
 };
 
@@ -162,6 +167,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
     rowFeatures,
     fillHandle,
     windowing,
+    exportCsv,
     tableProps,
   } = props;
   const messages = useDataGridMessages();
@@ -236,7 +242,34 @@ function PrebuiltGridViewBase<TRow, TRowId>(
       "select-all": messages.selectAll,
       ...contextMenu?.labels,
     },
-    ...(contextMenu?.actions !== undefined ? { actions: contextMenu.actions } : {}),
+    actions: [
+      ...(contextMenu?.actions ?? []),
+      ...(exportCsv
+        ? [
+            {
+              id: "export-csv",
+              label: messages.exportCsv,
+              group: "export",
+              order: 150,
+              onSelect: () => {
+                const headers = new Map(
+                  allColumns.map((column) => [column.id, columnLabel(column)] as const),
+                );
+
+                downloadText(
+                  exportCsv.filename,
+                  exportDataGridCsv(grid, {
+                    scope: exportCsv.scope,
+                    delimiter: exportCsv.delimiter,
+                    bom: true,
+                    getHeader: (id) => headers.get(id) ?? String(id),
+                  }),
+                );
+              },
+            },
+          ]
+        : []),
+    ],
     ...(contextMenu?.shouldOpen !== undefined ? { shouldOpen: contextMenu.shouldOpen } : {}),
     ...(contextMenu?.onOpen !== undefined ? { onOpen: contextMenu.onOpen } : {}),
     ...(contextMenu?.onClose !== undefined ? { onClose: contextMenu.onClose } : {}),

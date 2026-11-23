@@ -44,6 +44,7 @@ const coreRules: PackageRules = {
     rows: ["foundation", "view", "modules"],
     fill: ["foundation", "view", "store", "editing", "clipboard"],
     "data-source": ["foundation", "row-model"],
+    serialization: ["foundation", "clipboard"],
     clipboard: ["foundation", "view", "store", "selection", "editing"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [
@@ -84,6 +85,8 @@ const reactAllowed: Record<string, readonly string[]> = {
   "context-menu": [...lowerLayers, ...domainFolders, "clipboard", "history"],
   "frozen-layout": [...lowerLayers, ...domainFolders],
   server: [...lowerLayers, ...domainFolders],
+  layout: [...lowerLayers, ...domainFolders],
+  "data-export": [...lowerLayers, ...domainFolders],
 };
 
 for (const folder of domainFolders) {

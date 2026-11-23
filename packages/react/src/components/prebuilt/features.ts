@@ -156,6 +156,29 @@ export type ResolvedVirtualization = {
   readonly height: number | string;
 };
 
+export type ResolvedExport = {
+  readonly filename: string;
+  readonly delimiter: "," | ";" | "\t" | "|";
+  readonly scope: "all" | "visible" | "selection";
+};
+
+/** Export menu configuration (presentation only, so it is not part of the instance signature). */
+export function resolveExport(features: DataGridFeatures | undefined): ResolvedExport | undefined {
+  const request = features?.export;
+
+  if (!request) {
+    return undefined;
+  }
+
+  const options = request === true ? {} : request;
+
+  return {
+    filename: options.filename ?? "export.csv",
+    delimiter: options.delimiter ?? ",",
+    scope: options.scope ?? "visible",
+  };
+}
+
 /** Row count above which Prebuilt virtualizes rows automatically (unless disabled). */
 export const AUTO_VIRTUALIZATION_ROW_THRESHOLD = 1000;
 

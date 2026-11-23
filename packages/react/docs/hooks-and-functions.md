@@ -480,6 +480,44 @@ const grid = createDataGrid<Row, number, string>({
   module's exclude mode; rows beyond the loaded ones cannot be pasted into (placeholders are not editable). Do not
   replace columns with `updateView({ columns })` in server mode (the wrapped accessors would be lost).
 
+### Layout persistence, CSV export/import, print
+
+```ts
+// Save the user's layout (debounced; Core notifies synchronously).
+useDataGridLayoutState(grid, {
+  debounceMs: 300,
+  onChange: (state) => localStorage.setItem("grid", JSON.stringify(state)),
+});
+
+// Restore it. Input is untrusted: it is validated, never throws and reports what it dropped.
+const result = setDataGridLayoutState(grid, JSON.parse(localStorage.getItem("grid") ?? "null"));
+// { status: "applied" | "unchanged" | "invalid", dropped: ["widths:ghost"], issues: [...] }
+```
+
+- `DataGridLayoutState` is version-tagged JSON: `columnView` (order/hidden/pinned), `columnWidths`, `rowHeights`
+  (opt-in), `sorting`, `filters`, `grouping`, `expanded` (tree) and `pagination.pageSize`. IDs are stored with
+  `serializeId` (default `String`) and matched back against the grid's known columns/rows; unknown ones are dropped
+  and listed in `dropped`. `include` limits the sections; `merge: false` resets widths the state does not mention.
+  Widths go through the sizing constraints, arrays are capped, `__proto__`-style keys are ignored, and a restore
+  that equals the current layout touches nothing (`status: "unchanged"`, no notifications). Group expansion and
+  row heights of rows that are not displayed need `parseRowId`.
+- **CSV.** `exportDataGridCsv(grid, { scope, delimiter, bom, headers, getHeader, formulaGuard })` (RFC 4180;
+  `formulaGuard` defaults to `"prefix-quote"`, numbers are never guarded, `clipboardCodec.serialize` is used).
+  Scopes: `"all"` (every displayed row, hidden columns included), `"visible"` (displayed columns) and
+  `"selection"` (the range or cell). `exportDataGridCsvChunks` is an async generator for big grids and, with a
+  server `dataSource`, loads each block before yielding it. `importDataGridCsv(grid, text, { delimiter: "auto",
+  hasHeader, target })` parses with the same codec and pastes through `pasteText`, so editability, validation,
+  `commitCellChanges` and history (one operation) all apply. `useDataGridExport(grid)` binds `toCsv`, `getMatrix`,
+  `download(filename)` (Blob URL, revoked right away) and `print`.
+- **XLSX recipe (no dependency).** `getDataGridExportMatrix(grid, { scope, getHeader })` returns
+  `{ headers, rows, columnIds, rowIds, columnWidths }`; with SheetJS:
+  `const ws = XLSX.utils.aoa_to_sheet([m.headers, ...m.rows]); ws["!cols"] = m.columnWidths.map((wpx) => ({ wpx }));`.
+- **Print.** `getDataGridPrintModel(grid)` (header rows incl. column groups + display text) and
+  `printDataGrid(grid, { title, styles })`, which renders an escaped, non-virtualized `<table>` into a hidden
+  iframe and calls `print()`.
+- **Prebuilt.** `features.export: true | { filename, delimiter, scope }` adds "Export CSV" to the context menu
+  (needs `contextMenu`); its label comes from `messages.exportCsv`.
+
 ## When to use this layer
 
 Use Hooks & Functions when:

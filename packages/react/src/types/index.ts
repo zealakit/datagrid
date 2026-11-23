@@ -278,3 +278,18 @@ export type {
   DataGridServerOptions,
   DataGridWriteError,
 } from "./server.js";
+export type {
+  DataGridCsvChunkOptions,
+  DataGridCsvExportOptions,
+  DataGridCsvImportOptions,
+  DataGridExportMatrix,
+  DataGridExportOptions,
+  DataGridExportScope,
+  DataGridLayoutIssue,
+  DataGridLayoutJson,
+  DataGridLayoutOptions,
+  DataGridLayoutSection,
+  DataGridLayoutState,
+  DataGridPrintModel,
+  DataGridSetLayoutResult,
+} from "./persistence.js";

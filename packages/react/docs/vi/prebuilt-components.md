@@ -305,15 +305,15 @@ const columns = [
 
 ## Feature
 
-| Feature          | Mặc định                          | Yêu cầu                                             |
-| ---------------- | --------------------------------- | --------------------------------------------------- |
-| `selection`      | `"cell"`                          | —                                                   |
-| `editing`        | bật khi có cột editable và writer | `onCellChange` hoặc `onCellsChange`                 |
-| `clipboard`      | tắt                               | selection; cut/paste cần editing và `onCellsChange` |
-| `history`        | tắt                               | `onCellsChange`; `limit: 0` tắt                     |
+| Feature          | Mặc định                          | Yêu cầu                                              |
+| ---------------- | --------------------------------- | ---------------------------------------------------- |
+| `selection`      | `"cell"`                          | —                                                    |
+| `editing`        | bật khi có cột editable và writer | `onCellChange` hoặc `onCellsChange`                  |
+| `clipboard`      | tắt                               | selection; cut/paste cần editing và `onCellsChange`  |
+| `history`        | tắt                               | `onCellsChange`; `limit: 0` tắt                      |
 | `columnResizing` | tắt                               | kéo cạnh phải header hoặc bất kỳ cell nào            |
 | `rowResizing`    | tắt                               | tự bật row headers; kéo cạnh dưới cell hoặc row head |
-| `rowHeaders`     | `false` trừ khi row resizing      | —                                                   |
+| `rowHeaders`     | `false` trừ khi row resizing      | —                                                    |
 
 ```tsx
 <DataGrid

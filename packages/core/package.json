@@ -70,6 +70,10 @@
       "types": "./src/data-source/index.ts",
       "import": "./src/data-source/index.ts"
     },
+    "./serialization": {
+      "types": "./src/serialization/index.ts",
+      "import": "./src/serialization/index.ts"
+    },
     "./fill": {
       "types": "./src/fill/index.ts",
       "import": "./src/fill/index.ts"

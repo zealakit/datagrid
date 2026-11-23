@@ -9,6 +9,7 @@ import {
   resolveGroupingFeatures,
   resolveFillHandle,
   resolveVirtualization,
+  resolveExport,
   resolveRowFeatures,
 } from "./features.js";
 import { resolveDataGridMessages } from "./messages/resolve.js";
@@ -80,6 +81,7 @@ export function ExternalDataGrid<TRow, TRowId>(
       rowHeaders={rowHeaders}
       columnResizing={columnResizing}
       rowResizing={rowResizing}
+      {...(resolveExport(features) ? { exportCsv: resolveExport(features) as never } : {})}
       {...(resolveVirtualization(features)
         ? { virtualization: resolveVirtualization(features) as never }
         : {})}

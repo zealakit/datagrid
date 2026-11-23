@@ -308,7 +308,7 @@ const columns = [
 | `clipboard`      | 关闭                           | selection；cut/paste 还需要 editing 和 `onCellsChange` |
 | `history`        | 关闭                           | `onCellsChange`；`limit: 0` 关闭                       |
 | `columnResizing` | 关闭                           | 拖表头或任意单元格右边即可调列宽                       |
-| `rowResizing`    | 关闭                           | 自动启用 row headers；拖单元格或行头底边即可调整高度     |
+| `rowResizing`    | 关闭                           | 自动启用 row headers；拖单元格或行头底边即可调整高度   |
 | `rowHeaders`     | 除 row resizing 外为 `false`   | —                                                      |
 
 ```tsx

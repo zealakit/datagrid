@@ -28,6 +28,7 @@ export const dataGridMessagesZhCN: DataGridMessages = Object.freeze({
   cut: "剪切",
   clearContents: "清除内容",
   selectAll: "全选",
+  exportCsv: "导出 CSV",
   enterText: "请输入文本。",
   enterNumber: "请输入有效的数字。",
   enterDate: "请输入有效的日期。",

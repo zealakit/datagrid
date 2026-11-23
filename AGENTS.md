@@ -120,6 +120,11 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   `{kind:'placeholder', index}`. The React adapter feeds its row array to the one store via `updateView`;
   placeholders are navigable, never editable, copy empty. Writes are `commitEdit`/`commitCellChanges` wrappers
   with an optional optimistic overlay; history records only after the commit promise (the server) resolved.
+- Serialization (`serialization` domain): CSV reuses the clipboard codec with a delimiter (RFC 4180 quoting,
+  empty cell vs `""`, BOM optional); layout state is untrusted input validated by `sanitizeLayoutState` (never
+  throws, caps sizes, drops `__proto__`-style keys, version-tagged). The adapter applies only differing sections, so
+  restoring `getDataGridLayoutState()` is a no-op with zero notifications. Import goes through `pasteText`
+  (validation, editability, one history operation); XLSX is the app's job via `getDataGridExportMatrix`.
 - Clipboard data is tagged `{kind:'value'|'empty'}`; TSV is the only external format. Core owns
   planning/serialization but never system clipboard access or row mutation.
 - Cut/paste use the narrow `commitCellChanges` batch callback; paste uses optional

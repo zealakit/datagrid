@@ -30,6 +30,7 @@ export type {
   DataGridFeatures,
   DataGridHistoryFeatures,
   DataGridVirtualizationFeatures,
+  DataGridExportFeatures,
   DataGridProps,
   DataGridSelectionMode,
   DataGridSortingFeatures,

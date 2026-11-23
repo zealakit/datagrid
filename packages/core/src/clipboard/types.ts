@@ -136,6 +136,8 @@ export type ClipboardParseOptions = {
    * Excel/Sheets/LibreOffice do: stray quotes are literal and text after a closing quote is kept.
    */
   readonly mode?: "strict" | "lenient";
+  /** Field delimiter (one character, not a quote or newline). Defaults to a tab (TSV). */
+  readonly delimiter?: string;
 };
 
 export type ClipboardPastePlanResult<TRow, TRowId, TColumnId> =

@@ -109,6 +109,18 @@ export type DataGridFeatures = {
    * scroll viewport of `height` (default 480px). Presentation only: no data or selection changes.
    */
   readonly virtualization?: boolean | DataGridVirtualizationFeatures;
+  /**
+   * Adds "Export CSV" to the context menu (needs `contextMenu`). Exports the displayed rows and
+   * columns with the column headers as the first row, formula-guarded by default.
+   */
+  readonly export?: boolean | DataGridExportFeatures;
+};
+
+export type DataGridExportFeatures = {
+  /** Download name. Defaults to `"export.csv"`. */
+  readonly filename?: string;
+  readonly delimiter?: "," | ";" | "\t" | "|";
+  readonly scope?: "all" | "visible" | "selection";
 };
 
 export type DataGridVirtualizationFeatures = {
@@ -321,6 +333,7 @@ export type DataGridExternalFeatures = Pick<
   | "rowOperations"
   | "fillHandle"
   | "virtualization"
+  | "export"
 >;
 
 type DataGridExternalInstanceProps<TRow, TRowId> = {

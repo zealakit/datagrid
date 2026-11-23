@@ -28,6 +28,7 @@ export const dataGridMessagesVi: DataGridMessages = Object.freeze({
   cut: "Cắt",
   clearContents: "Xóa nội dung",
   selectAll: "Chọn tất cả",
+  exportCsv: "Xuất CSV",
   enterText: "Nhập văn bản.",
   enterNumber: "Nhập một số hợp lệ.",
   enterDate: "Nhập một ngày hợp lệ.",

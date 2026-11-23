@@ -15,6 +15,10 @@ export type FormulaGuardMode = "off" | "prefix-quote" | "strip";
 
 export type ClipboardSerializePolicy = {
   readonly formulaGuard?: FormulaGuardMode;
+  /** Field delimiter (one character). Defaults to a tab (TSV). */
+  readonly delimiter?: string;
+  /** Row separator. Defaults to `"\n"`. */
+  readonly newline?: string;
 };
 
 const DANGEROUS_START = /^[=+\-@\t\r]/;

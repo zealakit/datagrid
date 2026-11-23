@@ -28,6 +28,7 @@ export const dataGridMessagesEn: DataGridMessages = Object.freeze({
   cut: "Cut",
   clearContents: "Clear contents",
   selectAll: "Select all",
+  exportCsv: "Export CSV",
   enterText: "Enter text.",
   enterNumber: "Enter a valid number.",
   enterDate: "Enter a valid date.",

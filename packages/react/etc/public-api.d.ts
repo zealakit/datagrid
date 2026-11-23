@@ -1168,6 +1168,30 @@ export declare type DataGridCornerHeaderResult = {
     readonly headerProps: DataGridHeaderProps;
 };
 
+export declare type DataGridCsvChunkOptions<TColumnId = string> = DataGridCsvExportOptions<TColumnId> & {
+    /** Rows per yielded chunk. Defaults to 1000. */
+    readonly chunkSize?: number;
+};
+
+export declare type DataGridCsvExportOptions<TColumnId = string> = DataGridExportOptions<TColumnId> & {
+    readonly delimiter?: "," | ";" | "\t" | "|";
+    /** Prefix a UTF-8 BOM so Excel opens the file as UTF-8. Defaults to `false`. */
+    readonly bom?: boolean;
+    /** Defaults to `"prefix-quote"`. */
+    readonly formulaGuard?: "off" | "prefix-quote" | "strip";
+};
+
+export declare type DataGridCsvImportOptions<TRowId, TColumnId> = {
+    readonly delimiter?: "," | ";" | "\t" | "|" | "auto";
+    /** Skip the first record. Defaults to `false`. */
+    readonly hasHeader?: boolean;
+    /** Where the first cell lands. Defaults to the active/selected cell. */
+    readonly target?: {
+        readonly rowId: TRowId;
+        readonly columnId: TColumnId;
+    };
+};
+
 export declare type DataGridCutSelectionResult<TRowId, TColumnId> = {
     readonly status: "cut";
     readonly text: string;
@@ -1399,6 +1423,38 @@ export declare type DataGridErrorInfo = {
     readonly details: Readonly<Record<string, unknown>>;
 };
 
+export declare type DataGridExportFeatures = {
+    /** Download name. Defaults to `"export.csv"`. */
+    readonly filename?: string;
+    readonly delimiter?: "," | ";" | "\t" | "|";
+    readonly scope?: "all" | "visible" | "selection";
+};
+
+export declare type DataGridExportMatrix<TRowId, TColumnId> = {
+    readonly columnIds: readonly TColumnId[];
+    readonly rowIds: readonly TRowId[];
+    readonly headers: readonly string[];
+    /** Typed values as displayed (accessor results), for SheetJS/ExcelJS. */
+    readonly rows: readonly (readonly unknown[])[];
+    readonly columnWidths: readonly number[];
+};
+
+export declare type DataGridExportOptions<TColumnId = string> = {
+    /**
+     * `"all"`: every displayed row and every column (hidden ones too); `"visible"`: every displayed row,
+     * displayed columns only; `"selection"`: the selected range or cell. Rows are the grid's current rows
+     * (filtered/sorted/paged); group and placeholder rows are skipped.
+     */
+    readonly scope?: DataGridExportScope;
+    readonly columns?: readonly TColumnId[];
+    /** Header text per column (the grid has no labels of its own). Defaults to `String(id)`. */
+    readonly getHeader?: (columnId: TColumnId) => string;
+    /** Include the header row in CSV output. Defaults to `true`. */
+    readonly headers?: boolean;
+};
+
+export declare type DataGridExportScope = "all" | "visible" | "selection";
+
 export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRangeChangeResult<TRowId, TColumnId> | {
     readonly status: "no-anchor";
 };
@@ -1408,7 +1464,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle" | "virtualization">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle" | "virtualization" | "export">;
 
 declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -1519,6 +1575,11 @@ export declare type DataGridFeatures = {
      * scroll viewport of `height` (default 480px). Presentation only: no data or selection changes.
      */
     readonly virtualization?: boolean | DataGridVirtualizationFeatures;
+    /**
+     * Adds "Export CSV" to the context menu (needs `contextMenu`). Exports the displayed rows and
+     * columns with the column headers as the first row, formula-guarded by default.
+     */
+    readonly export?: boolean | DataGridExportFeatures;
 };
 
 export declare type DataGridFillApplyResult<TRowId, TColumnId> = DataGridWriteResult<TRowId, TColumnId> | {
@@ -2120,6 +2181,68 @@ export declare type DataGridKeyChord = {
     readonly mod?: boolean;
 };
 
+export declare type DataGridLayoutIssue = {
+    readonly path: string;
+    readonly message: string;
+};
+
+export declare type DataGridLayoutJson = string | number | boolean | null | readonly DataGridLayoutJson[] | {
+    readonly [key: string]: DataGridLayoutJson;
+};
+
+export declare type DataGridLayoutOptions = {
+    /** Sections to read/apply. Defaults to everything except `rowHeights`. */
+    readonly include?: readonly DataGridLayoutSection[];
+    /** Turns an ID into its stored text. Defaults to `String`. */
+    readonly serializeId?: (id: unknown) => string;
+    /**
+     * Maps stored row text back to a row ID (rows are only known by the displayed IDs otherwise, so
+     * collapsed tree children need this). Return `undefined` to drop the entry.
+     */
+    readonly parseRowId?: (text: string) => unknown;
+};
+
+export declare type DataGridLayoutSection = "columns" | "widths" | "rowHeights" | "sorting" | "filters" | "grouping" | "expanded" | "pagination";
+
+/** JSON-safe, version-tagged snapshot of the user's layout. IDs are serialized (`String` by default). */
+export declare type DataGridLayoutState = {
+    readonly version: 1;
+    readonly columnView?: {
+        readonly order: readonly string[];
+        readonly hidden: readonly string[];
+        readonly pinned: {
+            readonly left: readonly string[];
+            readonly right: readonly string[];
+        };
+    };
+    readonly columnWidths?: Readonly<Record<string, number>>;
+    readonly rowHeights?: Readonly<Record<string, number>>;
+    readonly sorting?: readonly {
+        readonly columnId: string;
+        readonly direction: "asc" | "desc";
+    }[];
+    readonly filters?: {
+        readonly columns: readonly {
+            readonly columnId: string;
+            readonly value: DataGridLayoutJson;
+        }[];
+        readonly global?: DataGridLayoutJson;
+    };
+    readonly grouping?: readonly string[];
+    /** Expanded tree rows, or `"all"`. */
+    readonly expanded?: readonly string[] | "all";
+    readonly pagination?: {
+        readonly pageSize: number;
+    };
+};
+
+export declare type DataGridLayoutStateHookOptions = DataGridLayoutOptions & {
+    /** Called (debounced) with the new snapshot whenever the layout changed, for localStorage or a server. */
+    readonly onChange?: (state: DataGridLayoutState) => void;
+    /** Quiet period before `onChange`. Core notifies synchronously; the debounce lives here. Defaults to 250. */
+    readonly debounceMs?: number;
+};
+
 export declare type DataGridLoadingState = {
     /** Blocks in flight (`loading`) or failed (`error`); loaded blocks are absent. */
     readonly blocks: ReadonlyMap<number, "loading" | "error">;
@@ -2166,6 +2289,7 @@ export declare type DataGridMessages = {
     readonly cut: string;
     readonly clearContents: string;
     readonly selectAll: string;
+    readonly exportCsv: string;
     /** Built-in validation errors. */
     readonly enterText: string;
     readonly enterNumber: string;
@@ -2424,6 +2548,16 @@ export declare type DataGridPinnedRowOffsets<TRowId> = {
 export declare type DataGridPlaceholderRowId = {
     readonly kind: "placeholder";
     readonly index: number;
+};
+
+export declare type DataGridPrintModel<TColumnId> = {
+    /** Header rows, outermost group first; the last row is the column labels. */
+    readonly headerRows: readonly (readonly {
+        readonly label: string;
+        readonly colSpan: number;
+    }[])[];
+    readonly columnIds: readonly TColumnId[];
+    readonly rows: readonly (readonly string[])[];
 };
 
 export declare type DataGridProps<TRow, TRowId> = Omit<HTMLAttributes<HTMLTableElement>, "children" | "dangerouslySetInnerHTML" | "role" | "tabIndex" | "aria-rowcount" | "aria-colcount" | "aria-multiselectable" | "aria-readonly" | "contextMenu"> & {
@@ -3120,6 +3254,16 @@ export declare type DataGridSetColumnWidthResult<TColumnId> = {
     readonly size: number;
 };
 
+export declare type DataGridSetLayoutResult = {
+    readonly status: "applied" | "unchanged";
+    /** Entries that referenced unknown columns/rows or missing modules (`section:id`). */
+    readonly dropped: readonly string[];
+    readonly issues: readonly DataGridLayoutIssue[];
+} | {
+    readonly status: "invalid";
+    readonly issues: readonly DataGridLayoutIssue[];
+};
+
 export declare type DataGridSetRowHeightResult<TRowId> = {
     readonly status: "set";
     readonly rowId: TRowId;
@@ -3476,7 +3620,22 @@ export declare type DataGridWriteResult<TRowId, TColumnId> = {
     readonly status: "disabled";
 };
 
+/**
+ * Starts a browser download of `text`. The Blob URL is revoked right after the click. Writing to disk
+ * stays with the browser; nothing is uploaded.
+ */
+export declare function downloadText(filename: string, text: string, type?: string): void;
+
 export declare function equals(cellValue: unknown, filterValue: unknown): boolean;
+
+/** RFC 4180 CSV of the grid's rows. Formula-looking text is guarded (`prefix-quote`) by default. */
+export declare function exportDataGridCsv<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridCsvExportOptions<TColumnId>): string;
+
+/**
+ * CSV in chunks (header first) for grids too large to join in memory. With a server `dataSource` each
+ * chunk waits for its blocks, so an export streams the whole result block by block.
+ */
+export declare function exportDataGridCsvChunks<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridCsvChunkOptions<TColumnId>): AsyncGenerator<string, void, undefined>;
 
 /** Filtering module with column filters, a quick filter, expressions and facets. */
 export declare function filtering<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridFilteringOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridFilteringApi<TColumnId>, DataGridFilterModel<TColumnId>>;
@@ -3511,6 +3670,12 @@ export declare function getDataGridColumnHeaderProps(options?: DataGridColumnHea
 export declare function getDataGridColumnLabel(columnIndex: number): string;
 
 /**
+ * The export matrix for apps that write XLSX themselves (SheetJS, ExcelJS): headers, typed values as
+ * displayed, and column widths. Nothing is serialized and no XLSX code ships with the grid.
+ */
+export declare function getDataGridExportMatrix<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridExportOptions<TColumnId>): DataGridExportMatrix<TRowId, TColumnId>;
+
+/**
  * Props for the small square an app renders at the bottom-right cell of the selection. A pointer
  * drag over cells (they must carry `data-row-id` / `data-column-id`, as Prebuilt cells do) extends
  * the selection along one axis; releasing plans and applies a fill. Listeners are temporary and
@@ -3537,6 +3702,12 @@ export declare function getDataGridGroupRowProps<TRowId = unknown>(grid: AnyGrid
     readonly toggle: () => void;
     readonly info: NonNullable<ReturnType<DataGridGroupingApi<TRowId, unknown>["getRowInfo"]>>;
 } | undefined;
+
+/** A JSON-safe snapshot of the layout the installed modules and sizing currently hold. */
+export declare function getDataGridLayoutState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridLayoutOptions): DataGridLayoutState;
+
+/** Header rows (with column-group spans when the column layout module has groups) and display text. */
+export declare function getDataGridPrintModel<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridExportOptions<TColumnId>): DataGridPrintModel<TColumnId>;
 
 /**
  * Props for a row checkbox from the current state (call `useDataGridRowChecked` or
@@ -3783,6 +3954,12 @@ export declare type GridSelectableColumnHeaderProps<TRow = unknown, TRowId = unk
  */
 export declare function grouping<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridGroupingOptions<TColumnId>): DataGridModule<TRow, TRowId, TColumnId, DataGridGroupingApi<TRowId, TColumnId>, DataGridGroupingState>;
 
+/**
+ * Parses CSV and pastes it through the grid's normal paste planning, so editability, validation,
+ * `commitCellChanges` and history all apply (one history operation).
+ */
+export declare function importDataGridCsv<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, text: string, options?: DataGridCsvImportOptions<TRowId, TColumnId>): Promise<DataGridPasteTextResult<TRowId, TColumnId>>;
+
 /** Case- and diacritic-insensitive "contains". */
 export declare function includesText(cellValue: unknown, filterValue: unknown): boolean;
 
@@ -3808,6 +3985,18 @@ export declare function notEquals(cellValue: unknown, filterValue: unknown): boo
 export declare function pagination<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridPaginationOptions): DataGridModule<TRow, TRowId, TColumnId, DataGridPaginationApi, DataGridPaginationState>;
 
 /**
+ * Prints the grid through a hidden iframe holding a plain, non-virtualized `<table>` (all rows of the
+ * chosen scope). Add `@media print` rules through `styles` if you need them.
+ */
+export declare function printDataGrid<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridExportOptions<TColumnId> & {
+    readonly title?: string;
+    readonly styles?: string;
+}): void;
+
+/** `<table>` HTML for a print model; every value is escaped. */
+export declare function printModelToHtml<TColumnId>(model: DataGridPrintModel<TColumnId>): string;
+
+/**
  * Case-insensitive regular expression match. The pattern is length-capped and a pattern that fails
  * to compile matches nothing. Prefer non-regex filters for user-typed values.
  */
@@ -3822,6 +4011,16 @@ export declare function rows<TRow = unknown, TRowId = unknown, TColumnId = strin
 
 /** Find-and-highlight search module (not filtering). */
 export declare function search<TRow = unknown, TRowId = unknown, TColumnId = string>(): DataGridModule<TRow, TRowId, TColumnId, DataGridSearchApi<TRowId, TColumnId>, DataGridSearchState>;
+
+/**
+ * Applies a stored layout. The input is untrusted: it is validated first (never throws), unknown
+ * columns/rows are dropped and reported, and only sections that differ from the current layout touch
+ * the grid, so restoring what `getDataGridLayoutState` returned changes nothing and notifies nobody.
+ * With `merge: false`, column widths absent from the stored state are reset.
+ */
+export declare function setDataGridLayoutState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, input: unknown, options?: DataGridLayoutOptions & {
+    readonly merge?: boolean;
+}): DataGridSetLayoutResult;
 
 /**
  * Sorting module: `createDataGrid({ modules: [sorting()] })`. Rows are never mutated; the grid
@@ -3932,6 +4131,16 @@ export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref:
  */
 export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;
 
+/** Export helpers bound to one grid. */
+export declare function useDataGridExport<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): {
+    readonly toCsv: (options?: DataGridCsvExportOptions<TColumnId>) => string;
+    readonly getMatrix: (options?: DataGridExportOptions<TColumnId>) => DataGridExportMatrix<TRowId, TColumnId>;
+    readonly download: (filename: string, options?: DataGridCsvExportOptions<TColumnId>) => void;
+    readonly print: (options?: DataGridExportOptions<TColumnId> & {
+        readonly title?: string;
+    }) => void;
+};
+
 /** The live fill drag target (or `null`) for drawing an outline. */
 export declare function useDataGridFillPreview<TRowId = unknown, TColumnId = unknown>(grid: AnyGrid_3): DataGridFillPreview<TRowId, TColumnId> | null;
 
@@ -3960,6 +4169,18 @@ export declare function useDataGridHeaderRows<TColumnId = string>(grid: AnyGrid_
 export declare function useDataGridHistory<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridHistoryState;
 
 export declare function useDataGridKeyboard<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridKeyboardOptions<TRowId, TColumnId>): DataGridKeyboardHandler;
+
+/**
+ * Watches the layout (column view, widths, sort/filter/group models, tree expansion, page size) and
+ * reports changes through `onChange`. It never writes by itself and reports nothing for a restore that
+ * changed nothing. `setState` validates untrusted input before applying it.
+ */
+export declare function useDataGridLayoutState<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridLayoutStateHookOptions): {
+    readonly getState: () => DataGridLayoutState;
+    readonly setState: (input: unknown, applyOptions?: {
+        readonly merge?: boolean;
+    }) => DataGridSetLayoutResult;
+};
 
 /** Block loading/error state of a grid created with `dataSource` (always idle otherwise). */
 export declare function useDataGridLoading<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>): DataGridLoadingState;

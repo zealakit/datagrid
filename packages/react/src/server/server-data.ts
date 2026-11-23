@@ -245,9 +245,7 @@ export function createServerDataGrid<TRow, TRowId, TColumnId>(
       ...rest,
       rows: controller.getRows(),
       // The rows only reflect a write once the server confirmed it, so history records the committed value.
-      ...(options.history
-        ? { history: { recordCommittedValues: true, ...options.history } }
-        : {}),
+      ...(options.history ? { history: { recordCommittedValues: true, ...options.history } } : {}),
       getRowId: toRowId,
       columns: options.columns.map(wrapColumn),
       isCellEditable: (context) =>

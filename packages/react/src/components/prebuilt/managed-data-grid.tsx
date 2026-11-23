@@ -7,7 +7,7 @@ import { PrebuiltGridView } from "./view/prebuilt-grid-view.js";
 import { resolveSimpleColumns } from "./columns/columns.js";
 import { sameColumnDefinitions, warnOnce } from "../../diagnostics/diagnostics.js";
 import { resolveDataGridMessages } from "./messages/resolve.js";
-import { resolveSimpleFeatures, resolveVirtualization } from "./features.js";
+import { resolveExport, resolveSimpleFeatures, resolveVirtualization } from "./features.js";
 import {
   createSimpleGrid,
   toSimpleCapabilities,
@@ -375,6 +375,9 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
       {...(resolvedFeatures.rows ? { rowFeatures: resolvedFeatures.rows } : {})}
       {...(resolvedFeatures.fillHandle ? { fillHandle: resolvedFeatures.fillHandle } : {})}
       {...(resolvedVirtualization ? { virtualization: resolvedVirtualization } : {})}
+      {...(resolveExport(requestedFeatures)
+        ? { exportCsv: resolveExport(requestedFeatures) as never }
+        : {})}
       {...(rowProps ? { rowProps } : {})}
       {...(getRowHeader ? { getRowHeader } : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}

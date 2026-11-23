@@ -64,6 +64,8 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
   Edge auto-scroll is opt-in (`useDataGridAutoScroll`, rAF, stops on up/cancel/blur/unmount).
 - Server data: `createDataGrid({ dataSource })` (manual sorting/filtering modules send their models); placeholder
   rows are never editable; failed optimistic writes drop the overlay and record no history.
+- Export/import/layout are headless helpers (`exportDataGridCsv`, `importDataGridCsv`, `getDataGridLayoutState`,
+  `setDataGridLayoutState`); exported text is formula-guarded (`prefix-quote`) by default; no XLSX dependency.
 - Clipboard Core owns tagged data/TSV/planning; React owns ClipboardEvents and the typed cache.
 - Cut/paste use `commitCellChanges`; paste uses optional `validateCellChange`. Never mutate
   rows in Core or simulate cut with per-cell edit sessions.

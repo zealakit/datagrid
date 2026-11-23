@@ -205,6 +205,38 @@ export { useDataGridHistory } from "./history/index.js";
 export { useDataGridKeyboard } from "./keyboard/index.js";
 export { useDataGridRangeSelection } from "./selection/index.js";
 export { useDataGridLoading, useDataGridPendingWrites } from "./server/index.js";
+export {
+  getDataGridLayoutState,
+  setDataGridLayoutState,
+  useDataGridLayoutState,
+} from "./layout/index.js";
+export type { DataGridLayoutStateHookOptions } from "./layout/index.js";
+export {
+  downloadText,
+  exportDataGridCsv,
+  exportDataGridCsvChunks,
+  getDataGridExportMatrix,
+  getDataGridPrintModel,
+  importDataGridCsv,
+  printDataGrid,
+  printModelToHtml,
+  useDataGridExport,
+} from "./data-export/index.js";
+export type {
+  DataGridCsvChunkOptions,
+  DataGridCsvExportOptions,
+  DataGridCsvImportOptions,
+  DataGridExportMatrix,
+  DataGridExportOptions,
+  DataGridExportScope,
+  DataGridLayoutIssue,
+  DataGridLayoutJson,
+  DataGridLayoutOptions,
+  DataGridLayoutSection,
+  DataGridLayoutState,
+  DataGridPrintModel,
+  DataGridSetLayoutResult,
+} from "./types/index.js";
 export type {
   DataGridDataSource,
   DataGridDataSourceRequest,
@@ -471,6 +503,7 @@ export type {
   DataGridHeaderCustomProps,
   DataGridHistoryFeatures,
   DataGridVirtualizationFeatures,
+  DataGridExportFeatures,
   DataGridProps,
   DataGridResolvedColumn,
   DataGridRowContext,

@@ -37,6 +37,7 @@ export type DataGridMessages = {
   readonly cut: string;
   readonly clearContents: string;
   readonly selectAll: string;
+  readonly exportCsv: string;
   /** Built-in validation errors. */
   readonly enterText: string;
   readonly enterNumber: string;

@@ -16,7 +16,6 @@ export const CLIPBOARD_MAX_CELLS = 100_000;
  */
 export const CLIPBOARD_APPLIED_PLAN_LIMIT = 256;
 
-const TAB = 9;
 const LF = 10;
 const CR = 13;
 const QUOTE = 34;
@@ -27,7 +26,11 @@ function createValueCell(value: string): ClipboardCell {
   return Object.freeze({ kind: "value", value });
 }
 
-function serializeCell(cell: ClipboardCell | undefined, mode: FormulaGuardMode): string {
+function serializeCell(
+  cell: ClipboardCell | undefined,
+  mode: FormulaGuardMode,
+  delimiter: string,
+): string {
   if (!cell || cell.kind === "empty") {
     return "";
   }
@@ -44,7 +47,14 @@ function serializeCell(cell: ClipboardCell | undefined, mode: FormulaGuardMode):
   if (mode !== "off" && cell.text === undefined && isGuardableValue(cell.value)) {
     value = guardFormulaText(value, mode);
   }
-  const requiresQuotes = value.length === 0 || /[\t\r\n"]/.test(value);
+  const requiresQuotes =
+    value.length === 0 ||
+    value.includes(delimiter) ||
+    value.includes('"') ||
+    value.includes("\n") ||
+    value.includes("\r") ||
+    // Tabs always need quotes: they are the TSV delimiter and spreadsheets trim them in CSV.
+    value.includes("\t");
 
   return requiresQuotes ? `"${value.replaceAll('"', '""')}"` : value;
 }
@@ -59,6 +69,8 @@ export function serializeClipboardData(
   policy?: ClipboardSerializePolicy,
 ): string {
   const mode = policy?.formulaGuard ?? "off";
+  const delimiter = policy?.delimiter ?? "\t";
+  const newline = policy?.newline ?? "\n";
   const width = data.rows.reduce((max, row) => Math.max(max, row.length), 0);
 
   if (width === 0) {
@@ -73,13 +85,15 @@ export function serializeClipboardData(
 
     for (let column = 0; column < width; column += 1) {
       line +=
-        column === 0 ? serializeCell(row[column], mode) : `\t${serializeCell(row[column], mode)}`;
+        column === 0
+          ? serializeCell(row[column], mode, delimiter)
+          : `${delimiter}${serializeCell(row[column], mode, delimiter)}`;
     }
 
     lines[rowIndex] = line;
   }
 
-  return lines.join("\n");
+  return lines.join(newline);
 }
 
 function finishField(row: ClipboardCell[], field: string, quoted: boolean): ClipboardCell {
@@ -105,6 +119,8 @@ export function parseClipboardText(
   options?: ClipboardParseOptions,
 ): ClipboardParseResult {
   const lenient = options?.mode === "lenient";
+  const delimiter = options?.delimiter ?? "\t";
+  const delimiterCode = delimiter.charCodeAt(0);
 
   if (text.length > CLIPBOARD_MAX_TEXT_LENGTH) {
     return { status: "too-large" };
@@ -170,7 +186,7 @@ export function parseClipboardText(
 
       const next = text[index];
 
-      if (!lenient && next !== undefined && next !== "\t" && next !== "\n" && next !== "\r") {
+      if (!lenient && next !== undefined && next !== delimiter && next !== "\n" && next !== "\r") {
         return {
           status: "invalid",
           reason: "Unexpected character after closing quote.",
@@ -185,7 +201,7 @@ export function parseClipboardText(
     while (end < length) {
       const code = text.charCodeAt(end);
 
-      if (code === TAB || code === LF || code === CR || code === QUOTE) {
+      if (code === delimiterCode || code === LF || code === CR || code === QUOTE) {
         break;
       }
 
@@ -226,7 +242,7 @@ export function parseClipboardText(
       continue;
     }
 
-    if (code === TAB) {
+    if (code === delimiterCode) {
       if (!endField()) {
         return { status: "too-large" };
       }
