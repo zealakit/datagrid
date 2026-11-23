@@ -311,13 +311,14 @@ pnpm test
 pnpm --filter @zealakit/datagrid-core build
 pnpm --filter @zealakit/datagrid-react build
 grep -R "from 'react'\|from \"react\"\|from 'vue'\|from \"vue\"\|from 'svelte'\|from \"svelte\"" packages/core/src || true
-grep -R "@zealakit/datagrid-core" packages/react/dist --include='*.d.ts' || true
+pnpm api:check
 grep -R "document\.\|window\.\|HTMLElement\|KeyboardEvent\|FocusEvent\|CompositionEvent" packages/core/src || true
 ```
 
-The core's `build` script is a no-emit TypeScript compile check because the package is
-source-only under ADR-0005; it does not create a `dist` directory. React's Rslib build is
-the compiled/bundled path. The framework/DOM greps must return no matches. Test requirements
+The core now builds to `dist` with `tsc -p tsconfig.build.json` (the source-only rule in
+ADR-0005 is superseded by the vendoring model); it is copied into the React tarball at pack
+time. Typecheck and tests still resolve it from `src` through `tsconfig.workspace.json`
+paths and the vitest aliases. The framework/DOM greps must return no matches. Test requirements
 are in `.agent/skills/testing/SKILL.md`.
 
 ## Anti-patterns

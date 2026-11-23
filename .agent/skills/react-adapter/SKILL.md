@@ -292,11 +292,12 @@ Install Chromium once with `pnpm exec playwright install chromium` before `pnpm 
 
 ## Build and consumer verification
 
-- `packages/react/rslib.config.ts` externalizes `react`, `react/jsx-runtime`,
-  `react/jsx-dev-runtime`; core is bundled.
-- Public declarations are bundled to `dist/index.d.ts`. No internal module `.d.ts` or Core
-  path should be published.
-- Verify the JS imports React and contains the bundled Core.
+- React and its JSX runtimes are peer dependencies; `tsc` never bundles them (check
+  `pnpm validate:package`).
+- Public declarations are checked through the api-extractor rollup at
+  `packages/react/.api/index.d.ts`. No Core path should appear in it.
+- Verify the packed tarball contains `dist/vendor/core` and `dist/vendor/dom`, with every
+  private specifier rewritten to a relative path.
 - Verify a packed tarball in a temporary consumer without `@zealakit/datagrid-core`. A
   consumer install needs only React and the adapter.
 

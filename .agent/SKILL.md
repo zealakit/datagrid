@@ -19,15 +19,15 @@ project-structure skill to a **library monorepo**, not an application codebase.
 - Naming folders and files.
 - Adding a framework adapter or changing package boundaries.
 - Extending docs demos under `apps/docs/src/examples`.
-- Changing Rslib, TypeScript, Vitest, Playwright, or Changesets configuration.
+- Changing TypeScript build, api-extractor, Vitest, Playwright, or Changesets configuration.
 
 ## Repository map
 
 ```text
 data-grid/
 ├── apps/docs/                   # Astro Starlight docs + live demos
-├── packages/core/               # Private, framework-agnostic core (source-only)
-├── packages/react/              # Public React adapter, ESM, built with Rslib
+├── packages/core/               # Private, framework-agnostic core (tsc dist)
+├── packages/react/              # Public React adapter, ESM, built with tsc
 ├── packages/dom/                # Framework-free runtime + types shared by adapters (private)
 ├── packages/vue/                # Vue adapter (private, unpublished)
 ├── packages/svelte/             # Svelte 5 adapter (private, unpublished)
@@ -86,17 +86,20 @@ are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 
 ### Core packaging rules
 
-- Core is source-only and consumed at build time; it has no separate `dist`.
-- Core appears in the React package's `devDependencies`, not `dependencies`.
-- Rslib bundles dev dependencies by default, inlining core into the adapter output.
+- Core and dom build to their own `dist` with `tsc -p tsconfig.build.json`; typecheck and tests resolve
+  them from `src` through `tsconfig.workspace.json` paths and the vitest aliases.
+- Core and dom appear in the React package's `devDependencies`, not `dependencies`.
+- At pack time `scripts/vendor-private-packages.ts` copies both `dist` folders into
+  `dist/vendor/{core,dom}` and rewrites bare specifiers to relative paths.
 - Core must remain framework-agnostic.
 
 ### React build rules
 
-- `packages/react/rslib.config.ts` builds ESM with `output.target: 'web'`.
-- React and its JSX runtimes are explicitly externalized.
-- Public declarations are bundled into one `dist/index.d.ts` with API Extractor
-  (`dts: { bundle: true }`).
+- `pnpm --filter @zealakit/datagrid-react build` runs `tsc -p tsconfig.build.json`, producing unbundled
+  per-file `dist/**` with `.d.ts` files.
+- React and its JSX runtimes are peer dependencies; `tsc` never bundles them.
+- Public declarations are checked through the api-extractor rollup
+  (`packages/react/api-extractor.json` → `packages/react/.api/index.d.ts`, `pnpm api:check`).
 - Public types are adapter-owned; no private core import or path may appear.
 - Generated declarations must remain self-contained.
 
@@ -246,7 +249,9 @@ pnpm lint            # oxlint (.oxlintrc.json)
 pnpm format:check    # oxfmt (.oxfmtrc.json)
 pnpm typecheck       # all packages, docs, scripts, and tooling
 pnpm test            # Vitest unit tests
-pnpm build           # Rslib packages
+pnpm build           # tsc: core, dom, react
+pnpm pack:packages   # vendored tarball in artifacts/
+pnpm release:check   # publish dry run
 pnpm build:docs      # Astro docs site
 pnpm clean
 ```
@@ -262,13 +267,10 @@ and [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/
 Before finishing a structural or build change, also verify:
 
 ```bash
-cat packages/react/dist/index.d.ts
-grep -R "@zealakit/datagrid-core" packages/react/dist --include='*.d.ts'
-grep -n 'from "react"' packages/react/dist/index.js
+pnpm api:check         # the public rollup has no private path
+pnpm validate:package  # the tarball vendors core+dom and has no private specifier
+pnpm validate:tree-shaking --skip-build
 ```
-
-Expected: declarations contain no core import, and the JS output imports React while
-containing the bundled core implementation.
 
 ## Adding a package
 
@@ -290,7 +292,7 @@ containing the bundled core implementation.
 | `.js` / `.mjs` source                                       | `.ts` / `.tsx`                                       |
 | `interface` for props/models                                | `type`                                               |
 | React inside the core package                               | Core stays framework-agnostic                        |
-| Core in React `dependencies`                                | Core in `devDependencies`, bundled by Rslib          |
+| Core/dom in React `dependencies`                            | Core/dom in `devDependencies`, vendored at pack time |
 | Core paths in public `.d.ts`                                | Self-contained declarations                          |
 | Empty feature/router layers                                 | Add them only when real screens exist                |
 | Publishing private packages                                 | Keep `private: true` until intentionally released    |

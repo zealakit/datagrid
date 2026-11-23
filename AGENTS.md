@@ -47,20 +47,23 @@ implemented. Do not begin them without an explicit request.
   private subpaths (`@zealakit/datagrid-core/<domain>`); the React adapter imports core only through
   those. `pnpm check:domains` enforces the per-folder import direction in both packages.
 - Keep React external in the React build.
-- Public React declarations must not reference the private core.
+- Public React declarations must not reference the private core. This is checked on the packed
+  tarball (no `@zealakit/datagrid-core`/`-dom` specifier may remain) and on the api-extractor rollup
+  (`pnpm api:check`).
 - Use logical cell identity, never array indices, for persistent state.
 ## Package boundaries
 
-| Package                           | Rule                                                                      |
-| --------------------------------- | ------------------------------------------------------------------------- |
-| `packages/core`                   | Private, source-only, framework-agnostic, DOM-free; bundled into adapters |
-| `packages/react`                  | Public ESM adapter; React peer/external; Core bundled                     |
-| `packages/dom`                    | Private, source-only, framework-free runtime + types shared by adapters   |
-| `packages/vue`, `packages/svelte` | Private adapters (not published yet); pass the shared conformance suite   |
-| `apps/docs`                       | Astro Starlight documentation website and live demos                      |
+| Package                           | Rule                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `packages/core`                   | Private, framework-agnostic, DOM-free; built with tsc, vendored into the adapter tarball          |
+| `packages/react`                  | Public ESM adapter; React peer/external; core + dom vendored at pack time                         |
+| `packages/dom`                    | Private, framework-free runtime + types shared by adapters; built with tsc, vendored at pack time |
+| `packages/vue`, `packages/svelte` | Private adapters (not published yet); pass the shared conformance suite                           |
+| `apps/docs`                       | Astro Starlight documentation website and live demos                                              |
 
-Core is a **devDependency** of the React package, not a runtime dependency. Rslib bundles
-it into `packages/react/dist`. Dependency direction is adapter → core; never the reverse.
+Core and dom are **devDependencies** of the React package, not runtime dependencies. At pack time
+`scripts/vendor-private-packages.ts` copies their `dist` into `dist/vendor/{core,dom}` and rewrites
+imports to relative paths. Dependency direction is adapter → dom → core; never the reverse.
 
 ## Architecture guardrails
 
@@ -71,9 +74,9 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   (`handleGridKeyDown`), the cell-state reader, `attachGridInteractions` (pointer/clipboard/keyboard wiring for
   Vue/Svelte/plain DOM) and the TanStack interop. It imports Core only. No adapter imports another adapter;
   `pnpm check:domains` enforces it.
-- Public declarations of every adapter inline the `dom` types and never mention `dom` or `core`. A runtime
-  function from `dom` that an adapter exports must be wrapped in the adapter's own source file (the d.ts bundler
-  would otherwise emit the implementation).
+- The public API snapshot of every adapter is the api-extractor rollup with `core` and `dom` inlined; it
+  never mentions `dom` or `core`. A runtime function from `dom` that an adapter exports must still be wrapped
+  in the adapter's own source file so the snapshot stays declaration-only and tree-shakeable.
 - All adapters must pass `packages/dom/tests/conformance` (roving tabindex, arrow/Shift+Arrow focus + minimal
   re-renders, editor lifecycle across unmount, paste validation failure). Add a scenario there before adding
   adapter-specific behavior.
@@ -188,8 +191,8 @@ it into `packages/react/dist`. Dependency direction is adapter → core; never t
   via `useDataGridAutoScroll`.
 - Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
   elements. Pending focus is latest-request-wins and checks the current active cell.
-- Public declarations are bundled into one `dist/index.d.ts` via API Extractor. They must
-  contain no `@zealakit/datagrid-core` import/path.
+- The public API snapshot is the api-extractor rollup at `packages/react/.api/index.d.ts`
+  (`pnpm api:check`). It must contain no `@zealakit/datagrid-core` import/path.
 - Accessibility is headless and composable: use `useDataGridContainer`,
   `getDataGridRowProps`, `getDataGridColumnHeaderProps`, and `useDataGridCell`; do not invent
   labels, counts, row/column positions, disabled states, or `aria-activedescendant`.
@@ -278,9 +281,10 @@ Install Playwright browsers once before browser tests/benchmarks: `pnpm exec pla
 
 1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm check:domains`.
 2. Run `pnpm build:docs` when docs demos or guides change.
-3. Confirm `packages/react/dist/index.d.ts` does not reference
-   `@zealakit/datagrid-core` and that only the bundled declaration is published.
-4. Confirm `packages/react/dist/index.js` imports React and contains the bundled Core.
+3. Confirm the packed tarball contains `dist/vendor/core` and `dist/vendor/dom`, and no
+   `@zealakit/datagrid-core`/`-dom` specifier (`pnpm validate:package`).
+4. Confirm the api-extractor rollup (`.api/index.d.ts`) contains no private import and that
+   `dist/index.js` imports React as an external.
 5. Verify a packed React tarball can be consumed without installing the private Core or a
    virtualization package.
 6. Verify accessibility relationships, focus fallback, range membership/notifications,

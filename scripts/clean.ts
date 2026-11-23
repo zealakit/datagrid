@@ -12,7 +12,8 @@ const targets: readonly string[] = [
   "coverage",
   "playwright-report",
   "test-results",
-  ".rstack",
+  "packages/react/.api",
+  "artifacts",
 ];
 
 for (const target of targets) {

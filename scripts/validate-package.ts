@@ -482,4 +482,4 @@ if (existsSync(sourceMapPath)) {
 }
 
 console.log("Package validation passed.");
-console.log("Published package: @zealakit/datagrid-react (Core bundled; React peer).");
+console.log("Published package: @zealakit/datagrid-react (Core and Dom vendored; React peer).");
