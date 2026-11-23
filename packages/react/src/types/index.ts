@@ -16,10 +16,7 @@ export type {
   DataGridFrozenRowHeaderLayout,
   DataGridFrozenRowLayout,
 } from "./frozen-layout.js";
-export type {
-  DataGridClipboardProps,
-  DataGridClipboardResult,
-} from "./clipboard-commands.js";
+export type { DataGridClipboardProps, DataGridClipboardResult } from "./clipboard-commands.js";
 export type {
   DataGridEditorSlotProps,
   DataGridKeyboardHandler,

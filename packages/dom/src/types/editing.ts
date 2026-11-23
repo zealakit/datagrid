@@ -287,9 +287,7 @@ export type DataGridEditorProps<TRow, TRowId, TColumnId> = {
  */
 export type DataGridEditorComponent<TRow, TRowId, TColumnId> =
   | ((props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown)
-  | (new (
-      props: DataGridEditorProps<TRow, TRowId, TColumnId>,
-    ) => unknown);
+  | (new (props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown);
 
 import type {
   DataGridAggregateFn,

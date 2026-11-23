@@ -71,13 +71,11 @@ export function toHistoryResult<TRowId, TColumnId>(
       return {
         status: "conflict",
         operation: toHistoryOperation(result.operation),
-        conflicts: result.conflicts.map(
-          (conflict): DataGridHistoryConflict<TRowId, TColumnId> => ({
-            cell: conflict.cell,
-            expectedValue: conflict.expectedValue,
-            actualValue: conflict.actualValue,
-          }),
-        ),
+        conflicts: result.conflicts.map((conflict): DataGridHistoryConflict<TRowId, TColumnId> => ({
+          cell: conflict.cell,
+          expectedValue: conflict.expectedValue,
+          actualValue: conflict.actualValue,
+        })),
       };
     case "invalid-cell":
       return {

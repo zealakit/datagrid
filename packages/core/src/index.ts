@@ -53,14 +53,8 @@ export type {
   GridState,
   GridStateListener,
 } from "./store/index.js";
-export {
-  columnIndexToLabel,
-  normalizeHeaderConfig,
-} from "./headers/index.js";
-export type {
-  GridHeaderConfig,
-  GridHeaderOptions,
-} from "./headers/index.js";
+export { columnIndexToLabel, normalizeHeaderConfig } from "./headers/index.js";
+export type { GridHeaderConfig, GridHeaderOptions } from "./headers/index.js";
 export {
   DEFAULT_COLUMN_WIDTH,
   DEFAULT_ROW_HEIGHT,
@@ -166,7 +160,4 @@ export type {
   NavigationDirection,
 } from "./keyboard/index.js";
 export { createGridStore } from "./grid/index.js";
-export type {
-  GridOptions,
-  GridStore,
-} from "./grid/index.js";
+export type { GridOptions, GridStore } from "./grid/index.js";

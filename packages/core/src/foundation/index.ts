@@ -12,8 +12,4 @@ export type {
 export { createAbortScope } from "./abort.js";
 export type { AbortScope, GridAbortSignal, GridOperationContext } from "./abort.js";
 export { GridError, GridRangeError } from "./errors.js";
-export type {
-  GridErrorCode,
-  GridErrorInfo,
-  GridErrorOptions,
-} from "./errors.js";
+export type { GridErrorCode, GridErrorInfo, GridErrorOptions } from "./errors.js";

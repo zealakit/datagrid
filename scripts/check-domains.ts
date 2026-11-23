@@ -323,7 +323,10 @@ for (const rules of [coreRules, reactRules]) {
     }
 
     // Rule 6: Core stays below the DOM layer and the adapters.
-    if (rules.name === "core" && /^@zealakit\/datagrid-(dom|react|vue|svelte)\b/.test(edge.specifier)) {
+    if (
+      rules.name === "core" &&
+      /^@zealakit\/datagrid-(dom|react|vue|svelte)\b/.test(edge.specifier)
+    ) {
       report("core: imports a higher layer", `${rel(edge.from)} -> ${edge.specifier}`);
     }
   }

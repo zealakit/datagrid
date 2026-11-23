@@ -64,8 +64,9 @@ const harness: ConformanceHarness = {
     });
     const counts = new Map<string, number>();
     const key = (rowId: number, columnId: string): string => `${rowId}:${columnId}`;
-    let setHidden: (update: (hidden: ReadonlySet<string>) => ReadonlySet<string>) => void =
-      () => {};
+    let setHidden: (
+      update: (hidden: ReadonlySet<string>) => ReadonlySet<string>,
+    ) => void = () => {};
 
     const Cell = memo(function Cell({
       rowId,

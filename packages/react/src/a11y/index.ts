@@ -1,5 +1,1 @@
-export {
-  getDataGridColumnHeaderProps,
-  getDataGridRowProps,
-  useDataGridContainer,
-} from "./a11y.js";
+export { getDataGridColumnHeaderProps, getDataGridRowProps, useDataGridContainer } from "./a11y.js";
