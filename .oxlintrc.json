@@ -79,6 +79,8 @@
     "**/.changeset/**",
     "packages/react/etc/**",
     "**/dist/**",
+    "**/.api/**",
+    "artifacts/**",
     "coverage/**",
     "benchmark-results/**",
     "apps/**",

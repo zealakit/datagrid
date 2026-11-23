@@ -41,8 +41,12 @@
     "dist"
   ],
   "scripts": {
-    "build": "rslib build",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "api:rollup": "api-extractor run --local",
+    "clean": "rm -rf dist .api",
+    "prepack": "pnpm run build"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",
@@ -50,7 +54,6 @@
   },
   "devDependencies": {
     "@microsoft/api-extractor": "catalog:",
-    "@rslib/core": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",

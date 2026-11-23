@@ -3,7 +3,8 @@ node_modules/
 
 # Build output
 dist/
-.rstack/
+.api/
+artifacts/
 .astro/
 
 # Test output
