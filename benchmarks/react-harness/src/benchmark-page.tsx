@@ -54,6 +54,7 @@ type BenchApi = {
 };
 
 declare global {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- ambient Window merging needs an interface
   interface Window {
     __bench?: BenchApi;
   }

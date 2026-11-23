@@ -243,6 +243,7 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
   let cachedCoreState = store.getState();
   let cachedPublicState = toPublicState(cachedCoreState);
 
+  // oxlint-disable-next-line prefer-const -- assigned after the methods that close over it
   let grid!: DataGrid<TRow, TRowId, TColumnId>;
   const clipboardMethods = createClipboardMethods(store, () => grid);
   const fillMethods = createFillMethods(store);
