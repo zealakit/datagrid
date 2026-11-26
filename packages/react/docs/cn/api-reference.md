@@ -199,7 +199,8 @@ instance、全局 listener、timer 或 DOM resource。未使用的层级可在�
   editor error text 由应用负责。
 - 只读 cell/grid 输出 `aria-readonly`；不会凭空生成 disabled ARIA。
 - `a11y.editorProps` 和 `a11y.errorProps` 提供 invalid/busy/describedby。
-- `useDataGridAnnouncements` 提供可选 live region；展示和本地化 message 由应用负责。
+- `useDataGridAnnouncements` 通过 `@zealakit/ui-engine` 的页面级 live region 向屏幕阅读器播报表格操作。无需渲染任何元素；
+  它返回 `announce` 用于应用自己的消息，label 和 message 仍由应用负责。
 
 ## 限制
 

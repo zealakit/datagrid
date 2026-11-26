@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { announce as announceToPage } from "@zealakit/ui-engine";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { subscribeGridAnnouncements } from "../shared/announcement-events.js";
 import type {
@@ -9,7 +10,6 @@ import type {
   DataGridCellAddress,
 } from "../types/index.js";
 
-const DEFAULT_CLEAR_DELAY_MS = 1000;
 const DEFAULT_RANGE_DELAY_MS = 150;
 
 function formatReason(reason: string | undefined): string {
@@ -150,53 +150,27 @@ function sameResolvedRange<TRowId, TColumnId>(
   );
 }
 
+/**
+ * Announce grid activity to screen readers through the engine's page-wide live region. Render
+ * nothing for it: every grid on the page shares that region.
+ */
 export function useDataGridAnnouncements<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   options: DataGridAnnouncementsOptions<TRowId, TColumnId> = {},
 ): DataGridAnnouncementsResult {
-  const [message, setMessage] = useState<string | null>(null);
-  const messageRef = useRef<string | null>(null);
-  const clearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const rangeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
-  const clearTimer = useCallback(() => {
-    if (clearTimerRef.current !== null) {
-      clearTimeout(clearTimerRef.current);
-      clearTimerRef.current = null;
+  const announce = useCallback((text: string) => {
+    const current = optionsRef.current;
+
+    if (current.enabled === false || text.length === 0) {
+      return;
     }
+
+    announceToPage(text, { politeness: current.politeness ?? "polite" });
   }, []);
-
-  const clearMessage = useCallback(() => {
-    messageRef.current = null;
-    setMessage(null);
-  }, []);
-
-  const announce = useCallback(
-    (text: string) => {
-      const current = optionsRef.current;
-
-      if (current.enabled === false || text.length === 0 || messageRef.current === text) {
-        return;
-      }
-
-      messageRef.current = text;
-      setMessage(text);
-      clearTimer();
-
-      const delay =
-        typeof current.clearDelayMs === "number" && current.clearDelayMs >= 0
-          ? current.clearDelayMs
-          : DEFAULT_CLEAR_DELAY_MS;
-
-      clearTimerRef.current = setTimeout(() => {
-        clearTimerRef.current = null;
-        clearMessage();
-      }, delay);
-    },
-    [clearMessage, clearTimer],
-  );
 
   const cancelPendingRange = useCallback(() => {
     if (rangeTimerRef.current !== null) {
@@ -318,18 +292,8 @@ export function useDataGridAnnouncements<TRow, TRowId, TColumnId>(
       unsubscribeState();
       unsubscribeEvents();
       cancelPendingRange();
-      clearTimer();
     };
-  }, [announceEvent, cancelPendingRange, clearTimer, grid, scheduleRange]);
+  }, [announceEvent, cancelPendingRange, grid, scheduleRange]);
 
-  const regionProps = useMemo(
-    () => ({
-      role: "status" as const,
-      "aria-live": options.politeness ?? ("polite" as const),
-      "aria-atomic": true as const,
-    }),
-    [options.politeness],
-  );
-
-  return useMemo(() => ({ regionProps, message, announce }), [announce, message, regionProps]);
+  return useMemo(() => ({ announce }), [announce]);
 }

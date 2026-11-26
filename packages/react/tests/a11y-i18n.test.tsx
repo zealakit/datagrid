@@ -553,6 +553,26 @@ describe("Prebuilt messages", () => {
     expect(screen.getByRole("separator", { name: /Đổi độ rộng cột Name/ })).toBeTruthy();
   });
 
+  it("[X15] the pager announces a page change through the page region, not its own", async () => {
+    render(
+      <DataGrid
+        rows={manyRows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        features={{ pagination: { pageSize: 2 } }}
+      />,
+    );
+    const spoken = (): string =>
+      document.querySelector('[data-zealakit-announcer="polite"]')?.textContent ?? "";
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(0);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(spoken()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /next/i }));
+    await waitFor(() => {
+      expect(spoken()).toMatch(/2.*3/);
+    });
+  });
+
   it("merges partial overrides over English and localizes the empty state", () => {
     render(
       <DataGrid

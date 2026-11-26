@@ -216,7 +216,8 @@ const markerSources = {
   prebuilt: "data-grid-simple",
   baseComponents: "Data grid components must be rendered inside <Grid>.",
   contextMenu: "data-context-menu-ignore",
-  announcements: "aria-live",
+  // Text only the announcements hook has; the live region itself belongs to the engine.
+  announcements: "Range cleared",
   frozenLayout: '"sticky"',
   cellMarker: "data-data-grid-cell",
 } as const;
@@ -283,6 +284,7 @@ export default defineConfig({
         "react-dom/client",
         "react/jsx-runtime",
         "react/jsx-dev-runtime",
+        "@zealakit/ui-engine",
       ],
       output: {
         entryFileNames: "app.js",

@@ -203,6 +203,11 @@ assert.equal(
   "The package must remain side-effect free for tree shaking",
 );
 assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^18.0.0 || ^19.0.0");
+// The engine is shared with every other component on the page: a peer, never a bundled dependency.
+assert.equal(
+  (reactPackage.peerDependencies as Record<string, string>)["@zealakit/ui-engine"],
+  "^1.0.0-beta.1",
+);
 
 const declarationPath = join(reactDir, ".api/index.d.ts");
 const runtimePath = join(reactDir, "dist/index.js");
@@ -223,6 +228,10 @@ assert.ok(
   "Public declarations must not reference private Core paths",
 );
 assert.ok(runtime.includes('from "react"'), "Runtime must keep React external");
+assert.ok(
+  runtime.includes('from "@zealakit/ui-engine"'),
+  "Runtime must import the engine, not carry a copy of it",
+);
 assert.ok(
   runtime.includes("react/jsx-runtime"),
   "Runtime must use the external automatic JSX runtime",

@@ -240,8 +240,9 @@ removable in supported production bundlers; verify with your own bundler and pro
   grid. Labels, counts, descriptions, and editor error text remain application-owned.
 - Read-only cells/grids emit `aria-readonly`; no disabled ARIA is invented.
 - Editor `a11y.editorProps` and `a11y.errorProps` provide invalid/busy/describedby relationships.
-- `useDataGridAnnouncements` provides an optional live region; presentation and localized messages
-  remain application-owned.
+- `useDataGridAnnouncements` announces grid activity to screen readers through the page-wide live region of
+  `@zealakit/ui-engine`. You render nothing for it; it returns `announce` for messages of your own, and
+  labels and messages remain application-owned.
 
 ## Limitations
 

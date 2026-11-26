@@ -312,7 +312,6 @@ export { DataGrid } from "./components/prebuilt/index.js";
 export type {
   DataGridAnnouncementEvent,
   DataGridAnnouncementFormatter,
-  DataGridAnnouncementRegionProps,
   DataGridAnnouncementsOptions,
   DataGridAnnouncementsResult,
   DataGridAutoFitMeasurementContext,

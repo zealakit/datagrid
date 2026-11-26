@@ -24,7 +24,7 @@ Labels and error messages stay **app-owned**. Associate errors via stable IDs fr
 
 ## Announcements
 
-`useDataGridAnnouncements` provides an optional live region. Range extent, clipboard, and history feedback remain application-owned.
+`useDataGridAnnouncements` announces grid activity to screen readers through the page-wide live region of `@zealakit/ui-engine`. You render nothing for it; it returns `announce` for messages of your own, and labels and messages remain application-owned.
 
 ## Tradeoff
 

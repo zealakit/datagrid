@@ -374,6 +374,9 @@ importers:
       '@zealakit/datagrid-dom':
         specifier: workspace:*
         version: link:../dom
+      '@zealakit/ui-engine':
+        specifier: link:../../../ui-engine
+        version: link:../../../ui-engine
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1

@@ -1,4 +1,6 @@
-import { useCallback, useId, useRef } from "react";
+import { useCallback, useEffect, useId, useRef } from "react";
+import { createLayer } from "@zealakit/ui-engine";
+import { EditorLayerContext, layeredGrids } from "../../editing/editor-layer.js";
 import { useIsomorphicLayoutEffect } from "../../shared/use-isomorphic-layout-effect.js";
 import type { ComponentType, ReactElement } from "react";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
@@ -126,7 +128,37 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
     return result;
   }, [grid, internal, sessionId, sessionCell]);
 
-  if (!session || !cellAddressesEqual(session.cell, cell)) {
+  const cancelRef = useRef(cancel);
+  cancelRef.current = cancel;
+  const editingHere = session !== null && cellAddressesEqual(session.cell, cell);
+
+  // E13: a cell being edited is a layer, although it does not float. Outside presses stay with
+  // `useDataGridEditInteraction`, which decides commit or cancel and can hold the focus.
+  useEffect(() => {
+    if (!sessionId || !editingHere) {
+      return;
+    }
+
+    const layer = createLayer({
+      element: () => {
+        const target = focusTargetRef.current;
+        return target?.closest<HTMLElement>("[data-data-grid-cell]") ?? target;
+      },
+      dismiss: { escapeKey: true, outsidePress: false },
+      onDismiss: () => {
+        cancelRef.current();
+      },
+    });
+
+    layeredGrids.add(grid);
+
+    return () => {
+      layeredGrids.delete(grid);
+      layer.release();
+    };
+  }, [editingHere, grid, sessionId]);
+
+  if (!session || !editingHere) {
     return null;
   }
 
@@ -160,19 +192,21 @@ function ActiveDataGridEditor<TRow, TRowId, TColumnId>(
   };
 
   return (
-    <Editor
-      value={session.draftValue}
-      initialValue={session.initialValue}
-      session={session}
-      row={row}
-      column={column}
-      error={session.error}
-      a11y={a11y}
-      setValue={setValue}
-      commit={commit}
-      commitToRange={commitToRange}
-      cancel={cancel}
-      registerFocusTarget={registerFocusTarget}
-    />
+    <EditorLayerContext.Provider value={true}>
+      <Editor
+        value={session.draftValue}
+        initialValue={session.initialValue}
+        session={session}
+        row={row}
+        column={column}
+        error={session.error}
+        a11y={a11y}
+        setValue={setValue}
+        commit={commit}
+        commitToRange={commitToRange}
+        cancel={cancel}
+        registerFocusTarget={registerFocusTarget}
+      />
+    </EditorLayerContext.Provider>
   );
 }

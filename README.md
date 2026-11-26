@@ -20,7 +20,7 @@ exported from the package root; no subpath imports are required or supported.
 ## Quick start
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

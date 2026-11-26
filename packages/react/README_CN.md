@@ -11,7 +11,7 @@ Zealakit Data Grid（Zealagrid）的 React adapter。它提供电子表格式交
 ## 安装
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 要求：

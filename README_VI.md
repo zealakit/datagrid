@@ -20,7 +20,7 @@ root; không cần và không hỗ trợ import qua subpath.
 ## Bắt đầu nhanh
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

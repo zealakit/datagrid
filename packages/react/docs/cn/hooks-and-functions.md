@@ -77,7 +77,7 @@ Components 使用。
 | `useDataGridColumnHeader`  | 列表头 props、label、selection             | 列表头             |
 | `useDataGridRowHeader`     | 行表头 props、label、selection             | 行表头             |
 | `useDataGridCornerHeader`  | Corner header props                        | 全选角落           |
-| `useDataGridAnnouncements` | Live-region props 和 message               | Screen reader 播报 |
+| `useDataGridAnnouncements` | 向页面级区域播报               | Screen reader 播报 |
 | `useDataGridFrozenLayout`  | Sticky style + region/offset/z-index       | 冻结行/列          |
 
 不存在 `aria-activedescendant` 模型。Base Components 和 hooks 使用真实 DOM focus 与 roving
@@ -254,7 +254,8 @@ Enter commit，Escape cancel；自定义 `onKeyDown` 可用 `preventDefault` opt
 
 ### 播报与冻结布局
 
-`useDataGridAnnouncements` 提供可选 live region；label/message 由应用负责。
+`useDataGridAnnouncements` 通过 `@zealakit/ui-engine` 的页面级 live region 向屏幕阅读器播报表格操作。无需渲染任何元素；
+它返回 `announce` 用于应用自己的消息，label 和 message 仍由应用负责。
 
 `useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — 在自定义 markup 中固定表头与关键列
 返回 sticky style helpers 和 metadata：`getCellLayout`、`getHeaderCellLayout`、

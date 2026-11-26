@@ -19,7 +19,7 @@ subpath import。
 ## 快速开始
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

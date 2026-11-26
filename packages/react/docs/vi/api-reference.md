@@ -199,8 +199,9 @@ production hỗ trợ; hãy kiểm tra với bundler và production build của 
   error text do ứng dụng sở hữu.
 - Cell/grid read-only phát `aria-readonly`; không tự tạo disabled ARIA.
 - `a11y.editorProps` và `a11y.errorProps` cung cấp invalid/busy/describedby.
-- `useDataGridAnnouncements` cung cấp live region tuỳ chọn; presentation và message bản địa hoá do ứng
-  dụng sở hữu.
+- `useDataGridAnnouncements` đọc hoạt động của bảng cho screen reader qua live region dùng chung của cả trang
+  (`@zealakit/ui-engine`). Bạn không cần render gì; hook trả về `announce` cho thông báo riêng của ứng dụng, label
+  và message vẫn do ứng dụng sở hữu.
 
 ## Giới hạn
 

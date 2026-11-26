@@ -126,7 +126,6 @@ export type {
 export type {
   DataGridAnnouncementEvent,
   DataGridAnnouncementFormatter,
-  DataGridAnnouncementRegionProps,
   DataGridAnnouncementsOptions,
   DataGridAnnouncementsResult,
 } from "./announcements.js";

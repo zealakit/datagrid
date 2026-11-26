@@ -12,7 +12,7 @@ dependencies; you install only `@zealakit/datagrid-react`.
 ## Installation
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 Requirements:

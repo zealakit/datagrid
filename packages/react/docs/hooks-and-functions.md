@@ -84,7 +84,7 @@ cells.
 | `useDataGridColumnHeader`  | Column header props, label, selection       | Column headers              |
 | `useDataGridRowHeader`     | Row header props, label, selection          | Row headers                 |
 | `useDataGridCornerHeader`  | Corner header props                         | Select-all corner           |
-| `useDataGridAnnouncements` | Live-region props and message               | Screen-reader announcements |
+| `useDataGridAnnouncements` | Announcements to the page region               | Screen-reader announcements |
 | `useDataGridFrozenLayout`  | Sticky styles + region/offset/z-index       | Frozen rows/columns         |
 
 There is deliberately no `aria-activedescendant` model. Base Components and hooks use real DOM
@@ -356,8 +356,9 @@ with `preventDefault`. These utilities do not add blur/unmount commits.
 
 ### Announcements and frozen layout
 
-`useDataGridAnnouncements` provides an optional live region; labels/messages remain
-application-owned.
+`useDataGridAnnouncements` announces grid activity to screen readers through the page-wide live region of
+`@zealakit/ui-engine`. You render nothing for it; it returns `announce` for messages of your own, and
+labels and messages remain application-owned.
 
 `useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — pin headers and key columns in custom markup
 returns sticky style helpers plus deterministic metadata. It supports multiple leading columns,

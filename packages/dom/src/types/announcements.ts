@@ -44,20 +44,12 @@ export type DataGridAnnouncementFormatter<TRowId = unknown, TColumnId = unknown>
 export type DataGridAnnouncementsOptions<TRowId = unknown, TColumnId = unknown> = {
   readonly enabled?: boolean;
   readonly politeness?: "polite" | "assertive";
-  readonly clearDelayMs?: number;
   /** Collapse rapid range updates (for example pointer drags) before announcing. */
   readonly rangeDelayMs?: number;
   readonly format?: DataGridAnnouncementFormatter<TRowId, TColumnId>;
 };
 
-export type DataGridAnnouncementRegionProps = {
-  readonly role: "status";
-  readonly "aria-live": "polite" | "assertive";
-  readonly "aria-atomic": true;
-};
-
 export type DataGridAnnouncementsResult = {
-  readonly regionProps: DataGridAnnouncementRegionProps;
-  readonly message: string | null;
+  /** Speak a message of the application's own through the same page-wide region. */
   readonly announce: (message: string) => void;
 };

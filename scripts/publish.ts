@@ -77,6 +77,8 @@ const packed = JSON.parse(run("tar", ["-xOzf", tarball, "package/package.json"])
 >;
 const manifestText = JSON.stringify(packed);
 if (manifestText.includes("workspace:")) fail("packed manifest still contains a workspace: range");
+if (manifestText.includes("link:"))
+  fail("packed manifest still links a local package (engine D23)");
 for (const pkg of PRIVATE_PACKAGES) {
   if (manifestText.includes(pkg.name)) fail(`packed manifest still references ${pkg.name}`);
 }

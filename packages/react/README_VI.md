@@ -12,7 +12,7 @@ Engine độc lập framework được bundle trong package này. React và Reac
 ## Cài đặt
 
 ```bash
-npm install @zealakit/datagrid-react
+npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 Yêu cầu:

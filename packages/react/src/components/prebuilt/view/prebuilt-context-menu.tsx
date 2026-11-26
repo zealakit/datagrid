@@ -1,6 +1,7 @@
 import { useDataGridMessages } from "../messages/resolve.js";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { createLayer } from "@zealakit/ui-engine";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
 import type {
   DataGridContextMenuAction,
@@ -60,17 +61,16 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
     const restoreFocusIfMenuOwnsIt = (): void => {
       closeMenu({ restoreFocus: surfaceRef.current?.contains(document.activeElement) === true });
     };
-    const handlePointerDown = (event: PointerEvent): void => {
-      if (event.target instanceof Element && event.target.closest("[data-datagrid-context-menu]")) {
-        return;
-      }
-
-      closeMenu({ restoreFocus: false });
-    };
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMenu();
+    // Escape and outside press come from the engine's layer order.
+    const layer = createLayer({
+      element: () => surfaceRef.current,
+      dismiss: { escapeKey: true, outsidePress: true },
+      onDismiss: (reason) => closeMenu(reason === "escape-key" ? {} : { restoreFocus: false }),
+    });
+    // A right press is not an outside press to the engine; the menu still closes on one.
+    const handleContextMenu = (event: MouseEvent): void => {
+      if (!(event.target instanceof Node) || !surfaceRef.current?.contains(event.target)) {
+        closeMenu({ restoreFocus: false });
       }
     };
     const handleResize = (): void => {
@@ -86,14 +86,13 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
       restoreFocusIfMenuOwnsIt();
     };
 
-    document.addEventListener("pointerdown", handlePointerDown, true);
-    document.addEventListener("keydown", handleKeyDown, true);
+    document.addEventListener("contextmenu", handleContextMenu, true);
     document.addEventListener("scroll", handleScroll, true);
     window.addEventListener("resize", handleResize);
 
     return () => {
-      document.removeEventListener("pointerdown", handlePointerDown, true);
-      document.removeEventListener("keydown", handleKeyDown, true);
+      layer.release();
+      document.removeEventListener("contextmenu", handleContextMenu, true);
       document.removeEventListener("scroll", handleScroll, true);
       window.removeEventListener("resize", handleResize);
     };

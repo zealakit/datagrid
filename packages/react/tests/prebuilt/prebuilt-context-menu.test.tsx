@@ -181,7 +181,7 @@ describe("Prebuilt context menu composition", () => {
     fireEvent.contextMenu(target);
     await screen.findByRole("menu");
 
-    fireEvent.pointerDown(document.body);
+    fireEvent.pointerDown(document.body, { button: 0, isPrimary: true, pointerType: "mouse" });
 
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     expect(document.activeElement).not.toBe(target);
@@ -226,7 +226,7 @@ describe("Prebuilt context menu composition", () => {
 
     fireEvent.contextMenu(cell(first.container, 1, "name"));
     expect(await screen.findByRole("menu")).toBeTruthy();
-    fireEvent.pointerDown(document.body);
+    fireEvent.pointerDown(document.body, { button: 0, isPrimary: true, pointerType: "mouse" });
     await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
     fireEvent.contextMenu(cell(second.container, 2, "role"));

@@ -272,24 +272,16 @@ export declare type DataGridAnnouncementEvent<TRowId = unknown, TColumnId = unkn
 
 export declare type DataGridAnnouncementFormatter<TRowId = unknown, TColumnId = unknown> = (event: DataGridAnnouncementEvent<TRowId, TColumnId>) => string | null | undefined;
 
-export declare type DataGridAnnouncementRegionProps = {
-    readonly role: "status";
-    readonly "aria-live": "polite" | "assertive";
-    readonly "aria-atomic": true;
-};
-
 export declare type DataGridAnnouncementsOptions<TRowId = unknown, TColumnId = unknown> = {
     readonly enabled?: boolean;
     readonly politeness?: "polite" | "assertive";
-    readonly clearDelayMs?: number;
     /** Collapse rapid range updates (for example pointer drags) before announcing. */
     readonly rangeDelayMs?: number;
     readonly format?: DataGridAnnouncementFormatter<TRowId, TColumnId>;
 };
 
 export declare type DataGridAnnouncementsResult = {
-    readonly regionProps: DataGridAnnouncementRegionProps;
-    readonly message: string | null;
+    /** Speak a message of the application's own through the same page-wide region. */
     readonly announce: (message: string) => void;
 };
 
@@ -4085,6 +4077,10 @@ export declare function tree<TRow = unknown, TRowId = unknown, TColumnId = strin
 /** A column's aggregate over one group (or the footer); re-renders when it is invalidated. */
 export declare function useDataGridAggregate<TColumnId = string>(grid: AnyGrid_2, groupRowId: DataGridGroupRowId, columnId: TColumnId): unknown;
 
+/**
+ * Announce grid activity to screen readers through the engine's page-wide live region. Render
+ * nothing for it: every grid on the page shares that region.
+ */
 export declare function useDataGridAnnouncements<TRow, TRowId, TColumnId>(grid: DataGrid_2<TRow, TRowId, TColumnId>, options?: DataGridAnnouncementsOptions<TRowId, TColumnId>): DataGridAnnouncementsResult;
 
 /**
@@ -4173,6 +4169,8 @@ export declare function useDataGridEditorFocusTarget<T extends HTMLElement>(ref:
  * Shared editor keyboard policy: Tab stays with grid navigation, Enter commits,
  * Escape cancels, and IME composition is never claimed. A custom `onKeyDown`
  * runs first and can call `preventDefault()` to opt out for specific keys.
+ * Inside `DataGridEditor`, Escape is left to the engine's layer order, so a
+ * dropdown opened from the editor closes before the edit is cancelled.
  * It never commits on blur or unmount.
  */
 export declare function useDataGridEditorKeyboard(options: DataGridEditorKeyboardOptions): KeyboardEventHandler<HTMLElement>;

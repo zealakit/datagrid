@@ -2,6 +2,7 @@
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { clearAnnouncements } from "@zealakit/ui-engine";
 import { useDataGridAnnouncements } from "../src/announcements/announcements.js";
 import { createDataGrid } from "../src/grid/create-data-grid.js";
 import type {
@@ -52,17 +53,13 @@ function Harness({
   readonly grid: DataGrid<Person, number, string>;
   readonly options?: DataGridAnnouncementsOptions<number, string>;
 }): ReactElement {
-  const { regionProps, message, announce } = useDataGridAnnouncements(grid, {
-    clearDelayMs: 10_000,
+  const { announce } = useDataGridAnnouncements(grid, {
     rangeDelayMs: 0,
     ...options,
   });
 
   return (
     <div>
-      <div data-testid="live" {...regionProps}>
-        {message ?? ""}
-      </div>
       <button type="button" data-testid="custom" onClick={() => announce("Custom message")}>
         Custom
       </button>
@@ -70,25 +67,28 @@ function Harness({
   );
 }
 
-afterEach(cleanup);
+/** The page's one live region of this politeness, written by the engine. */
+const region = (politeness: "polite" | "assertive" = "polite"): HTMLElement | null =>
+  document.querySelector(`[data-zealakit-announcer="${politeness}"]`);
+const spoken = (politeness: "polite" | "assertive" = "polite"): string =>
+  region(politeness)?.textContent ?? "";
+
+afterEach(() => {
+  cleanup();
+  clearAnnouncements();
+});
 
 describe("grid announcements", () => {
-  it("announces active cell, range, and edit lifecycle with a polite status region", async () => {
+  it("announces active cell, range, and edit lifecycle through the page's polite region", async () => {
     const grid = createGrid();
     render(<Harness grid={grid} />);
-
-    const region = screen.getByTestId("live");
-
-    expect(region.getAttribute("role")).toBe("status");
-    expect(region.getAttribute("aria-live")).toBe("polite");
-    expect(region.getAttribute("aria-atomic")).toBe("true");
 
     act(() => {
       grid.selectCell({ rowId: 1, columnId: "name" });
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Row 1, column name");
+      expect(spoken()).toBe("Row 1, column name");
     });
 
     act(() => {
@@ -96,7 +96,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toContain("Range row 1 to 2");
+      expect(spoken()).toContain("Range row 1 to 2");
     });
 
     act(() => {
@@ -104,7 +104,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Editing row 1, column name");
+      expect(spoken()).toBe("Editing row 1, column name");
     });
 
     act(() => {
@@ -112,7 +112,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Editing finished");
+      expect(spoken()).toBe("Editing finished");
     });
   });
 
@@ -141,7 +141,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Validation failed: required");
+      expect(spoken()).toBe("Validation failed: required");
     });
   });
 
@@ -158,7 +158,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Copied 1 row by 1 column");
+      expect(spoken()).toBe("Copied 1 row by 1 column");
     });
 
     act(() => {
@@ -181,7 +181,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Undo");
+      expect(spoken()).toBe("Undo");
     });
 
     await act(async () => {
@@ -189,7 +189,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Redo");
+      expect(spoken()).toBe("Redo");
     });
   });
 
@@ -205,7 +205,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Cell 2/role");
+      expect(spoken()).toBe("Cell 2/role");
     });
     expect(format).toHaveBeenCalled();
   });
@@ -214,15 +214,14 @@ describe("grid announcements", () => {
     const grid = createGrid();
     render(<Harness grid={grid} options={{ politeness: "assertive" }} />);
 
-    expect(screen.getByTestId("live").getAttribute("aria-live")).toBe("assertive");
-
     act(() => {
       screen.getByTestId("custom").click();
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Custom message");
+      expect(spoken("assertive")).toBe("Custom message");
     });
+    expect(spoken()).toBe("");
   });
 
   it("debounces rapid range changes into one announcement", async () => {
@@ -240,7 +239,7 @@ describe("grid announcements", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByTestId("live").textContent).toBe("Range");
+      expect(spoken()).toBe("Range");
     });
 
     const rangeCalls = format.mock.calls.filter(([event]) => event.type === "range");
@@ -288,6 +287,65 @@ describe("grid announcements", () => {
     });
 
     expect(format.mock.calls.length).toBe(callsAfterEditStart);
-    expect(screen.getByTestId("live").textContent).toBe("");
+    expect(spoken()).toBe("");
+  });
+
+  it("[§6] three grids share one pair of regions and datagrid renders no live region", async () => {
+    render(
+      <>
+        <Harness grid={createGrid()} />
+        <Harness grid={createGrid()} />
+        <Harness grid={createGrid()} />
+      </>,
+    );
+    act(() => {
+      for (const button of screen.getAllByTestId("custom")) button.click();
+    });
+    await waitFor(() => {
+      expect(spoken()).toBe("Custom message");
+    });
+    expect(document.querySelectorAll('[aria-live="polite"]')).toHaveLength(1);
+    expect(document.querySelectorAll('[role="status"]')).toHaveLength(0);
+  });
+
+  it("[§6] the same message twice is written twice", async () => {
+    render(<Harness grid={createGrid()} />);
+    const click = () => act(() => screen.getByTestId("custom").click());
+    click();
+    await waitFor(() => {
+      expect(spoken()).toBe("Custom message");
+    });
+    const writes: string[] = [];
+    const observer = new MutationObserver(() => writes.push(spoken()));
+    observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+    click();
+    await waitFor(() => {
+      expect(writes.at(-1)).toBe("Custom message");
+    });
+    observer.disconnect();
+    expect(writes.some((text) => text === "")).toBe(true);
+  });
+
+  it("[NS4] a message is read as text, never as markup", async () => {
+    const grid = createGrid();
+    render(<Harness grid={grid} options={{ format: () => "<img src=x onerror=alert(1)>" }} />);
+    act(() => {
+      grid.selectCell({ rowId: 1, columnId: "name" });
+    });
+    await waitFor(() => {
+      expect(spoken()).toBe("<img src=x onerror=alert(1)>");
+    });
+    expect(region()?.children).toHaveLength(0);
+  });
+
+  it("announces nothing when disabled", async () => {
+    const grid = createGrid();
+    render(<Harness grid={grid} options={{ enabled: false }} />);
+    act(() => {
+      grid.selectCell({ rowId: 1, columnId: "name" });
+      screen.getByTestId("custom").click();
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(spoken()).toBe("");
   });
 });

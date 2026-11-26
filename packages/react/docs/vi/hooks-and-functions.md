@@ -77,7 +77,7 @@ Components.
 | `useDataGridColumnHeader`  | Column header props, label, selection      | Column headers          |
 | `useDataGridRowHeader`     | Row header props, label, selection         | Row headers             |
 | `useDataGridCornerHeader`  | Corner header props                        | Góc select-all          |
-| `useDataGridAnnouncements` | Live-region props và message               | Thông báo screen reader |
+| `useDataGridAnnouncements` | Thông báo qua vùng chung của trang               | Thông báo screen reader |
 | `useDataGridFrozenLayout`  | Sticky style + region/offset/z-index       | Frozen rows/columns     |
 
 Không có model `aria-activedescendant`. Base Components và hooks dùng DOM focus thật với
@@ -256,7 +256,9 @@ Không tự commit on blur/unmount.
 
 ### Announcements và frozen layout
 
-`useDataGridAnnouncements` cung cấp live region tuỳ chọn; label/message do ứng dụng sở hữu.
+`useDataGridAnnouncements` đọc hoạt động của bảng cho screen reader qua live region dùng chung của cả trang
+(`@zealakit/ui-engine`). Bạn không cần render gì; hook trả về `announce` cho thông báo riêng của ứng dụng, label
+và message vẫn do ứng dụng sở hữu.
 
 `useDataGridFrozenLayout(grid, { frozenRows, frozenColumns: idOrIndex[], … })` — pin header và cột quan trọng trong markup tuỳ chỉnh
 trả về sticky style helper và metadata: `getCellLayout`, `getHeaderCellLayout`,

@@ -1,4 +1,5 @@
-import { useCallback } from "react";
+import { useCallback, useContext } from "react";
+import { EditorLayerContext } from "./editor-layer.js";
 import type { KeyboardEvent, KeyboardEventHandler, RefObject } from "react";
 import { useIsomorphicLayoutEffect } from "../shared/use-isomorphic-layout-effect.js";
 import type { DataGridEditorKeyboardOptions } from "../types/index.js";
@@ -31,18 +32,26 @@ export function useDataGridEditorFocusTarget<T extends HTMLElement>(
  * Shared editor keyboard policy: Tab stays with grid navigation, Enter commits,
  * Escape cancels, and IME composition is never claimed. A custom `onKeyDown`
  * runs first and can call `preventDefault()` to opt out for specific keys.
+ * Inside `DataGridEditor`, Escape is left to the engine's layer order, so a
+ * dropdown opened from the editor closes before the edit is cancelled.
  * It never commits on blur or unmount.
  */
 export function useDataGridEditorKeyboard(
   options: DataGridEditorKeyboardOptions,
 ): KeyboardEventHandler<HTMLElement> {
   const { commit, cancel, commitToRange, onKeyDown } = options;
+  const layered = useContext(EditorLayerContext);
 
   return useCallback(
     (event: KeyboardEvent<HTMLElement>) => {
       onKeyDown?.(event);
 
       if (event.defaultPrevented) {
+        return;
+      }
+
+      // The engine listens on the document: the event has to reach it.
+      if (layered && event.key === "Escape") {
         return;
       }
 
@@ -62,6 +71,6 @@ export function useDataGridEditorKeyboard(
         cancel();
       }
     },
-    [cancel, commit, commitToRange, onKeyDown],
+    [cancel, commit, commitToRange, layered, onKeyDown],
   );
 }

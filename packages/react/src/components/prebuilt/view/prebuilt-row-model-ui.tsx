@@ -1,4 +1,5 @@
-import type { ChangeEvent, ReactElement, SyntheticEvent } from "react";
+import { type ChangeEvent, type ReactElement, type SyntheticEvent, useEffect, useRef } from "react";
+import { announce } from "@zealakit/ui-engine";
 import {
   getDataGridFilterInputProps,
   useDataGridColumnFilter,
@@ -136,12 +137,18 @@ export function PrebuiltPager({
   readonly statusLabel: (pageNumber: number, pageCount: number) => string;
 }): ReactElement {
   const page = useDataGridPagination(grid);
+  const status = statusLabel(page.pageIndex + 1, page.pageCount);
+  const spoken = useRef(status);
+
+  // Only a change is announced; the text on screen already says where the user is.
+  useEffect(() => {
+    if (spoken.current === status) return;
+    spoken.current = status;
+    announce(status);
+  }, [status]);
 
   return (
-    <nav
-      className="data-grid-simple__pager"
-      aria-label={statusLabel(page.pageIndex + 1, page.pageCount)}
-    >
+    <nav className="data-grid-simple__pager" aria-label={status}>
       <button
         type="button"
         className="data-grid-simple__pager-previous"
@@ -150,9 +157,7 @@ export function PrebuiltPager({
       >
         {previousLabel}
       </button>
-      <span className="data-grid-simple__pager-status" role="status">
-        {statusLabel(page.pageIndex + 1, page.pageCount)}
-      </span>
+      <span className="data-grid-simple__pager-status">{status}</span>
       <button
         type="button"
         className="data-grid-simple__pager-next"
