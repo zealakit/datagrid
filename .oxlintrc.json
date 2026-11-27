@@ -80,6 +80,8 @@
     "packages/react/etc/**",
     "**/dist/**",
     "**/.api/**",
+    "**/.next/**",
+    "**/.svelte-kit/**",
     "artifacts/**",
     "coverage/**",
     "benchmark-results/**",

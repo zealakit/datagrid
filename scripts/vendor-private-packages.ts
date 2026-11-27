@@ -25,7 +25,7 @@ export const PRIVATE_PACKAGES: readonly PrivatePackage[] = [
   { name: "@zealakit/datagrid-dom", dir: "packages/dom", vendorDir: "dist/vendor/dom" },
 ];
 
-const REWRITE_EXTENSIONS = [".js", ".d.ts"];
+const REWRITE_EXTENSIONS = [".js", ".d.ts", ".svelte"];
 const specifierPattern = (): RegExp =>
   /(["'])(@zealakit\/datagrid-(?:core|dom))((?:\/[\w.-]+)*)\1/g;
 

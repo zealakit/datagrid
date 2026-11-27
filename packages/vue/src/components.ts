@@ -1,5 +1,6 @@
-import { defineComponent, h, inject, onScopeDispose, provide } from "vue";
+import { defineComponent, h, inject, onScopeDispose, provide, watch } from "vue";
 import type { InjectionKey, PropType, VNode } from "vue";
+import { createLayer } from "@zealakit/ui-engine";
 import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
 import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
 import { attachGridInteractions } from "@zealakit/datagrid-dom/interaction/attach-grid";
@@ -161,6 +162,23 @@ export const DataGridEditor = defineComponent({
         });
       }
     };
+
+    watch(
+      () => session.value,
+      (current, _prev, onCleanup) => {
+        if (!current || !cellAddressesEqual(current.cell, props.cell) || !focusTarget) {
+          return;
+        }
+        const layer = createLayer({
+          element: focusTarget,
+          modal: false,
+          dismiss: { escapeKey: false, outsidePress: false },
+          onDismiss: () => {},
+        });
+        onCleanup(() => layer.release());
+      },
+      { flush: "post" },
+    );
 
     onScopeDispose(() => {
       unregister?.();

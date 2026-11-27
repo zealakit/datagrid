@@ -1,0 +1,22 @@
+{
+  "name": "@zealakit/datagrid-example-svelte",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@zealakit/datagrid-svelte": "workspace:*",
+    "svelte": "^5.59.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "svelte-check": "^4.7.8",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

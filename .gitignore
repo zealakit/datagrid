@@ -6,6 +6,9 @@ dist/
 .api/
 artifacts/
 .astro/
+.next/
+.svelte-kit/
+examples/nextjs/next-env.d.ts
 
 # Test output
 coverage/

@@ -1,27 +1,55 @@
 {
   "name": "@zealakit/datagrid-vue",
-  "version": "0.0.0",
-  "private": true,
-  "description": "Vue adapter skeleton for Zealakit Data Grid (Zealagrid).",
+  "version": "1.0.0-beta.1",
+  "private": false,
+  "description": "Zealakit Data Grid (Zealagrid) Vue 3 adapter: reactive composables, composable Base components, and prebuilt <DataGrid>.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealakit/datagrid.git",
+    "directory": "packages/vue"
+  },
+  "homepage": "https://github.com/zealakit/datagrid/tree/main/packages/vue",
+  "bugs": {
+    "url": "https://github.com/zealakit/datagrid/issues"
+  },
   "type": "module",
-  "main": "./src/index.ts",
-  "module": "./src/index.ts",
-  "types": "./src/index.ts",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./src/index.ts",
-      "import": "./src/index.ts"
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     }
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "vue": "^3.5.0"
   },
   "devDependencies": {
+    "@vue/server-renderer": "^3.5.0",
     "@zealakit/datagrid-core": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
     "jsdom": "catalog:",
     "typescript": "catalog:",
-    "vue": "^3.5.46"
+    "vue": "^3.5.45"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

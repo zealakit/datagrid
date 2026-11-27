@@ -1,0 +1,21 @@
+{
+  "name": "@zealakit/datagrid-example-vue",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zealakit/datagrid-vue": "workspace:*",
+    "vue": "^3.5.45"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.3",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

@@ -146,8 +146,7 @@ Look one up with `store.getModule(name)`. Names must be unique (`DG0010`).
 
 Row-model stages (`deriveView`) have a kind: `filter | sort | group | paginate`. They run in that
 canonical order regardless of listing order (`store.deriveRowOrder(rowIds)`); two stages of one
-kind are rejected (`DG0011`). The pipeline is defined here and is not yet wired into the
-navigation order; the row-model plan does that.
+kind are rejected (`DG0011`). The navigation order follows the derived displayed view automatically.
 
 ## Row model: sorting, filtering, search, tree, pagination
 

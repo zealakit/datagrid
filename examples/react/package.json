@@ -1,0 +1,24 @@
+{
+  "name": "@zealakit/datagrid-example-react",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zealakit/datagrid-react": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "typescript": "catalog:",
+    "vite": "catalog:"
+  }
+}

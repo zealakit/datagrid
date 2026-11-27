@@ -156,8 +156,8 @@ assert.equal(vuePackage.name, "@zealakit/datagrid-vue");
 assert.equal(sveltePackage.name, "@zealakit/datagrid-svelte");
 assert.equal(reactPackage.name, "@zealakit/datagrid-react");
 assert.equal(corePackage.private, true, "Core must remain private");
-assert.equal(vuePackage.private, true, "Vue skeleton must remain private");
-assert.equal(sveltePackage.private, true, "Svelte skeleton must remain private");
+assert.notEqual(vuePackage.private, true, "Vue adapter must be publishable");
+assert.notEqual(sveltePackage.private, true, "Svelte adapter must be publishable");
 assert.notEqual(reactPackage.private, true, "React adapter must be publishable");
 assert.equal(reactPackage.license, "MIT");
 
@@ -181,7 +181,7 @@ if (existsSync(prePath)) {
     `release:${tag} must publish with --tag ${tag}`,
   );
 }
-assert.deepEqual(reactPackage.files, ["dist"]);
+assert.deepEqual(reactPackage.files, ["dist", "README.md", "LICENSE"]);
 assert.equal((reactPackage.publishConfig as Record<string, unknown> | undefined)?.access, "public");
 
 const exportsField = reactPackage.exports as Record<string, Record<string, string>> | undefined;

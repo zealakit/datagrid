@@ -354,13 +354,13 @@ for (const rules of [coreRules, reactRules]) {
 
 // Rules 5 and 6 for the packages without folder tables: dom sits between core and the adapters,
 // and no adapter imports another adapter.
-for (const name of ["dom", "vue", "svelte"] as const) {
+for (const name of ["dom", "vue", "svelte", "vanilla"] as const) {
   const srcRoot = join(repoRoot, "packages", name, "src");
   const files = listSourceFiles(srcRoot);
   const edges = files.flatMap(readEdges);
 
   for (const edge of edges) {
-    const adapter = /^@zealakit\/datagrid-(react|vue|svelte)\b/.exec(edge.specifier);
+    const adapter = /^@zealakit\/datagrid-(react|vue|svelte|vanilla)\b/.exec(edge.specifier);
 
     if (adapter && (name === "dom" || adapter[1] !== name)) {
       report(
