@@ -111,7 +111,7 @@ Tài nguyên khác:
 
 Phạm vi hiện tại:
 
-- Chỉ có React adapter. Vue và Svelte chưa được implement.
+- Các adapter: `@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte` và `@zealakit/datagrid-vanilla` cùng các ví dụ `examples/{vanilla,react,vue,svelte,nextjs}`.
 - Không có sorting, filtering, pagination, data fetching hay formula engine tích hợp.
 - Không có virtualizer tích hợp; ứng dụng tự quản lý virtual window và scroll container.
 - Clipboard dùng text TSV; không hỗ trợ HTML/rich/Excel clipboard.

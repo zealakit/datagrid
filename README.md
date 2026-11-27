@@ -111,7 +111,7 @@ Other resources:
 
 Current release scope:
 
-- React adapter only. Vue and Svelte packages are not implemented.
+- Adapters: `@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, and `@zealakit/datagrid-vanilla` with runnable `examples/{vanilla,react,vue,svelte,nextjs}`.
 - No built-in sorting, filtering, pagination, data fetching, or formula engine.
 - No built-in virtualizer; applications own virtual windows and scroll containers.
 - Clipboard uses TSV text; HTML/rich/Excel clipboard formats are not supported.

@@ -109,7 +109,7 @@ React 文档源文件（也会同步到站点）：
 
 当前范围：
 
-- 仅提供 React adapter。Vue 和 Svelte 尚未实现。
+- 适配器：`@zealakit/datagrid-react`、`@zealakit/datagrid-vue`、`@zealakit/datagrid-svelte` 与 `@zealakit/datagrid-vanilla`，附带 `examples/{vanilla,react,vue,svelte,nextjs}` 示例。
 - 没有内置 sorting、filtering、pagination、data fetching 或 formula engine。
 - 没有内置 virtualizer；应用自行管理 virtual window 和 scroll container。
 - Clipboard 使用 TSV 文本；不支持 HTML/rich/Excel clipboard。

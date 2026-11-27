@@ -30,6 +30,14 @@ for (const name of readdirSync(PACKAGES_DIR)) {
     if (pkgJson.name && !readme.includes(pkgJson.name)) {
       errors.push(`packages/${name}/README.md does not mention ${pkgJson.name}`);
     }
+    for (const alt of ["README_VI.md", "README_CN.md"]) {
+      const altPath = join(pkgDir, alt);
+      if (!existsSync(altPath)) {
+        errors.push(`packages/${name}: missing ${alt}`);
+      } else if (pkgJson.name && !readFileSync(altPath, "utf8").includes(pkgJson.name)) {
+        errors.push(`packages/${name}/${alt} does not mention ${pkgJson.name}`);
+      }
+    }
   }
 }
 
