@@ -32,3 +32,7 @@ benchmark-results/
 # Local plans
 /plans
 .vitest/
+
+# Dependency monitor
+monitor/reports/*
+!monitor/reports/.gitkeep

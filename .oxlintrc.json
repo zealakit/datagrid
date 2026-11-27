@@ -84,6 +84,7 @@
     "coverage/**",
     "benchmark-results/**",
     "apps/**",
-    "**/node_modules/**"
+    "**/node_modules/**",
+    "monitor/reports/**"
   ]
 }

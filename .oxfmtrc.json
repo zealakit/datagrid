@@ -23,7 +23,9 @@
     "pnpm-lock.yaml",
     "**/*.md",
     "**/*.yml",
-    "**/*.yaml"
+    "**/*.yaml",
+    "**/*.html",
+    "monitor/reports/**"
   ],
   "sortPackageJson": false
 }

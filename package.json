@@ -53,7 +53,8 @@
     "test:scripts": "node --experimental-strip-types --test scripts/tests/*.test.ts",
     "release:check": "node --experimental-strip-types scripts/publish.ts",
     "check": "pnpm build && pnpm typecheck && pnpm test && pnpm check:isolation && pnpm test:scripts && pnpm lint && pnpm format:check && pnpm check:domains && pnpm validate:package && pnpm api:check && pnpm size:check",
-    "check:isolation": "node scripts/check-isolation.mjs"
+    "check:isolation": "node scripts/check-isolation.mjs",
+    "monitor": "node --strip-types monitor/server.ts"
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
