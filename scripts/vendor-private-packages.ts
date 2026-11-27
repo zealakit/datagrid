@@ -177,10 +177,13 @@ export function vendorIntoTarball(tarball: string): string {
 
     const manifestPath = join(packageRoot, "package.json");
     const manifest = readManifest(manifestPath);
-    for (const field of ["dependencies", "devDependencies"] as const) {
-      for (const pkg of PRIVATE_PACKAGES) delete manifest[field]?.[pkg.name];
-      if (manifest[field] && Object.keys(manifest[field]).length === 0) delete manifest[field];
+    for (const pkg of PRIVATE_PACKAGES) delete manifest.dependencies?.[pkg.name];
+    if (manifest.dependencies && Object.keys(manifest.dependencies).length === 0) {
+      delete manifest.dependencies;
     }
+    // A published tarball must not carry workspace-only dev links (the engine link,
+    // the private packages); consumers never install devDependencies.
+    delete manifest.devDependencies;
     for (const pkg of PRIVATE_PACKAGES) {
       // Private packages' own runtime dependencies become the adapter's (both have none today).
       for (const [dep, range] of Object.entries(manifests[pkg.name]?.dependencies ?? {})) {
