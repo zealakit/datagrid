@@ -25,6 +25,7 @@ export default defineConfig({
     include: ["packages/*/tests/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**", "packages/react/tests/browser/**"],
     environment: "node",
+    isolate: false,
     passWithNoTests: false,
     coverage: {
       provider: "v8",

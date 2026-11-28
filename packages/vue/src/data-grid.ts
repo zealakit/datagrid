@@ -1,5 +1,6 @@
-import { defineComponent, h, watch } from "vue";
+import { defineComponent, getCurrentScope, h, onScopeDispose, ref, watch } from "vue";
 import type { PropType, VNode } from "vue";
+import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
 import { resolveDataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
 import type { DataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
 import type {
@@ -76,6 +77,10 @@ export const DataGrid = defineComponent({
       type: Object as PropType<Partial<DataGridMessages>>,
       default: undefined,
     },
+    virtualize: { type: Boolean, default: false },
+    rowHeight: { type: Number, default: 36 },
+    overscan: { type: Number, default: 5 },
+    maxHeight: { type: [Number, String] as PropType<number | string>, default: 400 },
   },
   setup(props, { slots }) {
     const resolvedColumns = () =>
@@ -111,10 +116,18 @@ export const DataGrid = defineComponent({
           grid.updateView({ rows: props.rows, columns: resolvedColumns() });
         },
       );
+      if (getCurrentScope()) {
+        onScopeDispose(() => {
+          grid.dispose();
+        });
+      }
     }
 
-    useDataGridAnnouncements(grid);
+    useDataGridAnnouncements(grid, {
+      format: (event) => formatDefaultAnnouncement(event, props.messages),
+    });
     const view = useDataGridView(grid);
+    const scrollTop = ref(0);
 
     return (): VNode => {
       const msg = resolveDataGridMessages(props.messages);
@@ -125,7 +138,23 @@ export const DataGrid = defineComponent({
         return h("div", { role: "status" }, msg.noColumns);
       }
 
-      return h(
+      const rowHeight = Math.max(1, props.rowHeight);
+      const viewportHeight =
+        typeof props.maxHeight === "number"
+          ? props.maxHeight
+          : Number.parseInt(props.maxHeight, 10) || 400;
+      const startIndex = props.virtualize
+        ? Math.max(0, Math.floor(scrollTop.value / rowHeight) - props.overscan)
+        : 0;
+      const endIndex = props.virtualize
+        ? Math.min(
+            current.rows.length,
+            Math.ceil((scrollTop.value + viewportHeight) / rowHeight) + props.overscan,
+          )
+        : current.rows.length;
+      const visibleRows = current.rows.slice(startIndex, endIndex);
+
+      const gridNode = h(
         Grid,
         {
           instance: grid,
@@ -145,8 +174,13 @@ export const DataGrid = defineComponent({
           ),
           h(GridBody, null, () =>
             current.rows.length === 0
-              ? h("div", { role: "status" }, msg.noRows)
-              : current.rows.map((row, rIndex) => {
+              ? h("div", { role: "row", "aria-rowindex": 2 }, [
+                  h("div", { role: "gridcell", "aria-colindex": 1, "aria-colspan": cols.length }, [
+                    h("div", { role: "status" }, msg.noRows),
+                  ]),
+                ])
+              : visibleRows.map((row, offset) => {
+                  const rIndex = startIndex + offset;
                   const rowId = current.rowIds[rIndex];
                   return h(GridRow, { key: String(rowId), rowIndex: rIndex + 2 }, () =>
                     cols.map((col) =>
@@ -177,6 +211,23 @@ export const DataGrid = defineComponent({
                 }),
           ),
         ],
+      );
+
+      if (!props.virtualize) {
+        return gridNode;
+      }
+
+      const maxHeightCss =
+        typeof props.maxHeight === "number" ? `${props.maxHeight}px` : props.maxHeight;
+      return h(
+        "div",
+        {
+          style: { maxHeight: maxHeightCss, overflow: "auto" },
+          onScroll: (event: Event) => {
+            scrollTop.value = (event.currentTarget as HTMLElement).scrollTop;
+          },
+        },
+        [gridNode],
       );
     };
   },

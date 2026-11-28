@@ -2,6 +2,7 @@
   import type { Component } from "svelte";
   import { createLayer } from "@zealakit/ui-engine";
   import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+  import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
   import type { DataGridCellAddress } from "@zealakit/datagrid-dom/types/index";
   import { getDataGridContext, type AnyGrid } from "../context.js";
   import { getDataGridEditorBindings } from "../editor.js";
@@ -35,6 +36,28 @@
       },
     };
   }
+
+  function fallbackFocusAction(node: HTMLElement): { destroy(): void } {
+    const layer = createLayer({
+      element: node,
+      modal: false,
+      dismiss: { escapeKey: false, outsidePress: false },
+      onDismiss: () => {},
+    });
+    const internal = getInternal(grid);
+    const unregister = internal.focus.registerCell(cell, node);
+    queueMicrotask(() => {
+      if (node.isConnected) {
+        node.focus({ preventScroll: true });
+      }
+    });
+    return {
+      destroy() {
+        unregister();
+        layer.release();
+      },
+    };
+  }
 </script>
 
 {#if isEditing && bindings}
@@ -44,8 +67,12 @@
   </div>
 {:else if isEditing && editing.current}
   {@const session = editing.current}
+  {@const errorId = `data-grid-error-${String(session.id)}`}
   <input
-    use:layerAction
+    use:fallbackFocusAction
+    aria-invalid={session.error?.phase === "validation"}
+    aria-busy={session.status !== "editing" ? true : undefined}
+    aria-describedby={session.error ? errorId : undefined}
     value={session.draftValue == null ? "" : String(session.draftValue)}
     oninput={(e) => grid.updateDraft(session.id, (e.currentTarget as HTMLInputElement).value)}
     onkeydown={(e) => {

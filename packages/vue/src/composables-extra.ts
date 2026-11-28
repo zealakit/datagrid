@@ -30,15 +30,25 @@ import { useStoreRef } from "./use-store.js";
 export function useDataGridSelection<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): Readonly<Ref<DataGridSelectionState<TRowId, TColumnId>>> {
+  let cached: DataGridSelectionState<TRowId, TColumnId> | null = null;
   return useStoreRef(
     (listener) => grid.subscribe(listener),
     () => {
       const s = grid.getState();
-      return {
+      if (
+        cached &&
+        Object.is(cached.activeCell, s.activeCell) &&
+        Object.is(cached.selectedCell, s.selectedCell) &&
+        Object.is(cached.range, s.range)
+      ) {
+        return cached;
+      }
+      cached = {
         activeCell: s.activeCell,
         selectedCell: s.selectedCell,
         range: s.range,
       };
+      return cached;
     },
   );
 }

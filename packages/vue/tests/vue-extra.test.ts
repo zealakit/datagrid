@@ -226,5 +226,27 @@ describe("Vue 3-tier adapter", () => {
     });
     await nextTick();
     expect(customHost.querySelector("strong")?.textContent).toBe("Ada");
+
+    const emptyHost = document.createElement("div");
+    document.body.append(emptyHost);
+    const emptyApp = createApp({
+      setup() {
+        return () =>
+          h(DataGrid, {
+            rows: [],
+            columns: [{ id: "name", header: "Name", getValue: () => "" }] as never,
+            getRowId: (r: unknown) => (r as { id: number }).id,
+          });
+      },
+    });
+    emptyApp.mount(emptyHost);
+    cleanups.push(() => {
+      emptyApp.unmount();
+      emptyHost.remove();
+    });
+    await nextTick();
+    expect(
+      emptyHost.querySelector('[role="row"] [role="gridcell"] [role="status"]'),
+    ).not.toBeNull();
   });
 });

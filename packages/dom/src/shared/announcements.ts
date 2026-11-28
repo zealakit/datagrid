@@ -1,4 +1,5 @@
 import type { DataGridAnnouncementEvent } from "../types/announcements.js";
+import type { DataGridMessages } from "./messages.js";
 
 function formatReason(reason: string | undefined): string {
   return reason ? reason.replaceAll("-", " ") : "unknown";
@@ -10,6 +11,7 @@ function pluralize(count: number, singular: string): string {
 
 export function formatDefaultAnnouncement<TRowId, TColumnId>(
   event: DataGridAnnouncementEvent<TRowId, TColumnId>,
+  messages?: Partial<DataGridMessages>,
 ): string {
   switch (event.type) {
     case "active-cell":
@@ -27,7 +29,9 @@ export function formatDefaultAnnouncement<TRowId, TColumnId>(
     case "edit-end":
       return "Editing finished";
     case "edit-validation-failed":
-      return `Validation failed: ${String(event.error)}`;
+      return messages?.invalidValue
+        ? `${messages.invalidValue} ${String(event.error)}`
+        : `Validation failed: ${String(event.error)}`;
     case "clipboard": {
       if (event.status === "failure") {
         const operation = event.operation.charAt(0).toUpperCase() + event.operation.slice(1);
