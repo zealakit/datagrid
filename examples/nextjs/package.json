@@ -19,7 +19,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@zealakit/ui-engine": "link:../../../ui-engine",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "typescript": "catalog:"
   }
 }

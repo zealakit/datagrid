@@ -25,9 +25,9 @@ for (const name of readdirSync(PACKAGES_DIR)) {
     );
   }
   const devSpec = manifest.devDependencies?.["@zealakit/ui-engine"];
-  if (devSpec && devSpec !== "link:../../../ui-engine") {
+  if (devSpec && /^(?:link:|file:)/.test(devSpec)) {
     errors.push(
-      `packages/${name}/package.json devDependencies[@zealakit/ui-engine] must be "link:../../../ui-engine" (got "${devSpec}")`,
+      `packages/${name}/package.json devDependencies[@zealakit/ui-engine] must use a published range, not "${devSpec}"`,
     );
   }
 }
