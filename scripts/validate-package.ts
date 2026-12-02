@@ -214,7 +214,7 @@ assert.equal(
 );
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/datagrid"],
-  "^1.0.0-beta.1",
+  "^1.0.0-beta.2",
 );
 
 const declarationPath = join(reactDir, ".api/index.d.ts");

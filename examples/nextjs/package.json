@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/datagrid-example-nextjs",
-  "version": "1.0.0-beta.1",
+  "version": "1.0.0-beta.2",
   "private": true,
   "description": "Zealakit Data Grid (Zealagrid) Next.js App Router example: Prebuilt <DataGrid>, Base <Grid*> + Hooks, and 1k+ row Zod form benchmark.",
   "keywords": [
