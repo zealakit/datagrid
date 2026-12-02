@@ -1,0 +1,92 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "reportUnusedDisableDirectives": "error"
+  },
+  "rules": {
+    "typescript/no-explicit-any": "error",
+    "no-unsafe-optional-chaining": "error",
+    "typescript/no-non-null-assertion": "error",
+    "array-callback-return": "error",
+    "no-return-assign": "error",
+    "no-cond-assign": "error",
+    "typescript/consistent-type-definitions": ["error", "type"],
+    "typescript/prefer-optional-chain": "warn",
+    "no-dupe-else-if": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-import-assign": "error",
+    "eqeqeq": [
+      "error",
+      "always",
+      {
+        "null": "ignore"
+      }
+    ],
+    "prefer-const": "error",
+    "prefer-template": "error"
+  },
+  "overrides": [
+    {
+      "files": ["packages/react/**", "**/*.tsx"],
+      "plugins": ["typescript", "import", "react", "jsx-a11y"],
+      "rules": {
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        "react/jsx-no-useless-fragment": "error",
+        "jsx-a11y/no-aria-hidden-on-focusable": "error",
+        "jsx-a11y/no-interactive-element-to-noninteractive-role": "error",
+        "jsx-a11y/prefer-tag-over-role": "off",
+        "jsx-a11y/no-noninteractive-tabindex": "error",
+        "jsx-a11y/interactive-supports-focus": "error",
+        "jsx-a11y/click-events-have-key-events": "off",
+        "jsx-a11y/no-static-element-interactions": "off",
+        "jsx-a11y/role-supports-aria-props": "off",
+        "react/refs": "off",
+        "react/static-components": "off",
+        "react/globals": "off",
+        "react/immutability": "off",
+        "jsx-a11y/control-has-associated-label": "off",
+        "react/no-array-index-key": "error",
+        "react/no-danger": "error",
+        "react/no-string-refs": "error",
+        "react/no-unknown-property": "error",
+        "react/purity": "off"
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "benchmarks/**/*.ts"],
+      "rules": {
+        "typescript/no-non-null-assertion": "off",
+        "no-unused-expressions": "off"
+      }
+    },
+    {
+      "files": ["packages/react/**/*.test.tsx"],
+      "plugins": ["typescript", "import", "react", "jsx-a11y"],
+      "rules": {
+        "jsx-a11y/no-noninteractive-tabindex": "off",
+        "jsx-a11y/interactive-supports-focus": "off",
+        "jsx-a11y/prefer-tag-over-role": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/.changeset/**",
+    "packages/react/etc/**",
+    "**/dist/**",
+    "**/.api/**",
+    "**/.next/**",
+    "**/.svelte-kit/**",
+    "artifacts/**",
+    "coverage/**",
+    "benchmark-results/**",
+    "apps/**",
+    "**/node_modules/**",
+    "monitor/reports/**"
+  ]
+}

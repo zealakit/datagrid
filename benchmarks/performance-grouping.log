@@ -1,0 +1,33 @@
+
+ RUN  v5.1.0 /Users/huynguyen/Workplace/starup-projects/datagrid
+
+B9 heap MB before=441.3 after=511.4
+┌─────────┬──────────────────────────────────────────────────────────┬────────────┬──────────┬──────────┐
+│ (index) │ name                                                     │ iterations │ medianMs │ p95Ms    │
+├─────────┼──────────────────────────────────────────────────────────┼────────────┼──────────┼──────────┤
+│ 0       │ 'B1 range extend by one row, 1000 observed cells'        │ 200        │ 0.0435   │ 0.073    │
+│ 1       │ 'B1 range extend by one row, 5000 observed cells'        │ 200        │ 0.0432   │ 0.0689   │
+│ 2       │ 'B1 range extend by one row, 20000 observed cells'       │ 200        │ 0.0387   │ 0.0678   │
+│ 3       │ 'B2 updateView replacing one row, 10000 rows × 20 cols'  │ 15         │ 0.3178   │ 3.1227   │
+│ 4       │ 'B2 updateView replacing one row, 100000 rows × 20 cols' │ 15         │ 3.0264   │ 4.2006   │
+│ 5       │ 'B3 updateView reorder, 100k rows'                       │ 10         │ 33.2173  │ 35.9764  │
+│ 6       │ 'B4 paste 100×100 (sync validator)'                      │ 5          │ 2.0971   │ 3.8238   │
+│ 7       │ 'B4 paste 100×100 (async validator)'                     │ 5          │ 2.2477   │ 2.2669   │
+│ 8       │ 'B5 copy selectAll, 100000 cells'                        │ 3          │ 19.5541  │ 21.1819  │
+│ 9       │ 'B5 copy selectAll, 1000000 cells'                       │ 3          │ 233.1645 │ 268.7966 │
+│ 10      │ 'B6 parse ~5 MB TSV (strict)'                            │ 3          │ 22.0379  │ 23.0313  │
+│ 11      │ 'B6 parse ~5 MB TSV (lenient)'                           │ 3          │ 27.9789  │ 27.9889  │
+│ 12      │ 'B10 sort 100k rows (text column)'                       │ 5          │ 78.9834  │ 89.4177  │
+│ 13      │ 'B10 filter 100k rows (includesText)'                    │ 5          │ 28.9164  │ 29.4974  │
+│ 14      │ 'B11 edit unsorted column with sort active (100k rows)'  │ 20         │ 0.0123   │ 0.0461   │
+│ 15      │ 'B11 edit the sorted column (100k rows, re-sorts)'       │ 5          │ 44.0815  │ 45.0043  │
+│ 16      │ 'B12 group 100k rows by 2 columns (toggle expand all)'   │ 5          │ 36.2678  │ 97.1917  │
+│ 17      │ 'B13 edit one data cell (grouped, 100k rows, expanded)'  │ 20         │ 0.0117   │ 0.0261   │
+└─────────┴──────────────────────────────────────────────────────────┴────────────┴──────────┴──────────┘
+ ✓ benchmarks/performance.bench.ts > plan 04 performance scenarios > measures B1-B6 and B9 5543ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  09:52:07
+   Duration  5.70s (tests 99%, transform 1%)
+

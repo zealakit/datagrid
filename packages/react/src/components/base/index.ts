@@ -1,0 +1,38 @@
+// Base Components — small, composable primitives over one shared grid instance.
+export {
+  Grid,
+  GridBody,
+  GridCell,
+  GridColumnHeader,
+  GridColumnResizeHandle,
+  GridCornerHeader,
+  GridEditor,
+  GridHeader,
+  GridHeaderRow,
+  GridRow,
+  GridRowHeader,
+  GridRowResizeHandle,
+  GridSelectableColumnHeader,
+} from "./components.js";
+export { DataGridEditor } from "./data-grid-editor.js";
+export type {
+  DataGridElementProps,
+  GridBodyProps,
+  GridCellCustomProps,
+  GridCellProps,
+  GridCellRenderState,
+  GridColumnHeaderProps,
+  GridColumnHeaderRenderState,
+  GridColumnResizeHandleProps,
+  GridCornerHeaderProps,
+  GridEditorProps,
+  GridHeaderProps,
+  GridHeaderRowProps,
+  GridProps,
+  GridRowHeaderProps,
+  GridRowHeaderRenderState,
+  GridRowProps,
+  GridRowRenderState,
+  GridRowResizeHandleProps,
+  GridSelectableColumnHeaderProps,
+} from "./component-types.js";

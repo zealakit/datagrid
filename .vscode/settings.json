@@ -1,0 +1,49 @@
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "oxc.oxc-vscode",
+  "editor.codeActionsOnSave": {
+    "source.fixAll.oxc": "explicit"
+  },
+  "json.schemaDownload.enable": true,
+  "json.schemas": [
+    {
+      "fileMatch": [".oxfmtrc.json", ".oxfmtrc.jsonc"],
+      "url": "https://unpkg.com/oxfmt@0.79.0/configuration_schema.json"
+    },
+    {
+      "fileMatch": [".oxlintrc.json", ".oxlintrc.jsonc"],
+      "url": "https://unpkg.com/oxlint@1.94.0/configuration_schema.json"
+    }
+  ],
+  "[javascript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[javascriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescript]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[typescriptreact]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "oxc.oxc-vscode"
+  },
+  "cSpell.words": [
+    "zealakit",
+    "multiselectable",
+    "rowcount",
+    "rowindex",
+    "colcount",
+    "colindex",
+    "contenteditable",
+    "describedby",
+    "datagrid",
+    "zealagrid",
+    "valuenow"
+  ]
+}

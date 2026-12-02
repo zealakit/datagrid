@@ -1,0 +1,3 @@
+/** Real-world clipboard fragment (fixture). */
+export const excelTable =
+  '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">\n<head><meta charset="utf-8"><style>td { mso-number-format: General; }</style></head>\n<body>\n<!--StartFragment-->\n<table border=0 cellpadding=0 cellspacing=0 width=192>\n <tr height=20>\n  <td height=20 align=right x:num="42">42</td>\n  <td align=right x:num="3.5">3.5</td>\n  <td x:bool="TRUE">TRUE</td>\n  <td>Tom &amp; Jerry</td>\n </tr>\n <tr height=20>\n  <td colspan=2 height=20>merged</td>\n  <td>a<br>b</td>\n  <td>&#169; &lt;tag&gt;</td>\n </tr>\n</table>\n<!--EndFragment-->\n</body></html>';

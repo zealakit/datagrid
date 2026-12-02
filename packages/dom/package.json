@@ -1,0 +1,37 @@
+{
+  "name": "@zealakit/datagrid-dom",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Private, framework-free DOM runtime and shared types for Zealakit Data Grid (Zealagrid).",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "datagrid",
+    "dom",
+    "headless",
+    "accessibility",
+    "keyboard"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./dist/*.d.ts",
+      "import": "./dist/*.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "@tanstack/table-core": "^8.21.3",
+    "@zealakit/datagrid-core": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

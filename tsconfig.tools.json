@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "vitest.config.ts",
+    "playwright.bench.config.ts",
+    "benchmarks/**/*.ts",
+    "scripts/**/*.ts"
+  ],
+  "exclude": ["benchmarks/react-harness/**"]
+}

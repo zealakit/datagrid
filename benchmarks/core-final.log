@@ -1,0 +1,167 @@
+$ vitest run --config benchmarks/vitest.config.ts
+
+ RUN  v5.1.0 /Users/huynguyen/Workplace/starup-projects/data-grid
+
+stdout | benchmarks/core.bench.ts > core performance baseline > measures store, editing, navigation, range, clipboard, and history
+{
+  "environment": {
+    "runtime": "Node v26.5.1",
+    "platform": "darwin arm64",
+    "cpu": "Apple M1 Pro",
+    "memoryBytes": 17179869184,
+    "rows": 10000,
+    "columns": 10
+  },
+  "samples": [
+    {
+      "name": "create store (10k rows × 10 cols)",
+      "iterations": 20,
+      "medianMs": 1.1856,
+      "p95Ms": 1.4991,
+      "meanMs": 1.1863
+    },
+    {
+      "name": "read state + selection + range",
+      "iterations": 50000,
+      "medianMs": 0.0002,
+      "p95Ms": 0.0002,
+      "meanMs": 0.0002
+    },
+    {
+      "name": "active/selected cell update",
+      "iterations": 2000,
+      "medianMs": 0.0009,
+      "p95Ms": 0.0033,
+      "meanMs": 0.0016
+    },
+    {
+      "name": "subscribe/unsubscribe 10k cells",
+      "iterations": 10,
+      "medianMs": 2.812,
+      "p95Ms": 7.0479,
+      "meanMs": 3.7071
+    },
+    {
+      "name": "edit commit with 10k cell subscribers",
+      "iterations": 100,
+      "medianMs": 0.0038,
+      "p95Ms": 0.0075,
+      "meanMs": 0.0043
+    },
+    {
+      "name": "start edit + draft + cancel",
+      "iterations": 2000,
+      "medianMs": 0.0012,
+      "p95Ms": 0.0024,
+      "meanMs": 0.0015
+    },
+    {
+      "name": "arrow navigation (10k rows)",
+      "iterations": 5000,
+      "medianMs": 0.0611,
+      "p95Ms": 0.1174,
+      "meanMs": 0.0749
+    },
+    {
+      "name": "Tab navigation (10 columns)",
+      "iterations": 5000,
+      "medianMs": 0.1171,
+      "p95Ms": 0.1348,
+      "meanMs": 0.12
+    },
+    {
+      "name": "set/clear full range (no subscribers)",
+      "iterations": 100,
+      "medianMs": 0.002,
+      "p95Ms": 0.0032,
+      "meanMs": 0.0021
+    },
+    {
+      "name": "query membership (1M)",
+      "iterations": 1,
+      "medianMs": 39.7893,
+      "p95Ms": 39.7893,
+      "meanMs": 39.7893
+    },
+    {
+      "name": "full range with 10k observed cells",
+      "iterations": 3,
+      "medianMs": 5.8304,
+      "p95Ms": 5.8495,
+      "meanMs": 5.4202
+    },
+    {
+      "name": "serialize large TSV (100×10)",
+      "iterations": 500,
+      "medianMs": 0.0763,
+      "p95Ms": 0.098,
+      "meanMs": 0.0803
+    },
+    {
+      "name": "parse large TSV (100×10)",
+      "iterations": 500,
+      "medianMs": 0.1172,
+      "p95Ms": 0.1439,
+      "meanMs": 0.1233
+    },
+    {
+      "name": "copy payload (100×10)",
+      "iterations": 200,
+      "medianMs": 0.1735,
+      "p95Ms": 0.299,
+      "meanMs": 0.2072
+    },
+    {
+      "name": "plan paste (100×10)",
+      "iterations": 200,
+      "medianMs": 0.0761,
+      "p95Ms": 0.0924,
+      "meanMs": 0.0785
+    },
+    {
+      "name": "apply paste (100×10)",
+      "iterations": 20,
+      "medianMs": 0.0828,
+      "p95Ms": 0.1078,
+      "meanMs": 0.0857
+    },
+    {
+      "name": "paste + undo + redo (20×10)",
+      "iterations": 10,
+      "medianMs": 0.0229,
+      "p95Ms": 0.0468,
+      "meanMs": 0.025
+    }
+  ]
+}
+┌─────────┬─────────────────────────────────────────┬────────────┬──────────┬─────────┬─────────┐
+│ (index) │ name                                    │ iterations │ medianMs │ p95Ms   │ meanMs  │
+├─────────┼─────────────────────────────────────────┼────────────┼──────────┼─────────┼─────────┤
+│ 0       │ 'create store (10k rows × 10 cols)'     │ 20         │ 1.1856   │ 1.4991  │ 1.1863  │
+│ 1       │ 'read state + selection + range'        │ 50000      │ 0.0002   │ 0.0002  │ 0.0002  │
+│ 2       │ 'active/selected cell update'           │ 2000       │ 0.0009   │ 0.0033  │ 0.0016  │
+│ 3       │ 'subscribe/unsubscribe 10k cells'       │ 10         │ 2.812    │ 7.0479  │ 3.7071  │
+│ 4       │ 'edit commit with 10k cell subscribers' │ 100        │ 0.0038   │ 0.0075  │ 0.0043  │
+│ 5       │ 'start edit + draft + cancel'           │ 2000       │ 0.0012   │ 0.0024  │ 0.0015  │
+│ 6       │ 'arrow navigation (10k rows)'           │ 5000       │ 0.0611   │ 0.1174  │ 0.0749  │
+│ 7       │ 'Tab navigation (10 columns)'           │ 5000       │ 0.1171   │ 0.1348  │ 0.12    │
+│ 8       │ 'set/clear full range (no subscribers)' │ 100        │ 0.002    │ 0.0032  │ 0.0021  │
+│ 9       │ 'query membership (1M)'                 │ 1          │ 39.7893  │ 39.7893 │ 39.7893 │
+│ 10      │ 'full range with 10k observed cells'    │ 3          │ 5.8304   │ 5.8495  │ 5.4202  │
+│ 11      │ 'serialize large TSV (100×10)'          │ 500        │ 0.0763   │ 0.098   │ 0.0803  │
+│ 12      │ 'parse large TSV (100×10)'              │ 500        │ 0.1172   │ 0.1439  │ 0.1233  │
+│ 13      │ 'copy payload (100×10)'                 │ 200        │ 0.1735   │ 0.299   │ 0.2072  │
+│ 14      │ 'plan paste (100×10)'                   │ 200        │ 0.0761   │ 0.0924  │ 0.0785  │
+│ 15      │ 'apply paste (100×10)'                  │ 20         │ 0.0828   │ 0.1078  │ 0.0857  │
+│ 16      │ 'paste + undo + redo (20×10)'           │ 10         │ 0.0229   │ 0.0468  │ 0.025   │
+└─────────┴─────────────────────────────────────────┴────────────┴──────────┴─────────┴─────────┘
+
+ ✓ benchmarks/core.bench.ts (1 test) 1423ms
+   ✓ core performance baseline (1)
+     ✓ measures store, editing, navigation, range, clipboard, and history 1422ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  10:38:50
+   Duration  1.57s (tests 96%, transform 2%, import 1%)
+

@@ -1,0 +1,41 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.api/
+artifacts/
+.astro/
+.next/
+.svelte-kit/
+examples/nextjs/next-env.d.ts
+
+# Test output
+coverage/
+playwright-report/
+test-results/
+benchmark-results/
+.playwright-browsers/
+.tree-shake-*/
+
+# TypeScript
+*.tsbuildinfo
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Logs and OS files
+*.log
+!benchmarks/*.log
+.DS_Store
+
+.pnpm-store/
+# Local plans
+/plans
+.vitest/
+
+# Dependency monitor
+monitor/reports/*
+!monitor/reports/.gitkeep

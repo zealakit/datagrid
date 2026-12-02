@@ -1,0 +1,110 @@
+{
+  "name": "@zealakit/datagrid-core",
+  "version": "1.0.0-beta.1",
+  "private": true,
+  "description": "Private, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "datagrid",
+    "core",
+    "headless",
+    "spreadsheet",
+    "engine"
+  ],
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./foundation": {
+      "types": "./dist/foundation/index.d.ts",
+      "import": "./dist/foundation/index.js"
+    },
+    "./view": {
+      "types": "./dist/view/index.d.ts",
+      "import": "./dist/view/index.js"
+    },
+    "./store": {
+      "types": "./dist/store/index.d.ts",
+      "import": "./dist/store/index.js"
+    },
+    "./headers": {
+      "types": "./dist/headers/index.d.ts",
+      "import": "./dist/headers/index.js"
+    },
+    "./sizing": {
+      "types": "./dist/sizing/index.d.ts",
+      "import": "./dist/sizing/index.js"
+    },
+    "./selection": {
+      "types": "./dist/selection/index.d.ts",
+      "import": "./dist/selection/index.js"
+    },
+    "./editing": {
+      "types": "./dist/editing/index.d.ts",
+      "import": "./dist/editing/index.js"
+    },
+    "./history": {
+      "types": "./dist/history/index.d.ts",
+      "import": "./dist/history/index.js"
+    },
+    "./clipboard": {
+      "types": "./dist/clipboard/index.d.ts",
+      "import": "./dist/clipboard/index.js"
+    },
+    "./keyboard": {
+      "types": "./dist/keyboard/index.d.ts",
+      "import": "./dist/keyboard/index.js"
+    },
+    "./grid": {
+      "types": "./dist/grid/index.d.ts",
+      "import": "./dist/grid/index.js"
+    },
+    "./modules": {
+      "types": "./dist/modules/index.d.ts",
+      "import": "./dist/modules/index.js"
+    },
+    "./row-model": {
+      "types": "./dist/row-model/index.d.ts",
+      "import": "./dist/row-model/index.js"
+    },
+    "./data-source": {
+      "types": "./dist/data-source/index.d.ts",
+      "import": "./dist/data-source/index.js"
+    },
+    "./serialization": {
+      "types": "./dist/serialization/index.d.ts",
+      "import": "./dist/serialization/index.js"
+    },
+    "./fill": {
+      "types": "./dist/fill/index.d.ts",
+      "import": "./dist/fill/index.js"
+    },
+    "./rows": {
+      "types": "./dist/rows/index.d.ts",
+      "import": "./dist/rows/index.js"
+    },
+    "./columns": {
+      "types": "./dist/columns/index.d.ts",
+      "import": "./dist/columns/index.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  },
+  "files": [
+    "dist"
+  ]
+}

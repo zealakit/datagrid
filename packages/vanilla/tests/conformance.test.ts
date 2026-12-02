@@ -1,0 +1,64 @@
+// @vitest-environment jsdom
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  announceDataGrid,
+  attachDataGridCell,
+  attachDataGridContainer,
+  attachDataGridEditor,
+  createDataGrid,
+} from "../src/index.js";
+
+const cleanups: (() => void)[] = [];
+
+afterEach(() => {
+  for (const fn of cleanups.splice(0)) {
+    fn();
+  }
+});
+
+describe("Vanilla DOM adapter", () => {
+  it("attaches container, cells, and editor with roving tabindex and keyboard selection", () => {
+    const host = document.createElement("div");
+    const rowEl = document.createElement("div");
+    rowEl.setAttribute("role", "row");
+    const cellA = document.createElement("div");
+    const cellB = document.createElement("div");
+    rowEl.append(cellA, cellB);
+    host.append(rowEl);
+    document.body.append(host);
+
+    const grid = createDataGrid({
+      rows: [{ id: 1, a: "alpha", b: "beta" }],
+      columns: [
+        { id: "a", getValue: (r) => r.a },
+        { id: "b", getValue: (r) => r.b },
+      ],
+      getRowId: (r) => r.id,
+    });
+
+    const c1 = attachDataGridContainer(host, { grid, rowCount: 1, columnCount: 2 });
+    const c2 = attachDataGridCell(cellA, { grid, cell: { rowId: 1, columnId: "a" } });
+    const c3 = attachDataGridCell(cellB, { grid, cell: { rowId: 1, columnId: "b" } });
+    const c4 = announceDataGrid(grid);
+
+    cleanups.push(c1, c2, c3, c4, () => {
+      grid.dispose();
+      host.remove();
+    });
+
+    expect(host.getAttribute("role")).toBe("grid");
+    expect(cellA.getAttribute("role")).toBe("gridcell");
+    grid.selectCell({ rowId: 1, columnId: "a" });
+    expect(cellA.getAttribute("tabindex")).toBe("0");
+    expect(cellB.getAttribute("tabindex")).toBe("-1");
+
+    grid.selectCell({ rowId: 1, columnId: "b" });
+    expect(cellA.getAttribute("tabindex")).toBe("-1");
+    expect(cellB.getAttribute("tabindex")).toBe("0");
+
+    const input = document.createElement("input");
+    host.append(input);
+    const detachEditor = attachDataGridEditor(grid, { rowId: 1, columnId: "a" }, input);
+    detachEditor();
+  });
+});

@@ -1,0 +1,80 @@
+{
+  "name": "@zealakit/datagrid-react",
+  "version": "1.0.0-beta.1",
+  "description": "Zealakit Data Grid (Zealagrid) React adapter: headless hooks, composable base components, and a prebuilt DataGrid.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealakit/datagrid.git",
+    "directory": "packages/react"
+  },
+  "homepage": "https://github.com/zealakit/datagrid/tree/main/packages/react",
+  "bugs": {
+    "url": "https://github.com/zealakit/datagrid/issues"
+  },
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "react",
+    "data-grid",
+    "datagrid",
+    "headless",
+    "table",
+    "editable",
+    "accessible",
+    "spreadsheet",
+    "virtualization",
+    "sorting",
+    "filtering",
+    "clipboard"
+  ],
+  "author": "Zealakit",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "api:rollup": "api-extractor run --local",
+    "clean": "rm -rf dist .api",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0"
+  },
+  "devDependencies": {
+    "@microsoft/api-extractor": "catalog:",
+    "@testing-library/dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid-dom": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "axe-core": "^4.14.1",
+    "jsdom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

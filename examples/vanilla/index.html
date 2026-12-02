@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Zealagrid Vanilla Example</title>
+  </head>
+  <body>
+    <main class="showcase-shell">
+      <header class="showcase-header">
+        <div>
+          <h1 class="showcase-title">Zealakit Data Grid — Vanilla JS Showcase</h1>
+          <p class="showcase-subtitle">
+            Headless spreadsheet grid with stable cell identity, explicit editing, clipboard,
+            undo/redo, and Zod validation over framework-free DOM attachments.
+          </p>
+        </div>
+
+        <div class="showcase-tabs" role="tablist" aria-label="Showcase Modes">
+          <button type="button" role="tab" id="tab-standard" class="showcase-tab" aria-selected="true">
+            Orders Grid
+          </button>
+          <button type="button" role="tab" id="tab-imperative" class="showcase-tab" aria-selected="false">
+            Imperative DOM + Controls
+          </button>
+          <button type="button" role="tab" id="tab-benchmark" class="showcase-tab" aria-selected="false">
+            Benchmark &amp; Zod Form (1k+)
+          </button>
+        </div>
+      </header>
+
+      <section class="showcase-card" aria-label="Vanilla Orders Grid">
+        <div class="showcase-toolbar">
+          <div id="toolbar-actions" class="showcase-actions"></div>
+          <div id="status-bar" class="showcase-status-bar" aria-live="polite"></div>
+          <div id="error-slot" class="showcase-error-slot" aria-live="polite"></div>
+        </div>
+        <div id="viewport" class="base-grid-viewport" style="max-height: 480px">
+          <div id="grid"></div>
+        </div>
+      </section>
+
+      <footer class="showcase-card">
+        <ul class="showcase-hints">
+          <li>
+            <strong>Navigate:</strong> Arrow keys, <code>Home</code>/<code>End</code>,
+            <code>PageUp</code>/<code>PageDown</code>, <code>Shift+Arrow</code> for ranges.
+          </li>
+          <li>
+            <strong>Edit &amp; IME:</strong> Press <code>Enter</code>, <code>F2</code>, or type
+            directly (IME/Vietnamese Telex safe); <code>Escape</code> cancels.
+          </li>
+          <li>
+            <strong>Clipboard &amp; History:</strong> <code>Ctrl/Cmd+C</code>,
+            <code>Ctrl/Cmd+X</code>, <code>Ctrl/Cmd+V</code>, <code>Ctrl/Cmd+Z</code> /
+            <code>Ctrl/Cmd+Y</code>.
+          </li>
+        </ul>
+      </footer>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

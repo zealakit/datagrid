@@ -1,0 +1,27 @@
+
+ RUN  v5.1.0 /Users/huynguyen/Workplace/starup-projects/datagrid
+
+B9 heap MB before=371.6 after=320.9
+┌─────────┬──────────────────────────────────────────────────────────┬────────────┬──────────┬──────────┐
+│ (index) │ name                                                     │ iterations │ medianMs │ p95Ms    │
+├─────────┼──────────────────────────────────────────────────────────┼────────────┼──────────┼──────────┤
+│ 0       │ 'B1 range extend by one row, 1000 observed cells'        │ 200        │ 0.0435   │ 0.0755   │
+│ 1       │ 'B1 range extend by one row, 5000 observed cells'        │ 200        │ 0.0437   │ 0.0723   │
+│ 2       │ 'B1 range extend by one row, 20000 observed cells'       │ 200        │ 0.0398   │ 0.0692   │
+│ 3       │ 'B2 updateView replacing one row, 10000 rows × 20 cols'  │ 15         │ 8.4066   │ 11.0428  │
+│ 4       │ 'B2 updateView replacing one row, 100000 rows × 20 cols' │ 15         │ 104.8169 │ 128.4528 │
+│ 5       │ 'B3 updateView reorder, 100k rows'                       │ 10         │ 63.022   │ 75.1927  │
+│ 6       │ 'B4 paste 100×100 (sync validator)'                      │ 5          │ 2.0011   │ 2.2022   │
+│ 7       │ 'B4 paste 100×100 (async validator)'                     │ 5          │ 2.1338   │ 2.1975   │
+│ 8       │ 'B5 copy selectAll, 100000 cells'                        │ 3          │ 23.335   │ 23.5184  │
+│ 9       │ 'B5 copy selectAll, 1000000 cells'                       │ 3          │ 246.6471 │ 268.6394 │
+│ 10      │ 'B6 parse ~5 MB TSV (strict)'                            │ 3          │ 91.045   │ 103.1478 │
+│ 11      │ 'B6 parse ~5 MB TSV (lenient)'                           │ 3          │ 79.2722  │ 111.5245 │
+└─────────┴──────────────────────────────────────────────────────────┴────────────┴──────────┴──────────┘
+ ✓ benchmarks/performance.bench.ts > plan 04 performance scenarios > measures B1-B6 and B9 7123ms
+
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Start at  21:48:15
+   Duration  7.25s (tests 99%)
+

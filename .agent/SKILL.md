@@ -1,0 +1,343 @@
+---
+
+name: project-structure
+description: >-
+Canonical structure, naming, package boundaries, TypeScript conventions, and
+verification workflow for the Zealakit Data Grid pnpm monorepo. Use when adding or
+moving files, creating packages, extending docs demos, writing tests, or
+changing build and release configuration.
+---
+
+# Zealakit Data Grid project structure
+
+This skill is the source of truth for how the repository is organized. It adapts the
+project-structure skill to a **library monorepo**, not an application codebase.
+
+## When to apply
+
+- Deciding where a new file, package, component, hook, or test belongs.
+- Naming folders and files.
+- Adding a framework adapter or changing package boundaries.
+- Extending runnable demos under `examples/{react,nextjs,vue,svelte,vanilla}`.
+- Changing TypeScript build, api-extractor, Vitest, Playwright, or Changesets configuration.
+
+## Repository map
+
+```text
+datagrid/
+├── docs/                        # Product & technical specs (brd.md, spec.md)
+├── examples/                    # Runnable 3-tab showcases (react, nextjs, vue, svelte, vanilla)
+├── skills/                      # Consumer & AI-agent framework skills (datagrid-*.md)
+├── packages/core/               # Private, framework-agnostic core (18 domains, DOM-free)
+├── packages/dom/                # Private, framework-free DOM runtime shared by adapters
+├── packages/react/              # Public React 18/19 adapter (v1.0.0-beta.1)
+├── packages/vue/                # Public Vue 3.5+ adapter (v1.0.0-beta.1)
+├── packages/svelte/             # Public Svelte 5 adapter (v1.0.0-beta.1)
+├── packages/vanilla/            # Public Vanilla DOM adapter (v1.0.0-beta.1)
+├── benchmarks/                  # Core + React browser benchmarks
+├── .agent/                      # Canonical agent instructions and skills
+│   └── skills/                  # Focused core-development, React, and testing skills
+├── .cursor -> .agent            # Cursor-facing symlink
+├── AGENTS.md                    # Agent entry point
+├── CLAUDE.md                    # Claude-facing entry point
+├── scripts/                     # TypeScript maintenance & verification scripts
+├── pnpm-workspace.yaml          # Workspace globs and dependency catalog
+└── tsconfig.base.json           # Shared strict TypeScript settings
+```
+
+## Non-negotiable rules
+
+1. **Kebab-case file and folder names.** This includes `.tsx` source files.
+   `product-card.tsx` is correct; `ProductCard.tsx` is not.
+2. **PascalCase React identifiers, camelCase hooks/functions.** File
+   `product-card.tsx` exports `ProductCard`; file `use-grid-state.ts` exports
+   `useGridState`.
+3. **TypeScript only.** Do not add `.js` or `.mjs` source files. Maintenance scripts are
+   `.ts` and run with `node --experimental-strip-types`.
+4. **Use `type` aliases, not `interface`,** except for declaration merging in ambient
+   `.d.ts` files. Use `import type` for type-only imports.
+5. **Respect package boundaries.** Docs demos and adapters may consume `core`.
+   `core` must never import React, Vue, Svelte, or DOM-specific code.
+6. **Do not publish the core.** `@zealakit/datagrid-core` stays `private: true`.
+7. **Do not expose private core types in public declarations.** The React package's
+   `.d.ts` files must not reference `@zealakit/datagrid-core` or `../core`.
+8. **React stays external.** The React adapter must not bundle React.
+9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
+   for release-candidate validation, external consumer checks, compatibility verification, and
+   publishing readiness. Do not add product features, fill handles, HTML/rich/Excel clipboard
+   formats, collaborative/persistent/time-travel history, publishing the Vue/Svelte adapters, a built-in
+   virtualization engine, a floating editor layer, a disabled/read-only permission system, or
+   Phase 14+ work without an explicit request. Do not publish packages, create tags, or deploy.
+
+### Naming exceptions
+
+Keep established entry and tooling names: `index.ts`, `index.tsx`, `main.tsx`, dotfiles,
+`<tool>.config.ts`, `tsconfig.*.json`, `package.json`, and `index.html`. Package entry
+points are `src/index.ts`; core tests are `*.test.ts` in `packages/core/tests/`, and React tests
+are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
+
+## Package roles
+
+| Package                      | Role                                                                | Publish |
+| ---------------------------- | ------------------------------------------------------------------- | ------- |
+| `@zealakit/datagrid-core`    | Framework-independent logic (18 domains), vendored into adapters    | No      |
+| `@zealakit/datagrid-dom`     | Framework-free DOM runtime shared by adapters, vendored at pack     | No      |
+| `@zealakit/datagrid-react`   | Public React 18/19 adapter (`v1.0.0-beta.1`)                        | Yes     |
+| `@zealakit/datagrid-vue`     | Public Vue 3.5+ adapter (`v1.0.0-beta.1`)                           | Yes     |
+| `@zealakit/datagrid-svelte`  | Public Svelte 5 adapter (`v1.0.0-beta.1`)                           | Yes     |
+| `@zealakit/datagrid-vanilla` | Public Vanilla DOM adapter (`v1.0.0-beta.1`)                        | Yes     |
+
+### Core packaging rules
+
+- Core and dom build to their own `dist` with `tsc -p tsconfig.build.json`; typecheck and tests resolve
+  them from `src` through `tsconfig.workspace.json` paths and the vitest aliases.
+- Core and dom appear in the React package's `devDependencies`, not `dependencies`.
+- At pack time `scripts/vendor-private-packages.ts` copies both `dist` folders into
+  `dist/vendor/{core,dom}` and rewrites bare specifiers to relative paths.
+- Core must remain framework-agnostic.
+
+### React build rules
+
+- `pnpm --filter @zealakit/datagrid-react build` runs `tsc -p tsconfig.build.json`, producing unbundled
+  per-file `dist/**` with `.d.ts` files.
+- React and its JSX runtimes are peer dependencies; `tsc` never bundles them.
+- Public declarations are checked through the api-extractor rollup
+  (`packages/react/api-extractor.json` → `packages/react/.api/index.d.ts`, `pnpm api:check`).
+- Public types are adapter-owned; no private core import or path may appear.
+- Generated declarations must remain self-contained.
+
+## Architecture documentation
+
+The Phase 1 design remains the source of truth for the full target architecture. Phase 2
+implements identity/store/selection/subscriptions, Phase 3 implements the headless editing
+engine, Phase 4 implements normalized keyboard command resolution, Phase 5 implements the
+React adapter, Phase 6 implements virtualization-aware focus/editing, Phase 7 implements
+accessibility/focus polish, Phase 8 implements range selection, Phase 9 implements clipboard
+copy/cut/paste, Phase 10 implements operation history, Phase 11 adds performance benchmarks and targeted
+optimizations, and Phase 12 prepared documentation, examples, package validation, CI, and
+release readiness; Phase 13 validates the v1.0.0-beta.1 artifact and consumer experience. Vue/Svelte, a built-in virtualizer, a disabled/read-only system,
+collaborative/persistent history, and a floating editor layer remain future work.
+
+Read the package document that matches the change:
+
+- [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract, module map,
+  invariants, editing/clipboard/history behavior, compressed design decisions.
+- [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter contract: hooks, editor
+  slot, focus, keyboard bridge, IME, accessibility, virtualization, clipboard and history API.
+- [`benchmarks/README.md`](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md) — benchmark methodology and results.
+
+The following decisions remain open: editor layer placement (ADR-0006) and a first-release
+TanStack Table adapter (ADR-0007). Do not treat either recommendation as final.
+
+## Implemented React surface
+
+`packages/react` currently contains:
+
+The public API has three conceptual layers under one root entry:
+
+- **Hooks & Functions** — `functions/` (`createDataGrid`, prop helpers) and `hooks/`
+  (`useDataGrid*`). Headless; no dependency on Base or Prebuilt Components.
+- **Base Components** — `components/base/` (`components.tsx`, `component-types.ts`,
+  `data-grid-editor.tsx`, `props.ts`). Composable grid/row/cell/header/editor primitives over
+  the same instance. Root `Grid` receives `instance` (deprecated `grid` alias); managed
+  role/ARIA/ref props win, user `className`/`style`/events compose. No dependency on Prebuilt
+  Components.
+- **Prebuilt Components** — `components/prebuilt/` (`columns/`, `editors/`, `view/`, now the `DataGrid` layer).
+  Composes Base Components and hooks; reuses the same instance/engine and does not duplicate
+  state or interaction behavior. Managed mode uses `features` plus `editable`/`clipboard`/
+  `history` aliases (explicit `features` wins); external mode takes `instance` (`grid` is a
+  deprecated alias) and owns disposal in the application.
+
+Key modules:
+
+- `types.ts` — adapter-owned public types with no private core import.
+- `create-data-grid.ts` — one public `DataGrid` wrapper around one private Core store.
+- `hooks/hooks.ts` — broad state, selection/editing, and granular cell subscriptions;
+  `useDataGridCell` returns ARIA props and a focus ref.
+- `keyboard.ts` — DOM normalization, composition/legacy IME guards, editor claims,
+  `preventDefault` policy, bubbling deduplication, and focus after Core results.
+- `components/base/data-grid-editor.tsx` — active-cell editor slot and explicit editor focus target.
+- `focus-manager.ts` — stable-ID registry, pending focus requests, optional app scroll
+  callback, latest-request/active-cell guards, timeout, and container fallback.
+- `a11y.ts` — composable grid/row/header props, optional counts/indices, container
+  registration.
+- `range-selection.ts` — pointer range selection with temporary drag listeners and stable-ID
+  resolution.
+- `clipboard.ts` — browser copy/cut/paste events, typed internal cache, TSV fallback.
+- `history.ts` — history-state subscription hook.
+- Per-cell data-version snapshots for data-only updates; draft-only notifications do not
+  rerender cells.
+- `useDataGridRange`/`useDataGridRangeSelection`, `useDataGridClipboard`,
+  `useDataGridHistory`, and range-aware cell selection.
+- `index.ts` — explicit public exports from the three layers; no wildcard internals.
+- Implementation modules import direct sibling modules, never the root barrel.
+
+React remains a peer dependency and stays external; core is bundled; declarations are
+bundled into one clean file. Docs demos under `apps/docs/src/examples` demonstrate the adapter
+with application-owned markup, data, styling, custom editors, accessibility relationships,
+range selection, clipboard, history, and spreadsheet-style sheets.
+
+## Implemented core surface
+
+`packages/core` currently contains:
+
+- `foundation/` — `CellAddress`, identity/equality helpers, listener helpers.
+- `view/` — columns, navigation order, capabilities, cell model, range geometry, view types.
+- `store/` — the shared kernel: state, notification, `commitState`, per-cell subscriptions.
+- `headers/`, `sizing/` — header config/labels; row/column sizing and resize sessions.
+- `selection/`, `editing/` — cell/range selection; editing sessions, validation/commit, batch changes.
+- `history/`, `clipboard/` — operation-based undo/redo; TSV codec and copy/cut/paste/clear planning.
+- `keyboard/` — normalized input, intent, navigation, and command handling.
+- `grid/` — `createGridStore` composition root and `updateView`.
+
+Editing behavior:
+
+- one session per instance with a unique session ID;
+- `initialValue`/`draftValue` live on the session and never in rows;
+- selection changes throw while editing;
+- sync/async validation precedes optional async commit orchestration;
+- commit results distinguish committed, unchanged, validation-failed, commit-failed,
+  invalid-session, commit-in-progress, and superseded;
+- the change event is returned in the successful result (no event bus);
+- cancel discards the draft and emits no change;
+- Tab/Enter commit before navigating and only navigate on committed/unchanged results;
+- arrow navigation clamps at boundaries; printable type-to-edit seeds the draft once;
+- editor-claimed and composing input is ignored by the grid.
+
+The core is still private and source-only. Its `build` script is a no-emit TypeScript compile
+check, not an emitted artifact; React's build bundles core. The React adapter handles
+DOM/focus/IME, editor rendering, virtualization integration, accessibility relationships,
+and public APIs. Vue/Svelte, a built-in virtualizer, a disabled/read-only system, and a
+floating editor layer are not implemented.
+
+## Focused skills
+
+- **This file / `project-structure`** — repository layout, naming, package boundaries, and
+  verification.
+- [`skills/core-development/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/core-development/SKILL.md) — rules for
+  implementing the framework-agnostic core.
+- [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md) — React boundary,
+  external-store subscriptions, editor/focus, keyboard/IME, and React testing conventions.
+- [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
+  keyboard, focus, and IME test requirements.
+
+## Runnable examples
+
+Live demos live under `examples/`:
+
+```text
+examples/
+├── react/        # Prebuilt, Base + React Hook Form + Zod, 1,000+ row Benchmark
+├── nextjs/       # Next.js App Router example
+├── vue/          # Prebuilt, Base + Composables, 1,000+ row Benchmark & VeeValidate
+├── svelte/       # Prebuilt, Base + Svelte 5 Runes, 1,000+ row Benchmark
+└── vanilla/      # Framework-free DOM + Zod + Windowed 1,000+ row Benchmark
+```
+
+Prefer kebab-case folders per demo. Do not revive `apps/docs` or a separate playground package.
+
+## TypeScript conventions
+
+- Strict mode is enabled through `tsconfig.base.json`; do not weaken it per package.
+- Prefer `type` aliases and `import type`.
+- Keep feature-only types near the feature; shared API models belong near their consumers.
+- Do not use `any`; use `unknown` and narrow.
+- Package configs extend `configs` from the shared base; do not duplicate compiler flags.
+
+## Testing and verification
+
+Run from the repository root:
+
+```bash
+pnpm lint            # oxlint (.oxlintrc.json)
+pnpm format:check    # oxfmt (.oxfmtrc.json)
+pnpm typecheck       # all packages, docs, scripts, and tooling
+pnpm test            # Vitest unit tests
+pnpm build           # tsc: core, dom, react, vue, svelte, vanilla
+pnpm pack:packages   # vendored tarballs in artifacts/
+pnpm release:check   # publish dry run
+pnpm clean
+```
+
+Lint suppressions need a reason: `// oxlint-disable-next-line <rule> -- why`. Unused
+suppressions fail (`reportUnusedDisableDirectives`). Do not reintroduce Biome or
+`biome-ignore` comments. `apps/**` stays outside oxlint/oxfmt until a separate docs pass.
+
+Testing requirements, including implemented identity/store/editing/keyboard coverage and
+React/browser requirements, are in [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md)
+and [`skills/react-adapter/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/react-adapter/SKILL.md).
+
+Before finishing a structural or build change, also verify:
+
+```bash
+pnpm api:check         # the public rollup has no private path
+pnpm validate:package  # the tarball vendors core+dom and has no private specifier
+pnpm validate:tree-shaking --skip-build
+```
+
+## Adding a package
+
+1. Create `packages/<kebab-name>/`.
+2. Add `package.json` with an explicit name, version `0.0.0`, license, `type: module`,
+   and `private: true` unless it is intentionally publishable.
+3. Add `tsconfig.json` extending `../../tsconfig.base.json`.
+4. Add `src/index.ts` and tests under `tests/`.
+5. Add a build script only if the package ships its own output; workspace adapters bundle
+   core instead of publishing it.
+6. Add the package to Changesets only when it becomes publishable.
+
+## Anti-patterns
+
+| Do not                                                      | Do instead                                           |
+| ----------------------------------------------------------- | ---------------------------------------------------- |
+| `App.tsx`, `ProductCard.tsx`                                | `app.tsx`, `product-card.tsx` + PascalCase export    |
+| `src/pages/`, `src/api/`                                    | `app/features/`, `lib/apis/` (when applicable)       |
+| `.js` / `.mjs` source                                       | `.ts` / `.tsx`                                       |
+| `interface` for props/models                                | `type`                                               |
+| React inside the core package                               | Core stays framework-agnostic                        |
+| Core/dom in React `dependencies`                            | Core/dom in `devDependencies`, vendored at pack time |
+| Core paths in public `.d.ts`                                | Self-contained declarations                          |
+| Empty feature/router layers                                 | Add them only when real screens exist                |
+| Publishing private packages                                 | Keep `private: true` until intentionally released    |
+| Passing the Core store through public React types           | Use the adapter-owned `DataGrid` wrapper/types       |
+| Subscribing every cell to broad state                       | Use `useDataGridCell`/`subscribeCell` for cell state |
+| Commit-on-blur or commit-on-unmount editors                 | Require explicit `commit`/`cancel`                   |
+| Inferring editor key claims from DOM focus                  | Use explicit `preventDefault`/`stopPropagation`      |
+| Using array indices for virtualized focus                   | Register by stable `{ rowId, columnId }`             |
+| Adding a virtualizer dependency to the adapter              | Use optional app `scrollToCell`                      |
+| Committing/cancelling on virtual unmount                    | Keep Core session; remount editor                    |
+| Waiting forever for an unmounted cell                       | Use `focusTimeoutMs` and latest-request guards       |
+| Inventing ARIA counts/indices                               | Emit only app-supplied values                        |
+| Adding `aria-activedescendant` beside real focus            | Keep the roving real-focus model                     |
+| Emitting disabled/read-only ARIA without behavior           | Defer a capability model                             |
+| Letting a focused cell/editor unmount drop focus            | Use container/duplicate fallback                     |
+| Adding a second range/selection store                       | Extend the existing selection snapshot               |
+| Using indices for range bounds                              | Resolve stable IDs against navigation order          |
+| Registering permanent global pointer listeners              | Attach only during drag and clean up                 |
+| Adding range click selection beside pointer drag            | Choose one selection path; avoid clearing drags      |
+| Implementing clipboard as Core DOM/system APIs              | Keep events in the adapter and planning in Core      |
+| Mutating application rows in Core for cut/paste             | Require the app batch callback                       |
+| Validating cut clearing with paste rules                    | Validate paste only; app owns cut policy             |
+| Adding HTML/rich clipboard parsing                          | Keep TSV/text-only in Phase 9                        |
+| Snapshotting the whole grid for history                     | Store affected-cell previous/new values              |
+| Mutating rows in Core for undo/redo                         | Use the app batch callback                           |
+| Blindly restoring after external changes                    | Conflict-check current values                        |
+| Recording failed/no-op/cancelled operations                 | Record only successful changed batches               |
+| Intercepting native editor undo                             | Skip editor-owned shortcut targets                   |
+| Optimizing without a benchmark baseline                     | Measure, identify, change one thing, re-measure      |
+| Returning a new cell snapshot for every notification        | Use per-cell data revisions                          |
+| Replacing the store with a reactive framework speculatively | Keep the measured architecture                       |
+| Adding product features during Phase 13                     | Freeze the surface; fix release blockers only        |
+| Adding an editor label automatically                        | Leave labels/messages to the app/editor              |
+
+## Related
+
+- Root agent entry point: `AGENTS.md`
+- Claude entry point: `CLAUDE.md`
+- Repository overview: `README.md`
+- Core internals: `packages/core/README.md`
+- React guide: `packages/react/README.md`
+- Core development skill: `.agent/skills/core-development/SKILL.md`
+- React adapter skill: `.agent/skills/react-adapter/SKILL.md`
+- Testing skill: `.agent/skills/testing/SKILL.md`
+- Cursor rule wrapper: `.agent/rules/project-structure.mdc`

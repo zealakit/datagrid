@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@zealakit/datagrid-core": ["./packages/core/src/index.ts"],
+      "@zealakit/datagrid-core/*": ["./packages/core/src/*/index.ts"],
+      "@zealakit/datagrid-dom/*": ["./packages/dom/src/*.ts"]
+    }
+  }
+}

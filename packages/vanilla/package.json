@@ -1,0 +1,65 @@
+{
+  "name": "@zealakit/datagrid-vanilla",
+  "version": "1.0.0-beta.1",
+  "private": false,
+  "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM adapter: imperative grid attachments over the shared runtime.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "vanilla",
+    "dom",
+    "data-grid",
+    "datagrid",
+    "headless",
+    "table",
+    "spreadsheet",
+    "accessible"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealakit/datagrid.git",
+    "directory": "packages/vanilla"
+  },
+  "homepage": "https://github.com/zealakit/datagrid/tree/main/packages/vanilla",
+  "bugs": {
+    "url": "https://github.com/zealakit/datagrid/issues"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
+  },
+  "devDependencies": {
+    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid-dom": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "jsdom": "catalog:",
+    "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

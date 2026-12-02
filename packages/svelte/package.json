@@ -1,0 +1,73 @@
+{
+  "name": "@zealakit/datagrid-svelte",
+  "version": "1.0.0-beta.1",
+  "private": false,
+  "description": "Zealakit Data Grid (Zealagrid) Svelte adapter: rune readers, actions, base components, and a prebuilt DataGrid.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "svelte",
+    "svelte5",
+    "data-grid",
+    "datagrid",
+    "headless",
+    "table",
+    "spreadsheet",
+    "virtualization"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/zealakit/datagrid.git",
+    "directory": "packages/svelte"
+  },
+  "homepage": "https://github.com/zealakit/datagrid/tree/main/packages/svelte",
+  "bugs": {
+    "url": "https://github.com/zealakit/datagrid/issues"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.svelte"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.cpSync('src/components', 'dist/components', { recursive: true }))\"",
+    "dev": "svelte-package -i src -o dist --watch",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "clean": "rm -rf dist",
+    "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "svelte": "^5.20.0"
+  },
+  "devDependencies": {
+    "@sveltejs/package": "^3.0.2",
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid-dom": "workspace:*",
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "jsdom": "catalog:",
+    "svelte": "^5.59.1",
+    "svelte-check": "^4.7.8",
+    "typescript": "catalog:"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
