@@ -8,6 +8,10 @@ import type {
   DataGridPrintModel,
 } from "../types/index.js";
 
+function escapeStyleText(css: string): string {
+  return css.replace(/<\/style/gi, "<\\/style");
+}
+
 function escapeHtml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -77,7 +81,11 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
 
   const frame = document.createElement("iframe");
 
-  frame.style.cssText = "position:fixed;width:0;height:0;border:0;visibility:hidden";
+  frame.style.position = "fixed";
+  frame.style.width = "0";
+  frame.style.height = "0";
+  frame.style.border = "0";
+  frame.style.visibility = "hidden";
   document.body.append(frame);
 
   const doc = frame.contentDocument;
@@ -92,7 +100,7 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
 
   doc.open();
   doc.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(options?.title ?? "")}</title><style>table{border-collapse:collapse}th,td{border:1px solid #888;padding:2px 6px;text-align:left}${options?.styles ?? ""}</style></head><body>${printModelToHtml(model)}</body></html>`,
+    `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(options?.title ?? "")}</title><style>table{border-collapse:collapse}th,td{border:1px solid #888;padding:2px 6px;text-align:left}${escapeStyleText(options?.styles ?? "")}</style></head><body>${printModelToHtml(model)}</body></html>`,
   );
   doc.close();
   view.addEventListener("afterprint", () => frame.remove(), { once: true });

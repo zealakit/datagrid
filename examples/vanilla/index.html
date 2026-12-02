@@ -6,9 +6,32 @@
     <title>Zealagrid Vanilla Example</title>
   </head>
   <body>
-    <main>
-      <h1>Zealagrid Vanilla Example</h1>
-      <div id="grid"></div>
+    <main class="showcase-shell">
+      <header class="showcase-header">
+        <div>
+          <h1 class="showcase-title">Zealakit Data Grid — Vanilla JS Showcase</h1>
+          <p class="showcase-subtitle">
+            Framework-free DOM attachment with Zod validation, keyboard navigation, clipboard, and
+            undo/redo.
+          </p>
+        </div>
+      </header>
+
+      <section class="showcase-card" aria-label="Vanilla Orders Grid">
+        <div class="showcase-toolbar">
+          <div class="showcase-actions">
+            <button type="button" id="btn-undo" class="showcase-btn" disabled>Undo (0)</button>
+            <button type="button" id="btn-redo" class="showcase-btn" disabled>Redo (0)</button>
+            <button type="button" id="btn-export" class="showcase-btn">Export CSV</button>
+            <button type="button" id="btn-reset" class="showcase-btn">Reset</button>
+          </div>
+          <div id="status-bar" class="showcase-status-bar" aria-live="polite"></div>
+          <div id="error-slot" class="showcase-error-slot" aria-live="polite"></div>
+        </div>
+        <div class="base-grid-viewport" style="max-height: 480px">
+          <div id="grid"></div>
+        </div>
+      </section>
     </main>
     <script type="module" src="/src/main.ts"></script>
   </body>

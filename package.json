@@ -1,8 +1,18 @@
 {
   "name": "@zealakit/datagrid",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.1",
   "private": true,
-  "description": "Zealakit Data Grid (Zealagrid) is a headless data grid for building customizable, spreadsheet-like data experiences.",
+  "description": "Zealakit Data Grid (Zealagrid) monorepo: headless, spreadsheet-capable data grid core, DOM runtime, and framework adapters.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "datagrid",
+    "data-grid",
+    "headless",
+    "spreadsheet",
+    "table",
+    "virtualization"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -18,16 +28,13 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "pnpm dev:docs",
-    "dev:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs dev",
+    "dev": "pnpm dev:react",
     "dev:vanilla": "pnpm --filter @zealakit/datagrid-example-vanilla dev",
     "dev:react": "pnpm --filter @zealakit/datagrid-example-react dev",
     "dev:vue": "pnpm --filter @zealakit/datagrid-example-vue dev",
     "dev:svelte": "pnpm --filter @zealakit/datagrid-example-svelte dev",
     "dev:nextjs": "pnpm --filter @zealakit/datagrid-example-nextjs dev",
-    "sync:docs": "pnpm --filter @zealakit/datagrid-docs sync:content",
     "build": "pnpm -r --filter \"./packages/**\" build",
-    "build:docs": "pnpm --filter @zealakit/datagrid-docs sync:content && pnpm --filter @zealakit/datagrid-docs build",
     "typecheck": "pnpm -r typecheck && tsc --noEmit -p tsconfig.tools.json",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",

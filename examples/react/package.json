@@ -1,7 +1,16 @@
 {
   "name": "@zealakit/datagrid-example-react",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.1",
   "private": true,
+  "description": "Zealakit Data Grid (Zealagrid) React example: Prebuilt <DataGrid>, Base <Grid*> + Hooks, and 1k+ row Zod form benchmark.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "react",
+    "example",
+    "datagrid",
+    "zod"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +20,8 @@
   "dependencies": {
     "@zealakit/datagrid-react": "workspace:*",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/react": "catalog:",

@@ -1,8 +1,17 @@
 {
   "name": "@zealakit/datagrid-core",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.1",
   "private": true,
-  "description": "Private, framework-agnostic engine for Zealakit Data Grid (Zealagrid) adapters. Vendored into the adapter tarball and never published.",
+  "description": "Private, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "datagrid",
+    "core",
+    "headless",
+    "spreadsheet",
+    "engine"
+  ],
   "license": "MIT",
   "type": "module",
   "sideEffects": false,

@@ -1,7 +1,17 @@
 {
   "name": "@zealakit/datagrid-example-nextjs",
-  "version": "0.0.0",
+  "version": "1.0.0-beta.1",
   "private": true,
+  "description": "Zealakit Data Grid (Zealagrid) Next.js App Router example: Prebuilt <DataGrid>, Base <Grid*> + Hooks, and 1k+ row Zod form benchmark.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "nextjs",
+    "react",
+    "example",
+    "datagrid",
+    "zod"
+  ],
   "type": "module",
   "scripts": {
     "dev": "next dev",
@@ -13,7 +23,8 @@
     "@zealakit/datagrid-react": "workspace:*",
     "next": "^16.0.0",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "catalog:",

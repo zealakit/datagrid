@@ -2,7 +2,19 @@
   "name": "@zealakit/datagrid-vanilla",
   "version": "1.0.0-beta.1",
   "private": false,
-  "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM adapter: framework-free imperative attachments over the shared grid runtime.",
+  "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM adapter: imperative grid attachments over the shared runtime.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "vanilla",
+    "dom",
+    "data-grid",
+    "datagrid",
+    "headless",
+    "table",
+    "spreadsheet",
+    "accessible"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -36,6 +48,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf dist",
     "prepack": "pnpm run build"
+  },
+  "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1"
   },
   "devDependencies": {
     "@zealakit/datagrid-core": "workspace:*",

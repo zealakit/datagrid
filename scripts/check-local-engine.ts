@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ROOT } from "./vendor-private-packages.ts";
 
 const PACKAGES_DIR = join(ROOT, "packages");
+const PUBLIC_ADAPTERS = new Set(["react", "vue", "svelte", "vanilla"]);
 const errors: string[] = [];
 
 for (const name of readdirSync(PACKAGES_DIR)) {
@@ -19,9 +20,15 @@ for (const name of readdirSync(PACKAGES_DIR)) {
       `packages/${name}/package.json must not put @zealakit/ui-engine in dependencies (D23)`,
     );
   }
-  if (manifest.peerDependencies?.["@zealakit/ui-engine"]) {
+  const peerSpec = manifest.peerDependencies?.["@zealakit/ui-engine"];
+  if (PUBLIC_ADAPTERS.has(name) && !peerSpec) {
     errors.push(
-      `packages/${name}/package.json must not put @zealakit/ui-engine in peerDependencies (D23)`,
+      `packages/${name}/package.json must declare @zealakit/ui-engine in peerDependencies`,
+    );
+  }
+  if (peerSpec && /^(?:link:|file:)/.test(peerSpec)) {
+    errors.push(
+      `packages/${name}/package.json peerDependencies[@zealakit/ui-engine] must use a published range, not "${peerSpec}"`,
     );
   }
   const devSpec = manifest.devDependencies?.["@zealakit/ui-engine"];

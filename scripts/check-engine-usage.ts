@@ -2,7 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT } from "./vendor-private-packages.ts";
 
-const REQUIRED_PACKAGES = ["dom", "react", "vue", "svelte", "vanilla"];
+const REQUIRED_PACKAGES = ["react", "vue", "svelte", "vanilla"];
 
 function hasEngineImport(dir: string): boolean {
   if (!existsSync(dir)) return false;

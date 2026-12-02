@@ -20,17 +20,16 @@ Read these before making changes:
 ## Project in one paragraph
 
 Zealakit Data Grid (`zealakit-datagrid`) is a pnpm workspace for a headless data grid. A private, framework-agnostic core
-is bundled into framework adapters through a private, framework-free DOM layer. React is the first
-public adapter; Vue and Svelte are private, unpublished adapters. Live demos ship in `apps/docs`.
+is bundled into framework adapters through a private, framework-free DOM layer. React, Vue, Svelte, and Vanilla
+are public adapters (`1.0.0-beta.1`); Core and DOM remain private, vendored packages. Live demos ship in `examples/*`.
 
 **Current phase: Phase 13 — v1.0.0-beta.1 release-candidate validation.** Identity, immutable store
-snapshots, selection, editing, clipboard, history, performance work, and the React adapter
-are implemented and documented. This phase covers release-candidate validation, external consumer
-verification, compatibility checks, final regression, and the release decision. It does not
+snapshots, selection, editing, clipboard, history, row/column pipelines, virtualization, server data-source,
+performance work, and the adapters are implemented and documented. This phase covers release-candidate validation,
+external consumer verification, compatibility checks, final regression, and the release decision. It does not
 add product features or publish packages. Rich/Excel-only clipboard formats, multi-range selection,
-collaborative/persistent/time-travel history, Vue/Svelte adapters, a
-disabled/read-only capability system, a floating editor layer, and Phase 14+ work are not
-implemented. Do not begin them without an explicit request.
+collaborative/persistent/time-travel history, a separate disabled-state ARIA capability model, a floating
+editor layer, and Phase 14+ work are not implemented. Do not begin them without an explicit request.
 
 ## Non-negotiable conventions
 
@@ -58,8 +57,7 @@ implemented. Do not begin them without an explicit request.
 | `packages/core`                   | Private, framework-agnostic, DOM-free; built with tsc, vendored into the adapter tarball          |
 | `packages/react`                  | Public ESM adapter; React peer/external; core + dom vendored at pack time                         |
 | `packages/dom`                    | Private, framework-free runtime + types shared by adapters; built with tsc, vendored at pack time |
-| `packages/vue`, `packages/svelte` | Private adapters (not published yet); pass the shared conformance suite                           |
-| `apps/docs`                       | Astro Starlight documentation website and live demos                                              |
+| `packages/vue`, `packages/svelte`, `packages/vanilla` | Public ESM adapters (`1.0.0-beta.1`); pass the shared conformance suite |
 
 Core and dom are **devDependencies** of the React package, not runtime dependencies. At pack time
 `scripts/vendor-private-packages.ts` copies their `dist` into `dist/vendor/{core,dom}` and rewrites
@@ -158,10 +156,9 @@ imports to relative paths. Dependency direction is adapter → dom → core; nev
 
 - The root `@zealakit/datagrid-react` entry exposes three layers over one instance:
   **Hooks & Functions** (`createDataGrid`, `useDataGrid*`, prop helpers), **Base Components**
-  (`Grid*`, `DataGridEditor`; root `Grid` takes `instance`, with deprecated `grid` alias), and
-  **Prebuilt Components** (`DataGrid`; managed `features`/aliases or external `instance`,
-  with deprecated `grid` alias). Do not add required `/headless`, `/components`, or
-  `/prebuilt` subpaths.
+  (`Grid*`, `DataGridEditor`; root `Grid` takes `instance`), and
+  **Prebuilt Components** (`DataGrid`; managed `features`/aliases or external `instance`).
+  Do not add required `/headless`, `/components`, or `/prebuilt` subpaths.
 - Dependency direction: Core → Hooks & Functions; hooks → Base Components; Hooks/Base →
   Prebuilt Components. Hooks and Base must not import Prebuilt; implementation modules import
   direct modules, never the root barrel. Prebuilt may compose Base and call hooks, but must
@@ -208,7 +205,7 @@ imports to relative paths. Dependency direction is adapter → dom → core; nev
 - Prebuilt user-facing text lives only in `components/prebuilt/messages` (`messages` prop, EN/vi/zh-CN
   packs). Hooks and Base never import it; the context-menu hook keeps English defaults overridable by
   `labels`.
-- No disabled/read-only ARIA without a capability model.
+- Editability/read-only capabilities (`aria-readonly`) are implemented; a separate disabled-state ARIA model is deferred.
 - Range selection extends the existing selection snapshot with `{ anchor, focus }`; never add
   a second range store or use indices as identity. Resolve bounds against navigation order.
 - Shift+Arrow extends a range; normal arrows and Tab/Shift+Tab clear it through existing

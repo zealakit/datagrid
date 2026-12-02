@@ -84,14 +84,7 @@ for column types, custom cells, editors, features, and lifecycle details.
 
 ## Documentation
 
-The docs website lives in [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs) (Astro Starlight):
-
-```bash
-pnpm sync:docs
-pnpm dev:docs
-```
-
-React package markdown sources (also synced into the site):
+React package markdown sources:
 
 - [Introduction and installation](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md)
 - [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md)
@@ -112,10 +105,9 @@ Other resources:
 Current release scope:
 
 - Adapters: `@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, and `@zealakit/datagrid-vanilla` with runnable `examples/{vanilla,react,vue,svelte,nextjs}`.
-- No built-in sorting, filtering, pagination, data fetching, or formula engine.
-- No built-in virtualizer; applications own virtual windows and scroll containers.
-- Clipboard uses TSV text; HTML/rich/Excel clipboard formats are not supported.
-- No fill handle, collaborative editing, persistent history, or time-travel history.
+- Modular row/column pipeline (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), server block cache (`data-source`), built-in Fenwick virtualization (`useDataGridVirtualizer` and Prebuilt auto-virtualization above 1,000 rows), TSV & HTML `<table>` clipboard, fill handle, and CSV/layout serialization are included.
+- No built-in XLSX binary writer (apps own XLSX via `getDataGridExportMatrix`), no rich/Excel-only binary/XML clipboard formats, and no multi-range selection.
+- No collaborative editing, persistent history, or time-travel history (in-memory undo/redo only).
 - Frozen layout and announcements are opt-in hooks, not mandatory behavior.
 - Manual screen-reader and hydration matrices are not complete for this release.
 

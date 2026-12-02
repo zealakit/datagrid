@@ -2,7 +2,19 @@
   "name": "@zealakit/datagrid-svelte",
   "version": "1.0.0-beta.1",
   "private": false,
-  "description": "Zealakit Data Grid (Zealagrid) Svelte 5 adapter: rune readers, actions, composable Base components, and prebuilt <DataGrid>.",
+  "description": "Zealakit Data Grid (Zealagrid) Svelte adapter: rune readers, actions, base components, and a prebuilt DataGrid.",
+  "keywords": [
+    "zealakit-datagrid",
+    "zealagrid",
+    "svelte",
+    "svelte5",
+    "data-grid",
+    "datagrid",
+    "headless",
+    "table",
+    "spreadsheet",
+    "virtualization"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -41,6 +53,7 @@
     "prepack": "pnpm run build"
   },
   "peerDependencies": {
+    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "svelte": "^5.20.0"
   },
   "devDependencies": {

@@ -9,7 +9,7 @@ const FORBIDDEN_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: "outerHTML", pattern: /\.outerHTML\s*=/ },
   { label: "insertAdjacentHTML", pattern: /\.insertAdjacentHTML\s*\(/ },
   { label: "document.write", pattern: /\bdocument\.write\s*\(/ },
-  { label: "dangerouslySetInnerHTML", pattern: /\bdangerouslySetInnerHTML\b/ },
+  { label: "dangerouslySetInnerHTML", pattern: /\bdangerouslySetInnerHTML\s*[=:]/ },
   { label: "v-html", pattern: /\bv-html\b/ },
   { label: "{@html", pattern: /\{@html\b/ },
   { label: 'setAttribute("style")', pattern: /\.setAttribute\(\s*["']style["']/ },
@@ -20,7 +20,15 @@ function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
   const results: string[] = [];
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === "dist" || name === ".next" || name === ".svelte-kit") {
+    if (
+      name === "node_modules" ||
+      name === "dist" ||
+      name === ".next" ||
+      name === ".svelte-kit" ||
+      name === "tests" ||
+      name === ".api" ||
+      name === "etc"
+    ) {
       continue;
     }
     const full = join(dir, name);

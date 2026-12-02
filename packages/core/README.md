@@ -41,8 +41,14 @@ Core is organized by domain folders; each has an `index.ts` and is exposed as a 
 | `history`    | Operation-based undo/redo                                                                  |
 | `clipboard`  | Tagged TSV codec, copy/cut/paste/clear planning                                            |
 | `keyboard`   | Normalized `KeyboardInput` → `KeyboardResult`, key bindings, `getKeyboardIntent` (no DOM)  |
-| `modules`    | Feature-module contract, restricted module kernel, row-model view-stage pipeline           |
-| `grid`       | Composition root (`createGridStore`), `updateView`, runtime capability changes             |
+| `modules`       | Feature-module contract, restricted module kernel, row-model view-stage pipeline           |
+| `row-model`     | Sorting, filtering, search, grouping, aggregates, tree, and pagination modules             |
+| `columns`       | Column visibility, ordering, pinning, multi-level header groups, and flex widths           |
+| `rows`          | Checked-row selection, detail panels, pinned rows, and row CRUD planners                   |
+| `fill`          | Grouped writes (`transaction`, `fill`, `replace`), series continuation, per-cell errors    |
+| `data-source`   | Server block cache, LRU eviction, placeholder IDs, and optimistic write overlays           |
+| `serialization` | RFC 4180 CSV export/import and untrusted layout-state sanitization                         |
+| `grid`          | Composition root (`createGridStore`), `updateView`, runtime capability changes             |
 
 ## Invariants
 
@@ -385,6 +391,7 @@ a stable `code` and `details`. Messages never embed row/column IDs; the values a
 | `DG0009` | Invalid header configuration                        |
 | `DG0010` | Duplicate module name                               |
 | `DG0011` | Two view stages of the same kind                    |
+| `DG0012` | Invalid row patch order                             |
 
 Command results use one status vocabulary: `disabled` (a capability is off), `not-configured` (a
 handler is missing), `invalid-*` (unknown ID/session/plan), `in-progress` (write lock held), `stale`
@@ -422,8 +429,8 @@ Compressed from the original ADRs; "open" means the decision is not final.
 | 0017 | Capability-gated mutations; per-cell editability resolved against the current view | Final        |
 | 0018 | Column clipboard codecs; TSV stays the only external format                        | Final        |
 
-Also open: `Tab` stays a grid navigation key (documented tradeoff), and there is no
-disabled/read-only capability model yet.
+Also open: `Tab` stays a grid navigation key (documented tradeoff); editability/read-only
+capabilities (`aria-readonly`) are implemented, while a separate disabled-state ARIA model is deferred.
 
 ## Testing and benchmarks
 
