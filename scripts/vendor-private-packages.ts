@@ -184,8 +184,21 @@ export function vendorIntoTarball(tarball: string): string {
     }
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
+    const files = walk(packageRoot)
+      .filter((file) => statSync(file).isFile())
+      .map((file) => toPosix(relative(staging, file)))
+      .sort();
+    const listFile = join(staging, ".tar-files");
+    writeFileSync(listFile, `${files.join("\n")}\n`, "utf8");
     rmSync(tarball);
-    run("tar", ["-czf", tarball, "-C", staging, "package"], ROOT);
+    const packResult = spawnSync("tar", ["-czf", tarball, "-C", staging, "-T", listFile], {
+      cwd: ROOT,
+      stdio: "inherit",
+      env: { ...process.env, COPYFILE_DISABLE: "1" },
+    });
+    if (packResult.status !== 0) {
+      throw new Error(`tar -czf failed (${packResult.status})`);
+    }
     return tarball;
   } finally {
     rmSync(staging, { recursive: true, force: true });

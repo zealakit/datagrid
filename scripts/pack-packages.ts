@@ -6,12 +6,13 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ROOT } from "./lib-dist.ts";
+import { ROOT, walkFiles } from "./lib-dist.ts";
 import { vendorIntoTarball } from "./vendor-private-packages.ts";
 
 export const PACKAGES = [
@@ -22,9 +23,26 @@ export const PACKAGES = [
   "@zealakit/datagrid-svelte",
 ] as const;
 
+const toPosix = (filePath: string): string => filePath.split(sep).join(posix.sep);
+
 function runTar(args: string[], cwd: string): void {
-  const result = spawnSync("tar", args, { cwd, stdio: "inherit" });
+  const result = spawnSync("tar", args, {
+    cwd,
+    stdio: "inherit",
+    env: { ...process.env, COPYFILE_DISABLE: "1" },
+  });
   if (result.status !== 0) throw new Error(`tar ${args.join(" ")} failed`);
+}
+
+export function repackTarballFromDir(scratch: string, pkgDir: string, tarball: string): void {
+  const files = walkFiles(pkgDir)
+    .filter((file) => statSync(file).isFile())
+    .map((file) => toPosix(relative(scratch, file)))
+    .sort();
+  const listFile = join(scratch, ".tar-files");
+  writeFileSync(listFile, `${files.join("\n")}\n`, "utf8");
+  rmSync(tarball, { force: true });
+  runTar(["-czf", tarball, "-C", scratch, "-T", listFile], ROOT);
 }
 
 function sanitizeTarball(tarball: string): void {
@@ -45,7 +63,7 @@ function sanitizeTarball(tarball: string): void {
       }
     }
     writeFileSync(manifestPath, serialized, "utf8");
-    runTar(["-czf", tarball, "-C", scratch, "package"], ROOT);
+    repackTarballFromDir(scratch, pkgDir, tarball);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
