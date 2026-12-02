@@ -18,26 +18,29 @@ project-structure skill to a **library monorepo**, not an application codebase.
 - Deciding where a new file, package, component, hook, or test belongs.
 - Naming folders and files.
 - Adding a framework adapter or changing package boundaries.
-- Extending docs demos under `apps/docs/src/examples`.
+- Extending runnable demos under `examples/{react,nextjs,vue,svelte,vanilla}`.
 - Changing TypeScript build, api-extractor, Vitest, Playwright, or Changesets configuration.
 
 ## Repository map
 
 ```text
-data-grid/
-├── apps/docs/                   # Astro Starlight docs + live demos
-├── packages/core/               # Private, framework-agnostic core (tsc dist)
-├── packages/react/              # Public React adapter, ESM, built with tsc
-├── packages/dom/                # Framework-free runtime + types shared by adapters (private)
-├── packages/vue/                # Vue adapter (private, unpublished)
-├── packages/svelte/             # Svelte 5 adapter (private, unpublished)
+datagrid/
+├── docs/                        # Product & technical specs (brd.md, spec.md)
+├── examples/                    # Runnable 3-tab showcases (react, nextjs, vue, svelte, vanilla)
+├── skills/                      # Consumer & AI-agent framework skills (datagrid-*.md)
+├── packages/core/               # Private, framework-agnostic core (18 domains, DOM-free)
+├── packages/dom/                # Private, framework-free DOM runtime shared by adapters
+├── packages/react/              # Public React 18/19 adapter (v1.0.0-beta.1)
+├── packages/vue/                # Public Vue 3.5+ adapter (v1.0.0-beta.1)
+├── packages/svelte/             # Public Svelte 5 adapter (v1.0.0-beta.1)
+├── packages/vanilla/            # Public Vanilla DOM adapter (v1.0.0-beta.1)
 ├── benchmarks/                  # Core + React browser benchmarks
 ├── .agent/                      # Canonical agent instructions and skills
 │   └── skills/                  # Focused core-development, React, and testing skills
 ├── .cursor -> .agent            # Cursor-facing symlink
 ├── AGENTS.md                    # Agent entry point
 ├── CLAUDE.md                    # Claude-facing entry point
-├── scripts/                     # TypeScript maintenance scripts
+├── scripts/                     # TypeScript maintenance & verification scripts
 ├── pnpm-workspace.yaml          # Workspace globs and dependency catalog
 └── tsconfig.base.json           # Shared strict TypeScript settings
 ```
@@ -75,14 +78,14 @@ are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 
 ## Package roles
 
-| Package                     | Role                                               | Publish |
-| --------------------------- | -------------------------------------------------- | ------- |
-| `@zealakit/datagrid-core`   | Framework-independent logic, bundled into adapters | No      |
-| `@zealakit/datagrid-react`  | React adapter, v1.0.0-beta.1 release candidate     | Yes     |
-| `@zealakit/datagrid-dom`    | Framework-free DOM layer shared by adapters        | No      |
-| `@zealakit/datagrid-vue`    | Vue adapter (conformance suite green, unpublished) | No      |
-| `@zealakit/datagrid-svelte` | Svelte adapter (conformance suite green, unpublished) | No   |
-| `@zealakit/datagrid-docs`   | Astro Starlight documentation website + demos      | No      |
+| Package                      | Role                                                                | Publish |
+| ---------------------------- | ------------------------------------------------------------------- | ------- |
+| `@zealakit/datagrid-core`    | Framework-independent logic (18 domains), vendored into adapters    | No      |
+| `@zealakit/datagrid-dom`     | Framework-free DOM runtime shared by adapters, vendored at pack     | No      |
+| `@zealakit/datagrid-react`   | Public React 18/19 adapter (`v1.0.0-beta.1`)                        | Yes     |
+| `@zealakit/datagrid-vue`     | Public Vue 3.5+ adapter (`v1.0.0-beta.1`)                           | Yes     |
+| `@zealakit/datagrid-svelte`  | Public Svelte 5 adapter (`v1.0.0-beta.1`)                           | Yes     |
+| `@zealakit/datagrid-vanilla` | Public Vanilla DOM adapter (`v1.0.0-beta.1`)                        | Yes     |
 
 ### Core packaging rules
 
@@ -218,19 +221,20 @@ floating editor layer are not implemented.
 - [`skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — unit, subscription, editing,
   keyboard, focus, and IME test requirements.
 
-## Docs demos
+## Runnable examples
 
-Live demos live under the documentation app:
+Live demos live under `examples/`:
 
 ```text
-apps/docs/src/examples/react/
-├── components/                   # Shared demo helpers (resize guide, cell renderers)
-├── uc-full-featured/             # Prebuilt showcase
-├── uc-shadcn-hookform-zod/       # Base Components + custom editors
-└── uc-excel-style/               # Spreadsheet-style sheet
+examples/
+├── react/        # Prebuilt, Base + React Hook Form + Zod, 1,000+ row Benchmark
+├── nextjs/       # Next.js App Router example
+├── vue/          # Prebuilt, Base + Composables, 1,000+ row Benchmark & VeeValidate
+├── svelte/       # Prebuilt, Base + Svelte 5 Runes, 1,000+ row Benchmark
+└── vanilla/      # Framework-free DOM + Zod + Windowed 1,000+ row Benchmark
 ```
 
-Prefer kebab-case folders per demo. Do not revive a separate playground package.
+Prefer kebab-case folders per demo. Do not revive `apps/docs` or a separate playground package.
 
 ## TypeScript conventions
 
@@ -249,10 +253,9 @@ pnpm lint            # oxlint (.oxlintrc.json)
 pnpm format:check    # oxfmt (.oxfmtrc.json)
 pnpm typecheck       # all packages, docs, scripts, and tooling
 pnpm test            # Vitest unit tests
-pnpm build           # tsc: core, dom, react
-pnpm pack:packages   # vendored tarball in artifacts/
+pnpm build           # tsc: core, dom, react, vue, svelte, vanilla
+pnpm pack:packages   # vendored tarballs in artifacts/
 pnpm release:check   # publish dry run
-pnpm build:docs      # Astro docs site
 pnpm clean
 ```
 

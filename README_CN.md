@@ -1,123 +1,124 @@
-# Zealakit Data Grid（Zealagrid）
+# Zealakit Data Grid (Zealagrid)
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md) · **中文**
 
-Zealakit Data Grid 是一个 **headless-first** 数据网格库，提供电子表格式交互：单元格选择、区域选择、
-编辑、键盘导航、剪贴板和撤销/重做。交互逻辑由库负责；数据、标记、编辑器和样式仍由应用掌控。
+Zealakit Data Grid（**Zealagrid**）是一个**无头优先（headless-first）、支持电子表格级交互**的数据网格库，基于统一的框架无关核心引擎构建。它内置键盘导航、单元格与区域选择、支持异步校验的内联编辑、TSV/HTML 剪贴板、撤销/重做历史、填充柄（fill handle）、排序、过滤、搜索、分组、树形行、分页、虚拟滚动、列宽/行高调整以及 CSV/布局导出，同时数据、DOM 结构、编辑器和样式 100% 由应用自主掌控。
 
-React adapter 通过单一入口 `@zealakit/datagrid-react` 提供三层 API：
+## 官方包（`v1.0.0-beta.1`）
 
-| API 层级                | 说明                                       |
-| ----------------------- | ------------------------------------------ |
-| **Prebuilt Components** | 带合理默认值和便捷配置的预构建组件。       |
-| **Base Components**     | 小而可组合的无头组件，用于构建自定义界面。 |
-| **Hooks & Functions**   | 直接控制网格状态和行为底层 API。           |
+安装对应技术栈的适配器，并同时安装 `@zealakit/ui-engine`（仅用于无障碍实时播报 `announce` 和浮层/Escape 栈 `createLayer`，不包含任何样式或主题）：
 
-三层共享同一个 instance 和 engine。所有公开 API 和类型都从 package root 导出；不需要也不支持
-subpath import。
+| 包名 | 技术栈 | 安装命令 | 文档与 AI Skill |
+| --- | --- | --- | --- |
+| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) | React 18 & 19 | `npm i @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
+| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md) | Vue 3.5+ | `npm i @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
+| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md) | Svelte 5 | `npm i @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
+| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md) | Vanilla DOM / TS | `npm i @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
 
-## 快速开始
+> **说明：** `@zealakit/datagrid-core` 和 `@zealakit/datagrid-dom` 为内部私有包，已自动内置打包进各适配器中。请勿直接安装它们，所有 API 和类型均从适配器根入口导入（不支持子路径导入）。
+
+## 三层渐进式 API
+
+每个框架适配器都在同一个网格实例和引擎之上提供三层 API：
+
+| API 层级 | 适用场景 |
+| --- | --- |
+| **1. 预构建 `<DataGrid>`** | 60 秒快速上手，开箱即用的默认交互和功能开关。 |
+| **2. 基础组件 `<Grid*>`** | 完全掌控标记结构、样式（Tailwind、shadcn/ui、CSS）与自定义编辑器。 |
+| **3. Hooks / Composables / Runes / 命令式 API** | 直接订阅网格状态、构建自定义工具栏与无头集成。 |
+
+## 60 秒快速上手（React）
 
 ```bash
 npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DataGrid } from "@zealakit/datagrid-react";
 import type { DataGridCellChange, DataGridColumns } from "@zealakit/datagrid-react";
 
 type Person = { id: number; name: string; role: string };
 
-const initialRows: Person[] = [
-  { id: 1, name: "Ada", role: "Engineer" },
-  { id: 2, name: "Grace", role: "Admiral" },
+const INITIAL_ROWS: Person[] = [
+  { id: 1, name: "Ada Lovelace", role: "Engineer" },
+  { id: 2, name: "Grace Hopper", role: "Admiral" },
 ];
 
-const columns = [
+const COLUMNS = [
   { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true },
-  { id: "role", header: "Role", accessorKey: "role", type: "text" },
+  { id: "role", header: "Role", accessorKey: "role", type: "text", editable: true },
 ] satisfies DataGridColumns<Person>;
 
 export function PeopleGrid() {
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState(INITIAL_ROWS);
+  const getRowId = useCallback((row: Person) => row.id, []);
+  const features = useMemo(() => ({ editing: true, sorting: true, history: true }), []);
 
-  const handleCellChange = (change: DataGridCellChange<Person, number, string>) => {
+  const handleCellChange = useCallback((change: DataGridCellChange<Person, number, unknown>) => {
     setRows((current) =>
       current.map((row) =>
-        row.id === change.cell.rowId ? { ...row, name: String(change.value) } : row,
+        row.id === change.cell.rowId
+          ? { ...row, [change.cell.columnId]: String(change.value ?? "") }
+          : row,
       ),
     );
-  };
+  }, []);
 
   return (
     <DataGrid
       rows={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
+      columns={COLUMNS}
+      getRowId={getRowId}
       onCellChange={handleCellChange}
+      features={features}
       aria-label="People"
     />
   );
 }
 ```
 
-当至少有一个 `editable` 列并提供 `onCellChange` 等 writer 时，编辑会自动启用。列类型、自定义
-单元格、编辑器、feature 和 lifecycle 详见
-[Prebuilt Components 指南](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)。
+使用 Vue、Svelte 或 Vanilla DOM？请直接查看 [`packages/vue/README_CN.md`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md)、[`packages/svelte/README_CN.md`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md) 或 [`packages/vanilla/README_CN.md`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md)。
 
 ## 核心概念
 
-- **单元格身份稳定。** 单元格是 `{ rowId, columnId }`，来自 `getRowId` 和列 ID，绝不使用数组
-  index。
-- **一个 grid instance。** 每个 instance 最多有一个 active cell、selected cell、range 和
-  editing session。Prebuilt、Base 和 hooks UI 可以共享同一个 instance。
-- **Draft 不是数据。** 编辑保存 initial value 和 draft；只有 commit callback 接受值后，应用数据
-  才会改变。
-- **编辑完成是显式的。** 校验在 commit 前运行。网格不会因 blur、unmount 或 scroll 自动 commit。
-- **应用拥有数据。** Fetching、sorting、filtering、pagination、persistence 和 virtualization
-  由应用负责。
-- **渐进式使用。** 从 `DataGrid` 开始；需要更多控制时，用 Base Components 替换局部 UI，或通过
-  Hooks & Functions 使用同一个 instance。
+- **稳定的单元格标识：** 每个单元格通过 `{ rowId, columnId }`（来自 `getRowId` 与列 ID）唯一标识，绝不依赖数组下标。
+- **单一网格实例：** 每个实例最多只有一个激活单元格、一个选区和一个编辑会话。预构建、基础组件与 Hook/Composable 共享同一实例。
+- **草稿与数据隔离：** 编辑会话独立保存 `initialValue` 和 `draftValue`，仅在 `onCellChange` 或 `onCellsChange` 提交成功后更新应用数据。
+- **显式编辑生命周期：** 提交前运行同步/异步校验（支持 `AbortSignal` 取消），绝不会在失焦、卸载或滚动时静默提交。
+- **应用掌控数据与样式：** 网格绝不直接修改你的 `rows`，且不强制附带任何 CSS 主题。
+- **内置模块化管线：** 按需启用 `sorting`、`filtering`、`search`、`grouping`、`tree`、`pagination`、`columnLayout`、`rows`、服务端块缓存 `dataSource`、Fenwick 虚拟滚动 `virtualization`、`clipboard`、`history`、`fillHandle` 与 CSV/布局导出。
 
-## 文档
+## 可运行示例
 
-文档网站位于 [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs)（Astro Starlight）：
+每个示例均为完整的三标签页演示（预构建、基础组件 + 自定义校验、1,000+ 行性能基准）：
 
 ```bash
-pnpm sync:docs
-pnpm dev:docs
+pnpm install
+pnpm dev:react    # examples/react   (React + React Hook Form + Zod)
+pnpm dev:nextjs   # examples/nextjs  (Next.js App Router)
+pnpm dev:vue      # examples/vue     (Vue 3 + VeeValidate)
+pnpm dev:svelte   # examples/svelte  (Svelte 5 Runes)
+pnpm dev:vanilla  # examples/vanilla (Vanilla DOM + Zod)
 ```
 
-React 文档源文件（也会同步到站点）：
+## 文档与技术规范
 
-- [介绍与安装](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
-- [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md)
-- [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/base-components.md)
-- [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md)
-- [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/examples.md)
-- [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
+### 框架指南
+- [React 中文指南](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
+- [Vue 中文指南](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md)
+- [Svelte 中文指南](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md)
+- [Vanilla 中文指南](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md)
 
-其他资源：
-
-- [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
-- [贡献指南](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
-- [Benchmarks](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
-- 其他语言：[English](https://github.com/zealakit/datagrid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md)
+### AI Skills 与架构规范
+- 框架 AI Skills：[`skills/datagrid-react.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) · [`skills/datagrid-vue.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) · [`skills/datagrid-svelte.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) · [`skills/datagrid-vanilla.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md)
+- 架构与产品规范：[`docs/brd.md`](https://github.com/zealakit/datagrid/blob/main/docs/brd.md) · [`docs/spec.md`](https://github.com/zealakit/datagrid/blob/main/docs/spec.md) · [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
+- 贡献与基准测试：[`CONTRIBUTING.md`](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md) · [`AGENTS.md`](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) · [`benchmarks/README.md`](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
 
 ## 范围与限制
 
-当前范围：
-
-- 适配器：`@zealakit/datagrid-react`、`@zealakit/datagrid-vue`、`@zealakit/datagrid-svelte` 与 `@zealakit/datagrid-vanilla`，附带 `examples/{vanilla,react,vue,svelte,nextjs}` 示例。
-- 没有内置 sorting、filtering、pagination、data fetching 或 formula engine。
-- 没有内置 virtualizer；应用自行管理 virtual window 和 scroll container。
-- Clipboard 使用 TSV 文本；不支持 HTML/rich/Excel clipboard。
-- 没有 fill handle、collaborative editing、persistent history 或 time-travel history。
-- Frozen layout 和 announcements 是可选 hooks，不是强制行为。
-- 尚未完成 screen reader 和 hydration 的人工测试矩阵。
-
-公开 API 见 [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)，当前限制见上文章节。
+- **已包含：** 4 个公开适配器（`react`、`vue`、`svelte`、`vanilla`）、模块化行/列管线（`sorting`、`filtering`、`search`、`grouping`、`tree`、`pagination`、`columnLayout`、`rows`）、服务端块缓存（`dataSource`）、内置 Fenwick 虚拟滚动（`useDataGridVirtualizer` 及预构建超过 1,000 行自动开启）、带公式防护（`formulaGuard`）的 TSV & HTML `<table>` 剪贴板、基于操作的撤销/重做、填充柄、列宽/行高调整、TanStack Table 互操作以及 CSV/布局序列化。
+- **`v1.0.0-beta.1` 暂不包含：** 内置 XLSX 二进制写入器（应用可通过 `getDataGridExportMatrix` 自行生成 XLSX）、多选区（multi-range）、协同编辑或持久化历史（仅内存撤销/重做），以及同时启用 `grouping` + `tree`（`DG0011`）。
 
 ## 许可证
 

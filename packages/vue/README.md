@@ -1,35 +1,93 @@
-# @zealakit/datagrid-vue
+# `@zealakit/datagrid-vue`
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md)
 
-Vue 3 adapter for Zealakit Data Grid (Zealagrid), exposing composables, Base Components, and Prebuilt `<DataGrid>` over `@zealakit/ui-engine`.
+Vue 3 adapter for Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, composable Base `<Grid*>` components, and reactive Composition API composables built on the shared headless engine.
 
-## Install
+## Installation
 
 ```bash
-pnpm add @zealakit/datagrid-vue vue
+npm install @zealakit/datagrid-vue @zealakit/ui-engine
+# Optional (recommended for form/cell validation):
+npm install vee-validate
 ```
 
-## Usage
+- **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- Do not install `@zealakit/datagrid-core` or `@zealakit/datagrid-dom` — both are vendored automatically.
+- Import everything from `"@zealakit/datagrid-vue"` (no subpath imports).
 
-```ts
-import { defineComponent, h } from "vue";
+## Quick Start (Managed Mode)
+
+```vue
+<script setup lang="ts">
+import { ref } from "vue";
 import { DataGrid } from "@zealakit/datagrid-vue";
+import type { DataGridColumn } from "@zealakit/datagrid-vue";
 
-export default defineComponent({
-  setup() {
-    const rows = [{ id: 1, name: "Ada" }];
-    return () =>
-      h(DataGrid, {
-        rows,
-        getRowId: (row: { id: number }) => row.id,
-        columns: [{ id: "name", header: "Name", getValue: (row: { name: string }) => row.name, editable: true }],
-        ariaLabel: "People",
-      });
-  },
-});
+type Row = { id: string; name: string; amount: number };
+
+const rows = ref<Row[]>([
+  { id: "1", name: "Ada Lovelace", amount: 420 },
+  { id: "2", name: "Grace Hopper", amount: 890 },
+]);
+
+const columns: DataGridColumn<Row>[] = [
+  { id: "name", header: "Name", accessorKey: "name", editable: true },
+  { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+];
+
+function handleCellChange(change: { cell: { rowId: string; columnId: string }; value: unknown }) {
+  rows.value = rows.value.map((r) =>
+    r.id === change.cell.rowId ? { ...r, [change.cell.columnId]: change.value } : r,
+  );
+}
+</script>
+
+<template>
+  <DataGrid
+    :rows="rows"
+    :columns="columns"
+    :get-row-id="(r: Row) => r.id"
+    :on-cell-change="handleCellChange"
+    aria-label="Orders"
+  />
+</template>
 ```
+
+## ARIA Grid Table CSS
+
+`@zealakit/datagrid-vue` renders semantic `<div>` ARIA roles (`[role="grid"]`, `[role="rowgroup"]`, `[role="row"]`, `[role="columnheader"]`, `[role="gridcell"]`). Add CSS table layout for clean column alignment:
+
+```css
+[role="grid"] {
+  display: table;
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+[role="grid"] > [role="rowgroup"]:first-child { display: table-header-group; }
+[role="grid"] > [role="rowgroup"]:last-child { display: table-row-group; }
+[role="row"] { display: table-row; }
+[role="columnheader"], [role="gridcell"], [role="rowheader"] {
+  display: table-cell;
+  vertical-align: middle;
+}
+```
+
+## Composables & Important Notes
+
+- **Components:** `DataGrid`, `Grid`, `GridHeader`, `GridHeaderRow`, `GridColumnHeader`, `GridBody`, `GridRow`, `GridCell`, `DataGridEditor`.
+- **Composables:** `createDataGrid`, `useDataGridState`, `useDataGridCell`, `useDataGridSelection`, `useDataGridEditing`, `useDataGridRange`, `useDataGridHistory`, `useDataGridAnnouncements`.
+- **External `instance` editing:** When passing `:instance="grid"` to `<DataGrid>`, every editable column must specify `component` (for example, a VeeValidate `useField` cell editor). `<DataGrid>` auto-attaches its default text editor only in managed mode.
+- **History state shape:** `useDataGridHistory(grid)` returns `{ state, undo, redo, clearHistory }` — read `history.state.value.canUndo` and `history.state.value.canRedo`.
+- **Validation signature:** `validateEdit` receives `{ row, cell, value, signal }` (use `value`, not `draftValue`).
+- **Disposing:** Call `onBeforeUnmount(() => grid.dispose())` for instances you create with `createDataGrid`.
+
+## Examples & AI Skill
+
+- Runnable 3-tab showcase (Prebuilt, Base + Composables, 1,000+ Row Benchmark & VeeValidate): [`examples/vue`](https://github.com/zealakit/datagrid/tree/main/examples/vue) (`pnpm dev:vue`)
+- Complete AI & professional contract: [`skills/datagrid-vue.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md)
 
 ## License
 
-[MIT](https://github.com/zealakit/datagrid/blob/main/LICENSE)
+MIT

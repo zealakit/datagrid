@@ -6,8 +6,9 @@ The React adapter for Zealakit Data Grid (Zealagrid). It provides spreadsheet-li
 selection, ranges, editing, keyboard navigation, clipboard, and undo/redo — while leaving data,
 markup, editors, and visual styling to the application.
 
-The engine is framework-agnostic and is bundled into this package. React and React DOM are peer
-dependencies; you install only `@zealakit/datagrid-react`.
+The engine is framework-agnostic and is vendored into this package. React, React DOM, and
+`@zealakit/ui-engine` (used strictly for accessible live-region announcements and overlay/Escape
+stacking) are peer dependencies.
 
 ## Installation
 
@@ -18,9 +19,9 @@ npm install @zealakit/datagrid-react @zealakit/ui-engine
 Requirements:
 
 - React and React DOM `^18.0.0 || ^19.0.0`
+- `@zealakit/ui-engine` `^1.0.0-beta.1` (accessibility announcements & overlay layer)
 - ESM-compatible bundler or Node runtime
-- No runtime dependencies beyond React and React DOM (used by the Prebuilt context-menu portal)
-- Core is included in the package; do not install `@zealakit/datagrid-core`
+- Core and DOM runtimes are vendored inside this package; do not install `@zealakit/datagrid-core` or `@zealakit/datagrid-dom`
 
 ## Three API levels
 
@@ -84,15 +85,26 @@ typed value survives an internal copy and paste. Validators and commit handlers 
 grid is disposed, so network calls can be cancelled. Copy, cut and paste are bounded (100 000 cells
 by default) and report `too-large`.
 
+## Quick tips for beginners & AI agents
+
+- **Memoize `columns`, `features`, and callbacks** passed to `<DataGrid>` (or hoist constants outside your component) to avoid unnecessary instance churn.
+- **Pass `onCellsChange`** whenever enabling `clipboard` (cut/paste), `history` (undo/redo), or `fillHandle`.
+- **Fixed table layout for resizing:** Add `table-layout: fixed; width: 0; min-width: 100%;` to your grid `<table>` so column widths and resize handles work accurately.
+- **Auto-virtualization** activates automatically when `rows.length > 1000`; pass `features.virtualization: { height: 480, overscan: 5 }` to enable virtualization on smaller datasets.
+- **See the runnable 3-tab showcase** in [`examples/react`](https://github.com/zealakit/datagrid/tree/main/examples/react) (`pnpm dev:react`) and the full AI/pro contract in [`skills/datagrid-react.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md).
+
 ## A note on data ownership
 
 The grid never mutates your rows. Supply `rows` and `columns`, commit changes through
 `onCellChange`/`onCellsChange`, and update your own state. For advanced UI, create one instance
 with `createDataGrid` and pass it to Base Components or use it through hooks.
 
-Known limitations, including the absence of built-in sorting, filtering, pagination, and
-virtualization, are documented in the [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md#limitations) and the
-[repository README](https://github.com/zealakit/datagrid/blob/main/README.md#scope-and-limitations).
+Built-in modules cover sorting, filtering, search, grouping, tree rows, pagination, Fenwick
+virtualization, column/row resizing, TSV/HTML clipboard, undo/redo history, fill handle, and
+CSV/layout serialization. See the
+[API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
+and [repository README](https://github.com/zealakit/datagrid/blob/main/README.md#scope-and-limitations)
+for full scope and limitations.
 
 ## License
 

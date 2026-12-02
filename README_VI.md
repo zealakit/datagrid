@@ -2,125 +2,123 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
-Zealakit Data Grid là thư viện data grid **headless-first** cho các tương tác kiểu bảng tính:
-chọn ô, vùng chọn, chỉnh sửa, điều hướng bàn phím, clipboard và undo/redo. Phần logic tương tác do
-thư viện quản lý; dữ liệu, markup, editor và style vẫn thuộc về ứng dụng.
+Zealakit Data Grid (**Zealagrid**) là thư viện bảng dữ liệu **headless-first, hỗ trợ tương tác kiểu bảng tính** được xây dựng trên một engine lõi độc lập framework. Thư viện cung cấp điều hướng bàn phím, chọn ô và vùng ô (range), chỉnh sửa trực tiếp có kiểm tra dữ liệu bất đồng bộ, clipboard TSV/HTML, lịch sử hoàn tác/làm lại (undo/redo), fill handle, sắp xếp, lọc, tìm kiếm, gom nhóm, cây phân cấp (tree), phân trang, ảo hóa (virtualization), kéo đổi kích thước cột/hàng và xuất CSV/layout — trong khi dữ liệu, markup, editor và giao diện (CSS) hoàn toàn thuộc quyền kiểm soát của ứng dụng.
 
-React adapter cung cấp ba cấp API từ một entry point duy nhất, `@zealakit/datagrid-react`:
+## Các gói (`v1.0.0-beta.1`)
 
-| Cấp API                 | Mô tả                                                                |
-| ----------------------- | -------------------------------------------------------------------- |
-| **Prebuilt Components** | Component dựng sẵn với default hợp lý và cấu hình thuận tiện.        |
-| **Base Components**     | Component headless nhỏ, có thể ghép để tự xây giao diện.             |
-| **Hooks & Functions**   | API cấp thấp để điều khiển trực tiếp trạng thái và hành vi của grid. |
+Cài đặt adapter cho framework bạn dùng cùng với `@zealakit/ui-engine` (chỉ dùng cho thông báo trợ năng live-region và quản lý lớp phủ/phím Escape — không áp đặt giao diện hay theme):
 
-Cả ba cấp dùng chung một instance và engine. Mọi API và type công khai đều được export từ package
-root; không cần và không hỗ trợ import qua subpath.
+| Gói | Framework | Cài đặt | Hướng dẫn & AI Skill |
+| --- | --- | --- | --- |
+| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) | React 18 & 19 | `npm i @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
+| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md) | Vue 3.5+ | `npm i @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
+| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) | Svelte 5 | `npm i @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
+| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md) | Vanilla DOM / TS | `npm i @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
 
-## Bắt đầu nhanh
+> **Lưu ý:** `@zealakit/datagrid-core` và `@zealakit/datagrid-dom` là các gói nội bộ (private) và đã được đóng gói sẵn bên trong từng adapter. Không cài đặt trực tiếp hai gói này, và luôn import mọi API từ entry point gốc của adapter (không dùng subpath import).
+
+## Ba cấp độ API lũy tiến
+
+Mọi framework adapter đều cung cấp 3 cấp độ trên cùng một instance và engine:
+
+| Cấp độ API | Phù hợp khi |
+| --- | --- |
+| **1. Prebuilt `<DataGrid>`** | Muốn có bảng chạy ngay trong 60 giây với cấu hình mặc định hợp lý. |
+| **2. Base `<Grid*>` Components** | Cần toàn quyền kiểm soát HTML markup, CSS (Tailwind, shadcn/ui) và custom editor. |
+| **3. Hooks / Composables / Runes / Imperative** | Cần điều khiển trực tiếp state, thanh công cụ tùy biến và tích hợp headless. |
+
+## Bắt đầu nhanh trong 60 giây (React)
 
 ```bash
 npm install @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { DataGrid } from "@zealakit/datagrid-react";
 import type { DataGridCellChange, DataGridColumns } from "@zealakit/datagrid-react";
 
 type Person = { id: number; name: string; role: string };
 
-const initialRows: Person[] = [
-  { id: 1, name: "Ada", role: "Engineer" },
-  { id: 2, name: "Grace", role: "Admiral" },
+const INITIAL_ROWS: Person[] = [
+  { id: 1, name: "Ada Lovelace", role: "Engineer" },
+  { id: 2, name: "Grace Hopper", role: "Admiral" },
 ];
 
-const columns = [
+const COLUMNS = [
   { id: "name", header: "Name", accessorKey: "name", type: "text", editable: true },
-  { id: "role", header: "Role", accessorKey: "role", type: "text" },
+  { id: "role", header: "Role", accessorKey: "role", type: "text", editable: true },
 ] satisfies DataGridColumns<Person>;
 
 export function PeopleGrid() {
-  const [rows, setRows] = useState(initialRows);
+  const [rows, setRows] = useState(INITIAL_ROWS);
+  const getRowId = useCallback((row: Person) => row.id, []);
+  const features = useMemo(() => ({ editing: true, sorting: true, history: true }), []);
 
-  const handleCellChange = (change: DataGridCellChange<Person, number, string>) => {
+  const handleCellChange = useCallback((change: DataGridCellChange<Person, number, unknown>) => {
     setRows((current) =>
       current.map((row) =>
-        row.id === change.cell.rowId ? { ...row, name: String(change.value) } : row,
+        row.id === change.cell.rowId
+          ? { ...row, [change.cell.columnId]: String(change.value ?? "") }
+          : row,
       ),
     );
-  };
+  }, []);
 
   return (
     <DataGrid
       rows={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
+      columns={COLUMNS}
+      getRowId={getRowId}
       onCellChange={handleCellChange}
+      features={features}
       aria-label="People"
     />
   );
 }
 ```
 
-Chế độ chỉnh sửa được bật tự động khi có ít nhất một cột `editable` và có writer như
-`onCellChange`. Xem [hướng dẫn Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md)
-để biết về kiểu cột, custom cell, editor, feature và lifecycle.
+Bạn dùng Vue, Svelte hay Vanilla DOM? Xem ngay [`packages/vue/README_VI.md`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md), [`packages/svelte/README_VI.md`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) hoặc [`packages/vanilla/README_VI.md`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md).
 
-## Khái niệm chính
+## Các khái niệm cốt lõi
 
-- **Ô có identity ổn định.** Một ô là `{ rowId, columnId }`, lấy từ `getRowId` và ID cột, không
-  dùng index mảng.
-- **Một grid instance.** Mỗi instance có tối đa một active cell, selected cell, range và editing
-  session. Cùng một instance có thể dùng bởi Prebuilt, Base và UI dùng hooks.
-- **Draft không phải dữ liệu.** Editing lưu initial value và draft. Dữ liệu ứng dụng chỉ thay đổi
-  khi callback commit chấp nhận giá trị.
-- **Editing tường minh.** Validation chạy trước commit. Grid không commit khi blur, unmount hoặc
-  scroll.
-- **Ứng dụng sở hữu dữ liệu.** Fetching, sorting, filtering, pagination, persistence và
-  virtualization là trách nhiệm của ứng dụng.
-- **Sử dụng tăng dần.** Bắt đầu với `DataGrid`; thay từng phần bằng Base Components hoặc dùng cùng
-  instance qua Hooks & Functions khi cần kiểm soát sâu hơn.
+- **Định danh ô ổn định:** Mỗi ô được xác định bằng `{ rowId, columnId }` từ `getRowId` và ID cột — không bao giờ dùng chỉ số mảng (array index).
+- **Một instance duy nhất:** Mỗi grid instance chỉ có tối đa một ô active, một vùng chọn và một phiên chỉnh sửa. Prebuilt, Base và hooks/composables dùng chung cùng một instance.
+- **Bản nháp không phải dữ liệu thật:** Phiên chỉnh sửa lưu `initialValue` và `draftValue` riêng. Mảng `rows` của bạn chỉ thay đổi khi `onCellChange` hoặc `onCellsChange` xác nhận lưu.
+- **Chỉnh sửa tường minh:** Kiểm tra hợp lệ đồng bộ/bất đồng bộ chạy trước khi commit (hỗ trợ hủy bằng `AbortSignal`). Grid không tự ý lưu khi blur, unmount hay cuộn trang.
+- **Ứng dụng sở hữu dữ liệu và giao diện:** Grid không bao giờ đột biến mảng `rows` của bạn và không ép buộc theme CSS.
+- **Pipeline module tích hợp sẵn:** Bật linh hoạt `sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`, `dataSource` block cache, ảo hóa Fenwick `virtualization`, `clipboard`, `history`, `fillHandle` và xuất CSV/layout.
 
-## Tài liệu
+## Ví dụ chạy thực tế
 
-Website docs nằm ở [`apps/docs`](https://github.com/zealakit/datagrid/blob/main/apps/docs) (Astro Starlight):
+Mỗi ví dụ là ứng dụng 3 tab hoàn chỉnh (Prebuilt, Base + kiểm tra dữ liệu tùy chỉnh, và Benchmark 1.000+ dòng):
 
 ```bash
-pnpm sync:docs
-pnpm dev:docs
+pnpm install
+pnpm dev:react    # examples/react   (React + React Hook Form + Zod)
+pnpm dev:nextjs   # examples/nextjs  (Next.js App Router)
+pnpm dev:vue      # examples/vue     (Vue 3 + VeeValidate)
+pnpm dev:svelte   # examples/svelte  (Svelte 5 Runes)
+pnpm dev:vanilla  # examples/vanilla (Vanilla DOM + Zod)
 ```
 
-Tài liệu React (markdown nguồn, được sync vào site):
+## Tài liệu & Đặc tả kỹ thuật
 
-- [Giới thiệu và cài đặt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md)
-- [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md)
-- [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md)
-- [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/hooks-and-functions.md)
-- [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md)
-- [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
+### Hướng dẫn theo framework
+- [React README (VI)](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/api-reference.md)
+- [Vue README (VI)](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md)
+- [Svelte README (VI)](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md)
+- [Vanilla README (VI)](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md)
 
-Tài nguyên khác:
-
-- [Core engine internals](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
-- [Đóng góp](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md)
-- [Benchmarks](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
-- Bản dịch: [English](https://github.com/zealakit/datagrid/blob/main/README.md) · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
+### AI Skills & Đặc tả kỹ thuật
+- AI Skills theo framework: [`skills/datagrid-react.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) · [`skills/datagrid-vue.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) · [`skills/datagrid-svelte.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) · [`skills/datagrid-vanilla.md`](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md)
+- Kiến trúc & đặc tả: [`docs/brd.md`](https://github.com/zealakit/datagrid/blob/main/docs/brd.md) · [`docs/spec.md`](https://github.com/zealakit/datagrid/blob/main/docs/spec.md) · [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md)
+- Đóng góp & benchmark: [`CONTRIBUTING.md`](https://github.com/zealakit/datagrid/blob/main/CONTRIBUTING.md) · [`AGENTS.md`](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) · [`benchmarks/README.md`](https://github.com/zealakit/datagrid/blob/main/benchmarks/README.md)
 
 ## Phạm vi và giới hạn
 
-Phạm vi hiện tại:
-
-- Các adapter: `@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte` và `@zealakit/datagrid-vanilla` cùng các ví dụ `examples/{vanilla,react,vue,svelte,nextjs}`.
-- Không có sorting, filtering, pagination, data fetching hay formula engine tích hợp.
-- Không có virtualizer tích hợp; ứng dụng tự quản lý virtual window và scroll container.
-- Clipboard dùng text TSV; không hỗ trợ HTML/rich/Excel clipboard.
-- Không có fill handle, collaborative editing, persistent history hoặc time-travel history.
-- Frozen layout và announcements là hook tuỳ chọn, không bắt buộc.
-- Chưa hoàn tất kiểm thử thủ công với screen reader và hydration.
-
-Xem [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md) để biết API công khai và phần
-phạm vi, giới hạn ở trên.
+- **Đã bao gồm:** 4 adapter công khai (`react`, `vue`, `svelte`, `vanilla`), pipeline cột/hàng dạng module (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), server block cache (`dataSource`), ảo hóa Fenwick tích hợp (`useDataGridVirtualizer` và tự động ảo hóa khi vượt 1.000 dòng ở Prebuilt), clipboard TSV & HTML `<table>` có bảo vệ công thức (`formulaGuard`), hoàn tác/làm lại theo thao tác, fill handle, đổi kích thước cột/hàng, tương thích TanStack Table và xuất CSV/layout.
+- **Ngoài phạm vi `v1.0.0-beta.1`:** Không tích hợp sẵn trình xuất nhị phân XLSX (ứng dụng tự tạo XLSX qua `getDataGridExportMatrix`), không hỗ trợ chọn nhiều vùng rời rạc (multi-range), không hỗ trợ lịch sử cộng tác/lưu trữ lâu dài (chỉ undo/redo trong bộ nhớ), và không kết hợp đồng thời `grouping` + `tree` (`DG0011`).
 
 ## Giấy phép
 
