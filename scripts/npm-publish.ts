@@ -214,7 +214,7 @@ function validatePackage(pkg: PackageConfig): void {
   }
 
   const scripts = manifest.scripts ?? {};
-  for (const scriptName of ["build", "test", "typecheck"] as const) {
+  for (const scriptName of ["build", "typecheck"] as const) {
     if (!scripts[scriptName]) {
       fail(`${label} package is missing script "${scriptName}".`);
     }
@@ -328,7 +328,11 @@ function buildPackage(pkg: PackageConfig): void {
 
 function runPackageChecks(pkg: PackageConfig): void {
   runInherited("pnpm", ["run", "typecheck"], pkg.packageDir);
-  runInherited("pnpm", ["run", "test"], pkg.packageDir);
+  runInherited(
+    "pnpm",
+    ["test", `packages/${pkg.dirName}/tests`],
+    PROJECT_ROOT,
+  );
 }
 
 function walkFiles(dir: string): string[] {
