@@ -12,7 +12,7 @@ import {
   notEquals as coreNotEquals,
   regex as coreRegex,
   startsWith as coreStartsWith,
-} from "@zealakit/datagrid-core/row-model";
+} from "@zealakit/datagrid/row-model";
 
 /*
  * Named, tree-shakeable helpers for column `sort.comparator` and `filter.fn`. They are thin

@@ -290,7 +290,10 @@ function renderStatus() {
         "Active",
         state.activeCell ? `${state.activeCell.rowId} · ${state.activeCell.columnId}` : "none",
       ],
-      ["Editing", state.editing ? `${state.editing.cell.columnId} (${state.editing.status})` : "idle"],
+      [
+        "Editing",
+        state.editing ? `${state.editing.cell.columnId} (${state.editing.status})` : "idle",
+      ],
       ["Last Zod", lastTimingMs !== null ? `${lastTimingMs.toFixed(2)} ms` : "—"],
     ];
     if (mode === "benchmark") {

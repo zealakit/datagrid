@@ -1,4 +1,4 @@
-import type { GridStore } from "@zealakit/datagrid-core/grid";
+import type { GridStore } from "@zealakit/datagrid/grid";
 import type {
   DataGrid,
   DataGridFillApplyResult,

@@ -10,13 +10,13 @@ Zealakit Data Grid (Zealagrid) for Vue 3 (`^3.5.0`). Headless-first, spreadsheet
 ## 1. Installation
 
 ```bash
-npm install @zealakit/datagrid-vue @zealakit/ui-engine
+npm install @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine
 # Optional (recommended for form/cell validation in Vue):
 npm install vee-validate
 ```
 
-- **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
-- **Never install `@zealakit/datagrid-core` or `@zealakit/datagrid-dom`** — both are vendored automatically.
+- **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-vue"`.
 
 ---

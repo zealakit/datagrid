@@ -1,5 +1,5 @@
 import { createSubscriber } from "svelte/reactivity";
-import { createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { createCellAddress } from "@zealakit/datagrid/foundation";
 import {
   createCellStateReader,
   getDataGridCellAttrs,

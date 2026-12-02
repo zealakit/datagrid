@@ -1,10 +1,19 @@
-# @zealakit/datagrid-core
+# @zealakit/datagrid
 
-**Private, unpublished.** The framework-agnostic Zealakit Data Grid (Zealagrid) engine that every adapter bundles. There is
+The framework-agnostic, headless Zealakit Data Grid (Zealagrid) core engine. There is
 no DOM, no React, no Vue, no Svelte in here — only state, commands and subscriptions.
 
-If you are _using_ the grid, read the [React guide](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) instead. This page is
-for people working on the core or writing a new adapter.
+> Read this in [Tiếng Việt](./README_VI.md) | [简体中文](./README_CN.md)
+
+## Installation
+
+```bash
+pnpm add @zealakit/datagrid
+```
+
+If you are using a framework adapter (`@zealakit/datagrid-react`, `@zealakit/datagrid-vue`,
+`@zealakit/datagrid-svelte`, or `@zealakit/datagrid-vanilla`), install `@zealakit/datagrid`
+alongside your adapter and `@zealakit/ui-engine`.
 
 ## What it is
 
@@ -26,8 +35,8 @@ store.getState(); // immutable snapshot
 
 ## Modules
 
-Core is organized by domain folders; each has an `index.ts` and is exposed as a private subpath
-(`@zealakit/datagrid-core/<domain>`). `pnpm check:domains` enforces the import direction.
+Core is organized by domain folders; each has an `index.ts` and is exposed as a subpath
+(`@zealakit/datagrid/<domain>`). `pnpm check:domains` enforces the import direction.
 
 | Folder       | Responsibility                                                                             |
 | ------------ | ------------------------------------------------------------------------------------------ |
@@ -214,7 +223,7 @@ sorting groups by an aggregate, and a pinned footer (the footer is the last row 
 
 ## Column layout
 
-`createColumnsModule` (`@zealakit/datagrid-core/columns`) owns a column view
+`createColumnsModule` (`@zealakit/datagrid/columns`) owns a column view
 `{ order, hidden, pinned: { left, right } }` and optional header `groups`. It is a column stage in
 the pipeline: the host keeps the source columns and applies only the displayed ones to Core (left
 pinned, centre, right pinned), so navigation, clipboard and selection see one column model.
@@ -226,7 +235,7 @@ a user width fixes them. A move re-derives the view once (`subscribeView`) and n
 
 ## Row features
 
-`createRowsModule` (`@zealakit/datagrid-core/rows`, installed as `rows()` in React) adds:
+`createRowsModule` (`@zealakit/datagrid/rows`, installed as `rows()` in React) adds:
 
 - **Row selection** (checked records, separate from the cell range): `{ mode: "include" | "exclude", ids }`.
   Select-all uses exclude mode (O(1), "all except"); `toggleRow`, `selectRows`, `selectRowRange` (displayed
@@ -414,7 +423,7 @@ Compressed from the original ADRs; "open" means the decision is not final.
 | 0002 | Per-instance transactional store with immutable snapshots                          | Final        |
 | 0003 | Editing sessions own draft state; explicit commit/cancel                           | Final        |
 | 0004 | Core owns logic, adapters own DOM/focus/rendering                                  | Final        |
-| 0005 | Core is private and bundled into adapters; public types are owned by each adapter  | Final        |
+| 0005 | Core and DOM are public packages; adapters declare them as peer dependencies       | Final        |
 | 0006 | Editor layer: per-cell slot now, floating layer later                              | **Open**     |
 | 0007 | TanStack Table adapter                                                             | **Deferred** |
 | 0008 | Normalized keyboard input and command resolution in core                           | Final        |

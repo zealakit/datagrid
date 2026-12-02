@@ -54,7 +54,9 @@
     "clean": "rm -rf dist .api",
     "prepack": "pnpm run build"
   },
+  "dependencies": {},
   "peerDependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.1",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
@@ -65,7 +67,7 @@
     "@testing-library/react": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "axe-core": "^4.14.1",

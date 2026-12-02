@@ -10,12 +10,12 @@ Zealakit Data Grid (Zealagrid) for React 18 & 19. Headless-first, spreadsheet-ca
 ## 1. Installation
 
 ```bash
-npm install @zealakit/datagrid-react @zealakit/ui-engine
-# or: pnpm add @zealakit/datagrid-react @zealakit/ui-engine
+npm install @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
+# or: pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
-- **Never install `@zealakit/datagrid-core` or `@zealakit/datagrid-dom`** — both are private and vendored automatically into the adapter.
+- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-react"`.
 - **`@zealakit/ui-engine` role:** Strictly provides accessible live-region announcements (`announce`) and overlay/Escape stacking (`createLayer`). It imposes zero styling or theme assumptions.
 

@@ -1,5 +1,5 @@
 import { warnOnce } from "../diagnostics/diagnostics.js";
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import type {
   DataGridCellAddress,
   DataGridFocusReason,

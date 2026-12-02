@@ -1,9 +1,9 @@
-import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/datagrid-core/keyboard";
+import { getKeyboardIntent, handleKeyboardInput } from "@zealakit/datagrid/keyboard";
 import type {
   KeyboardInput,
   KeyboardNavigation,
   KeyboardResult,
-} from "@zealakit/datagrid-core/keyboard";
+} from "@zealakit/datagrid/keyboard";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { isEditorTarget } from "../shared/editor-target.js";
 import { getInternal } from "../shared/internal.js";

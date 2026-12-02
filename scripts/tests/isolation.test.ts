@@ -18,7 +18,7 @@ test("[X36] another component in a manifest, a source file or a symlink fails", 
     writeFileSync(
       join(root, "package.json"),
       JSON.stringify({
-        name: "@zealakit/datagrid",
+        name: "@zealakit/datagrid-monorepo",
         dependencies: { [other(`${foreign}-react`)]: "1.0.0" },
       }),
     );
@@ -50,9 +50,9 @@ test("[X36] own packages, the engine, docs and lockfiles pass", () => {
     writeFileSync(
       join(root, "package.json"),
       JSON.stringify({
-        name: "@zealakit/datagrid",
+        name: "@zealakit/datagrid-monorepo",
         dependencies: {
-          "@zealakit/datagrid-core": "workspace:*",
+          "@zealakit/datagrid": "workspace:*",
           "@zealakit/ui-engine": "^1.0.0-beta.1",
         },
       }),

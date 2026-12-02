@@ -1,4 +1,4 @@
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import type { InternalGrid } from "../shared/internal.js";
 import type { DataGridCellAddress, DataGridCellState, DataGridRangeEdges } from "../types/index.js";
 

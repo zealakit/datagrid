@@ -58,9 +58,9 @@ datagrid/
    `.d.ts` files. Use `import type` for type-only imports.
 5. **Respect package boundaries.** Docs demos and adapters may consume `core`.
    `core` must never import React, Vue, Svelte, or DOM-specific code.
-6. **Do not publish the core.** `@zealakit/datagrid-core` stays `private: true`.
+6. **Do not publish the core.** `@zealakit/datagrid` stays `private: true`.
 7. **Do not expose private core types in public declarations.** The React package's
-   `.d.ts` files must not reference `@zealakit/datagrid-core` or `../core`.
+   `.d.ts` files must not reference `@zealakit/datagrid` or `../core`.
 8. **React stays external.** The React adapter must not bundle React.
 9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
    for release-candidate validation, external consumer checks, compatibility verification, and
@@ -80,7 +80,7 @@ are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 
 | Package                      | Role                                                                | Publish |
 | ---------------------------- | ------------------------------------------------------------------- | ------- |
-| `@zealakit/datagrid-core`    | Framework-independent logic (18 domains), vendored into adapters    | No      |
+| `@zealakit/datagrid`    | Framework-independent logic (18 domains), vendored into adapters    | No      |
 | `@zealakit/datagrid-dom`     | Framework-free DOM runtime shared by adapters, vendored at pack     | No      |
 | `@zealakit/datagrid-react`   | Public React 18/19 adapter (`v1.0.0-beta.1`)                        | Yes     |
 | `@zealakit/datagrid-vue`     | Public Vue 3.5+ adapter (`v1.0.0-beta.1`)                           | Yes     |

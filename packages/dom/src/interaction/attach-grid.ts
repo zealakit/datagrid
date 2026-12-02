@@ -1,4 +1,4 @@
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { fromNativeKeyboardEvent, handleGridKeyDown } from "../keyboard/keyboard-handler.js";
 import { isEditorTarget } from "../shared/editor-target.js";
 import { getInternal } from "../shared/internal.js";

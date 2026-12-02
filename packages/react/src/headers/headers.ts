@@ -1,7 +1,7 @@
 import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useMemo, useRef, useSyncExternalStore } from "react";
 import type { KeyboardEventHandler, PointerEventHandler } from "react";
-import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/datagrid-core/headers";
+import { columnIndexToLabel as coreColumnIndexToLabel } from "@zealakit/datagrid/headers";
 import { useHeaderSelectionInteraction } from "./header-selection-interaction.js";
 import { getInternal } from "../shared/internal.js";
 import type {

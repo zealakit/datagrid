@@ -43,11 +43,11 @@ editor layer, and Phase 14+ work are not implemented. Do not begin them without 
 - Core stays private, framework-agnostic, and DOM-free; adapters may depend on it.
 - Core is organized by domain folders (`foundation`, `view`, `store`, `headers`, `sizing`, `selection`,
   `editing`, `history`, `clipboard`, `keyboard`, `grid`), each with an `index.ts`. Core exposes them as
-  private subpaths (`@zealakit/datagrid-core/<domain>`); the React adapter imports core only through
+  private subpaths (`@zealakit/datagrid/<domain>`); the React adapter imports core only through
   those. `pnpm check:domains` enforces the per-folder import direction in both packages.
 - Keep React external in the React build.
 - Public React declarations must not reference the private core. This is checked on the packed
-  tarball (no `@zealakit/datagrid-core`/`-dom` specifier may remain) and on the api-extractor rollup
+  tarball (no `@zealakit/datagrid`/`-dom` specifier may remain) and on the api-extractor rollup
   (`pnpm api:check`).
 - Use logical cell identity, never array indices, for persistent state.
 ## Package boundaries
@@ -189,7 +189,7 @@ imports to relative paths. Dependency direction is adapter → dom → core; nev
 - Cell registration is by stable `{ rowId, columnId }`, duplicate-safe, and cleans up stale
   elements. Pending focus is latest-request-wins and checks the current active cell.
 - The public API snapshot is the api-extractor rollup at `packages/react/.api/index.d.ts`
-  (`pnpm api:check`). It must contain no `@zealakit/datagrid-core` import/path.
+  (`pnpm api:check`). It must contain no `@zealakit/datagrid` import/path.
 - Accessibility is headless and composable: use `useDataGridContainer`,
   `getDataGridRowProps`, `getDataGridColumnHeaderProps`, and `useDataGridCell`; do not invent
   labels, counts, row/column positions, disabled states, or `aria-activedescendant`.
@@ -279,7 +279,7 @@ Install Playwright browsers once before browser tests/benchmarks: `pnpm exec pla
 1. Run `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm check:domains`.
 2. Run `pnpm build:docs` when docs demos or guides change.
 3. Confirm the packed tarball contains `dist/vendor/core` and `dist/vendor/dom`, and no
-   `@zealakit/datagrid-core`/`-dom` specifier (`pnpm validate:package`).
+   `@zealakit/datagrid`/`-dom` specifier (`pnpm validate:package`).
 4. Confirm the api-extractor rollup (`.api/index.d.ts`) contains no private import and that
    `dist/index.js` imports React as an external.
 5. Verify a packed React tarball can be consumed without installing the private Core or a

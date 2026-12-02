@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "./vendor-private-packages.ts";
+import { ROOT } from "./lib-dist.ts";
 
 const KEBAB_FILE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(ts|tsx|js|mjs|css)$/;
 const PASCAL_SVELTE = /^[A-Z][A-Za-z0-9]*\.svelte$/;

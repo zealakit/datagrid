@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Component } from "svelte";
   import { createLayer } from "@zealakit/ui-engine";
-  import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+  import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
   import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
   import type { DataGridCellAddress } from "@zealakit/datagrid-dom/types/index";
   import { getDataGridContext, type AnyGrid } from "../context.js";

@@ -1,5 +1,5 @@
-import { createColumnsModule } from "@zealakit/datagrid-core/columns";
-import { createRowsModule } from "@zealakit/datagrid-core/rows";
+import { createColumnsModule } from "@zealakit/datagrid/columns";
+import { createRowsModule } from "@zealakit/datagrid/rows";
 import {
   createFilteringModule,
   createGroupingModule,
@@ -7,7 +7,7 @@ import {
   createSearchModule,
   createSortingModule,
   createTreeModule,
-} from "@zealakit/datagrid-core/row-model";
+} from "@zealakit/datagrid/row-model";
 import { CORE_MODULE } from "../shared/core-module.js";
 import type {
   DataGridFilterModel,

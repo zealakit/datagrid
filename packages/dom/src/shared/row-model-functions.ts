@@ -13,7 +13,7 @@ import {
   notEquals as coreNotEquals,
   regex as coreRegex,
   startsWith as coreStartsWith,
-} from "@zealakit/datagrid-core/row-model";
+} from "@zealakit/datagrid/row-model";
 
 export function compareText(a: unknown, b: unknown, locale?: string): number {
   return coreCompareText(a, b, locale);

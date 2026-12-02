@@ -1,8 +1,24 @@
 {
-  "name": "@zealakit/datagrid-core",
+  "name": "@zealakit/datagrid",
   "version": "1.0.0-beta.1",
-  "private": true,
-  "description": "Private, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
+  "private": false,
+  "author": "nqhed - Huy Ed. Nguyen",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zealakit/datagrid.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/zealakit/datagrid#readme",
+  "bugs": {
+    "url": "https://github.com/zealakit/datagrid/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "description": "Headless, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",
@@ -101,10 +117,14 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "clean": "rm -rf dist"
   },
+  "dependencies": {},
+  "peerDependencies": {},
   "devDependencies": {
     "typescript": "catalog:"
   },
   "files": [
-    "dist"
+    "dist",
+    "README.md",
+    "LICENSE"
   ]
 }

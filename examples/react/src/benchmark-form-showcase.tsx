@@ -66,7 +66,10 @@ function ZodTextEditor({
 
   const liveCheck = validateOrderField(row, column.id, value);
   const displayedError = error !== null ? String(error) : liveCheck.ok ? null : liveCheck.message;
-  const describedBy = [a11y.editorProps["aria-describedby"], displayedError ? liveErrorId : undefined]
+  const describedBy = [
+    a11y.editorProps["aria-describedby"],
+    displayedError ? liveErrorId : undefined,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -120,7 +123,10 @@ function ZodNumberEditor({
 
   const liveCheck = validateOrderField(row, column.id, value);
   const displayedError = error !== null ? String(error) : liveCheck.ok ? null : liveCheck.message;
-  const describedBy = [a11y.editorProps["aria-describedby"], displayedError ? liveErrorId : undefined]
+  const describedBy = [
+    a11y.editorProps["aria-describedby"],
+    displayedError ? liveErrorId : undefined,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -264,7 +270,8 @@ function BenchmarkInspector({
           Rows: <code>{rowCount.toLocaleString()}</code> (Virtualized)
         </span>
         <span>
-          Last Zod + Commit: <code>{lastTimingMs !== null ? `${lastTimingMs.toFixed(2)} ms` : "—"}</code>
+          Last Zod + Commit:{" "}
+          <code>{lastTimingMs !== null ? `${lastTimingMs.toFixed(2)} ms` : "—"}</code>
         </span>
         <span>
           Rejected Edits: <code>{errorCount}</code>
@@ -273,7 +280,10 @@ function BenchmarkInspector({
           Host Renders: <code>{renderCount}</code>
         </span>
         <span>
-          Active: <code>{state.activeCell ? `${state.activeCell.rowId} · ${state.activeCell.columnId}` : "none"}</code>
+          Active:{" "}
+          <code>
+            {state.activeCell ? `${state.activeCell.rowId} · ${state.activeCell.columnId}` : "none"}
+          </code>
         </span>
       </div>
 
@@ -290,9 +300,11 @@ function BenchmarkInspector({
 export function BenchmarkFormShowcase() {
   const [targetCount, setTargetCount] = useState<1000 | 2500>(1000);
   const [rows, setRows] = useState<readonly OrderRow[]>(() => createOrders(1000));
-  const [gridInstance, setGridInstance] = useState<DataGridInstance<OrderRow, string, string> | null>(
-    null,
-  );
+  const [gridInstance, setGridInstance] = useState<DataGridInstance<
+    OrderRow,
+    string,
+    string
+  > | null>(null);
   const [lastTimingMs, setLastTimingMs] = useState<number | null>(null);
   const [rejectedCount, setRejectedCount] = useState(0);
 

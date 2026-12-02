@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "./vendor-private-packages.ts";
+import { ROOT } from "./lib-dist.ts";
 
 const PUBLIC_ADAPTERS = ["react", "vue", "svelte", "vanilla"];
 const FORBIDDEN_LITERALS = ["/Users/", "_plans-finish", "_plans-init-monitor"];

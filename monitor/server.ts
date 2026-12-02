@@ -174,7 +174,7 @@ function discoverManifests(): ManifestInfo[] {
     };
     manifests.push({
       id: ".",
-      name: json.name ?? "@zealakit/datagrid",
+      name: json.name ?? "@zealakit/datagrid-monorepo",
       label: "Root",
       relativePackageJson: "package.json",
       absolutePackageJson: rootPkg,

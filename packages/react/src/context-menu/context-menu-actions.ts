@@ -1,4 +1,4 @@
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import type {
   DataGrid,
   DataGridContextMenuAction,

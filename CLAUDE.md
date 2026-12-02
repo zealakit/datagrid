@@ -29,7 +29,7 @@ explicit request. Editor layer placement and the TanStack Table adapter remain o
 ## Key reminders
 
 - Kebab-case source files/folders, PascalCase React components, TypeScript only.
-- Keep `@zealakit/datagrid-core` private, framework-agnostic, and DOM-free.
+- Keep `@zealakit/datagrid` private, framework-agnostic, and DOM-free.
 - Use `{ rowId, columnId }` identity; duplicate row/column IDs are rejected.
 - Selection changes throw while editing; commit or cancel first.
 - Edit drafts use `Object.is` equality and are never written into rows.

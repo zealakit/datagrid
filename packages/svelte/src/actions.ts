@@ -1,4 +1,4 @@
-import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid/foundation";
 import {
   createCellStateReader,
   getDataGridCellAttrs,

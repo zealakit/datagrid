@@ -285,6 +285,8 @@ export default defineConfig({
         "react/jsx-runtime",
         "react/jsx-dev-runtime",
         "@zealakit/ui-engine",
+        "@zealakit/datagrid",
+        new RegExp("^@zealakit/datagrid/"),
       ],
       output: {
         entryFileNames: "app.js",

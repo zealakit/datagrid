@@ -1,7 +1,7 @@
 import { defineComponent, h, inject, onScopeDispose, provide, watch } from "vue";
 import type { InjectionKey, PropType, VNode } from "vue";
 import { createLayer } from "@zealakit/ui-engine";
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
 import { attachGridInteractions } from "@zealakit/datagrid-dom/interaction/attach-grid";
 import type {

@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "./vendor-private-packages.ts";
+import { ROOT } from "./lib-dist.ts";
 
 const PACKAGES_DIR = join(ROOT, "packages");
-const PUBLIC_ADAPTERS = new Set(["react", "vue", "svelte", "vanilla"]);
+const PUBLIC_PACKAGES = new Set(["core", "react", "vue", "svelte", "vanilla"]);
 const errors: string[] = [];
 
 for (const name of readdirSync(PACKAGES_DIR)) {
@@ -23,7 +23,7 @@ for (const name of readdirSync(PACKAGES_DIR)) {
   if (/\bTODO\b/.test(readme)) {
     errors.push(`packages/${name}/README.md contains TODO`);
   }
-  if (PUBLIC_ADAPTERS.has(name)) {
+  if (PUBLIC_PACKAGES.has(name)) {
     if (!existsSync(join(pkgDir, "LICENSE"))) {
       errors.push(`packages/${name}: missing LICENSE`);
     }

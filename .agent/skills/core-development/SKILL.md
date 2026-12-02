@@ -283,7 +283,7 @@ packages/core/src/
 Tests live in `packages/core/tests/`, outside `src`.
 
 `src/index.ts` is the package entry. Each domain folder is also exposed as a private subpath
-(`@zealakit/datagrid-core/<domain>`) so adapters import only the domains they use; core stays
+(`@zealakit/datagrid/<domain>`) so adapters import only the domains they use; core stays
 private and these subpaths are internal wiring, not public API.
 
 ## TypeScript
@@ -308,7 +308,7 @@ From the repository root:
 ```bash
 pnpm typecheck
 pnpm test
-pnpm --filter @zealakit/datagrid-core build
+pnpm --filter @zealakit/datagrid build
 pnpm --filter @zealakit/datagrid-react build
 grep -R "from 'react'\|from \"react\"\|from 'vue'\|from \"vue\"\|from 'svelte'\|from \"svelte\"" packages/core/src || true
 pnpm api:check

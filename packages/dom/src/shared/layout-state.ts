@@ -1,4 +1,4 @@
-import { sanitizeLayoutState } from "@zealakit/datagrid-core/serialization";
+import { sanitizeLayoutState } from "@zealakit/datagrid/serialization";
 import type {
   DataGrid,
   DataGridLayoutJson,

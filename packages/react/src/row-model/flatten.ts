@@ -1,4 +1,4 @@
-import { flattenSubRows as coreFlattenSubRows } from "@zealakit/datagrid-core/row-model";
+import { flattenSubRows as coreFlattenSubRows } from "@zealakit/datagrid/row-model";
 
 /**
  * Flattens nested rows (`getSubRows`) into the flat list the tree module reads. Parents come

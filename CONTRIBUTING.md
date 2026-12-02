@@ -39,10 +39,10 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 
 ## Architecture Rules
 
-- `@zealakit/datagrid-core` is private, framework-agnostic, and DOM-free.
+- `@zealakit/datagrid` is private, framework-agnostic, and DOM-free.
 - `@zealakit/datagrid-dom` is private and framework-free; both core and dom are vendored into the four public adapters (`react`, `vue`, `svelte`, `vanilla`) at pack time.
 - `@zealakit/ui-engine` is a peer dependency of all four adapters (used strictly for `announce` and `createLayer`).
-- Public declarations must not reference `@zealakit/datagrid-core` or `@zealakit/datagrid-dom`.
+- Public declarations must not reference `@zealakit/datagrid` or `@zealakit/datagrid-dom`.
 - Stable `{ rowId, columnId }` identity is required; never use array positions for persistent state.
 - Do not add a second selection/range/clipboard/history store.
 - Application data writes remain in application callbacks (`onCellChange` / `onCellsChange`).

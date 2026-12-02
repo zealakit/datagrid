@@ -997,7 +997,7 @@
             (pkg) =>
               pkg.id !== "." &&
               pkg.id !== "catalog" &&
-              pkg.name !== "@zealakit/datagrid-core" &&
+              pkg.name !== "@zealakit/datagrid" &&
               pkg.name !== "@zealakit/datagrid-dom" &&
               pkg.name !== "@zealakit/datagrid-vue" &&
               pkg.name !== "@zealakit/datagrid-svelte",
@@ -1056,7 +1056,7 @@ If proposing a different target than the "Proposed target" column, say why.`;
           ? `## Constraints
 - Never modify \`apps/**\` or \`benchmarks/**\` — not source, manifests, or lockfile entries.
 - For dependencies declared as \`"catalog:"\` in \`package.json\`, update the version range in \`pnpm-workspace.yaml\` \`catalog:\` rather than replacing \`"catalog:"\` inline.
-- Never add DOM or React/Vue/Svelte imports to \`@zealakit/datagrid-core\` (\`pnpm check:domains\`), and keep \`@zealakit/datagrid-core\` / \`@zealakit/datagrid-dom\` private and vendored.
+- Never add DOM or React/Vue/Svelte imports to \`@zealakit/datagrid\` (\`pnpm check:domains\`), and keep \`@zealakit/datagrid\` / \`@zealakit/datagrid-dom\` private and vendored.
 - Keep component isolation intact (\`pnpm check:isolation\` / \`X36\`): never reference any other Zealakit component.
 - Preserve intentional peerDependency ranges that are broader than pinned devDependencies; upgrade pinned devDependencies/catalog entries first and widen peers only when required.
 - Do not commit, push, tag, or publish anything.
@@ -1069,15 +1069,15 @@ If proposing a different target than the "Proposed target" column, say why.`;
 - Never modify \`apps/**\` or \`benchmarks/**\`
 - Prefer patch/minor over major unless the user explicitly wants a major bump
 - For \`"catalog:"\` dependencies, target \`pnpm-workspace.yaml\` \`catalog:\` rather than replacing \`"catalog:"\` in manifests
-- Keep \`@zealakit/datagrid-core\` DOM-free and framework-free (\`pnpm check:domains\`)
+- Keep \`@zealakit/datagrid\` DOM-free and framework-free (\`pnpm check:domains\`)
 - Do not automatically apply upgrades or execute commands unless the user explicitly asks after reviewing your recommendation`;
 
         return `You are a senior monorepo dependency-upgrade engineer working on the Zealakit Data Grid repository.
 
 ## Context
-- Repository: datagrid — pnpm monorepo of a headless data grid (private vendored \`@zealakit/datagrid-core\` and \`@zealakit/datagrid-dom\`, published \`@zealakit/datagrid-react\`, plus private \`vue\`/\`svelte\` adapters).
+- Repository: datagrid — pnpm monorepo of a headless data grid (private vendored \`@zealakit/datagrid\` and \`@zealakit/datagrid-dom\`, published \`@zealakit/datagrid-react\`, plus private \`vue\`/\`svelte\` adapters).
 - Published package: ${publishedPackageList()}.
-- Architecture: \`@zealakit/datagrid-core\` is DOM-free and framework-independent; \`@zealakit/datagrid-dom\` is framework-free; both are bundled/vendored into \`@zealakit/datagrid-react\`. Shared toolchain and React versions are centralized in \`pnpm-workspace.yaml\` \`catalog:\`. \`pnpm check:domains\`, \`pnpm check:isolation\`, \`pnpm validate:package\`, \`pnpm api:check\`, and \`pnpm size:check\` enforce boundaries.
+- Architecture: \`@zealakit/datagrid\` is DOM-free and framework-independent; \`@zealakit/datagrid-dom\` is framework-free; both are bundled/vendored into \`@zealakit/datagrid-react\`. Shared toolchain and React versions are centralized in \`pnpm-workspace.yaml\` \`catalog:\`. \`pnpm check:domains\`, \`pnpm check:isolation\`, \`pnpm validate:package\`, \`pnpm api:check\`, and \`pnpm size:check\` enforce boundaries.
 - Tooling stack to consider: TypeScript, Vitest, Playwright, Vite, oxlint/oxfmt, API Extractor, Changesets, and React peers.
 - Scan time: ${generatedAt}
 - Monitor summary (unique deps): total ${summary.total ?? "—"}, outdated ${summary.outdated ?? "—"}, up to date ${summary.upToDate ?? "—"}, registry errors ${summary.errors ?? "—"}.
@@ -1100,7 +1100,7 @@ ${investigationIntro}
 4. Whether peer dependency constraints remain compatible (React peers vs catalog/devDependencies).
 5. Whether TypeScript, Vitest, Vite, oxlint/oxfmt, or Playwright versions introduce breaking changes.
 6. Whether \`api:check\` (API Extractor), \`size:check\`, \`validate:package\`, and \`check:domains\` still pass.
-7. Whether \`@zealakit/datagrid-core\` and \`@zealakit/datagrid-dom\` bundling/exports remain valid.
+7. Whether \`@zealakit/datagrid\` and \`@zealakit/datagrid-dom\` bundling/exports remain valid.
 8. Whether configuration or documentation changes are required.
 9. ${autoUpgrade ? "What the concrete migration work is, and whether it can be completed in this session." : "Whether the upgrade should be performed now, postponed, or avoided."}
 

@@ -72,8 +72,8 @@ export default function HomePage() {
           </li>
           <li>
             <strong>Clipboard &amp; History:</strong> <code>Ctrl/Cmd+C</code>,{" "}
-            <code>Ctrl/Cmd+X</code>, <code>Ctrl/Cmd+V</code> (TSV/HTML),{" "}
-            <code>Ctrl/Cmd+Z</code> / <code>Ctrl/Cmd+Y</code>.
+            <code>Ctrl/Cmd+X</code>, <code>Ctrl/Cmd+V</code> (TSV/HTML), <code>Ctrl/Cmd+Z</code> /{" "}
+            <code>Ctrl/Cmd+Y</code>.
           </li>
         </ul>
       </footer>

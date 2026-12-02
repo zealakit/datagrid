@@ -7,18 +7,14 @@
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PRIVATE_PACKAGES, vendorIntoTarball } from "./vendor-private-packages.ts";
+import { packPackage } from "./pack-packages.ts";
 
-const PROJECT_ROOT = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-);
+const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-type FrameworkId = "react" | "vue" | "svelte" | "vanilla";
-type Command = "check" | FrameworkId | "all";
+type PackageId = "core" | "vanilla" | "react" | "vue" | "svelte";
+type Command = "check" | PackageId | "all";
 
 type PackageJson = {
   name?: string;
@@ -26,6 +22,9 @@ type PackageJson = {
   private?: boolean;
   files?: string[];
   exports?: unknown;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
   publishConfig?: {
     access?: string;
   };
@@ -33,7 +32,7 @@ type PackageJson = {
 };
 
 type PackageConfig = {
-  id: FrameworkId;
+  id: PackageId;
   label: string;
   dirName: string;
   expectedName: string;
@@ -42,12 +41,24 @@ type PackageConfig = {
   manifest: PackageJson;
 };
 
-const FRAMEWORKS: Array<{
-  id: FrameworkId;
+const PACKAGES: Array<{
+  id: PackageId;
   label: string;
   dirName: string;
   expectedName: string;
 }> = [
+  {
+    id: "core",
+    label: "Core",
+    dirName: "core",
+    expectedName: "@zealakit/datagrid",
+  },
+  {
+    id: "vanilla",
+    label: "Vanilla",
+    dirName: "vanilla",
+    expectedName: "@zealakit/datagrid-vanilla",
+  },
   {
     id: "react",
     label: "React",
@@ -66,12 +77,6 @@ const FRAMEWORKS: Array<{
     dirName: "svelte",
     expectedName: "@zealakit/datagrid-svelte",
   },
-  {
-    id: "vanilla",
-    label: "Vanilla",
-    dirName: "vanilla",
-    expectedName: "@zealakit/datagrid-vanilla",
-  },
 ];
 
 const VERSION_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -86,14 +91,15 @@ function printHelp(): void {
   pnpm npm:publish:all
 
 Or:
-  node --strip-types scripts/npm-publish.ts <check|react|vue|svelte|vanilla|all> [--tag <dist-tag>]
+  node --strip-types scripts/npm-publish.ts <check|core|vanilla|react|vue|svelte|all> [--tag <dist-tag>]
 
-check    Run pre-publish validation and vendored tarball checks for all adapters (no publish)
-react    Validate, build, vendor, and publish @zealakit/datagrid-react
-vue      Validate, build, vendor, and publish @zealakit/datagrid-vue
-svelte   Validate, build, vendor, and publish @zealakit/datagrid-svelte
-vanilla  Validate, build, vendor, and publish @zealakit/datagrid-vanilla
-all      Publish react -> vue -> svelte -> vanilla sequentially (stops on first failure)
+check    Run pre-publish validation and tarball checks for all packages (no publish)
+core     Validate, build, and publish @zealakit/datagrid
+vanilla  Validate, build, and publish @zealakit/datagrid-vanilla
+react    Validate, build, and publish @zealakit/datagrid-react
+vue      Validate, build, and publish @zealakit/datagrid-vue
+svelte   Validate, build, and publish @zealakit/datagrid-svelte
+all      Publish core -> vanilla -> react -> vue -> svelte sequentially (stops on first failure)
 `);
 }
 
@@ -105,17 +111,18 @@ function parseArgs(argv: string[]): { command: Command; tagOverride: string | un
   const command = argv[0];
   if (
     command !== "check" &&
+    command !== "core" &&
+    command !== "vanilla" &&
     command !== "react" &&
     command !== "vue" &&
     command !== "svelte" &&
-    command !== "vanilla" &&
     command !== "all"
   ) {
     printHelp();
     fail(
       command
         ? `Unknown command "${command}".`
-        : "Missing command. Pass check, react, vue, svelte, vanilla, or all.",
+        : "Missing command. Pass check, core, vanilla, react, vue, svelte, or all.",
     );
   }
 
@@ -136,16 +143,12 @@ function readJson(filePath: string): PackageJson {
   try {
     return JSON.parse(fs.readFileSync(filePath, "utf8")) as PackageJson;
   } catch (error) {
-    fail(
-      `Failed to read ${filePath}: ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
+    fail(`Failed to read ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
-function getPackageConfig(id: FrameworkId): PackageConfig {
-  const meta = FRAMEWORKS.find((item) => item.id === id);
+function getPackageConfig(id: PackageId): PackageConfig {
+  const meta = PACKAGES.find((item) => item.id === id);
   if (!meta) {
     fail(`Unknown package id "${id}".`);
   }
@@ -194,9 +197,7 @@ function validatePackage(pkg: PackageConfig): void {
   }
 
   if (!manifest.version || !VERSION_RE.test(manifest.version)) {
-    fail(
-      `${label} package has an invalid version: "${manifest.version ?? "(missing)"}".`,
-    );
+    fail(`${label} package has an invalid version: "${manifest.version ?? "(missing)"}".`);
   }
 
   if (!manifest.files || manifest.files.length === 0) {
@@ -211,6 +212,20 @@ function validatePackage(pkg: PackageConfig): void {
     fail(
       `${label} package must set publishConfig.access to "public" (found "${manifest.publishConfig?.access ?? "(missing)"}").`,
     );
+  }
+
+  const deps = manifest.dependencies ?? {};
+  if (Object.keys(deps).length > 0) {
+    fail(`${label} package must have zero runtime dependencies.`);
+  }
+
+  const peers = manifest.peerDependencies ?? {};
+  if (pkg.id !== "core") {
+    for (const peer of ["@zealakit/datagrid", "@zealakit/ui-engine"]) {
+      if (!peers[peer]) {
+        fail(`${label} package must declare "${peer}" in peerDependencies.`);
+      }
+    }
   }
 
   const scripts = manifest.scripts ?? {};
@@ -263,9 +278,7 @@ function checkNpmAuthentication(): string {
   const result = runCaptured("npm", ["whoami"], PROJECT_ROOT);
   if (result.status !== 0 || !result.stdout) {
     const detail = result.stderr || result.stdout || "unknown error";
-    fail(
-      `npm is not authenticated. Run \`npm login\` first.\nDetails: ${detail}`,
-    );
+    fail(`npm is not authenticated. Run \`npm login\` first.\nDetails: ${detail}`);
   }
   return result.stdout;
 }
@@ -283,11 +296,7 @@ function isNpmNotFound(stderr: string, stdout: string): boolean {
 function checkVersionAvailability(pkg: PackageConfig): void {
   const name = pkg.manifest.name as string;
   const version = pkg.manifest.version as string;
-  const result = runCaptured(
-    "npm",
-    ["view", `${name}@${version}`, "version"],
-    PROJECT_ROOT,
-  );
+  const result = runCaptured("npm", ["view", `${name}@${version}`, "version"], PROJECT_ROOT);
 
   if (result.status === 0) {
     fail(
@@ -300,9 +309,7 @@ function checkVersionAvailability(pkg: PackageConfig): void {
   }
 
   const detail = result.stderr || result.stdout || `exit ${result.status}`;
-  fail(
-    `Could not verify whether ${name}@${version} exists on npm.\nDetails: ${detail}`,
-  );
+  fail(`Could not verify whether ${name}@${version} exists on npm.\nDetails: ${detail}`);
 }
 
 function assertBuiltEntryPoints(pkg: PackageConfig): void {
@@ -315,12 +322,6 @@ function assertBuiltEntryPoints(pkg: PackageConfig): void {
   }
 }
 
-function buildPrivateDependencies(): void {
-  for (const priv of PRIVATE_PACKAGES) {
-    runInherited("pnpm", ["--filter", priv.name, "build"], PROJECT_ROOT);
-  }
-}
-
 function buildPackage(pkg: PackageConfig): void {
   runInherited("pnpm", ["run", "build"], pkg.packageDir);
   assertBuiltEntryPoints(pkg);
@@ -328,99 +329,72 @@ function buildPackage(pkg: PackageConfig): void {
 
 function runPackageChecks(pkg: PackageConfig): void {
   runInherited("pnpm", ["run", "typecheck"], pkg.packageDir);
-  runInherited(
-    "pnpm",
-    ["test", `packages/${pkg.dirName}/tests`],
-    PROJECT_ROOT,
-  );
+  if (pkg.id !== "core") {
+    runInherited("pnpm", ["test", `packages/${pkg.dirName}/tests`], PROJECT_ROOT);
+  }
 }
 
-function walkFiles(dir: string): string[] {
-  return fs.readdirSync(dir).flatMap((name) => {
-    const full = path.join(dir, name);
-    return fs.statSync(full).isDirectory() ? walkFiles(full) : [full];
-  });
-}
-
-function packAndVerifyVendoredTarball(pkg: PackageConfig): string {
+function packAndVerifyTarball(pkg: PackageConfig): string {
   const outputDir = path.join(PROJECT_ROOT, "artifacts", "npm-publish", pkg.id);
   fs.rmSync(outputDir, { recursive: true, force: true });
   fs.mkdirSync(outputDir, { recursive: true });
 
-  runInherited(
-    "pnpm",
-    ["--filter", pkg.expectedName, "pack", "--pack-destination", outputDir],
-    PROJECT_ROOT,
-  );
-
-  const tarballs = fs
-    .readdirSync(outputDir)
-    .filter((file) => file.endsWith(".tgz"));
-  if (tarballs.length !== 1) {
-    fail(
-      `Expected 1 tarball for ${pkg.expectedName} in ${outputDir}, found ${tarballs.length}.`,
-    );
-  }
-
-  const tarball = path.join(outputDir, tarballs[0] as string);
-  vendorIntoTarball(tarball);
+  const tarball = packPackage(pkg.expectedName, outputDir);
 
   const listingRes = runCaptured("tar", ["-tzf", tarball], PROJECT_ROOT);
   if (listingRes.status !== 0) {
     fail(`Failed to inspect tarball ${tarball}: ${listingRes.stderr}`);
   }
   const listing = listingRes.stdout.split("\n");
-  for (const required of [
-    "package/dist/index.js",
-    "package/dist/index.d.ts",
-    "package/dist/vendor/core/index.js",
-    "package/dist/vendor/dom/types/index.js",
-    "package/package.json",
-  ]) {
+  const requiredFiles =
+    pkg.id === "core"
+      ? [
+          "package/dist/index.js",
+          "package/dist/index.d.ts",
+          "package/package.json",
+          "package/README.md",
+          "package/LICENSE",
+        ]
+      : [
+          "package/dist/index.js",
+          "package/dist/index.d.ts",
+          "package/dist/vendor/dom/types/index.js",
+          "package/package.json",
+          "package/README.md",
+          "package/LICENSE",
+        ];
+  for (const required of requiredFiles) {
     if (!listing.includes(required)) {
       fail(`${tarball} is missing ${required}`);
     }
   }
-  for (const forbidden of ["/src/", ".test.", "/tests/", ".env", ".npmrc", "node_modules/"]) {
+  for (const forbidden of [
+    "dist/vendor/core/",
+    "/src/",
+    ".test.",
+    "/tests/",
+    ".env",
+    ".npmrc",
+    "node_modules/",
+  ]) {
     if (listing.some((entry) => entry.includes(forbidden))) {
       fail(`${tarball} contains forbidden entry matching "${forbidden}"`);
     }
   }
 
-  const pkgJsonRes = runCaptured(
-    "tar",
-    ["-xOzf", tarball, "package/package.json"],
-    PROJECT_ROOT,
-  );
+  const pkgJsonRes = runCaptured("tar", ["-xOzf", tarball, "package/package.json"], PROJECT_ROOT);
   if (pkgJsonRes.status !== 0) {
     fail(`Failed to read package/package.json from ${tarball}`);
   }
+  const packed = JSON.parse(pkgJsonRes.stdout) as PackageJson;
   const manifestText = pkgJsonRes.stdout;
-  if (manifestText.includes("workspace:")) {
-    fail(`${tarball}: packed manifest still contains a workspace: range`);
-  }
-  if (manifestText.includes("link:")) {
-    fail(`${tarball}: packed manifest still links a local package`);
-  }
-  for (const priv of PRIVATE_PACKAGES) {
-    if (manifestText.includes(priv.name)) {
-      fail(`${tarball}: packed manifest still references ${priv.name}`);
+  for (const protocol of ["workspace:", "link:", "file:"]) {
+    if (manifestText.includes(protocol)) {
+      fail(`${tarball}: packed manifest still contains "${protocol}"`);
     }
   }
-
-  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "datagrid-npm-pub-"));
-  try {
-    runInherited("tar", ["-xzf", tarball, "-C", scratch], PROJECT_ROOT);
-    for (const file of walkFiles(path.join(scratch, "package/dist"))) {
-      if (!/\.(js|d\.ts|svelte)$/.test(file)) continue;
-      if (/["']@zealakit\/datagrid-(core|dom)/.test(fs.readFileSync(file, "utf8"))) {
-        fail(
-          `${tarball}: unrewritten private specifier in ${file.slice(scratch.length)}`,
-        );
-      }
-    }
-  } finally {
-    fs.rmSync(scratch, { recursive: true, force: true });
+  if (packed.devDependencies !== undefined) {
+    fail(`${tarball}: packed manifest must strip devDependencies`);
   }
 
   return tarball;
@@ -457,19 +431,15 @@ function preparePackage(
   buildPackage(pkg);
   runPackageChecks(pkg);
 
-  logStep(3, total, `Packing & verifying vendored ${pkg.label} tarball`);
-  const tarball = packAndVerifyVendoredTarball(pkg);
+  logStep(3, total, `Packing & verifying ${pkg.label} tarball`);
+  const tarball = packAndVerifyTarball(pkg);
 
   if (!options.publish) {
     console.log(`\n${pkg.label} package checks passed (not published).`);
     return;
   }
 
-  logStep(
-    4,
-    total,
-    `Publishing ${pkg.label} package${distTag ? ` (tag: ${distTag})` : ""}`,
-  );
+  logStep(4, total, `Publishing ${pkg.label} package${distTag ? ` (tag: ${distTag})` : ""}`);
   publishTarball(tarball, distTag);
   console.log(`\n${pkg.label} package published successfully.`);
 }
@@ -482,11 +452,9 @@ function main(): void {
   console.log(`npm user: ${npmUser}`);
   console.log(`repository: ${PROJECT_ROOT}`);
 
-  buildPrivateDependencies();
-
   if (command === "check") {
-    for (const framework of FRAMEWORKS) {
-      preparePackage(getPackageConfig(framework.id), {
+    for (const pkgMeta of PACKAGES) {
+      preparePackage(getPackageConfig(pkgMeta.id), {
         publish: false,
         tagOverride,
       });
@@ -497,18 +465,14 @@ function main(): void {
 
   if (command === "all") {
     const published: string[] = [];
-    for (const framework of FRAMEWORKS) {
-      const pkg = getPackageConfig(framework.id);
+    for (const pkgMeta of PACKAGES) {
+      const pkg = getPackageConfig(pkgMeta.id);
       try {
         preparePackage(pkg, { publish: true, tagOverride });
         published.push(`${pkg.manifest.name}@${pkg.manifest.version}`);
       } catch (error) {
         console.error("\n=== Publish summary ===");
-        console.error(
-          `Published: ${
-            published.length > 0 ? published.join(", ") : "(none)"
-          }`,
-        );
+        console.error(`Published: ${published.length > 0 ? published.join(", ") : "(none)"}`);
         console.error(`Failed: ${pkg.manifest.name}@${pkg.manifest.version}`);
         console.error(
           "Note: npm publishing is not atomic. Successful packages above remain published.",
@@ -529,8 +493,6 @@ function main(): void {
 try {
   main();
 } catch (error) {
-  console.error(
-    `\nError: ${error instanceof Error ? error.message : String(error)}`,
-  );
+  console.error(`\nError: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }

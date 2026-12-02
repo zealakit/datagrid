@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { ROOT } from "./vendor-private-packages.ts";
+import { ROOT } from "./lib-dist.ts";
 
 const PACKAGES_DIR = join(ROOT, "packages");
 const PUBLIC_ADAPTERS = new Set(["react", "vue", "svelte", "vanilla"]);

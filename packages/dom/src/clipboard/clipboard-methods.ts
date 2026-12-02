@@ -1,5 +1,5 @@
-import { parseClipboardText } from "@zealakit/datagrid-core/clipboard";
-import type { GridStore } from "@zealakit/datagrid-core/grid";
+import { parseClipboardText } from "@zealakit/datagrid/clipboard";
+import type { GridStore } from "@zealakit/datagrid/grid";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import {
   clipboardDimensions,

@@ -4,7 +4,7 @@
 
 - **Product:** Zealakit Data Grid (`zealakit-datagrid` / Zealagrid)
 - **Primary Public Package:** `@zealakit/datagrid-react` (`v1.0.0-beta.1`, MIT license, ESM, `"sideEffects": false`)
-- **Vendored Private Packages:** `@zealakit/datagrid-core`, `@zealakit/datagrid-dom` (vendored into `dist/vendor/{core,dom}` at pack time; never published separately)
+- **Vendored Private Packages:** `@zealakit/datagrid`, `@zealakit/datagrid-dom` (vendored into `dist/vendor/{core,dom}` at pack time; never published separately)
 - **Sibling Adapter Packages:** `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla` (see Section 8 on publishability status)
 - **Required Peer Dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`)
 - **Runtime & Workspace Baseline:** Node `>=22.12.0`, `pnpm@12.14.0`, TypeScript-only source (`^7.0.2`)
@@ -60,7 +60,7 @@ Zealakit Data Grid is a **headless-first, spreadsheet-capable React data grid**.
 
 ### 3.3 AI Coding Agent Golden Rules & Forbidden Patterns
 
-- **Never** import `@zealakit/datagrid-core` or `@zealakit/datagrid-dom` directly in consumer/app code; import exclusively from `@zealakit/datagrid-react`.
+- **Never** import `@zealakit/datagrid` or `@zealakit/datagrid-dom` directly in consumer/app code; import exclusively from `@zealakit/datagrid-react`.
 - **Never** mutate source rows inside an editor draft; drafts live only in the Core editing session until `commitEdit` / `commitCellChanges` succeeds.
 - **Never** pass both `instance` and managed props (`rows`, `columns`, `getRowId`, `onCellChange`, `onCellsChange`, `defaultActiveCell`, `editable`, `clipboard`, `history`) to `<DataGrid>` (throws synchronously in `packages/react/src/components/prebuilt/data-grid.tsx`).
 - **Never** combine `grouping` and `tree` modules on the same grid (both register a `group` view stage and throw `DG0011`).

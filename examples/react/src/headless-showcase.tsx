@@ -250,9 +250,7 @@ export function HeadlessShowcase() {
           </colgroup>
           <GridHeader as="thead">
             <GridHeaderRow as="tr" rowIndex={1}>
-              <GridCornerHeader as="th">
-                #
-              </GridCornerHeader>
+              <GridCornerHeader as="th">#</GridCornerHeader>
               {columnIds.map((columnId, columnIndex) => {
                 const dir = sort.sorting.find((item) => item.columnId === columnId)?.direction;
                 return (

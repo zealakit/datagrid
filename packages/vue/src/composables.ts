@@ -8,7 +8,7 @@ import {
   watch,
 } from "vue";
 import type { ComputedRef, MaybeRefOrGetter, Ref } from "vue";
-import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid/foundation";
 import {
   createCellStateReader,
   getDataGridCellAttrs,

@@ -1,6 +1,6 @@
-import { guardFormulaText, serializeClipboardData } from "@zealakit/datagrid-core/clipboard";
-import type { ClipboardCell, ClipboardData } from "@zealakit/datagrid-core/clipboard";
-import { parseCsv, serializeCsv } from "@zealakit/datagrid-core/serialization";
+import { guardFormulaText, serializeClipboardData } from "@zealakit/datagrid/clipboard";
+import type { ClipboardCell, ClipboardData } from "@zealakit/datagrid/clipboard";
+import { parseCsv, serializeCsv } from "@zealakit/datagrid/serialization";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,

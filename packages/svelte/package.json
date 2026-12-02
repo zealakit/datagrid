@@ -52,14 +52,16 @@
     "clean": "rm -rf dist",
     "prepack": "pnpm run build"
   },
+  "dependencies": {},
   "peerDependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.1",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "svelte": "^5.20.0"
   },
   "devDependencies": {
     "@sveltejs/package": "^3.0.2",
     "@sveltejs/vite-plugin-svelte": "^6.2.1",
-    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "jsdom": "catalog:",

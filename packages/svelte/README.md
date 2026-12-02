@@ -9,11 +9,11 @@ Svelte 5 adapter for Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, comp
 ## Installation
 
 ```bash
-npm install @zealakit/datagrid-svelte @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
 - **Peer dependencies:** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
-- Do not install `@zealakit/datagrid-core` or `@zealakit/datagrid-dom` — both are vendored automatically.
+- `@zealakit/datagrid`, `@zealakit/ui-engine`, and `svelte` are declared as peer dependencies.
 - Import everything from `"@zealakit/datagrid-svelte"` (no subpath imports).
 
 ## Quick Start

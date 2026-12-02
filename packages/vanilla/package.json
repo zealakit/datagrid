@@ -49,11 +49,13 @@
     "clean": "rm -rf dist",
     "prepack": "pnpm run build"
   },
+  "dependencies": {},
   "peerDependencies": {
+    "@zealakit/datagrid": "^1.0.0-beta.1",
     "@zealakit/ui-engine": "^1.0.0-beta.1"
   },
   "devDependencies": {
-    "@zealakit/datagrid-core": "workspace:*",
+    "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
     "jsdom": "catalog:",

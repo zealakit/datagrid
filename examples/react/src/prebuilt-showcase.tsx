@@ -148,9 +148,7 @@ function GridInspectorBar({ grid }: { readonly grid: DataGridInstance<OrderRow, 
         <span>
           Active:{" "}
           <code>
-            {state.activeCell
-              ? `${state.activeCell.rowId} · ${state.activeCell.columnId}`
-              : "none"}
+            {state.activeCell ? `${state.activeCell.rowId} · ${state.activeCell.columnId}` : "none"}
           </code>
         </span>
         <span>
@@ -163,7 +161,9 @@ function GridInspectorBar({ grid }: { readonly grid: DataGridInstance<OrderRow, 
         </span>
         <span>
           Editing:{" "}
-          <code>{state.editing ? `${state.editing.cell.columnId} (${state.editing.status})` : "idle"}</code>
+          <code>
+            {state.editing ? `${state.editing.cell.columnId} (${state.editing.status})` : "idle"}
+          </code>
         </span>
         <span>
           State v<code>{state.version}</code>
@@ -188,9 +188,11 @@ export function PrebuiltShowcase() {
   const [paginate, setPaginate] = useState(true);
   const [locale, setLocale] = useState<"en" | "vi">("en");
   const [rows, setRows] = useState<readonly OrderRow[]>(() => createOrders(150));
-  const [gridInstance, setGridInstance] = useState<DataGridInstance<OrderRow, string, string> | null>(
-    null,
-  );
+  const [gridInstance, setGridInstance] = useState<DataGridInstance<
+    OrderRow,
+    string,
+    string
+  > | null>(null);
 
   const getRowId = useCallback((row: OrderRow) => row.id, []);
 

@@ -8,16 +8,15 @@ Zealakit Data Grid（**Zealagrid**）是一个**无头优先（headless-first）
 
 ## 官方包（`v1.0.0-beta.1`）
 
-安装对应技术栈的适配器，并同时安装 `@zealakit/ui-engine`（仅用于无障碍实时播报 `announce` 和浮层/Escape 栈 `createLayer`，不包含任何样式或主题）：
+安装 `@zealakit/datagrid` 用于无头核心用法，或安装对应技术栈的适配器，并同时安装 `@zealakit/datagrid` 和 `@zealakit/ui-engine`（仅用于无障碍实时播报 `announce` 和浮层/Escape 栈 `createLayer`，不包含任何样式或主题）：
 
 | 包名 | 技术栈 | 安装命令 | 文档与 AI Skill |
 | --- | --- | --- | --- |
-| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) | React 18 & 19 | `npm i @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
-| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md) | Vue 3.5+ | `npm i @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
-| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md) | Svelte 5 | `npm i @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
-| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md) | Vanilla DOM / TS | `npm i @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
-
-> **说明：** `@zealakit/datagrid-core` 和 `@zealakit/datagrid-dom` 为内部私有包，已自动内置打包进各适配器中。请勿直接安装它们，所有 API 和类型均从适配器根入口导入（不支持子路径导入）。
+| [`@zealakit/datagrid`](https://github.com/zealakit/datagrid/blob/main/packages/core/README_CN.md) | Headless Core (TS/JS) | `pnpm add @zealakit/datagrid` | [Core 文档](https://github.com/zealakit/datagrid/blob/main/packages/core/README_CN.md) |
+| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) | React 18 & 19 | `pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
+| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md) | Vue 3.5+ | `pnpm add @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
+| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md) | Svelte 5 | `pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
+| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md) | Vanilla DOM / TS | `pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
 
 ## 三层渐进式 API
 
@@ -32,7 +31,7 @@ Zealakit Data Grid（**Zealagrid**）是一个**无头优先（headless-first）
 ## 60 秒快速上手（React）
 
 ```bash
-npm install @zealakit/datagrid-react @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

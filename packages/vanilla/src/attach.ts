@@ -1,5 +1,5 @@
 import { announce as announceToPage, createLayer } from "@zealakit/ui-engine";
-import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid/foundation";
 import { createDataGrid as createDataGridRuntime } from "@zealakit/datagrid-dom/grid/create-data-grid";
 import { attachGridInteractions } from "@zealakit/datagrid-dom/interaction/attach-grid";
 import { subscribeGridAnnouncements } from "@zealakit/datagrid-dom/shared/announcement-events";

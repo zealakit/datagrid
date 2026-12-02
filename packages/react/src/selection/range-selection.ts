@@ -1,7 +1,7 @@
 import { useDataGridCapabilities } from "../state/hooks.js";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from "react";
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,

@@ -307,7 +307,7 @@ for (const rules of [coreRules, reactRules]) {
     }
 
     // Rule 4: React reaches core only through domain subpaths (or type-only imports).
-    if (rules.name === "react" && edge.specifier === "@zealakit/datagrid-core" && !edge.typeOnly) {
+    if (rules.name === "react" && edge.specifier === "@zealakit/datagrid" && !edge.typeOnly) {
       report("react: core via root entry", `${rel(edge.from)}`);
     }
 

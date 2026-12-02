@@ -20,6 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-react": "workspace:*",
     "next": "^16.0.0",
     "react": "catalog:",

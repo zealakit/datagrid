@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { packVendoredTarball } from "./pack-packages.ts";
+import { packPackage } from "./pack-packages.ts";
 
 /**
  * Installs the packed React adapter into a clean consumer with a specific React and TypeScript
@@ -26,7 +26,8 @@ const packDir = mkdtempSync(join(tmpdir(), "datagrid-pack-"));
 const consumer = mkdtempSync(join(tmpdir(), "datagrid-compat-"));
 
 try {
-  const tarball = packVendoredTarball(packDir);
+  const coreTarball = packPackage("@zealakit/datagrid", packDir);
+  const reactTarball = packPackage("@zealakit/datagrid-react", packDir);
 
   writeFileSync(
     join(consumer, "package.json"),
@@ -38,7 +39,8 @@ try {
       "install",
       "--no-audit",
       "--no-fund",
-      tarball,
+      coreTarball,
+      reactTarball,
       `react@${react}`,
       `react-dom@${react}`,
       `@types/react@${react}`,

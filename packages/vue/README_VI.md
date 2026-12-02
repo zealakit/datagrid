@@ -9,13 +9,13 @@ Adapter Vue 3 cho Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, các Ba
 ## Cài đặt
 
 ```bash
-npm install @zealakit/datagrid-vue @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine
 # Tùy chọn (khuyên dùng để validate ô/form trong Vue):
 npm install vee-validate
 ```
 
 - **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
-- Không cài đặt `@zealakit/datagrid-core` hoặc `@zealakit/datagrid-dom` — cả hai đã được đóng gói sẵn.
+- `@zealakit/datagrid`, `@zealakit/ui-engine`, và `vue` là peer dependencies; `@zealakit/datagrid-dom` đã được đóng gói sẵn, không cần cài đặt riêng.
 - Luôn import từ `"@zealakit/datagrid-vue"` (không dùng subpath import).
 
 ## Bắt đầu nhanh (Chế độ Managed)

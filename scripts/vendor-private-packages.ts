@@ -21,23 +21,18 @@ export type ExportsMap = Record<string, unknown>;
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 export const PRIVATE_PACKAGES: readonly PrivatePackage[] = [
-  { name: "@zealakit/datagrid-core", dir: "packages/core", vendorDir: "dist/vendor/core" },
   { name: "@zealakit/datagrid-dom", dir: "packages/dom", vendorDir: "dist/vendor/dom" },
 ];
 
 const REWRITE_EXTENSIONS = [".js", ".d.ts", ".svelte"];
-const specifierPattern = (): RegExp =>
-  /(["'])(@zealakit\/datagrid-(?:core|dom))((?:\/[\w.-]+)*)\1/g;
+const specifierPattern = (): RegExp => /(["'])(@zealakit\/datagrid-dom)((?:\/[\w.-]+)*)\1/g;
 
-function run(command: string, args: string[], cwd: string): string {
-  const result = spawnSync(command, args, { cwd, encoding: "utf8" });
+function run(command: string, args: string[], cwd: string): void {
+  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
   if (result.error) throw result.error;
   if (result.status !== 0) {
-    throw new Error(
-      `${command} ${args.join(" ")} failed (${result.status}): ${(result.stderr || result.stdout || "").trim()}`,
-    );
+    throw new Error(`${command} ${args.join(" ")} failed (${result.status})`);
   }
-  return result.stdout.trim();
 }
 
 function walk(dir: string): string[] {
@@ -57,9 +52,8 @@ function pickTarget(entry: unknown): string | undefined {
 }
 
 /**
- * Map an export key (`"."`, `"./foundation"`, `"./types/index"`) of a private package to its file
- * inside that package's `dist`, e.g. `"./foundation"` -> `"foundation/index.js"`.
- * Supports exact keys and `*` wildcard keys such as `"./*"`.
+ * Map an export key (`"./types/index"`, etc.) of a private package to its file inside that
+ * package's `dist`, e.g. `"./types/index"` -> `"types/index.js"`.
  */
 export function resolveExport(
   name: string,
@@ -92,9 +86,8 @@ export function resolveExport(
 }
 
 /**
- * Rewrite every private-package specifier in `source` (the file `fromFile`) to a relative path into
- * that package's vendor folder under `packageRoot`. Throws when a reference remains that is not a
- * quoted string literal (for example a template literal).
+ * Rewrite every `@zealakit/datagrid-dom` specifier in `source` (the file `fromFile`) to a
+ * relative path into `dist/vendor/dom`. Core `@zealakit/datagrid` remains an external peer.
  */
 export function rewriteSpecifiers(
   source: string,
@@ -102,7 +95,7 @@ export function rewriteSpecifiers(
   packageRoot: string,
   exportsByName: Record<string, ExportsMap | undefined>,
 ): string {
-  if (!source.includes("@zealakit/datagrid-")) return source;
+  if (!source.includes("@zealakit/datagrid-dom")) return source;
   const next = source.replace(
     specifierPattern(),
     (_match, quote: string, name: string, sub: string) => {
@@ -114,7 +107,7 @@ export function rewriteSpecifiers(
       return `${quote}${target}${quote}`;
     },
   );
-  if (/`@zealakit\/datagrid-(?:core|dom)/.test(next)) {
+  if (/`@zealakit\/datagrid-dom/.test(next)) {
     throw new Error(`${fromFile} references a private package in a form this step cannot rewrite.`);
   }
   return next;
@@ -132,8 +125,8 @@ function readManifest(path: string): PackageManifest {
 }
 
 /**
- * Replace `tarball` (produced by `pnpm pack` for @zealakit/datagrid-react) with a self-contained copy.
- * Returns the same path.
+ * Replace an adapter `tarball` with a copy that vendors `@zealakit/datagrid-dom` under
+ * `dist/vendor/dom` while keeping `@zealakit/datagrid` and `@zealakit/ui-engine` external.
  */
 export function vendorIntoTarball(tarball: string): string {
   const manifests: Record<string, PackageManifest> = {};
@@ -172,7 +165,9 @@ export function vendorIntoTarball(tarball: string): string {
       }
     }
     if (rewritten === 0) {
-      throw new Error("No private-package specifier was rewritten; the build output looks wrong.");
+      throw new Error(
+        "No @zealakit/datagrid-dom specifier was rewritten; the build output looks wrong.",
+      );
     }
 
     const manifestPath = join(packageRoot, "package.json");
@@ -181,11 +176,8 @@ export function vendorIntoTarball(tarball: string): string {
     if (manifest.dependencies && Object.keys(manifest.dependencies).length === 0) {
       delete manifest.dependencies;
     }
-    // A published tarball must not carry workspace-only dev links (the engine link,
-    // the private packages); consumers never install devDependencies.
     delete manifest.devDependencies;
     for (const pkg of PRIVATE_PACKAGES) {
-      // Private packages' own runtime dependencies become the adapter's (both have none today).
       for (const [dep, range] of Object.entries(manifests[pkg.name]?.dependencies ?? {})) {
         manifest.dependencies = { ...(manifest.dependencies ?? {}), [dep]: range };
       }
@@ -193,18 +185,7 @@ export function vendorIntoTarball(tarball: string): string {
     writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`);
 
     rmSync(tarball);
-    const packedName = run(
-      "npm",
-      ["pack", packageRoot, "--ignore-scripts", "--pack-destination", outDir],
-      ROOT,
-    )
-      .split("\n")
-      .pop();
-    if (packedName !== basename(tarball)) {
-      throw new Error(
-        `Repacked tarball name changed: expected ${basename(tarball)}, got ${packedName}.`,
-      );
-    }
+    run("tar", ["-czf", tarball, "-C", staging, "package"], ROOT);
     return tarball;
   } finally {
     rmSync(staging, { recursive: true, force: true });

@@ -7,7 +7,7 @@
 Zealakit Data Grid enforces a strict one-way dependency flow (`core → dom → adapters`):
 
 ```text
-@zealakit/datagrid-core (private, DOM-free, framework-agnostic)
+@zealakit/datagrid (private, DOM-free, framework-agnostic)
           │
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
@@ -20,7 +20,7 @@ Zealakit Data Grid enforces a strict one-way dependency flow (`core → dom → 
 
 | Package | Path | Visibility | Role & Build |
 | --- | --- | --- | --- |
-| `@zealakit/datagrid-core` | [`packages/core`](../packages/core/package.json) | `private: true` | Pure TypeScript engine across 18 subpath-exported domain folders (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
+| `@zealakit/datagrid` | [`packages/core`](../packages/core/package.json) | `private: true` | Pure TypeScript engine across 18 subpath-exported domain folders (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../packages/dom/package.json) | `private: true` | Framework-free runtime (`clipboard`, `diagnostics`, `fill`, `grid`, `interaction`, `keyboard`, `selection`, `server`, `shared`, `sizing`, `state`, `tanstack`, `types`) + shared adapter conformance suite (`packages/dom/tests/conformance`). |
 | `@zealakit/datagrid-react` | [`packages/react`](../packages/react/package.json) | Public (`1.0.0-beta.1`) | Primary React adapter. `core` and `dom` are `devDependencies` vendored into `dist/vendor/{core,dom}` at pack time. |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | See Section 6 | Sibling adapters sharing `dom` and passing `packages/dom/tests/conformance`. |
@@ -167,8 +167,8 @@ Command results return discriminated status objects rather than throwing for exp
 2. **Pack-Time Vendoring ([`scripts/vendor-private-packages.ts`](../scripts/vendor-private-packages.ts))**:
    - Unpacks the adapter's `pnpm pack` tarball into a temporary staging directory.
    - Copies `packages/core/dist` → `package/dist/vendor/core` and `packages/dom/dist` → `package/dist/vendor/dom`.
-   - Rewrites all quoted `@zealakit/datagrid-core` and `@zealakit/datagrid-dom` specifiers in `.js`, `.d.ts`, and `.svelte` files to relative paths into `dist/vendor/{core,dom}` (throws if 0 specifiers were rewritten or any non-literal template specifier remains).
-   - Strips `@zealakit/datagrid-core`, `@zealakit/datagrid-dom`, and all `devDependencies` from the packed `package.json`, merges any runtime `dependencies` from `core`/`dom`, and repacks via `npm pack --ignore-scripts`.
+   - Rewrites all quoted `@zealakit/datagrid` and `@zealakit/datagrid-dom` specifiers in `.js`, `.d.ts`, and `.svelte` files to relative paths into `dist/vendor/{core,dom}` (throws if 0 specifiers were rewritten or any non-literal template specifier remains).
+   - Strips `@zealakit/datagrid`, `@zealakit/datagrid-dom`, and all `devDependencies` from the packed `package.json`, merges any runtime `dependencies` from `core`/`dom`, and repacks via `npm pack --ignore-scripts`.
 
 ### 4.2 Quality, Budget & API Verification Gates
 

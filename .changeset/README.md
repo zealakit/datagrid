@@ -9,5 +9,5 @@ This directory holds changesets for releases.
 
 Only the public framework adapters (`@zealakit/datagrid-react`, `@zealakit/datagrid-vue`,
 `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla`) are publishable. The private Core
-(`@zealakit/datagrid-core`) and DOM (`@zealakit/datagrid-dom`) packages are intentionally excluded
+(`@zealakit/datagrid`) and DOM (`@zealakit/datagrid-dom`) packages are intentionally excluded
 from publishing and are vendored into adapter tarballs at pack time.

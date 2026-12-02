@@ -8,16 +8,15 @@ Zealakit Data Grid (**Zealagrid**) là thư viện bảng dữ liệu **headless
 
 ## Các gói (`v1.0.0-beta.1`)
 
-Cài đặt adapter cho framework bạn dùng cùng với `@zealakit/ui-engine` (chỉ dùng cho thông báo trợ năng live-region và quản lý lớp phủ/phím Escape — không áp đặt giao diện hay theme):
+Cài đặt `@zealakit/datagrid` nếu chỉ dùng lõi headless, hoặc cài đặt adapter cho framework bạn dùng cùng với `@zealakit/datagrid`, và `@zealakit/ui-engine` (chỉ dùng cho thông báo trợ năng live-region và quản lý lớp phủ/phím Escape — không áp đặt giao diện hay theme):
 
 | Gói | Framework | Cài đặt | Hướng dẫn & AI Skill |
 | --- | --- | --- | --- |
-| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) | React 18 & 19 | `npm i @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
-| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md) | Vue 3.5+ | `npm i @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
-| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) | Svelte 5 | `npm i @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
-| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md) | Vanilla DOM / TS | `npm i @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
-
-> **Lưu ý:** `@zealakit/datagrid-core` và `@zealakit/datagrid-dom` là các gói nội bộ (private) và đã được đóng gói sẵn bên trong từng adapter. Không cài đặt trực tiếp hai gói này, và luôn import mọi API từ entry point gốc của adapter (không dùng subpath import).
+| [`@zealakit/datagrid`](https://github.com/zealakit/datagrid/blob/main/packages/core/README_VI.md) | Headless Core (TS/JS) | `pnpm add @zealakit/datagrid` | [Hướng dẫn Core](https://github.com/zealakit/datagrid/blob/main/packages/core/README_VI.md) |
+| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) | React 18 & 19 | `pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
+| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md) | Vue 3.5+ | `pnpm add @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
+| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) | Svelte 5 | `pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
+| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md) | Vanilla DOM / TS | `pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
 
 ## Ba cấp độ API lũy tiến
 
@@ -32,7 +31,7 @@ Mọi framework adapter đều cung cấp 3 cấp độ trên cùng một instan
 ## Bắt đầu nhanh trong 60 giây (React)
 
 ```bash
-npm install @zealakit/datagrid-react @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

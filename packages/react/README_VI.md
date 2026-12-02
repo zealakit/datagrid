@@ -11,7 +11,7 @@ Engine lõi độc lập framework được đóng gói sẵn bên trong gói n�
 ## Cài đặt
 
 ```bash
-npm install @zealakit/datagrid-react @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 Yêu cầu:
@@ -19,7 +19,7 @@ Yêu cầu:
 - React và React DOM `^18.0.0 || ^19.0.0`
 - `@zealakit/ui-engine` `^1.0.0-beta.1` (thông báo trợ năng & quản lý lớp phủ)
 - Bundler hoặc Node runtime hỗ trợ ESM
-- Core và DOM runtime đã được đóng gói sẵn bên trong; không cài đặt `@zealakit/datagrid-core` hoặc `@zealakit/datagrid-dom`
+- `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, và `react-dom` là peer dependencies; `@zealakit/datagrid-dom` là runtime nội bộ được đóng gói sẵn, không cần cài đặt riêng
 
 ## Ba cấp độ API
 

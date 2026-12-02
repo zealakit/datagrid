@@ -1,8 +1,8 @@
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
-import { createGridStore } from "@zealakit/datagrid-core/grid";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
+import { createGridStore } from "@zealakit/datagrid/grid";
 import { CORE_MODULE } from "../shared/core-module.js";
-import { applyRowPatch } from "@zealakit/datagrid-core/view";
-import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid-core/view";
+import { applyRowPatch } from "@zealakit/datagrid/view";
+import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid/view";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { toHistoryResult } from "../shared/commands.js";
 import { createFillMethods } from "../fill/fill-methods.js";

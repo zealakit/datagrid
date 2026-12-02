@@ -9,11 +9,11 @@ Adapter DOM thuần (không cần framework UI) cho Zealakit Data Grid (Zealagri
 ## Cài đặt
 
 ```bash
-npm install @zealakit/datagrid-vanilla @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
 - **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.1`).
-- Không cài đặt `@zealakit/datagrid-core` hoặc `@zealakit/datagrid-dom` — cả hai đã được đóng gói sẵn.
+- `@zealakit/datagrid` và `@zealakit/ui-engine` là peer dependencies; `@zealakit/datagrid-dom` đã được đóng gói sẵn, không cần cài đặt riêng.
 - Luôn import từ `"@zealakit/datagrid-vanilla"` (không dùng subpath import).
 
 ## Bắt đầu nhanh

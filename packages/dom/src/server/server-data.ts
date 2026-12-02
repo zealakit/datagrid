@@ -1,8 +1,5 @@
-import {
-  createDataSourceController,
-  createPendingWrites,
-} from "@zealakit/datagrid-core/data-source";
-import type { DataSourceController } from "@zealakit/datagrid-core/data-source";
+import { createDataSourceController, createPendingWrites } from "@zealakit/datagrid/data-source";
+import type { DataSourceController } from "@zealakit/datagrid/data-source";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,

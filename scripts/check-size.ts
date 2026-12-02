@@ -5,9 +5,9 @@ import { gzipSync } from "node:zlib";
 import { distJsText } from "./lib-dist.ts";
 
 /**
- * Shipped size budget (gzip of every `.js` file in the core, dom and react dists, which is what the
- * vendored tarball contains). Fails when growth exceeds `toleranceRatio` over the committed
- * baseline. `--update` records the current size as the new baseline.
+ * Shipped size budget (gzip of every `.js` file in the core, dom and react dists). Fails when
+ * growth exceeds `toleranceRatio` over the committed baseline. `--update` records the current size
+ * as the new baseline.
  */
 const root = process.cwd();
 const budgetPath = join(root, "scripts/size-budget.json");

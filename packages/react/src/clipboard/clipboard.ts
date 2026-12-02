@@ -5,8 +5,8 @@ import {
   parseClipboardHtml,
   parseClipboardText,
   serializeClipboardHtml,
-} from "@zealakit/datagrid-core/clipboard";
-import type { ClipboardData } from "@zealakit/datagrid-core/clipboard";
+} from "@zealakit/datagrid/clipboard";
+import type { ClipboardData } from "@zealakit/datagrid/clipboard";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { isEditorTarget } from "../shared/editor-target.js";
 import { warnOnce } from "../diagnostics/diagnostics.js";

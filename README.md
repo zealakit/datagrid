@@ -8,16 +8,15 @@ Zealakit Data Grid (**Zealagrid**) is a **headless-first, spreadsheet-capable** 
 
 ## Packages (`v1.0.0-beta.1`)
 
-Install the adapter for your stack alongside `@zealakit/ui-engine` (used strictly for accessible live-region announcements and overlay/Escape stacking — zero styling):
+Install `@zealakit/datagrid` for headless core usage, or install your framework adapter alongside `@zealakit/datagrid`, and `@zealakit/ui-engine` (used strictly for accessible live-region announcements and overlay/Escape stacking — zero styling):
 
 | Package | Stack | Install | Guide & AI Skill |
 | --- | --- | --- | --- |
-| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) | React 18 & 19 | `npm i @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
-| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README.md) | Vue 3.5+ | `npm i @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
-| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README.md) | Svelte 5 | `npm i @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
-| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README.md) | Vanilla DOM / TS | `npm i @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
-
-> **Note:** `@zealakit/datagrid-core` and `@zealakit/datagrid-dom` are private and vendored automatically into every adapter. Never install them directly, and always import everything from your adapter's root entry point (no subpath imports).
+| [`@zealakit/datagrid`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) | Headless Core (TS/JS) | `pnpm add @zealakit/datagrid` | [Core Guide](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) |
+| [`@zealakit/datagrid-react`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) | React 18 & 19 | `pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine` | [React Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-react.md) |
+| [`@zealakit/datagrid-vue`](https://github.com/zealakit/datagrid/blob/main/packages/vue/README.md) | Vue 3.5+ | `pnpm add @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine` | [Vue Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vue.md) |
+| [`@zealakit/datagrid-svelte`](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README.md) | Svelte 5 | `pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine` | [Svelte Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-svelte.md) |
+| [`@zealakit/datagrid-vanilla`](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README.md) | Vanilla DOM / TS | `pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine` | [Vanilla Skill](https://github.com/zealakit/datagrid/blob/main/skills/datagrid-vanilla.md) |
 
 ## Three Progressive API Levels
 
@@ -32,7 +31,7 @@ Every framework adapter exposes the same three layers over one shared engine ins
 ## 60-Second Quick Start (React)
 
 ```bash
-npm install @zealakit/datagrid-react @zealakit/ui-engine
+pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
 ```tsx

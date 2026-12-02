@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { announce as announceToPage } from "@zealakit/ui-engine";
-import { cellAddressesEqual } from "@zealakit/datagrid-core/foundation";
+import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { subscribeGridAnnouncements } from "../shared/announcement-events.js";
 import type {
   DataGrid,

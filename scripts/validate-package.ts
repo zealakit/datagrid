@@ -4,12 +4,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { distJsText, walkFiles } from "./lib-dist.ts";
-import { packVendoredTarball } from "./pack-packages.ts";
+import { distJsText } from "./lib-dist.ts";
+import { packAllTarballs } from "./pack-packages.ts";
 
 const root = process.cwd();
 const reactDir = join(root, "packages/react");
 const coreDir = join(root, "packages/core");
+const domDir = join(root, "packages/dom");
 const vueDir = join(root, "packages/vue");
 const svelteDir = join(root, "packages/svelte");
 
@@ -147,15 +148,18 @@ const expectedRuntimeExports = [
 ] as const;
 
 const corePackage = readJson(join(coreDir, "package.json"));
+const domPackage = readJson(join(domDir, "package.json"));
 const vuePackage = readJson(join(vueDir, "package.json"));
 const sveltePackage = readJson(join(svelteDir, "package.json"));
 const reactPackage = readJson(join(reactDir, "package.json"));
 
-assert.equal(corePackage.name, "@zealakit/datagrid-core");
+assert.equal(corePackage.name, "@zealakit/datagrid");
+assert.equal(domPackage.name, "@zealakit/datagrid-dom");
 assert.equal(vuePackage.name, "@zealakit/datagrid-vue");
 assert.equal(sveltePackage.name, "@zealakit/datagrid-svelte");
 assert.equal(reactPackage.name, "@zealakit/datagrid-react");
-assert.equal(corePackage.private, true, "Core must remain private");
+assert.equal(corePackage.private, false, "Core must be publishable");
+assert.equal(domPackage.private, true, "DOM must remain private and vendored into adapters");
 assert.notEqual(vuePackage.private, true, "Vue adapter must be publishable");
 assert.notEqual(sveltePackage.private, true, "Svelte adapter must be publishable");
 assert.notEqual(reactPackage.private, true, "React adapter must be publishable");
@@ -208,6 +212,10 @@ assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/ui-engine"],
   "^1.0.0-beta.1",
 );
+assert.equal(
+  (reactPackage.peerDependencies as Record<string, string>)["@zealakit/datagrid"],
+  "^1.0.0-beta.1",
+);
 
 const declarationPath = join(reactDir, ".api/index.d.ts");
 const runtimePath = join(reactDir, "dist/index.js");
@@ -224,8 +232,10 @@ assert.ok(existsSync(runtimePath), "Build dist/index.js first");
 const declaration = readFileSync(declarationPath, "utf8");
 const runtime = distJsText(root);
 assert.ok(
-  !declaration.includes("@zealakit/datagrid-core") && !declaration.includes("packages/core"),
-  "Public declarations must not reference private Core paths",
+  !declaration.includes("@zealakit/datagrid-core") &&
+    !declaration.includes("packages/core") &&
+    !declaration.includes("packages/dom"),
+  "Public declarations must not reference private workspace paths",
 );
 assert.ok(runtime.includes('from "react"'), "Runtime must keep React external");
 assert.ok(
@@ -279,7 +289,7 @@ for (const exportedType of [
   "DataGridCellAddress",
 ]) {
   assert.ok(
-    declaration.includes(`export declare type ${exportedType}`),
+    new RegExp(`export\\s+(?:declare\\s+type\\s+|\\{[^}]*\\b)${exportedType}\\b`).test(declaration),
     `Root declaration is missing public type ${exportedType}`,
   );
 }
@@ -422,34 +432,36 @@ export function App() {
 
 validateConsumerDeclarations();
 
-const tarball = packVendoredTarball(join(root, "artifacts"));
-const tarballListing = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" });
-
-for (const required of [
-  "package/dist/vendor/core/index.js",
-  "package/dist/vendor/dom/types/index.js",
-]) {
-  assert.ok(tarballListing.includes(required), `Vendored tarball missing ${required}`);
-}
-
-// The packed tarball is the artifact consumers install: it must be self-contained.
-const unpacked = mkdtempSync(join(tmpdir(), "datagrid-vendored-"));
-try {
-  execFileSync("tar", ["-xzf", tarball, "-C", unpacked], { cwd: root });
-  for (const file of walkFiles(join(unpacked, "package"))) {
-    if (!/\.(js|d\.ts)$/.test(file)) continue;
-    const text = readFileSync(file, "utf8");
+const tarballs = packAllTarballs(join(root, "artifacts"));
+for (const tarball of tarballs) {
+  const tarballListing = execFileSync("tar", ["-tzf", tarball], { encoding: "utf8" });
+  assert.ok(
+    !tarballListing.includes("dist/vendor/core"),
+    `Tarball must not contain dist/vendor/core: ${tarball}`,
+  );
+  assert.ok(
+    !tarballListing.includes("packages/core/src"),
+    `Tarball must not contain core src: ${tarball}`,
+  );
+  assert.ok(
+    !tarballListing.includes("packages/dom/src"),
+    `Tarball must not contain dom src: ${tarball}`,
+  );
+  const packedManifestText = execFileSync("tar", ["-xOzf", tarball, "package/package.json"], {
+    encoding: "utf8",
+  });
+  const packedManifest = JSON.parse(packedManifestText) as Record<string, unknown>;
+  assert.equal(
+    packedManifest.devDependencies,
+    undefined,
+    `Tarball must strip devDependencies: ${tarball}`,
+  );
+  for (const protocol of ["workspace:", "link:", "file:"]) {
     assert.ok(
-      !/["']@zealakit\/datagrid-(core|dom)/.test(text),
-      `Vendored tarball still imports a private package: ${file}`,
+      !packedManifestText.includes(protocol),
+      `Tarball manifest must not contain ${protocol}: ${tarball}`,
     );
   }
-  assert.ok(
-    !existsSync(join(unpacked, "package", "packages/core/src")),
-    "Vendored tarball must not contain private sources",
-  );
-} finally {
-  rmSync(unpacked, { recursive: true, force: true });
 }
 
 const packOutput = execFileSync("pnpm", ["pack", "--dry-run"], {

@@ -2,12 +2,12 @@ import type {
   HistoryApplyResult,
   HistoryCellChange,
   HistoryOperation,
-} from "@zealakit/datagrid-core/history";
+} from "@zealakit/datagrid/history";
 import type {
   ClearCellsResult,
   ClipboardCopyResult,
   ClipboardData,
-} from "@zealakit/datagrid-core/clipboard";
+} from "@zealakit/datagrid/clipboard";
 import type {
   DataGridCellAddress,
   DataGridCellChangeError,

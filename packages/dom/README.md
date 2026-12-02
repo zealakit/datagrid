@@ -1,5 +1,5 @@
-# `@zealakit/datagrid-dom`
+# @zealakit/datagrid-dom
 
-Private DOM interaction bridge shared internally by `@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, and `@zealakit/datagrid-vanilla`.
+Private internal DOM runtime shared across the framework adapters (`@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, and `@zealakit/datagrid-vanilla`).
 
-This package is vendored into the published adapter packages and is not published directly.
+This package is `private: true` and is **not** published to npm. When packing or publishing any framework adapter, `packages/dom/dist` is vendored automatically into that adapter's `dist/vendor/dom/` directory, while `@zealakit/datagrid` remains an external peer dependency.

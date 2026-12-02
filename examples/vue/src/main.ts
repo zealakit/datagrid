@@ -518,25 +518,29 @@ const HeadlessTab = defineComponent({
               default: () => [
                 h(GridHeader, null, {
                   default: () =>
-                    h(GridHeaderRow, { rowIndex: 1 }, {
-                      default: () =>
-                        columnIds.value.map((colId, idx) =>
-                          h(
-                            GridColumnHeader,
-                            {
-                              key: String(colId),
-                              colIndex: idx + 1,
-                              class: "base-grid-column-header",
-                            },
-                            {
-                              default: () => [
-                                h("span", COLUMN_TITLES[String(colId)] ?? String(colId)),
-                                h(GridColumnResizeHandle, { columnId: colId }),
-                              ],
-                            },
+                    h(
+                      GridHeaderRow,
+                      { rowIndex: 1 },
+                      {
+                        default: () =>
+                          columnIds.value.map((colId, idx) =>
+                            h(
+                              GridColumnHeader,
+                              {
+                                key: String(colId),
+                                colIndex: idx + 1,
+                                class: "base-grid-column-header",
+                              },
+                              {
+                                default: () => [
+                                  h("span", COLUMN_TITLES[String(colId)] ?? String(colId)),
+                                  h(GridColumnResizeHandle, { columnId: colId }),
+                                ],
+                              },
+                            ),
                           ),
-                        ),
-                    }),
+                      },
+                    ),
                 }),
                 h(GridBody, null, {
                   default: () =>
@@ -620,111 +624,130 @@ const BenchmarkTab = defineComponent({
     };
 
     return () =>
-      h("section", { class: "showcase-card", "aria-label": "1k-Row Benchmark and VeeValidate Form" }, [
-        h("div", { class: "showcase-toolbar" }, [
-          h("div", { class: "showcase-actions" }, [
-            h(
-              "button",
-              {
-                type: "button",
-                class: `showcase-btn ${targetCount.value === 1000 ? "showcase-btn--primary" : ""}`,
-                onClick: () => switchCount(1000),
-              },
-              "1,000 Rows",
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                class: `showcase-btn ${targetCount.value === 2500 ? "showcase-btn--primary" : ""}`,
-                onClick: () => switchCount(2500),
-              },
-              "2,500 Rows",
-            ),
-            h("button", { type: "button", class: "showcase-btn", onClick: runBatchEdit }, "Batch Update 50 Rows"),
-            h(
-              "button",
-              {
-                type: "button",
-                class: "showcase-btn",
-                disabled: !history.state.value.canUndo,
-                onClick: () => void grid.undo(),
-              },
-              `Undo (${history.state.value.undoDepth})`,
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                class: "showcase-btn",
-                disabled: !history.state.value.canRedo,
-                onClick: () => void grid.redo(),
-              },
-              `Redo (${history.state.value.redoDepth})`,
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                class: "showcase-btn",
-                onClick: () =>
-                  downloadText("zealagrid-vue-1k.csv", exportDataGridCsv(grid, { bom: true })),
-              },
-              "Export CSV",
-            ),
-            h(
-              "button",
-              { type: "button", class: "showcase-btn", onClick: () => switchCount(targetCount.value) },
-              "Reset / Seed",
-            ),
-          ]),
-
-          h("div", { class: "showcase-status-bar", "aria-live": "polite" }, [
-            h("span", ["Rows: ", h("code", rows.value.length.toLocaleString()), " (Virtualized)"]),
-            h("span", [
-              "Last VeeValidate + Commit: ",
-              h("code", lastTimingMs.value !== null ? `${lastTimingMs.value.toFixed(2)} ms` : "—"),
-            ]),
-            h("span", ["Rejected Edits: ", h("code", String(rejectedCount.value))]),
-            h("span", [
-              "Active: ",
+      h(
+        "section",
+        { class: "showcase-card", "aria-label": "1k-Row Benchmark and VeeValidate Form" },
+        [
+          h("div", { class: "showcase-toolbar" }, [
+            h("div", { class: "showcase-actions" }, [
               h(
-                "code",
-                state.value.activeCell
-                  ? `${state.value.activeCell.rowId} · ${state.value.activeCell.columnId}`
-                  : "none",
+                "button",
+                {
+                  type: "button",
+                  class: `showcase-btn ${targetCount.value === 1000 ? "showcase-btn--primary" : ""}`,
+                  onClick: () => switchCount(1000),
+                },
+                "1,000 Rows",
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: `showcase-btn ${targetCount.value === 2500 ? "showcase-btn--primary" : ""}`,
+                  onClick: () => switchCount(2500),
+                },
+                "2,500 Rows",
+              ),
+              h(
+                "button",
+                { type: "button", class: "showcase-btn", onClick: runBatchEdit },
+                "Batch Update 50 Rows",
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "showcase-btn",
+                  disabled: !history.state.value.canUndo,
+                  onClick: () => void grid.undo(),
+                },
+                `Undo (${history.state.value.undoDepth})`,
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "showcase-btn",
+                  disabled: !history.state.value.canRedo,
+                  onClick: () => void grid.redo(),
+                },
+                `Redo (${history.state.value.redoDepth})`,
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "showcase-btn",
+                  onClick: () =>
+                    downloadText("zealagrid-vue-1k.csv", exportDataGridCsv(grid, { bom: true })),
+                },
+                "Export CSV",
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  class: "showcase-btn",
+                  onClick: () => switchCount(targetCount.value),
+                },
+                "Reset / Seed",
               ),
             ]),
+
+            h("div", { class: "showcase-status-bar", "aria-live": "polite" }, [
+              h("span", [
+                "Rows: ",
+                h("code", rows.value.length.toLocaleString()),
+                " (Virtualized)",
+              ]),
+              h("span", [
+                "Last VeeValidate + Commit: ",
+                h(
+                  "code",
+                  lastTimingMs.value !== null ? `${lastTimingMs.value.toFixed(2)} ms` : "—",
+                ),
+              ]),
+              h("span", ["Rejected Edits: ", h("code", String(rejectedCount.value))]),
+              h("span", [
+                "Active: ",
+                h(
+                  "code",
+                  state.value.activeCell
+                    ? `${state.value.activeCell.rowId} · ${state.value.activeCell.columnId}`
+                    : "none",
+                ),
+              ]),
+            ]),
+
+            h("div", { class: "showcase-error-slot", "aria-live": "polite" }, [
+              validationMessage.value
+                ? h(
+                    "div",
+                    { class: "showcase-error-banner" },
+                    `VeeValidate error: ${validationMessage.value}`,
+                  )
+                : null,
+            ]),
           ]),
 
-          h("div", { class: "showcase-error-slot", "aria-live": "polite" }, [
-            validationMessage.value
-              ? h(
-                  "div",
-                  { class: "showcase-error-banner" },
-                  `VeeValidate error: ${validationMessage.value}`,
-                )
-              : null,
+          h("div", { class: "showcase-grid-scroll" }, [
+            h(
+              DataGrid,
+              {
+                instance: grid,
+                columns: columns as never,
+                virtualize: true,
+                maxHeight: 480,
+                ariaLabel: "1,000-row VeeValidate orders benchmark",
+              },
+              {
+                cell: ({ column, value }: { column: { id: string }; value: unknown }) =>
+                  renderCellDisplay(column.id, value),
+              },
+            ),
           ]),
-        ]),
-
-        h("div", { class: "showcase-grid-scroll" }, [
-          h(
-            DataGrid,
-            {
-              instance: grid,
-              columns: columns as never,
-              virtualize: true,
-              maxHeight: 480,
-              ariaLabel: "1,000-row VeeValidate orders benchmark",
-            },
-            {
-              cell: ({ column, value }: { column: { id: string }; value: unknown }) =>
-                renderCellDisplay(column.id, value),
-            },
-          ),
-        ]),
-      ]);
+        ],
+      );
   },
 });
 
@@ -744,47 +767,51 @@ const App = defineComponent({
               "Headless spreadsheet grid with stable cell identity, explicit editing, clipboard, undo/redo, and VeeValidate.",
             ),
           ]),
-          h("div", { class: "showcase-tabs", role: "tablist", "aria-label": "API Layer Showcase" }, [
-            h(
-              "button",
-              {
-                type: "button",
-                role: "tab",
-                class: "showcase-tab",
-                "aria-selected": String(mode.value === "prebuilt"),
-                onClick: () => {
-                  mode.value = "prebuilt";
+          h(
+            "div",
+            { class: "showcase-tabs", role: "tablist", "aria-label": "API Layer Showcase" },
+            [
+              h(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  class: "showcase-tab",
+                  "aria-selected": String(mode.value === "prebuilt"),
+                  onClick: () => {
+                    mode.value = "prebuilt";
+                  },
                 },
-              },
-              "Prebuilt <DataGrid>",
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                role: "tab",
-                class: "showcase-tab",
-                "aria-selected": String(mode.value === "headless"),
-                onClick: () => {
-                  mode.value = "headless";
+                "Prebuilt <DataGrid>",
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  class: "showcase-tab",
+                  "aria-selected": String(mode.value === "headless"),
+                  onClick: () => {
+                    mode.value = "headless";
+                  },
                 },
-              },
-              "Base <Grid*> + Composables",
-            ),
-            h(
-              "button",
-              {
-                type: "button",
-                role: "tab",
-                class: "showcase-tab",
-                "aria-selected": String(mode.value === "benchmark"),
-                onClick: () => {
-                  mode.value = "benchmark";
+                "Base <Grid*> + Composables",
+              ),
+              h(
+                "button",
+                {
+                  type: "button",
+                  role: "tab",
+                  class: "showcase-tab",
+                  "aria-selected": String(mode.value === "benchmark"),
+                  onClick: () => {
+                    mode.value = "benchmark";
+                  },
                 },
-              },
-              "Benchmark & VeeValidate (1k+)",
-            ),
-          ]),
+                "Benchmark & VeeValidate (1k+)",
+              ),
+            ],
+          ),
         ]),
 
         mode.value === "prebuilt"

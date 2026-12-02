@@ -1,6 +1,6 @@
 import { useCallback, useId, useMemo, useRef, useSyncExternalStore } from "react";
 import { useIsomorphicLayoutEffect } from "../shared/use-isomorphic-layout-effect.js";
-import { createCellAddress } from "@zealakit/datagrid-core/foundation";
+import { createCellAddress } from "@zealakit/datagrid/foundation";
 import { getInternal } from "../shared/internal.js";
 import { createCellStateReader, formatEdges } from "@zealakit/datagrid-dom/state/cell-state";
 import type {
