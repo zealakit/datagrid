@@ -2,6 +2,8 @@
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Svelte 5 adapter for Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, composable Base `<Grid*>` components, and reactive rune-backed readers built on the shared headless engine.
 
 ## Installation

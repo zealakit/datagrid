@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Adapter React cho Zealakit Data Grid (Zealagrid). Cung cấp đầy đủ tương tác bảng tính — chọn ô, chọn vùng, chỉnh sửa trực tiếp, điều hướng bàn phím, clipboard TSV/HTML, hoàn tác/làm lại, sắp xếp, lọc, ảo hóa, kéo đổi kích thước — trong khi giữ nguyên quyền kiểm soát dữ liệu, markup, editor và giao diện cho ứng dụng.
 
 Engine lõi độc lập framework được đóng gói sẵn bên trong gói này. React, React DOM và `@zealakit/ui-engine` (chỉ dùng cho thông báo live-region và lớp phủ/phím Escape) là các peer dependency.

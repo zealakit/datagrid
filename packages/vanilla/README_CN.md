@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md) · **中文**
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid（Zealagrid）的无框架原生 DOM 适配器：命令式网格创建、容器/单元格/编辑器 DOM 绑定、无障碍播报、剪贴板、撤销/重做历史与导出工具，零 UI 框架依赖。
 
 ## 安装

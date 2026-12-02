@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/svelte/README_VI.md) · **中文**
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid（Zealagrid）的 Svelte 5 适配器：基于统一无头引擎提供预构建 `<DataGrid>`、可组合基础组件 `<Grid*>` 以及基于 Svelte 5 Runes 的响应式读取器。
 
 ## 安装

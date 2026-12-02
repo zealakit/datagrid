@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md) · **中文**
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid（**Zealagrid**）是一个**无头优先（headless-first）、支持电子表格级交互**的数据网格库，基于统一的框架无关核心引擎构建。它内置键盘导航、单元格与区域选择、支持异步校验的内联编辑、TSV/HTML 剪贴板、撤销/重做历史、填充柄（fill handle）、排序、过滤、搜索、分组、树形行、分页、虚拟滚动、列宽/行高调整以及 CSV/布局导出，同时数据、DOM 结构、编辑器和样式 100% 由应用自主掌控。
 
 ## 官方包（`v1.0.0-beta.1`）

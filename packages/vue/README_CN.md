@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/vue/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_VI.md) · **中文**
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid（Zealagrid）的 Vue 3 适配器：基于统一无头引擎提供预构建 `<DataGrid>`、可组合基础组件 `<Grid*>` 以及响应式 Composition API Composables。
 
 ## 安装

@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · **中文**
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid（Zealagrid）的 React 适配器。提供电子表格级交互体验——单元格与区域选择、内联编辑、键盘导航、TSV/HTML 剪贴板、撤销/重做、排序、过滤、虚拟滚动、列宽/行高调整——同时将数据、DOM 结构、编辑器和样式完全交由应用掌控。
 
 框架无关的核心引擎已自动内置打包进本包。React、React DOM 与 `@zealakit/ui-engine`（仅用于无障碍播报与浮层/Escape 栈）为 peer dependencies。

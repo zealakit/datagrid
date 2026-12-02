@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/vue/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/vue/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Adapter Vue 3 cho Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, các Base Component `<Grid*>` dễ lắp ghép và bộ Composition API composables trên cùng engine headless.
 
 ## Cài đặt

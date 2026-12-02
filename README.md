@@ -2,6 +2,8 @@
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid (**Zealagrid**) is a **headless-first, spreadsheet-capable** data grid built around one framework-agnostic engine. It gives you keyboard navigation, cell & range selection, inline editing with async validation, TSV/HTML clipboard, undo/redo history, fill handle, sorting, filtering, search, grouping, tree rows, pagination, virtualization, column/row resizing, and CSV/layout export — while keeping your data, markup, editors, and styling 100% application-owned.
 
 ## Packages (`v1.0.0-beta.1`)

@@ -2,6 +2,8 @@
 
 > **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_VI.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Framework-free DOM adapter for Zealakit Data Grid (Zealagrid): imperative grid creation, DOM container/cell/editor attachment, accessible announcements, clipboard, history, and export utilities with zero UI framework dependencies.
 
 ## Installation

@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Zealakit Data Grid (**Zealagrid**) là thư viện bảng dữ liệu **headless-first, hỗ trợ tương tác kiểu bảng tính** được xây dựng trên một engine lõi độc lập framework. Thư viện cung cấp điều hướng bàn phím, chọn ô và vùng ô (range), chỉnh sửa trực tiếp có kiểm tra dữ liệu bất đồng bộ, clipboard TSV/HTML, lịch sử hoàn tác/làm lại (undo/redo), fill handle, sắp xếp, lọc, tìm kiếm, gom nhóm, cây phân cấp (tree), phân trang, ảo hóa (virtualization), kéo đổi kích thước cột/hàng và xuất CSV/layout — trong khi dữ liệu, markup, editor và giao diện (CSS) hoàn toàn thuộc quyền kiểm soát của ứng dụng.
 
 ## Các gói (`v1.0.0-beta.1`)

@@ -2,6 +2,8 @@
 
 > [English](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/vanilla/README_CN.md)
 
+![Zealakit Data Grid cover](https://github.com/zealakit/datagrid/blob/main/assets/images/datagrid-cover.jpg?raw=true)
+
 Adapter DOM thuần (không cần framework UI) cho Zealakit Data Grid (Zealagrid): khởi tạo grid mệnh lệnh, gắn container/ô/editor vào DOM, thông báo trợ năng, clipboard, lịch sử undo/redo và tiện ích xuất dữ liệu.
 
 ## Cài đặt
