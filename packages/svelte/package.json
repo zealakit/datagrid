@@ -60,7 +60,7 @@
   },
   "devDependencies": {
     "@sveltejs/package": "^3.0.2",
-    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
     "@zealakit/ui-engine": "^1.0.0-beta.1",
