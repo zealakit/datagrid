@@ -6,7 +6,7 @@
 
 Zealakit Data Grid (**Zealagrid**) là thư viện bảng dữ liệu **headless-first, hỗ trợ tương tác kiểu bảng tính** được xây dựng trên một engine lõi độc lập framework. Thư viện cung cấp điều hướng bàn phím, chọn ô và vùng ô (range), chỉnh sửa trực tiếp có kiểm tra dữ liệu bất đồng bộ, clipboard TSV/HTML, lịch sử hoàn tác/làm lại (undo/redo), fill handle, sắp xếp, lọc, tìm kiếm, gom nhóm, cây phân cấp (tree), phân trang, ảo hóa (virtualization), kéo đổi kích thước cột/hàng và xuất CSV/layout — trong khi dữ liệu, markup, editor và giao diện (CSS) hoàn toàn thuộc quyền kiểm soát của ứng dụng.
 
-## Các gói (`v1.0.0-beta.1`)
+## Các gói (`v1.0.0-beta.2`)
 
 Cài đặt `@zealakit/datagrid` nếu chỉ dùng lõi headless, hoặc cài đặt adapter cho framework bạn dùng cùng với `@zealakit/datagrid`, và `@zealakit/ui-engine` (chỉ dùng cho thông báo trợ năng live-region và quản lý lớp phủ/phím Escape — không áp đặt giao diện hay theme):
 
@@ -119,7 +119,7 @@ pnpm dev:vanilla  # examples/vanilla (Vanilla DOM + Zod)
 ## Phạm vi và giới hạn
 
 - **Đã bao gồm:** 4 adapter công khai (`react`, `vue`, `svelte`, `vanilla`), pipeline cột/hàng dạng module (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), server block cache (`dataSource`), ảo hóa Fenwick tích hợp (`useDataGridVirtualizer` và tự động ảo hóa khi vượt 1.000 dòng ở Prebuilt), clipboard TSV & HTML `<table>` có bảo vệ công thức (`formulaGuard`), hoàn tác/làm lại theo thao tác, fill handle, đổi kích thước cột/hàng, tương thích TanStack Table và xuất CSV/layout.
-- **Ngoài phạm vi `v1.0.0-beta.1`:** Không tích hợp sẵn trình xuất nhị phân XLSX (ứng dụng tự tạo XLSX qua `getDataGridExportMatrix`), không hỗ trợ chọn nhiều vùng rời rạc (multi-range), không hỗ trợ lịch sử cộng tác/lưu trữ lâu dài (chỉ undo/redo trong bộ nhớ), và không kết hợp đồng thời `grouping` + `tree` (`DG0011`).
+- **Ngoài phạm vi `v1.0.0-beta.2`:** Không tích hợp sẵn trình xuất nhị phân XLSX (ứng dụng tự tạo XLSX qua `getDataGridExportMatrix`), không hỗ trợ chọn nhiều vùng rời rạc (multi-range), không hỗ trợ lịch sử cộng tác/lưu trữ lâu dài (chỉ undo/redo trong bộ nhớ), và không kết hợp đồng thời `grouping` + `tree` (`DG0011`).
 
 ## Giấy phép
 

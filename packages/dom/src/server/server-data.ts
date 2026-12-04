@@ -38,6 +38,7 @@ export function createServerDataGrid<TRow, TRowId, TColumnId>(
   const pending = createPendingWrites<TRowId, TColumnId>();
   const optimistic = options.writes === "optimistic";
   let disposed = false;
+  const pendingTimers = new Set<ReturnType<typeof setTimeout>>();
   let lastRows: readonly TRow[] | null = null;
   let scheduled = false;
 
@@ -215,9 +216,13 @@ export function createServerDataGrid<TRow, TRowId, TColumnId>(
 
     // Core is still finishing the commit (and recording history). Replacing rows now would cancel the
     // edit session, so the cache is updated on the next task.
-    setTimeout(() => {
-      void confirm(id, entries);
+    const timer = setTimeout(() => {
+      pendingTimers.delete(timer);
+      if (!disposed) {
+        void confirm(id, entries);
+      }
     }, 0);
+    pendingTimers.add(timer);
 
     return result;
   }
@@ -304,6 +309,11 @@ export function createServerDataGrid<TRow, TRowId, TColumnId>(
 
   getInternal(grid).subscribeDispose(() => {
     disposed = true;
+
+    for (const timer of pendingTimers) {
+      clearTimeout(timer);
+    }
+    pendingTimers.clear();
 
     for (const unsubscribe of subscriptions) {
       unsubscribe();

@@ -1,6 +1,6 @@
 ---
 name: datagrid-svelte
-description: Complete guide and contract for building data grids with @zealakit/datagrid-svelte (v1.0.0-beta.1) — Svelte 5 runes readers, Quick Start, ARIA layout CSS, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-svelte (v1.0.0-beta.2) — Svelte 5 runes readers, Quick Start, ARIA layout CSS, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-svelte`
@@ -24,7 +24,7 @@ npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```svelte
 <script lang="ts">
   import { DataGrid } from "@zealakit/datagrid-svelte";
-  import type { DataGridColumn } from "@zealakit/datagrid-svelte";
+  import type { SvelteDataGridColumn } from "@zealakit/datagrid-svelte";
 
   type Order = { id: string; customer: string; amount: number };
 
@@ -33,9 +33,9 @@ npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
     { id: "ORD-2", customer: "Grace Hopper", amount: 890 },
   ]);
 
-  const columns: DataGridColumn<Order>[] = [
-    { id: "customer", header: "Customer", accessorKey: "customer", editable: true },
-    { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+  const columns: SvelteDataGridColumn<Order>[] = [
+    { id: "customer", header: "Customer", getValue: (r) => r.customer, editable: true },
+    { id: "amount", header: "Amount", getValue: (r) => r.amount, editable: true },
   ];
 
   function handleCellChange(change: { cell: { rowId: string; columnId: string }; value: unknown }) {
@@ -106,28 +106,28 @@ npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 
   let rows = $state<Order[]>(initialRows);
 
-  const grid = createDataGrid<Order, string, unknown>({
+  const grid = createDataGrid<Order, string, string>({
     rows: initialRows,
     columns: [
-      { id: "customer", header: "Customer", accessorKey: "customer", editable: true },
-      { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+      { id: "customer", getValue: (r) => r.customer },
+      { id: "amount", getValue: (r) => r.amount },
     ],
     getRowId: (r) => r.id,
-    onCellChange: (change) => {
+    commitEdit: (change) => {
       rows = rows.map((r) =>
         r.id === change.cell.rowId ? { ...r, [change.cell.columnId]: change.value } : r,
       );
     },
-    onCellsChange: (batch) => {
+    commitCellChanges: (changes) => {
       const updates = new Map<string, Record<string, unknown>>();
-      for (const c of batch.changes) {
+      for (const c of changes) {
         const bucket = updates.get(c.cell.rowId) ?? {};
         bucket[c.cell.columnId] = c.value;
         updates.set(c.cell.rowId, bucket);
       }
       rows = rows.map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
     },
-    history: true,
+    history: {},
   });
 
   $effect(() => {
@@ -155,12 +155,12 @@ npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 - **Svelte 5 Readers (Reactive `.current`):**
   - `createDataGrid(options)` — creates the grid instance
   - `dataGridState(grid)` — `{ current: GridState }`
-  - `dataGridCell(grid, cell)` — granular cell reader `{ current: CellSnapshot }`
+  - `dataGridCell(grid, cell)` — granular cell reader `{ state: CellSnapshot, attrs: DataGridCellAttrs }` (read `cellState.state.active`, not `cellState.current.isActive`)
   - `dataGridSelection(grid)` — `{ current: SelectionSnapshot }`
   - `dataGridEditing(grid)` — `{ current: EditingSession | null }`
   - `dataGridRange(grid)` — `{ current: RangeSelection | null }`
   - `dataGridHistory(grid)` — `{ state: { current: HistoryState }, undo, redo, clearHistory }`
-- **Utilities:** `serializeDataGridCsv`, `getDataGridExportMatrix`, `serializeDataGridLayout`, `deserializeDataGridLayout`
+- **Utilities:** `exportDataGridCsv`, `getDataGridExportMatrix`, `getDataGridLayoutState`, `setDataGridLayoutState`, `downloadText`
 
 ---
 
@@ -176,7 +176,7 @@ npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 4. **Dispose external instances:**
    - Always call `onDestroy(() => grid.dispose())` when creating an instance with `createDataGrid`.
 5. **Never combine `grouping` + `tree` (`DG0011`) or mutate selection while editing (`DG0005`).**
-6. **Always pass `onCellsChange` when enabling `history`, `clipboard`, or `fillHandle`.**
+6. **Always pass `commitCellChanges` when enabling `history`, `clipboard`, or `fillHandle`.**
 
 ---
 

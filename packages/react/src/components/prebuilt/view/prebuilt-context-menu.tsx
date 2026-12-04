@@ -2,6 +2,7 @@ import { useDataGridMessages } from "../messages/resolve.js";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { createLayer } from "@zealakit/ui-engine";
+import { resolvePortalTarget } from "@zealakit/ui-engine/floating";
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement } from "react";
 import type {
   DataGridContextMenuAction,
@@ -16,14 +17,22 @@ type PrebuiltContextMenuProps<TRow, TRowId, TColumnId> = {
   readonly menu: DataGridContextMenuResult<TRow, TRowId, TColumnId>;
 };
 
+function findCellElement<TRowId, TColumnId>(
+  state: DataGridContextMenuState<TRowId, TColumnId>,
+): HTMLElement | null {
+  return (
+    [...document.querySelectorAll<HTMLElement>("[data-data-grid-cell]")].find(
+      (element) =>
+        element.dataset.rowId === String(state.cell.rowId) &&
+        element.dataset.columnId === String(state.cell.columnId),
+    ) ?? null
+  );
+}
+
 function positionMenu<TRowId, TColumnId>(
   state: DataGridContextMenuState<TRowId, TColumnId>,
+  cellElement: HTMLElement | null,
 ): CSSProperties {
-  const cellElement = [...document.querySelectorAll<HTMLElement>("[data-data-grid-cell]")].find(
-    (element) =>
-      element.dataset.rowId === String(state.cell.rowId) &&
-      element.dataset.columnId === String(state.cell.columnId),
-  );
   const cellRect = cellElement?.getBoundingClientRect();
   const anchorX = state.clientX > 0 ? state.clientX : (cellRect?.left ?? 12);
   const anchorY = state.clientY > 0 ? state.clientY : (cellRect?.bottom ?? 12);
@@ -148,6 +157,9 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
     }
   };
 
+  const cellElement = findCellElement(state);
+  const portalTarget = (cellElement ? resolvePortalTarget(cellElement) : null) ?? document.body;
+
   return createPortal(
     // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- the menu items take focus, not the surface
     <div
@@ -156,7 +168,7 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
       data-datagrid-context-menu=""
       role="menu"
       aria-label={config.label ?? messages.cellActions}
-      style={positionMenu(state)}
+      style={positionMenu(state, cellElement)}
       onKeyDown={handleKeyDown}
     >
       {config.render({
@@ -167,6 +179,6 @@ export function PrebuiltContextMenu<TRow, TRowId, TColumnId>({
         getItemProps,
       })}
     </div>,
-    document.body,
+    portalTarget,
   );
 }

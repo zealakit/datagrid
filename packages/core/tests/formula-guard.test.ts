@@ -62,6 +62,10 @@ describe("guardFormulaText", () => {
     ["\tx", "prefix-quote", "'\tx"],
     ["\rx", "prefix-quote", "'\rx"],
     ["=+-@x", "strip", "x"],
+    [" =1+1", "prefix-quote", "' =1+1"],
+    [" =1+1", "strip", "1+1"],
+    ["  +x", "prefix-quote", "'  +x"],
+    ["  safe", "prefix-quote", "  safe"],
     ["safe", "prefix-quote", "safe"],
     ["=1+1", "off", "=1+1"],
   ] as const)("%j with %s -> %j", (text, mode, expected) => {

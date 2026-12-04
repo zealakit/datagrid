@@ -8,7 +8,7 @@ const FORBIDDEN_PATTERNS: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: "innerHTML", pattern: /\.innerHTML\s*=/ },
   { label: "outerHTML", pattern: /\.outerHTML\s*=/ },
   { label: "insertAdjacentHTML", pattern: /\.insertAdjacentHTML\s*\(/ },
-  { label: "document.write", pattern: /\bdocument\.write\s*\(/ },
+  { label: "document.write", pattern: /\.\s*write\s*\(/ },
   { label: "dangerouslySetInnerHTML", pattern: /\bdangerouslySetInnerHTML\s*[=:]/ },
   { label: "v-html", pattern: /\bv-html\b/ },
   { label: "{@html", pattern: /\{@html\b/ },

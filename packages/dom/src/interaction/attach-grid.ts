@@ -145,15 +145,18 @@ export function attachGridInteractions(
       return;
     }
 
-    event.preventDefault();
+    const planned = internal.store.createCutPlan();
 
-    const data = event.clipboardData;
-
-    void grid.cutSelection().then((result) => {
-      if ("text" in result && typeof result.text === "string") {
-        data.setData("text/plain", result.text);
+    if (planned.status === "ready") {
+      try {
+        event.clipboardData.setData("text/plain", planned.plan.text);
+        event.preventDefault();
+      } catch {
+        return;
       }
-    });
+    }
+
+    void grid.cutSelection();
   };
 
   const onPaste = (event: ClipboardEvent): void => {

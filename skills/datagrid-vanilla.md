@@ -1,6 +1,6 @@
 ---
 name: datagrid-vanilla
-description: Complete guide and contract for building data grids with @zealakit/datagrid-vanilla (v1.0.0-beta.1) — framework-free DOM attachment, editing sessionId contract, announcements, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-vanilla (v1.0.0-beta.2) — framework-free DOM attachment, editing sessionId contract, announcements, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-vanilla`
@@ -38,23 +38,23 @@ let rows: Order[] = [
 ];
 
 const columns = [
-  { id: "customer", header: "Customer", accessorKey: "customer" as const, editable: true },
-  { id: "amount", header: "Amount", accessorKey: "amount" as const, editable: true },
+  { id: "customer", getValue: (r: Order) => r.customer },
+  { id: "amount", getValue: (r: Order) => r.amount },
 ];
 
-const grid = createDataGrid<Order, string, unknown>({
+const grid = createDataGrid<Order, string, string>({
   rows,
   columns,
   getRowId: (r) => r.id,
-  onCellChange: (change) => {
+  commitEdit: (change) => {
     rows = rows.map((r) =>
       r.id === change.cell.rowId ? { ...r, [change.cell.columnId]: change.value } : r,
     );
     grid.updateView({ rows });
   },
-  onCellsChange: (batch) => {
+  commitCellChanges: (changes) => {
     const updates = new Map<string, Record<string, unknown>>();
-    for (const c of batch.changes) {
+    for (const c of changes) {
       const bucket = updates.get(c.cell.rowId) ?? {};
       bucket[c.cell.columnId] = c.value;
       updates.set(c.cell.rowId, bucket);
@@ -62,11 +62,11 @@ const grid = createDataGrid<Order, string, unknown>({
     rows = rows.map((r) => (updates.has(r.id) ? { ...r, ...updates.get(r.id) } : r));
     grid.updateView({ rows });
   },
-  history: true,
+  history: {},
 });
 
 const container = document.getElementById("grid-root")!;
-const detachContainer = attachDataGridContainer(grid, container);
+const detachContainer = attachDataGridContainer(container, { grid });
 const stopAnnouncements = announceDataGrid(grid);
 
 let cellCleanups: Array<() => void> = [];
@@ -89,7 +89,7 @@ function render() {
       const td = document.createElement("td");
       td.setAttribute("role", "gridcell");
       const cell = { rowId: row.id, columnId: col.id };
-      cellCleanups.push(attachDataGridCell(grid, cell, td));
+      cellCleanups.push(attachDataGridCell(td, { grid, cell }));
 
       const isEditing =
         editing !== null &&
@@ -99,7 +99,7 @@ function render() {
       if (isEditing) {
         const input = document.createElement("input");
         input.value = String(editing.draftValue ?? "");
-        const sessionId = editing.sessionId;
+        const sessionId = editing.id;
         input.addEventListener("input", () => {
           grid.updateDraft(sessionId, input.value);
         });
@@ -109,14 +109,14 @@ function render() {
             void grid.commitEdit(sessionId);
           } else if (e.key === "Escape") {
             e.preventDefault();
-            grid.cancelEdit(sessionId);
+            void grid.cancelEdit(sessionId);
           }
         });
         td.appendChild(input);
         // Exact 3-argument signature: (grid, cell, editorElement)
         cellCleanups.push(attachDataGridEditor(grid, cell, input));
       } else {
-        td.textContent = String(row[col.accessorKey]);
+        td.textContent = String(col.getValue(row) ?? "");
       }
 
       tr.appendChild(td);
@@ -143,19 +143,19 @@ render();
 ## 3. Exact Imperative API Signatures (For AI & Professionals)
 
 - `createDataGrid(options)` → `DataGridInstance`
-- `attachDataGridContainer(grid, element)` → `() => void` (binds keyboard, clipboard, and container focus fallback)
-- `attachDataGridCell(grid, cell, element)` → `() => void` (registers focus target by stable `{ rowId, columnId }`, binds pointer selection & double-click edit)
+- `attachDataGridContainer(element, { grid, rowCount?, columnCount?, keyboardOptions? })` → `() => void` (binds keyboard, clipboard, and container focus fallback)
+- `attachDataGridCell(element, { grid, cell, onChange? })` → `() => void` (registers focus target by stable `{ rowId, columnId }`, binds pointer selection & double-click edit)
 - `attachDataGridEditor(grid, cell, editorElement)` → `() => void` (**3 arguments!** Registers the editor focus target and editor key-claim handling)
 - `announceDataGrid(grid)` → `() => void` (wires `@zealakit/ui-engine` accessible announcements)
-- **Editing session methods (all require `sessionId`):**
-  - `grid.startEdit(cell, options?)`
+- **Editing session methods (all require `sessionId` from `editing.id`):**
+  - `grid.beginEdit(cell, options?)`
   - `grid.updateDraft(sessionId, draftValue)`
   - `grid.commitEdit(sessionId)` → `Promise<CommitEditResult>`
   - `grid.cancelEdit(sessionId)`
 - **Subscriptions:**
   - `grid.subscribe(listener)` → `() => void`
-  - `grid.subscribeCell(cell, listener)` → `() => void` (granular per-cell updates without re-rendering the whole table)
-- **Utilities:** `serializeDataGridCsv`, `getDataGridExportMatrix`, `serializeDataGridLayout`, `deserializeDataGridLayout`
+  - `attachDataGridCell(element, { grid, cell, onChange })` for granular per-cell updates without re-rendering the whole table
+- **Utilities:** `exportDataGridCsv`, `getDataGridExportMatrix`, `getDataGridLayoutState`, `setDataGridLayoutState`, `downloadText`
 
 ---
 
@@ -163,8 +163,8 @@ render();
 
 1. **`attachDataGridEditor` takes 3 arguments:**
    - Always call `attachDataGridEditor(grid, cell, inputElement)` — omitting `cell` fails typechecking and breaks focus registration.
-2. **Always pass `sessionId` to `updateDraft`, `commitEdit`, and `cancelEdit`:**
-   - Read `const { sessionId } = editing` from `grid.getState().editing`. Calling `grid.commitEdit()` without `sessionId` throws/fails (`DG0004`).
+2. **Always pass `sessionId` (`editing.id`) to `updateDraft`, `commitEdit`, and `cancelEdit`:**
+   - Read `const sessionId = editing.id` from `grid.getState().editing`. Calling `grid.commitEdit()` without `sessionId` throws/fails (`DG0004`).
 3. **Never use `innerHTML`, `outerHTML`, `insertAdjacentHTML`, or `style.cssText`:**
    - Always build DOM nodes with `document.createElement`, `textContent`, `replaceChildren()`, and `element.style.setProperty(...)`. This is enforced by the repo's HTML-sink check.
 4. **Always clean up old cell/editor attachments before re-rendering:**

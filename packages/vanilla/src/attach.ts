@@ -164,8 +164,16 @@ export function attachDataGridEditor(
   const layer = createLayer({
     element: input,
     modal: false,
-    dismiss: { escapeKey: false, outsidePress: false },
-    onDismiss: () => {},
+    dismiss: { escapeKey: true, outsidePress: false },
+    onDismiss: () => {
+      const current = grid.getState().editing;
+      if (current && cellAddressesEqual(current.cell, cell)) {
+        const res = grid.cancelEdit(current.id);
+        if (res.status === "cancelled") {
+          void internal.focus.requestFocus(cell, "restore");
+        }
+      }
+    },
   });
   queueMicrotask(() => {
     if (input.isConnected) {

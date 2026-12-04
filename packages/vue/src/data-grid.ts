@@ -1,5 +1,6 @@
 import { defineComponent, getCurrentScope, h, onScopeDispose, ref, watch } from "vue";
 import type { PropType, VNode } from "vue";
+import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
 import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
 import { resolveDataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
 import type { DataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
@@ -128,6 +129,48 @@ export const DataGrid = defineComponent({
     });
     const view = useDataGridView(grid);
     const scrollTop = ref(0);
+    const scrollContainer = ref<HTMLElement | null>(null);
+
+    watch(
+      () => props.virtualize,
+      (isVirtualized, _prev, onCleanup) => {
+        if (!isVirtualized) {
+          return;
+        }
+        const internal = getInternal(grid);
+        const unregister = internal.focus.setScrollToCell(({ cell }) => {
+          const container = scrollContainer.value;
+          const rowIndex = view.value.rowIds.indexOf(cell.rowId);
+          if (rowIndex < 0) {
+            return;
+          }
+          const rh = Math.max(1, props.rowHeight);
+          const vh =
+            typeof props.maxHeight === "number"
+              ? props.maxHeight
+              : Number.parseInt(props.maxHeight, 10) || 400;
+          const clientHeight =
+            container && container.clientHeight > 0 ? container.clientHeight : vh;
+          const currentTop = container ? container.scrollTop : scrollTop.value;
+          const rowTop = rowIndex * rh;
+          const rowBottom = rowTop + rh;
+          let nextTop = currentTop;
+          if (rowTop < currentTop) {
+            nextTop = rowTop;
+          } else if (rowBottom > currentTop + clientHeight) {
+            nextTop = rowBottom - clientHeight;
+          }
+          if (nextTop !== currentTop) {
+            if (container) {
+              container.scrollTop = nextTop;
+            }
+            scrollTop.value = nextTop;
+          }
+        });
+        onCleanup(unregister);
+      },
+      { immediate: true },
+    );
 
     return (): VNode => {
       const msg = resolveDataGridMessages(props.messages);
@@ -153,6 +196,10 @@ export const DataGrid = defineComponent({
           )
         : current.rows.length;
       const visibleRows = current.rows.slice(startIndex, endIndex);
+      const topSpacerHeight = props.virtualize ? startIndex * rowHeight : 0;
+      const bottomSpacerHeight = props.virtualize
+        ? Math.max(0, (current.rows.length - endIndex) * rowHeight)
+        : 0;
 
       const gridNode = h(
         Grid,
@@ -160,6 +207,13 @@ export const DataGrid = defineComponent({
           instance: grid,
           rowCount: current.rows.length + 1,
           columnCount: cols.length,
+          ...(props.virtualize
+            ? {
+                keyboardOptions: {
+                  pageSize: Math.max(1, Math.floor(viewportHeight / rowHeight)),
+                } as never,
+              }
+            : {}),
           ...(props.ariaLabel ? { "aria-label": props.ariaLabel } : {}),
         },
         () => [
@@ -179,36 +233,61 @@ export const DataGrid = defineComponent({
                     h("div", { role: "status" }, msg.noRows),
                   ]),
                 ])
-              : visibleRows.map((row, offset) => {
-                  const rIndex = startIndex + offset;
-                  const rowId = current.rowIds[rIndex];
-                  return h(GridRow, { key: String(rowId), rowIndex: rIndex + 2 }, () =>
-                    cols.map((col) =>
-                      h(
-                        GridCell,
-                        {
-                          key: `${String(rowId)}:${String(col.id)}`,
-                          rowId,
-                          columnId: col.id,
-                        },
-                        {
-                          default: ({
-                            state,
-                            cell,
-                          }: {
-                            state: { editing: boolean };
-                            cell: unknown;
-                          }) =>
-                            state.editing
-                              ? h(DataGridEditor, { cell: cell as never })
-                              : slots.cell
-                                ? slots.cell({ row, column: col, value: col.getValue(row) })
-                                : String(col.getValue(row) ?? ""),
-                        },
-                      ),
-                    ),
-                  );
-                }),
+              : [
+                  topSpacerHeight > 0
+                    ? h("div", {
+                        key: "__virtual_top__",
+                        "aria-hidden": "true",
+                        "data-grid-virtual-spacer": "top",
+                        style: { height: `${topSpacerHeight}px`, flexShrink: 0 },
+                      })
+                    : null,
+                  ...visibleRows.map((row, offset) => {
+                    const rIndex = startIndex + offset;
+                    const rowId = current.rowIds[rIndex];
+                    return h(
+                      GridRow,
+                      {
+                        key: String(rowId),
+                        rowIndex: rIndex + 2,
+                        ...(props.virtualize ? { style: { height: `${rowHeight}px` } } : {}),
+                      },
+                      () =>
+                        cols.map((col) =>
+                          h(
+                            GridCell,
+                            {
+                              key: `${String(rowId)}:${String(col.id)}`,
+                              rowId,
+                              columnId: col.id,
+                            },
+                            {
+                              default: ({
+                                state,
+                                cell,
+                              }: {
+                                state: { editing: boolean };
+                                cell: unknown;
+                              }) =>
+                                state.editing
+                                  ? h(DataGridEditor, { cell: cell as never })
+                                  : slots.cell
+                                    ? slots.cell({ row, column: col, value: col.getValue(row) })
+                                    : String(col.getValue(row) ?? ""),
+                            },
+                          ),
+                        ),
+                    );
+                  }),
+                  bottomSpacerHeight > 0
+                    ? h("div", {
+                        key: "__virtual_bottom__",
+                        "aria-hidden": "true",
+                        "data-grid-virtual-spacer": "bottom",
+                        style: { height: `${bottomSpacerHeight}px`, flexShrink: 0 },
+                      })
+                    : null,
+                ],
           ),
         ],
       );
@@ -222,6 +301,9 @@ export const DataGrid = defineComponent({
       return h(
         "div",
         {
+          ref: (el: unknown) => {
+            scrollContainer.value = el instanceof HTMLElement ? el : null;
+          },
           style: { maxHeight: maxHeightCss, overflow: "auto" },
           onScroll: (event: Event) => {
             scrollTop.value = (event.currentTarget as HTMLElement).scrollTop;

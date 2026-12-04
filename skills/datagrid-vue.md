@@ -1,6 +1,6 @@
 ---
 name: datagrid-vue
-description: Complete guide and contract for building data grids with @zealakit/datagrid-vue (v1.0.0-beta.1) — beginner-friendly Quick Start, VeeValidate editing, composables, ARIA layout CSS, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-vue (v1.0.0-beta.2) — beginner-friendly Quick Start, VeeValidate editing, composables, ARIA layout CSS, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-vue`
@@ -31,7 +31,7 @@ In managed mode, `<DataGrid>` creates and disposes the grid instance for you and
 <script setup lang="ts">
 import { ref } from "vue";
 import { DataGrid } from "@zealakit/datagrid-vue";
-import type { DataGridColumn } from "@zealakit/datagrid-vue";
+import type { VueDataGridColumn } from "@zealakit/datagrid-vue";
 
 type Order = { id: string; customer: string; amount: number };
 
@@ -40,9 +40,9 @@ const rows = ref<Order[]>([
   { id: "ORD-2", customer: "Grace Hopper", amount: 890 },
 ]);
 
-const columns: DataGridColumn<Order>[] = [
-  { id: "customer", header: "Customer", accessorKey: "customer", editable: true },
-  { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+const columns: VueDataGridColumn<Order>[] = [
+  { id: "customer", header: "Customer", getValue: (r) => r.customer, editable: true },
+  { id: "amount", header: "Amount", getValue: (r) => r.amount, editable: true },
 ];
 
 function handleCellChange(change: { cell: { rowId: string; columnId: string }; value: unknown }) {
@@ -112,24 +112,22 @@ import { createDataGrid, useDataGridHistory } from "@zealakit/datagrid-vue";
 
 const rows = shallowRef<Order[]>(initialRows);
 
-const grid = createDataGrid<Order, string, unknown>({
+const grid = createDataGrid<Order, string, string>({
   rows: rows.value,
   columns: [
     {
       id: "customer",
-      header: "Customer",
-      accessorKey: "customer",
-      editable: true,
+      getValue: (r) => r.customer,
       component: VueVeeCellEditor, // REQUIRED for external instance editing
     },
   ],
   getRowId: (r) => r.id,
-  onCellChange: (change) => {
+  commitEdit: (change) => {
     rows.value = rows.value.map((r) =>
       r.id === change.cell.rowId ? { ...r, [change.cell.columnId]: change.value } : r,
     );
   },
-  onCellsChange: (batch) => {
+  commitCellChanges: (changes) => {
     // Required for clipboard cut/paste, history undo/redo, and fill handle
   },
   validateEdit: ({ row, cell, value }) => {
@@ -139,7 +137,7 @@ const grid = createDataGrid<Order, string, unknown>({
     }
     return undefined;
   },
-  history: true,
+  history: {},
 });
 
 watch(rows, (next) => grid.updateView({ rows: next }));
@@ -165,7 +163,7 @@ onBeforeUnmount(() => grid.dispose());
   - `useDataGridRange(grid)` — range selection state
   - `useDataGridHistory(grid)` — returns `{ state: Ref<HistoryState>, undo, redo, clearHistory }`
   - `useDataGridAnnouncements(grid)` — wires `@zealakit/ui-engine` live-region announcements
-- **Utilities:** `serializeDataGridCsv`, `getDataGridExportMatrix`, `serializeDataGridLayout`, `deserializeDataGridLayout`
+- **Utilities:** `exportDataGridCsv`, `getDataGridExportMatrix`, `getDataGridLayoutState`, `setDataGridLayoutState`, `downloadText`
 
 ---
 
@@ -183,7 +181,7 @@ onBeforeUnmount(() => grid.dispose());
 5. **Never use `v-html` with cell data:**
    - Always render cell values as text interpolation (`{{ value }}`).
 6. **Never combine `grouping` + `tree` (`DG0011`) or mutate selection while editing (`DG0005`).**
-7. **Always pass `onCellsChange` when enabling `history`, `clipboard`, or `fillHandle`.**
+7. **Always pass `commitCellChanges` when enabling `history`, `clipboard`, or `fillHandle`.**
 
 ---
 

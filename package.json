@@ -62,6 +62,7 @@
     "release": "node --experimental-strip-types scripts/publish.ts --publish",
     "release:beta": "node --experimental-strip-types scripts/publish.ts --publish --tag beta",
     "npm:publish:check": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts check",
+    "npm:publish:core": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts core",
     "npm:publish:react": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts react",
     "npm:publish:vue": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts vue",
     "npm:publish:svelte": "pnpm check:local-engine && node --strip-types scripts/npm-publish.ts svelte",

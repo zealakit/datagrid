@@ -21,8 +21,8 @@ export type ClipboardSerializePolicy = {
   readonly newline?: string;
 };
 
-const DANGEROUS_START = /^[=+\-@\t\r]/;
-const DANGEROUS_RUN = /^[=+\-@\t\r]+/;
+const DANGEROUS_START = /^[ \t\r]*[=+\-@]|^[\t\r]/;
+const DANGEROUS_RUN = /^[ \t\r=+\-@]+/;
 
 /** Whether a value's text should be considered for guarding (anything but numbers). */
 export function isGuardableValue(value: unknown): boolean {
