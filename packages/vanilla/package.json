@@ -2,7 +2,7 @@
   "name": "@zealakit/datagrid-vanilla",
   "version": "1.0.0-beta.2",
   "private": false,
-  "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM adapter: imperative grid attachments over the shared runtime.",
+  "description": "Vanilla JS/DOM adapter for headless data grids: imperative grid attachments over the shared runtime.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",

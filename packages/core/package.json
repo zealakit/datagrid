@@ -18,7 +18,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Headless, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
+  "description": "Headless, framework-agnostic spreadsheet-capable data grid core engine.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",
