@@ -1,8 +1,8 @@
 {
   "name": "@zealakit/datagrid-vanilla",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": false,
-  "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM adapter: imperative grid attachments over the shared runtime.",
+  "description": "Vanilla JS/DOM adapter for headless data grids: imperative grid attachments over the shared runtime.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",
@@ -51,13 +51,13 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@zealakit/datagrid": "^1.0.0-beta.2",
-    "@zealakit/ui-engine": "^1.0.0-beta.1"
+    "@zealakit/datagrid": "^1.0.0-beta.3",
+    "@zealakit/ui-engine": "^1.0.0-beta.2"
   },
   "devDependencies": {
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
     "jsdom": "catalog:",
     "typescript": "catalog:"
   },

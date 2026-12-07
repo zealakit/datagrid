@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 const src = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
-  plugins: [svelte({ hot: false })],
+  plugins: [svelte()],
   // Svelte ships separate client and server runtimes; its reactivity needs the client build in jsdom.
   resolve: {
     conditions: ["browser"],

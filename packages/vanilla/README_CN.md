@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）的无框架原生 DOM 适配器：命令式网
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies：** `@zealakit/ui-engine`（`^1.0.0-beta.1`）。
+- **Peer dependencies：** `@zealakit/ui-engine`（`^1.0.0-beta.2`）。
 - `@zealakit/datagrid` 与 `@zealakit/ui-engine` 为 peer dependencies；`@zealakit/datagrid-dom` 已自动内置打包，请勿单独安装。
 - 所有导出均来自 `"@zealakit/datagrid-vanilla"`（不支持子路径导入）。
 
@@ -35,25 +35,25 @@ let rows: Row[] = [
 ];
 
 const columns = [
-  { id: "name", header: "Name", accessorKey: "name" as const, editable: true },
-  { id: "amount", header: "Amount", accessorKey: "amount" as const, editable: true },
+  { id: "name", getValue: (r: Row) => r.name },
+  { id: "amount", getValue: (r: Row) => r.amount },
 ];
 
-const grid = createDataGrid<Row, string, unknown>({
+const grid = createDataGrid<Row, string, string>({
   rows,
   columns,
   getRowId: (r) => r.id,
-  onCellChange: (change) => {
+  commitEdit: (change) => {
     rows = rows.map((r) =>
       r.id === change.cell.rowId ? { ...r, [change.cell.columnId]: change.value } : r,
     );
     grid.updateView({ rows });
   },
-  history: true,
+  history: {},
 });
 
 const root = document.getElementById("grid-root")!;
-const detachContainer = attachDataGridContainer(grid, root);
+const detachContainer = attachDataGridContainer(root, { grid });
 const stopAnnouncements = announceDataGrid(grid);
 
 let cleanups: Array<() => void> = [];
@@ -75,12 +75,12 @@ function render() {
       const td = document.createElement("td");
       td.setAttribute("role", "gridcell");
       const cell = { rowId: row.id, columnId: col.id };
-      cleanups.push(attachDataGridCell(grid, cell, td));
+      cleanups.push(attachDataGridCell(td, { grid, cell }));
 
       if (editing && editing.cell.rowId === row.id && editing.cell.columnId === col.id) {
         const input = document.createElement("input");
         input.value = String(editing.draftValue ?? "");
-        const sessionId = editing.sessionId;
+        const sessionId = editing.id;
         input.addEventListener("input", () => grid.updateDraft(sessionId, input.value));
         input.addEventListener("keydown", (e) => {
           if (e.key === "Enter") {
@@ -88,13 +88,13 @@ function render() {
             void grid.commitEdit(sessionId);
           } else if (e.key === "Escape") {
             e.preventDefault();
-            grid.cancelEdit(sessionId);
+            void grid.cancelEdit(sessionId);
           }
         });
         td.appendChild(input);
         cleanups.push(attachDataGridEditor(grid, cell, input));
       } else {
-        td.textContent = String(row[col.accessorKey]);
+        td.textContent = String(col.getValue(row) ?? "");
       }
       tr.appendChild(td);
     }

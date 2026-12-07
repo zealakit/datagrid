@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/datagrid",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": false,
   "author": "nqhed - Huy Ed. Nguyen",
   "repository": {
@@ -18,7 +18,7 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Headless, framework-agnostic core engine for Zealakit Data Grid (Zealagrid).",
+  "description": "Headless, framework-agnostic spreadsheet-capable data grid core engine.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",

@@ -229,4 +229,19 @@ describe("layout sanitizer", () => {
       { numRuns: 300 },
     );
   });
+
+  it("uses null-prototype objects for sanitized size records and json values", () => {
+    const payload = JSON.parse(
+      '{"version":1,"columnWidths":{"a":120,"__proto__":999},"filters":{"columns":[],"global":{"__proto__":{"polluted":true},"q":"ok"}}}',
+    ) as unknown;
+    const result = sanitizeLayoutState(payload);
+    expect(result.status).toBe("ok");
+    if (result.status === "ok") {
+      expect(Object.getPrototypeOf(result.state.columnWidths)).toBeNull();
+      expect(result.state.columnWidths?.a).toBe(120);
+      expect(Object.hasOwn(result.state.columnWidths ?? {}, "__proto__")).toBe(false);
+      expect(Object.getPrototypeOf(result.state.filters?.global)).toBeNull();
+      expect((result.state.filters?.global as Record<string, unknown>)?.q).toBe("ok");
+    }
+  });
 });

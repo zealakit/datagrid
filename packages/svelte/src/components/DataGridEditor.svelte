@@ -23,12 +23,22 @@
   const isEditing = $derived(editing.current !== null && cellAddressesEqual(editing.current.cell, cell));
   const bindings = $derived(editing.current ? getDataGridEditorBindings(grid, cell) : null);
 
+  function cancelActiveEdit(): void {
+    const current = grid.getState().editing;
+    if (current && cellAddressesEqual(current.cell, cell)) {
+      const res = grid.cancelEdit(current.id);
+      if (res.status === "cancelled") {
+        void getInternal(grid).focus.requestFocus(cell, "restore");
+      }
+    }
+  }
+
   function layerAction(node: HTMLElement): { destroy(): void } {
     const layer = createLayer({
       element: node,
       modal: false,
-      dismiss: { escapeKey: false, outsidePress: false },
-      onDismiss: () => {},
+      dismiss: { escapeKey: true, outsidePress: false },
+      onDismiss: cancelActiveEdit,
     });
     return {
       destroy() {
@@ -41,8 +51,8 @@
     const layer = createLayer({
       element: node,
       modal: false,
-      dismiss: { escapeKey: false, outsidePress: false },
-      onDismiss: () => {},
+      dismiss: { escapeKey: true, outsidePress: false },
+      onDismiss: cancelActiveEdit,
     });
     const internal = getInternal(grid);
     const unregister = internal.focus.registerCell(cell, node);

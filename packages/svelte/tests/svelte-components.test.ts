@@ -186,4 +186,85 @@ describe("Svelte 3-tier adapter", () => {
     customAnn.announce("Custom");
     customAnn.dispose();
   });
+
+  it("virtualizes 10,000 rows with spacers, scrolls past row 50, and handles 0-row/RTL/IME", async () => {
+    const rows = Array.from({ length: 10_000 }, (_, i) => ({
+      id: i,
+      name: `Row ${i}`,
+    }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = mount(DataGrid, {
+      target: host,
+      props: {
+        rows,
+        columns: [
+          { id: "name", header: "Name", getValue: (r: unknown) => (r as { name: string }).name },
+        ],
+        getRowId: (r: unknown) => (r as { id: number }).id,
+        virtualize: true,
+        rowHeight: 36,
+        overscan: 2,
+        maxHeight: 360,
+        ariaLabel: "Svelte Virtual 10k",
+      },
+    });
+    cleanups.push(() => {
+      void unmount(app);
+      host.remove();
+    });
+    flushSync();
+
+    const scroller = host.firstElementChild as HTMLElement;
+    expect(host.querySelector('[data-grid-virtual-spacer="bottom"]')).not.toBeNull();
+    expect(host.textContent).toContain("Row 0");
+    expect(host.textContent).not.toContain("Row 100");
+
+    scroller.scrollTop = 3600;
+    scroller.dispatchEvent(new Event("scroll"));
+    flushSync();
+
+    expect(host.querySelector('[data-grid-virtual-spacer="top"]')).not.toBeNull();
+    expect(host.textContent).toContain("Row 100");
+    expect(host.textContent).not.toContain("Row 0");
+
+    const visibleCell = host.querySelector('[role="gridcell"]') as HTMLElement;
+    visibleCell.dispatchEvent(new MouseEvent("pointerdown", { button: 0, bubbles: true }));
+    flushSync();
+    const gridEl = host.querySelector('[role="grid"]') as HTMLElement;
+    gridEl.setAttribute("dir", "rtl");
+    gridEl.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "End", ctrlKey: true, metaKey: true, bubbles: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    flushSync();
+    expect(host.textContent).toContain("Row 9999");
+
+    // IME keyCode 229 does not open editor
+    gridEl.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true }),
+    );
+    flushSync();
+    expect(host.querySelector("input")).toBeNull();
+
+    // 0-row state
+    const emptyHost = document.createElement("div");
+    document.body.append(emptyHost);
+    const emptyApp = mount(DataGrid, {
+      target: emptyHost,
+      props: {
+        rows: [],
+        columns: [{ id: "name", header: "Name", getValue: () => "" }],
+        getRowId: (r: unknown) => (r as { id: number }).id,
+      },
+    });
+    cleanups.push(() => {
+      void unmount(emptyApp);
+      emptyHost.remove();
+    });
+    flushSync();
+    expect(
+      emptyHost.querySelector('[role="row"] [role="gridcell"] [role="status"]'),
+    ).not.toBeNull();
+  });
 });

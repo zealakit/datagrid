@@ -172,8 +172,10 @@ export const DataGridEditor = defineComponent({
         const layer = createLayer({
           element: focusTarget,
           modal: false,
-          dismiss: { escapeKey: false, outsidePress: false },
-          onDismiss: () => {},
+          dismiss: { escapeKey: true, outsidePress: false },
+          onDismiss: () => {
+            void finish(() => grid.cancelEdit(current.id));
+          },
         });
         onCleanup(() => layer.release());
       },

@@ -61,4 +61,63 @@ describe("Vanilla DOM adapter", () => {
     const detachEditor = attachDataGridEditor(grid, { rowId: 1, columnId: "a" }, input);
     detachEditor();
   });
+
+  it("handles 0-row grids, RTL arrow mirroring, IME keyCode 229, and Escape dismissal", async () => {
+    const emptyHost = document.createElement("div");
+    document.body.append(emptyHost);
+    const emptyGrid = createDataGrid({
+      rows: [],
+      columns: [{ id: "a", getValue: () => "" }],
+      getRowId: (r: { id: number }) => r.id,
+    });
+    const detachEmpty = attachDataGridContainer(emptyHost, { grid: emptyGrid });
+    expect(emptyHost.getAttribute("tabindex")).toBe("-1");
+    detachEmpty();
+    emptyGrid.dispose();
+    emptyHost.remove();
+
+    const host = document.createElement("div");
+    host.setAttribute("dir", "rtl");
+    const cellA = document.createElement("div");
+    const cellB = document.createElement("div");
+    host.append(cellA, cellB);
+    document.body.append(host);
+
+    const grid = createDataGrid({
+      rows: [{ id: 1, a: "alpha", b: "beta" }],
+      columns: [
+        { id: "a", getValue: (r) => r.a },
+        { id: "b", getValue: (r) => r.b },
+      ],
+      getRowId: (r) => r.id,
+      commitEdit: () => {},
+    });
+
+    const c1 = attachDataGridContainer(host, { grid });
+    const c2 = attachDataGridCell(cellA, { grid, cell: { rowId: 1, columnId: "a" } });
+    const c3 = attachDataGridCell(cellB, { grid, cell: { rowId: 1, columnId: "b" } });
+    cleanups.push(c1, c2, c3, () => {
+      grid.dispose();
+      host.remove();
+    });
+
+    grid.selectCell({ rowId: 1, columnId: "a" });
+    // In RTL, ArrowLeft moves forward to column "b"
+    host.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    expect(grid.getState().activeCell?.columnId).toBe("b");
+
+    // IME keyCode 229 does not open edit
+    host.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true }));
+    expect(grid.getState().editing).toBeNull();
+
+    // Escape on editor layer cancels edit
+    grid.beginEdit({ rowId: 1, columnId: "a" });
+    const input = document.createElement("input");
+    cellA.append(input);
+    const detachEditor = attachDataGridEditor(grid, { rowId: 1, columnId: "a" }, input);
+    cleanups.push(detachEditor);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await Promise.resolve();
+    expect(grid.getState().editing).toBeNull();
+  });
 });

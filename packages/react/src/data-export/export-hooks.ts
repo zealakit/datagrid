@@ -8,8 +8,46 @@ import type {
   DataGridPrintModel,
 } from "../types/index.js";
 
-function escapeStyleText(css: string): string {
-  return css.replace(/<\/style/gi, "<\\/style");
+function sanitizePrintStyles(css: string): string {
+  return css
+    .replace(/<\/style/gi, "")
+    .replace(/@import\b[^;]*(;|$)/gi, "")
+    .replace(/expression\s*\(/gi, "/* blocked */(")
+    .replace(/javascript\s*:/gi, "/* blocked */:");
+}
+
+function appendPrintTable<TColumnId>(
+  doc: Document,
+  model: DataGridPrintModel<TColumnId>,
+): HTMLTableElement {
+  const table = doc.createElement("table");
+  const thead = doc.createElement("thead");
+
+  for (const headerRow of model.headerRows) {
+    const tr = doc.createElement("tr");
+    for (const cell of headerRow) {
+      const th = doc.createElement("th");
+      th.colSpan = cell.colSpan;
+      th.textContent = cell.label;
+      tr.append(th);
+    }
+    thead.append(tr);
+  }
+
+  const tbody = doc.createElement("tbody");
+
+  for (const row of model.rows) {
+    const tr = doc.createElement("tr");
+    for (const cell of row) {
+      const td = doc.createElement("td");
+      td.textContent = cell;
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+
+  table.append(thead, tbody);
+  return table;
 }
 
 function escapeHtml(text: string): string {
@@ -97,15 +135,30 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
   }
 
   const model = getDataGridPrintModel(grid, options);
+  const meta = doc.createElement("meta");
+  meta.setAttribute("charset", "utf-8");
 
-  doc.open();
-  doc.write(
-    `<!doctype html><html><head><meta charset="utf-8"><title>${escapeHtml(options?.title ?? "")}</title><style>table{border-collapse:collapse}th,td{border:1px solid #888;padding:2px 6px;text-align:left}${escapeStyleText(options?.styles ?? "")}</style></head><body>${printModelToHtml(model)}</body></html>`,
-  );
-  doc.close();
-  view.addEventListener("afterprint", () => frame.remove(), { once: true });
-  view.focus();
-  view.print();
+  const title = doc.createElement("title");
+  title.textContent = options?.title ?? "";
+
+  const style = doc.createElement("style");
+  style.textContent = `table{border-collapse:collapse}th,td{border:1px solid #888;padding:2px 6px;text-align:left}${sanitizePrintStyles(options?.styles ?? "")}`;
+
+  doc.head.replaceChildren(meta, title, style);
+  doc.body.replaceChildren(appendPrintTable(doc, model));
+
+  let printCompleted = false;
+
+  try {
+    view.addEventListener("afterprint", () => frame.remove(), { once: true });
+    view.focus();
+    view.print();
+    printCompleted = true;
+  } finally {
+    if (!printCompleted) {
+      frame.remove();
+    }
+  }
 }
 
 /** Export helpers bound to one grid. */

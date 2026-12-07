@@ -340,6 +340,6 @@ describe("dom/shared helpers", () => {
     expect("dropped" in bareRes ? bareRes.dropped.length : 0).toBeGreaterThan(0);
     bare.dispose();
 
-    downloadText("a,b", "test.csv", "text/csv");
+    downloadText("test.csv", "a,b", "text/csv");
   });
 });

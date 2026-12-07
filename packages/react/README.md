@@ -19,7 +19,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Requirements:
 
 - React and React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.1` (accessibility announcements & overlay layer)
+- `@zealakit/ui-engine` `^1.0.0-beta.2` (accessibility announcements & overlay layer)
 - ESM-compatible bundler or Node runtime
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, and `react-dom` are declared as peer dependencies
 

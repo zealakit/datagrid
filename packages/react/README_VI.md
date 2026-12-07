@@ -6,7 +6,7 @@
 
 Adapter React cho Zealakit Data Grid (Zealagrid). Cung cấp đầy đủ tương tác bảng tính — chọn ô, chọn vùng, chỉnh sửa trực tiếp, điều hướng bàn phím, clipboard TSV/HTML, hoàn tác/làm lại, sắp xếp, lọc, ảo hóa, kéo đổi kích thước — trong khi giữ nguyên quyền kiểm soát dữ liệu, markup, editor và giao diện cho ứng dụng.
 
-Engine lõi độc lập framework được đóng gói sẵn bên trong gói này. React, React DOM và `@zealakit/ui-engine` (chỉ dùng cho thông báo live-region và lớp phủ/phím Escape) là các peer dependency.
+Engine lõi (`@zealakit/datagrid`) và `@zealakit/ui-engine` (chỉ dùng cho thông báo live-region và lớp phủ/phím Escape) là các peer dependency cùng với React và React DOM; runtime DOM dùng chung (`@zealakit/datagrid-dom`) là nội bộ và được đóng gói sẵn bên trong gói này.
 
 ## Cài đặt
 
@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Yêu cầu:
 
 - React và React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.1` (thông báo trợ năng & quản lý lớp phủ)
+- `@zealakit/ui-engine` `^1.0.0-beta.2` (thông báo trợ năng & quản lý lớp phủ)
 - Bundler hoặc Node runtime hỗ trợ ESM
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, và `react-dom` là peer dependencies; `@zealakit/datagrid-dom` là runtime nội bộ được đóng gói sẵn, không cần cài đặt riêng
 

@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { ROOT } from "./lib-dist.ts";
 
 const PUBLIC_ADAPTERS = ["react", "vue", "svelte", "vanilla"];
+const DTS_PACKAGES = ["core", ...PUBLIC_ADAPTERS];
 const FORBIDDEN_LITERALS = ["/Users/", "_plans-finish", "_plans-init-monitor"];
+const FORBIDDEN_DTS_LITERALS = ["@zealakit/ui-engine/internal", ...FORBIDDEN_LITERALS];
 
 function walk(dir: string): string[] {
   if (!existsSync(dir)) return [];
@@ -30,6 +32,20 @@ for (const pkg of PUBLIC_ADAPTERS) {
         if (text.includes(literal)) {
           errors.push(`${file.slice(ROOT.length + 1)}: leaks internal path (${literal})`);
         }
+      }
+    }
+  }
+}
+
+for (const pkg of DTS_PACKAGES) {
+  const distDir = join(ROOT, "packages", pkg, "dist");
+  if (!existsSync(distDir)) continue;
+  for (const file of walk(distDir)) {
+    if (!file.endsWith(".d.ts")) continue;
+    const text = readFileSync(file, "utf8");
+    for (const literal of FORBIDDEN_DTS_LITERALS) {
+      if (text.includes(literal)) {
+        errors.push(`${file.slice(ROOT.length + 1)}: leaks internal import/path (${literal})`);
       }
     }
   }

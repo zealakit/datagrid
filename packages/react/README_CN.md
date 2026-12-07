@@ -6,7 +6,7 @@
 
 Zealakit Data Grid（Zealagrid）的 React 适配器。提供电子表格级交互体验——单元格与区域选择、内联编辑、键盘导航、TSV/HTML 剪贴板、撤销/重做、排序、过滤、虚拟滚动、列宽/行高调整——同时将数据、DOM 结构、编辑器和样式完全交由应用掌控。
 
-框架无关的核心引擎已自动内置打包进本包。React、React DOM 与 `@zealakit/ui-engine`（仅用于无障碍播报与浮层/Escape 栈）为 peer dependencies。
+核心引擎（`@zealakit/datagrid`）与 `@zealakit/ui-engine`（仅用于无障碍播报与浮层/Escape 栈）和 React、React DOM 均为 peer dependencies；共享 DOM 运行时（`@zealakit/datagrid-dom`）为私有运行时，已自动内置打包进本包。
 
 ## 安装
 
@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 环境要求：
 
 - React 与 React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.1`（无障碍播报与浮层管理）
+- `@zealakit/ui-engine` `^1.0.0-beta.2`（无障碍播报与浮层管理）
 - 支持 ESM 的构建工具或 Node 运行时
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`react` 与 `react-dom` 为 peer dependencies；`@zealakit/datagrid-dom` 为私有运行时，已自动内置打包，请勿单独安装
 

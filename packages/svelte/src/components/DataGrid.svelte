@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
+  import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
   import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
   import { resolveDataGridMessages, type DataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
   import type { DataGridCellChange, DataGridColumn } from "@zealakit/datagrid-dom/types/index";
@@ -92,6 +93,7 @@
     view.current.columns as readonly SvelteDataGridColumn<unknown, unknown, unknown>[],
   );
   let scrollTop = $state(0);
+  let scrollContainer = $state<HTMLElement | null>(null);
   const safeRowHeight = $derived(Math.max(1, rowHeight));
   const viewportHeight = $derived(
     typeof maxHeight === "number" ? maxHeight : Number.parseInt(maxHeight, 10) || 400,
@@ -105,6 +107,42 @@
       : view.current.rows.length,
   );
   const visibleRows = $derived(view.current.rows.slice(startIndex, endIndex));
+  const topSpacerHeight = $derived(virtualize ? startIndex * safeRowHeight : 0);
+  const bottomSpacerHeight = $derived(
+    virtualize ? Math.max(0, (view.current.rows.length - endIndex) * safeRowHeight) : 0,
+  );
+
+  $effect(() => {
+    if (!virtualize) {
+      return;
+    }
+    const internal = getInternal(resolvedGrid);
+    return internal.focus.setScrollToCell(({ cell }) => {
+      const container = scrollContainer;
+      const rowIndex = view.current.rowIds.indexOf(cell.rowId);
+      if (rowIndex < 0) {
+        return;
+      }
+      const rh = safeRowHeight;
+      const clientHeight =
+        container && container.clientHeight > 0 ? container.clientHeight : viewportHeight;
+      const currentTop = container ? container.scrollTop : scrollTop;
+      const rowTop = rowIndex * rh;
+      const rowBottom = rowTop + rh;
+      let nextTop = currentTop;
+      if (rowTop < currentTop) {
+        nextTop = rowTop;
+      } else if (rowBottom > currentTop + clientHeight) {
+        nextTop = rowBottom - clientHeight;
+      }
+      if (nextTop !== currentTop) {
+        if (container) {
+          container.scrollTop = nextTop;
+        }
+        scrollTop = nextTop;
+      }
+    });
+  });
 
   onDestroy(() => {
     announcements.dispose();
@@ -118,6 +156,7 @@
   <div role="status">{msg.noColumns}</div>
 {:else if virtualize}
   <div
+    bind:this={scrollContainer}
     style:max-height={typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight}
     style:overflow="auto"
     onscroll={(e) => {
@@ -128,6 +167,7 @@
       instance={resolvedGrid}
       rowCount={view.current.rows.length + 1}
       columnCount={cols.length}
+      keyboardOptions={{ pageSize: Math.max(1, Math.floor(viewportHeight / safeRowHeight)) }}
       aria-label={ariaLabel}
     >
       <GridHeader>
@@ -151,10 +191,18 @@
             </div>
           </div>
         {:else}
+          {#if topSpacerHeight > 0}
+            <div
+              aria-hidden="true"
+              data-grid-virtual-spacer="top"
+              style:height={`${topSpacerHeight}px`}
+              style:flex-shrink="0"
+            ></div>
+          {/if}
           {#each visibleRows as row, offset (view.current.rowIds[startIndex + offset])}
             {@const rIndex = startIndex + offset}
             {@const rowId = view.current.rowIds[rIndex]}
-            <GridRow rowIndex={rIndex + 2}>
+            <GridRow rowIndex={rIndex + 2} style={`height: ${safeRowHeight}px`}>
               {#each cols as col (`${String(rowId)}:${String(col.id)}`)}
                 <GridCell {rowId} columnId={col.id}>
                   {#snippet children({ state, cell })}
@@ -170,6 +218,14 @@
               {/each}
             </GridRow>
           {/each}
+          {#if bottomSpacerHeight > 0}
+            <div
+              aria-hidden="true"
+              data-grid-virtual-spacer="bottom"
+              style:height={`${bottomSpacerHeight}px`}
+              style:flex-shrink="0"
+            ></div>
+          {/if}
         {/if}
       </GridBody>
     </Grid>

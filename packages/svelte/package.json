@@ -1,8 +1,8 @@
 {
   "name": "@zealakit/datagrid-svelte",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": false,
-  "description": "Zealakit Data Grid (Zealagrid) Svelte adapter: rune readers, actions, base components, and a prebuilt DataGrid.",
+  "description": "Svelte adapter for headless data grids: rune readers, actions, base components, and a prebuilt DataGrid.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",
@@ -54,19 +54,19 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@zealakit/datagrid": "^1.0.0-beta.2",
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/datagrid": "^1.0.0-beta.3",
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
     "svelte": "^5.20.0"
   },
   "devDependencies": {
-    "@sveltejs/package": "^3.0.2",
-    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@sveltejs/package": "^3.0.3",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
+    "@zealakit/ui-engine": "^1.0.0-beta.2",
     "jsdom": "catalog:",
-    "svelte": "^5.59.1",
-    "svelte-check": "^4.7.8",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
     "typescript": "catalog:"
   },
   "publishConfig": {

@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）的 Svelte 5 适配器：基于统一无头引�
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies：** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.1`）。
+- **Peer dependencies：** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.2`）。
 - `@zealakit/datagrid`、`@zealakit/ui-engine` 与 `svelte` 为 peer dependencies；`@zealakit/datagrid-dom` 已自动内置打包，请勿单独安装。
 - 所有导出均来自 `"@zealakit/datagrid-svelte"`（不支持子路径导入）。
 
@@ -30,9 +30,9 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
     { id: "2", name: "Grace Hopper", amount: 890 },
   ]);
 
-  const columns: DataGridColumn<Row>[] = [
-    { id: "name", header: "Name", accessorKey: "name", editable: true },
-    { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+  const columns = [
+    { id: "name", header: "Name", getValue: (r: Row) => r.name, editable: true },
+    { id: "amount", header: "Amount", getValue: (r: Row) => r.amount, editable: true },
   ];
 
   function handleCellChange(change: { cell: { rowId: string; columnId: string }; value: unknown }) {

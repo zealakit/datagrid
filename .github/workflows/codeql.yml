@@ -1,4 +1,4 @@
-# Static analysis for JavaScript/TypeScript on pull requests, pushes to main, and weekly.
+# Manual only: static analysis for JavaScript/TypeScript via Actions ("Run workflow").
 name: CodeQL
 
 on:

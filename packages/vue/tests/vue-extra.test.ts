@@ -249,4 +249,76 @@ describe("Vue 3-tier adapter", () => {
       emptyHost.querySelector('[role="row"] [role="gridcell"] [role="status"]'),
     ).not.toBeNull();
   });
+
+  it("virtualizes 10,000 rows with spacers, scrolls past row 50, and handles RTL/IME", async () => {
+    const rows = Array.from({ length: 10_000 }, (_, i) => ({
+      id: i,
+      name: `Row ${i}`,
+    }));
+    const host = document.createElement("div");
+    document.body.append(host);
+    const app = createApp({
+      setup() {
+        return () =>
+          h(DataGrid, {
+            rows,
+            columns: [
+              {
+                id: "name",
+                header: "Name",
+                getValue: (r: unknown) => (r as { name: string }).name,
+              },
+            ] as never,
+            getRowId: (r: unknown) => (r as { id: number }).id,
+            virtualize: true,
+            rowHeight: 36,
+            overscan: 2,
+            maxHeight: 360,
+            ariaLabel: "Virtual 10k",
+          });
+      },
+    });
+    app.mount(host);
+    cleanups.push(() => {
+      app.unmount();
+      host.remove();
+    });
+    await nextTick();
+
+    const scroller = host.firstElementChild as HTMLElement;
+    expect(host.querySelector('[data-grid-virtual-spacer="bottom"]')).not.toBeNull();
+    expect(host.textContent).toContain("Row 0");
+    expect(host.textContent).not.toContain("Row 100");
+
+    // Scroll to row 100 (100 * 36 = 3600)
+    scroller.scrollTop = 3600;
+    scroller.dispatchEvent(new Event("scroll"));
+    await nextTick();
+
+    expect(host.querySelector('[data-grid-virtual-spacer="top"]')).not.toBeNull();
+    expect(host.textContent).toContain("Row 100");
+    expect(host.textContent).not.toContain("Row 0");
+
+    // Select a visible cell, then Ctrl+End jumps to last row via scrollToCell
+    const visibleCell = host.querySelector('[role="gridcell"]') as HTMLElement;
+    visibleCell.dispatchEvent(new MouseEvent("pointerdown", { button: 0, bubbles: true }));
+    await nextTick();
+    const gridEl = host.querySelector('[role="grid"]') as HTMLElement;
+    gridEl.setAttribute("dir", "rtl");
+    gridEl.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "End", ctrlKey: true, metaKey: true, bubbles: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await nextTick();
+    expect(host.textContent).toContain("Row 9999");
+
+    // IME keyCode 229 is ignored by grid keydown
+    const before = scroller.scrollTop;
+    gridEl.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", keyCode: 229, bubbles: true }),
+    );
+    await nextTick();
+    expect(scroller.scrollTop).toBe(before);
+    expect(host.querySelector("input")).toBeNull();
+  });
 });

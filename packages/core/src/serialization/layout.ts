@@ -121,7 +121,7 @@ function sizeRecord(value: unknown, context: Context, path: string): Record<stri
     return null;
   }
 
-  const result: Record<string, number> = {};
+  const result: Record<string, number> = Object.create(null);
 
   for (const [key, size] of entries) {
     if (BANNED_KEYS.has(key) || key.length > context.limits.maxIdLength) {
@@ -187,7 +187,7 @@ function jsonValue(
   }
 
   if (isRecord(value)) {
-    const result: Record<string, LayoutJson> = {};
+    const result: Record<string, LayoutJson> = Object.create(null);
     const entries = Object.entries(value);
 
     if (entries.length > context.limits.maxItems) {

@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/datagrid-dom",
-  "version": "1.0.0-beta.2",
+  "version": "1.0.0-beta.3",
   "private": true,
   "author": "Zealakit",
   "repository": {
@@ -12,7 +12,7 @@
   "bugs": {
     "url": "https://github.com/zealakit/datagrid/issues"
   },
-  "description": "Private framework-free DOM runtime and shared types bundled into Zealakit Data Grid (Zealagrid) adapters.",
+  "description": "Private framework-free DOM runtime and shared types bundled into data grid adapters.",
   "keywords": [
     "zealakit-datagrid",
     "zealagrid",
@@ -42,7 +42,7 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@zealakit/datagrid": "^1.0.0-beta.2"
+    "@zealakit/datagrid": "^1.0.0-beta.3"
   },
   "devDependencies": {
     "@tanstack/table-core": "^8.21.3",

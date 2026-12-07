@@ -181,8 +181,8 @@ export async function importDataGridCsv<TRow, TRowId, TColumnId>(
 }
 
 export function downloadText(
-  content: string,
   filename: string,
+  content: string,
   mimeType = "text/csv;charset=utf-8",
 ): boolean {
   if (typeof document === "undefined" || typeof Blob === "undefined") {
@@ -197,6 +197,6 @@ export function downloadText(
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   return true;
 }

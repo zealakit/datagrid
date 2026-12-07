@@ -12,7 +12,7 @@ Svelte 5 adapter for Zealakit Data Grid (Zealagrid): Prebuilt `<DataGrid>`, comp
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Peer dependencies:** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, and `svelte` are declared as peer dependencies.
 - Import everything from `"@zealakit/datagrid-svelte"` (no subpath imports).
 
@@ -30,9 +30,9 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
     { id: "2", name: "Grace Hopper", amount: 890 },
   ]);
 
-  const columns: DataGridColumn<Row>[] = [
-    { id: "name", header: "Name", accessorKey: "name", editable: true },
-    { id: "amount", header: "Amount", accessorKey: "amount", editable: true },
+  const columns = [
+    { id: "name", header: "Name", getValue: (r: Row) => r.name, editable: true },
+    { id: "amount", header: "Amount", getValue: (r: Row) => r.amount, editable: true },
   ];
 
   function handleCellChange(change: { cell: { rowId: string; columnId: string }; value: unknown }) {

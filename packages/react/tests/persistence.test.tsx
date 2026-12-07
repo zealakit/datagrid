@@ -15,6 +15,7 @@ import {
   grouping,
   importDataGridCsv,
   pagination,
+  printDataGrid,
   printModelToHtml,
   setDataGridLayoutState,
   sorting,
@@ -599,5 +600,58 @@ describe("download, print and hooks", () => {
     expect(html).not.toContain("<script>");
     expect(html).toContain("&lt;script&gt;");
     expect(html).toContain('colspan="2"');
+  });
+
+  it("printDataGrid sanitizes styles and removes the hidden iframe if win.print throws", () => {
+    const grid = createDataGrid<Row, number, string>({
+      rows: [{ id: 1, name: "Ada", qty: 1, parent: null }],
+      columns: [
+        { id: "name", getValue: (row: Row) => row.name },
+        { id: "qty", getValue: (row: Row) => row.qty },
+      ],
+      getRowId: (row: Row) => row.id,
+    });
+
+    const originalCreate = document.createElement.bind(document);
+    let capturedFrame: HTMLIFrameElement | null = null;
+    const createSpy = vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
+      const el = originalCreate(tagName);
+      if (tagName.toLowerCase() === "iframe") {
+        capturedFrame = el as HTMLIFrameElement;
+        const fakeDoc = document.implementation.createHTMLDocument("print");
+        Object.defineProperty(el, "contentDocument", { value: fakeDoc, configurable: true });
+        Object.defineProperty(el, "contentWindow", {
+          value: {
+            addEventListener: vi.fn(),
+            focus: vi.fn(),
+            print: () => {
+              throw new Error("print blocked");
+            },
+          },
+          configurable: true,
+        });
+      }
+      return el;
+    });
+
+    try {
+      expect(() =>
+        printDataGrid(grid, {
+          title: "Orders",
+          styles:
+            "@import url('https://evil.example/x.css'); body { color: black; }</style><script>alert(1)</script>",
+        }),
+      ).toThrow("print blocked");
+
+      expect(capturedFrame).not.toBeNull();
+      expect(capturedFrame!.isConnected).toBe(false);
+      const styleText = capturedFrame!.contentDocument?.querySelector("style")?.textContent ?? "";
+      expect(styleText).not.toContain("@import");
+      expect(styleText).not.toContain("</style");
+      expect(capturedFrame!.contentDocument?.querySelector("table td")?.textContent).toBe("Ada");
+    } finally {
+      createSpy.mockRestore();
+      grid.dispose();
+    }
   });
 });
