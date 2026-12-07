@@ -1,6 +1,6 @@
 ---
 name: datagrid-vanilla
-description: Complete guide and contract for building data grids with @zealakit/datagrid-vanilla (v1.0.0-beta.2) — framework-free DOM attachment, editing sessionId contract, announcements, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-vanilla (v1.0.0-beta.3) — framework-free DOM attachment, editing sessionId contract, announcements, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-vanilla`
@@ -13,7 +13,7 @@ Framework-free DOM adapter for Zealakit Data Grid (Zealagrid). Zero UI framework
 npm install @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/datagrid` (`^1.0.0-beta.1`), `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Peer dependencies:** `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-vanilla"`.
 

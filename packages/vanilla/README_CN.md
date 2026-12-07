@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）的无框架原生 DOM 适配器：命令式网
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies：** `@zealakit/ui-engine`（`^1.0.0-beta.1`）。
+- **Peer dependencies：** `@zealakit/ui-engine`（`^1.0.0-beta.2`）。
 - `@zealakit/datagrid` 与 `@zealakit/ui-engine` 为 peer dependencies；`@zealakit/datagrid-dom` 已自动内置打包，请勿单独安装。
 - 所有导出均来自 `"@zealakit/datagrid-vanilla"`（不支持子路径导入）。
 

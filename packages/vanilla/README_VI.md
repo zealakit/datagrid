@@ -12,7 +12,7 @@ Adapter DOM thuần (không cần framework UI) cho Zealakit Data Grid (Zealagri
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.2`).
 - `@zealakit/datagrid` và `@zealakit/ui-engine` là peer dependencies; `@zealakit/datagrid-dom` đã được đóng gói sẵn, không cần cài đặt riêng.
 - Luôn import từ `"@zealakit/datagrid-vanilla"` (không dùng subpath import).
 

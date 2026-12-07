@@ -12,7 +12,7 @@ Framework-free DOM adapter for Zealakit Data Grid (Zealagrid): imperative grid c
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.1`).
+- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.2`).
 - `@zealakit/datagrid`, and `@zealakit/ui-engine` are declared as peer dependencies.
 - Import everything from `"@zealakit/datagrid-vanilla"` (no subpath imports).
 

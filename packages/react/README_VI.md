@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Yêu cầu:
 
 - React và React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.1` (thông báo trợ năng & quản lý lớp phủ)
+- `@zealakit/ui-engine` `^1.0.0-beta.2` (thông báo trợ năng & quản lý lớp phủ)
 - Bundler hoặc Node runtime hỗ trợ ESM
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, và `react-dom` là peer dependencies; `@zealakit/datagrid-dom` là runtime nội bộ được đóng gói sẵn, không cần cài đặt riêng
 
