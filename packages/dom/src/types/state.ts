@@ -1,3 +1,4 @@
+import type { CellHorizontalAlign, CellVerticalAlign } from "@zealakit/datagrid/cell-alignment";
 import type { DataGridCellAddress, DataGridEditingSession } from "./editing.js";
 import type { DataGridRange } from "./range.js";
 
@@ -43,6 +44,10 @@ export type DataGridCellState = {
   readonly searchMatch: boolean;
   /** True for the current search match. */
   readonly searchCurrent: boolean;
+  /** Resolved horizontal alignment (`cellOverride ?? columnDefault`). */
+  readonly align?: CellHorizontalAlign;
+  /** Resolved vertical alignment (`cellOverride ?? columnDefault`). */
+  readonly verticalAlign?: CellVerticalAlign;
 };
 
 export type DataGridCellProps = {
@@ -72,6 +77,8 @@ export type DataGridCellProps = {
   readonly "data-search-match"?: "" | "current";
   /** Present on the range anchor cell. */
   readonly "data-range-anchor"?: "";
+  readonly "data-align"?: CellHorizontalAlign;
+  readonly "data-vertical-align"?: CellVerticalAlign;
   readonly tabIndex: number;
 };
 

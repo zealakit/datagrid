@@ -23,6 +23,10 @@ export function createStoreApi<TRow, TRowId, TColumnId>(k: StoreKernel<TRow, TRo
     getRow(rowId: TRowId): TRow | undefined {
       return k.rowsById.get(rowId);
     },
+    /** Current column object for an ID (internal accessor; reflects committed view updates immediately). */
+    getColumn(columnId: TColumnId) {
+      return k.columnsById.get(columnId);
+    },
     /** The value shown in a cell (group headers and footers included); `undefined` if unknown. */
     getCellValue(cell: CellAddress<TRowId, TColumnId>): unknown {
       const model = k.getCellModel(cell);

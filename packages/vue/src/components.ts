@@ -3,6 +3,8 @@ import type { InjectionKey, PropType, VNode } from "vue";
 import { createLayer } from "@zealakit/ui-engine";
 import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
+import { getEmbeddedContainerStyle } from "@zealakit/datagrid-dom/grid/embedded-preset";
+import { getDataGridCellStyle } from "@zealakit/datagrid-dom/state/cell-state";
 import { attachGridInteractions } from "@zealakit/datagrid-dom/interaction/attach-grid";
 import type {
   DataGrid,
@@ -62,6 +64,7 @@ export const Grid = defineComponent({
         props.as,
         {
           ...gridAttrs.value,
+          ...(grid.embedded ? { style: getEmbeddedContainerStyle(grid.embedded) } : {}),
           ref: onContainer,
         },
         slots.default?.(),
@@ -117,12 +120,20 @@ export const GridCell = defineComponent({
     });
     const { state, cellAttrs, registerCell } = useDataGridCell(grid, cell);
 
-    return () =>
-      h(
+    return () => {
+      const cellStyle = getDataGridCellStyle(state.value);
+      return h(
         props.as,
-        { ...cellAttrs.value, ref: registerCell },
+        {
+          ...cellAttrs.value,
+          ...(cellStyle.textAlign !== undefined || cellStyle.verticalAlign !== undefined
+            ? { style: cellStyle }
+            : {}),
+          ref: registerCell,
+        },
         slots.default?.({ state: state.value, cell: cell() }),
       );
+    };
   },
 });
 

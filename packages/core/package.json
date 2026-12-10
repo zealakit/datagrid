@@ -110,7 +110,12 @@
     "./columns": {
       "types": "./dist/columns/index.d.ts",
       "import": "./dist/columns/index.js"
-    }
+    },
+    "./cell-alignment": {
+      "types": "./dist/cell-alignment/index.d.ts",
+      "import": "./dist/cell-alignment/index.js"
+    },
+    "./package.json": "./package.json"
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",

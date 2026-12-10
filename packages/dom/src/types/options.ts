@@ -13,6 +13,7 @@ import type {
 import type { DataGridModule } from "./modules.js";
 import type { DataGridServerOptions } from "./server.js";
 import type { DataGridRowModelOptions } from "./row-model.js";
+import type { DataGridEmbeddedOptions } from "./embedded.js";
 import type { DataGridHeaderOptions } from "./headers.js";
 import type { DataGridHistoryOptions } from "./history.js";
 import type { DataGridSizingOptions } from "./sizing.js";
@@ -116,6 +117,8 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    * available regardless of this option.
    */
   readonly cellActivationMode?: CellActivationMode;
+  /** Lightweight embedded preset to prevent focus hijacking, scroll trapping, and key leakage. */
+  readonly embedded?: boolean | DataGridEmbeddedOptions;
 };
 
 /**

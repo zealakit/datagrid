@@ -1,4 +1,5 @@
 import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid/foundation";
+import { getEmbeddedContainerStyle } from "@zealakit/datagrid-dom/grid/embedded-preset";
 import {
   createCellStateReader,
   getDataGridCellAttrs,
@@ -70,6 +71,14 @@ export function dataGridContainer(
   let unsubscribe: (() => void) | null = null;
   let unregister: (() => void) | null = null;
   let detach: (() => void) | null = null;
+  let savedEmbeddedStyles: Array<[string, string]> = [];
+
+  const restoreEmbeddedStyles = (): void => {
+    for (const [prop, value] of savedEmbeddedStyles) {
+      (node.style as unknown as Record<string, string>)[prop] = value;
+    }
+    savedEmbeddedStyles = [];
+  };
 
   const refresh = (): void => {
     const { grid, rowCount, columnCount } = current;
@@ -95,12 +104,21 @@ export function dataGridContainer(
     unsubscribe?.();
     unregister?.();
     detach?.();
+    restoreEmbeddedStyles();
 
     const { grid } = current;
 
     unsubscribe = grid.subscribe(refresh);
     unregister = getInternal(grid).focus.registerContainer(node);
     detach = attachGridInteractions(node, grid, { keyboardOptions: () => current.keyboardOptions });
+    if (grid.embedded) {
+      const styles = getEmbeddedContainerStyle(grid.embedded);
+      const styleMap = node.style as unknown as Record<string, string>;
+      for (const [prop, value] of Object.entries(styles)) {
+        savedEmbeddedStyles.push([prop, styleMap[prop] ?? ""]);
+        styleMap[prop] = value;
+      }
+    }
     refresh();
   };
 
@@ -122,6 +140,7 @@ export function dataGridContainer(
       unsubscribe?.();
       unregister?.();
       detach?.();
+      restoreEmbeddedStyles();
     },
   };
 }
@@ -152,6 +171,8 @@ export function dataGridCellAction(
   let unregister: (() => void) | null = null;
   let read = createCellStateReader(getInternal(params.grid), address);
   let last: CellSnapshot | null = null;
+  const prevTextAlign = node.style.textAlign;
+  const prevVerticalAlign = node.style.verticalAlign;
 
   const apply = (): void => {
     const snapshot = read();
@@ -169,6 +190,8 @@ export function dataGridCellAction(
         loading: current.grid.server?.isPlaceholder(address.rowId) ?? false,
       }),
     );
+    node.style.textAlign = snapshot.align ?? prevTextAlign;
+    node.style.verticalAlign = snapshot.verticalAlign ?? prevVerticalAlign;
     current.onApply?.(snapshot);
   };
   const bind = (): void => {
@@ -200,6 +223,8 @@ export function dataGridCellAction(
     destroy() {
       unsubscribe?.();
       unregister?.();
+      node.style.textAlign = prevTextAlign;
+      node.style.verticalAlign = prevVerticalAlign;
 
       const internal = getInternal(current.grid);
       const editing = internal.store.getState().editing;

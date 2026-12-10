@@ -51,6 +51,8 @@ export function createColumnMappers<TRow, TRowId, TColumnId>(
         ...(column.flex !== undefined ? { flex: column.flex } : {}),
         ...(column.aggregate !== undefined ? { aggregate: column.aggregate as never } : {}),
         ...(column.group !== undefined ? { group: column.group } : {}),
+        ...(column.align !== undefined ? { align: column.align } : {}),
+        ...(column.verticalAlign !== undefined ? { verticalAlign: column.verticalAlign } : {}),
       });
     });
   }

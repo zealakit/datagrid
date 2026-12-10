@@ -31,7 +31,8 @@ const coreRules: PackageRules = {
   srcRoot: join(repoRoot, "packages/core/src"),
   allowed: {
     foundation: [],
-    view: ["foundation"],
+    "cell-alignment": ["foundation"],
+    view: ["foundation", "cell-alignment"],
     store: ["foundation", "view"],
     headers: ["foundation", "view"],
     sizing: ["foundation", "view", "store"],
@@ -44,8 +45,8 @@ const coreRules: PackageRules = {
     rows: ["foundation", "view", "modules"],
     fill: ["foundation", "view", "store", "editing", "clipboard"],
     "data-source": ["foundation", "row-model"],
-    serialization: ["foundation", "clipboard"],
-    clipboard: ["foundation", "view", "store", "selection", "editing"],
+    serialization: ["foundation", "clipboard", "cell-alignment"],
+    clipboard: ["foundation", "view", "store", "selection", "editing", "cell-alignment"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [
       "foundation",
@@ -60,6 +61,7 @@ const coreRules: PackageRules = {
       "keyboard",
       "modules",
       "fill",
+      "cell-alignment",
     ],
   },
 };

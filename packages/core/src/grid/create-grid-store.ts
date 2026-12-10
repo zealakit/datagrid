@@ -1,3 +1,4 @@
+import { createCellAlignmentStore } from "../cell-alignment/index.js";
 import { createClipboard } from "../clipboard/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { CellRange } from "../view/index.js";
@@ -47,6 +48,9 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   );
   const headers = createHeaders(k, options.headers);
   const selection = createSelection(k);
+  const cellAlignment = createCellAlignmentStore<TRowId, TColumnId>((cells) => {
+    k.notify(cells, false);
+  });
   const history = createHistory(k, options.history, options.commitCellChanges);
   const editing = createEditing(
     k,
@@ -62,7 +66,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       formulaGuard: options.formulaGuard,
       commitCellChanges: options.commitCellChanges,
     },
-    { recordHistory: history.recordBatch },
+    { recordHistory: history.recordBatch, cellAlignment },
   );
   const fill = createFill(
     k,
@@ -79,7 +83,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   let rangeAtEditStart: CellRange<TRowId, TColumnId> | null = null;
   const rowIdOf = (row: TRow, index: number): TRowId =>
     syntheticIdOf(row) ?? options.getRowId(row, index);
-  const applyRawView = createUpdateView(k, rowIdOf, sizing);
+  const applyRawView = createUpdateView(k, rowIdOf, sizing, cellAlignment);
   // Every applied view change (app `updateView` or a pipeline recompute from sorting/filtering)
   // flows through here so adapters can refresh their derived snapshots.
   const applyView: typeof applyRawView = (update) => {
@@ -175,6 +179,23 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     touchCells(cells) {
       k.touchDataCells(cells.map((cell) => ({ cell })));
     },
+    getCellAlignment: cellAlignment.getCellAlignment,
+    setCellAlignment(cell, alignment) {
+      k.ensureActive();
+      cellAlignment.setCellAlignment(cell, alignment);
+    },
+    setCellsAlignment(entries) {
+      k.ensureActive();
+      cellAlignment.setCellsAlignment(entries);
+    },
+    clearCellAlignment(cell) {
+      k.ensureActive();
+      cellAlignment.clearCellAlignment(cell);
+    },
+    clearAllCellAlignments() {
+      k.ensureActive();
+      cellAlignment.clearAllCellAlignments();
+    },
     async commitEditToRange(sessionId) {
       const session = k.state.editing;
 
@@ -221,6 +242,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       modules.dispose();
       sizing.dispose();
       history.dispose();
+      cellAlignment.dispose();
       disposeKernel(k);
     },
   };

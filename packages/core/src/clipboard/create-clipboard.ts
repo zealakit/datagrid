@@ -1,7 +1,8 @@
+import type { CellAlignmentEntry, CellAlignmentStore } from "../cell-alignment/index.js";
 import { createClipboardCollector } from "./collect.js";
 import { createPlanRegistry } from "./plan-registry.js";
 import { serializeClipboardData } from "./codec.js";
-import { createCellAddress, valuesEqual } from "../foundation/index.js";
+import { cellAddressesEqual, createCellAddress, valuesEqual } from "../foundation/index.js";
 import type {
   CellChange,
   CellChangeCommitHandler,
@@ -45,6 +46,7 @@ export type ClipboardHooks<TRow, TRowId, TColumnId> = {
     operationType: "cut" | "paste" | "clear",
     changes: readonly CellChange<TRow, TRowId, TColumnId>[],
   ) => void;
+  readonly cellAlignment?: CellAlignmentStore<TRowId, TColumnId> | undefined;
 };
 
 /** Copy, cut, paste, and clear planning/apply over the application batch callback. */
@@ -57,7 +59,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     formulaGuard,
     commitCellChanges,
   }: ClipboardOptions<TRow, TRowId, TColumnId>,
-  { recordHistory }: ClipboardHooks<TRow, TRowId, TColumnId>,
+  { recordHistory, cellAlignment }: ClipboardHooks<TRow, TRowId, TColumnId>,
 ) {
   const {
     rowsById,
@@ -74,8 +76,10 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     nextId: nextClipboardPlanId,
     hasApplied,
   } = createPlanRegistry();
-  const { getClipboardRange, collectClipboardData, collectCutChanges } =
-    createClipboardCollector(k);
+  const { getClipboardRange, collectClipboardData, collectCutChanges } = createClipboardCollector(
+    k,
+    cellAlignment?.getCellAlignment,
+  );
 
   function copySelection(options?: ClipboardCopyOptions): ClipboardCopyResult<TRowId, TColumnId> {
     ensureActive();
@@ -347,6 +351,8 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     }
 
     const changes: CellChange<TRow, TRowId, TColumnId>[] = [];
+    const alignments: CellAlignmentEntry<TRowId, TColumnId>[] = [];
+    const shouldApplyAlignment = pasteOptions?.applyAlignment !== false;
 
     for (let rowOffset = 0; rowOffset < rowCount; rowOffset += 1) {
       const rowId = k.navigationOrder.rowIds[rowStart + rowOffset];
@@ -382,6 +388,21 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
         const clipboardCell = clipboardRow[columnOffset];
         const cellAddress = createCellAddress(rowId, columnId);
+        if (
+          shouldApplyAlignment &&
+          clipboardCell?.kind === "value" &&
+          (clipboardCell.align !== undefined || clipboardCell.verticalAlign !== undefined)
+        ) {
+          alignments.push({
+            cell: cellAddress,
+            alignment: {
+              ...(clipboardCell.align === undefined ? {} : { align: clipboardCell.align }),
+              ...(clipboardCell.verticalAlign === undefined
+                ? {}
+                : { verticalAlign: clipboardCell.verticalAlign }),
+            },
+          });
+        }
         let value: unknown;
 
         if (!clipboardCell || clipboardCell.kind === "empty") {
@@ -426,6 +447,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       target: createCellAddress(targetCell.rowId, targetCell.columnId),
       clipped,
       changes: Object.freeze(changes),
+      ...(alignments.length > 0 ? { alignments: Object.freeze(alignments) } : {}),
     });
 
     return { status: "ready", plan };
@@ -515,9 +537,27 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: [] };
     }
 
-    const blockedCells = plan.changes
-      .filter((change) => !canEditCell(change.cell))
-      .map((change) => change.cell);
+    const collectNonEditableCells = (): CellAddress<TRowId, TColumnId>[] => {
+      const blocked: CellAddress<TRowId, TColumnId>[] = [];
+      for (const change of plan.changes) {
+        if (!canEditCell(change.cell)) {
+          blocked.push(change.cell);
+        }
+      }
+      if (plan.alignments) {
+        for (const entry of plan.alignments) {
+          if (
+            !canEditCell(entry.cell) &&
+            !blocked.some((cell) => cellAddressesEqual(cell, entry.cell))
+          ) {
+            blocked.push(entry.cell);
+          }
+        }
+      }
+      return blocked;
+    };
+
+    const blockedCells = collectNonEditableCells();
 
     if (blockedCells.length > 0) {
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
@@ -541,6 +581,9 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (plan.changes.length === 0) {
       markClipboardPlanApplied(plan.id);
+      if (plan.alignments && plan.alignments.length > 0) {
+        cellAlignment?.setCellsAlignment(plan.alignments);
+      }
       return { status: "unchanged" };
     }
 
@@ -569,9 +612,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
         return { status: "validation-failed", errors: validation.errors };
       }
 
-      const revokedCells = plan.changes
-        .filter((change) => !canEditCell(change.cell))
-        .map((change) => change.cell);
+      const revokedCells = collectNonEditableCells();
 
       if (revokedCells.length > 0) {
         return { status: "not-editable", cells: Object.freeze(revokedCells) };
@@ -588,6 +629,9 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       }
 
       markClipboardPlanApplied(plan.id);
+      if (plan.alignments && plan.alignments.length > 0) {
+        cellAlignment?.setCellsAlignment(plan.alignments);
+      }
       recordHistory("paste", plan.changes);
       touchDataCells(plan.changes);
 

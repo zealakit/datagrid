@@ -1,6 +1,6 @@
 import { getInternal } from "../../shared/internal.js";
 import { forwardRef, useContext, useMemo } from "react";
-import type { ForwardedRef, ReactElement, RefAttributes } from "react";
+import type { CSSProperties, ForwardedRef, ReactElement, RefAttributes } from "react";
 import { getDataGridRowProps } from "../../a11y/a11y.js";
 import { useDataGridCell } from "../../state/hooks.js";
 import { useDataGridRowSize } from "../../sizing/sizing.js";
@@ -21,7 +21,7 @@ import {
   isRenderFunction,
   useGridContext,
 } from "./grid-context.js";
-import { mergeManagedProps, mergeRefs } from "./props.js";
+import { mergeManagedProps, mergeRefs, mergeStyles } from "./props.js";
 
 /** Data row. Defaults to a `row` div; use `as="tr"` for tables. */
 function GridRowInner<TRow = unknown, TRowId = unknown>(
@@ -104,7 +104,10 @@ function GridCellInner<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
   }
 
   const cell = useMemo(() => ({ rowId, columnId }), [rowId, columnId]);
-  const { active, selected, editing, editable, cellProps } = useDataGridCell(context.grid, cell);
+  const { active, selected, editing, editable, align, verticalAlign, cellProps } = useDataGridCell(
+    context.grid,
+    cell,
+  );
   const Component = elementType(as, "div");
   const elementProps: DataGridCellProps & { readonly "aria-colindex"?: number } = {
     ...cellProps,
@@ -135,11 +138,19 @@ function GridCellInner<TRow = unknown, TRowId = unknown, TColumnId = unknown>(
     GRID_CELL_ESSENTIAL_KEYS,
   );
   const mergedProps = mergeManagedProps(withCustomProps, rest, GRID_CELL_ESSENTIAL_KEYS);
+  const alignStyle =
+    align !== undefined || verticalAlign !== undefined
+      ? {
+          ...(align !== undefined ? { textAlign: align } : {}),
+          ...(verticalAlign !== undefined ? { verticalAlign } : {}),
+        }
+      : undefined;
+  const finalStyle = mergeStyles(alignStyle, mergedProps.style as CSSProperties | undefined);
   const mergedRef = useMemo(() => mergeRefs(ref, cellProps.ref), [cellProps.ref, ref]);
 
   return (
     <GridCellContext.Provider value={cell as DataGridCellAddress<unknown, unknown>}>
-      <Component {...mergedProps} ref={mergedRef}>
+      <Component {...mergedProps} {...(finalStyle ? { style: finalStyle } : {})} ref={mergedRef}>
         {isRenderFunction<GridCellRenderState<TRow, TRowId, TColumnId>>(children)
           ? children(renderState)
           : children}

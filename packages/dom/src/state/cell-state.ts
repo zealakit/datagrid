@@ -78,6 +78,10 @@ export function createCellStateReader<TRow, TRowId, TColumnId>(
 
     const searchMatch = search ? search.isMatch(address) : false;
     const searchCurrent = search ? search.isCurrent(address) : false;
+    const cellAlignment = internal.store.getCellAlignment(address);
+    const column = internal.store.getColumn(address.columnId);
+    const align = cellAlignment?.align ?? column?.align;
+    const verticalAlign = cellAlignment?.verticalAlign ?? column?.verticalAlign;
     if (
       cached &&
       cached.dataVersion === dataVersion &&
@@ -92,7 +96,9 @@ export function createCellStateReader<TRow, TRowId, TColumnId>(
       cached.pinnedEdge === pinnedEdge &&
       cached.searchMatch === searchMatch &&
       cached.searchCurrent === searchCurrent &&
-      cached.editable === editable
+      cached.editable === editable &&
+      cached.align === align &&
+      cached.verticalAlign === verticalAlign
     ) {
       return cached;
     }
@@ -111,6 +117,8 @@ export function createCellStateReader<TRow, TRowId, TColumnId>(
       pinned,
       pinnedEdge,
       dataVersion,
+      ...(align === undefined ? {} : { align }),
+      ...(verticalAlign === undefined ? {} : { verticalAlign }),
     });
     cached = next;
 
@@ -155,6 +163,18 @@ export function getDataGridCellAttrs(
     ...(snapshot.searchMatch
       ? { "data-search-match": snapshot.searchCurrent ? "current" : "" }
       : {}),
+    ...(snapshot.align ? { "data-align": snapshot.align } : {}),
+    ...(snapshot.verticalAlign ? { "data-vertical-align": snapshot.verticalAlign } : {}),
     tabindex: snapshot.active ? 0 : -1,
+  };
+}
+
+export function getDataGridCellStyle(snapshot: CellSnapshot): {
+  readonly textAlign?: CellSnapshot["align"];
+  readonly verticalAlign?: CellSnapshot["verticalAlign"];
+} {
+  return {
+    ...(snapshot.align === undefined ? {} : { textAlign: snapshot.align }),
+    ...(snapshot.verticalAlign === undefined ? {} : { verticalAlign: snapshot.verticalAlign }),
   };
 }

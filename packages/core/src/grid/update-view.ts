@@ -1,3 +1,4 @@
+import type { CellAlignmentStore } from "../cell-alignment/index.js";
 import { createIndexMap, createNavigationOrder } from "../view/index.js";
 import {
   cellAddressesEqual,
@@ -75,6 +76,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
   k: StoreKernel<TRow, TRowId, TColumnId>,
   getRowId: (row: TRow, index: number) => TRowId,
   sizing: ReturnType<typeof createSizing<TRow, TRowId, TColumnId>>,
+  cellAlignment?: CellAlignmentStore<TRowId, TColumnId>,
 ) {
   const {
     rowsById,
@@ -142,6 +144,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
     let sizingPlan: { commit(): boolean; publish(resizeChanged: boolean): void };
     const changedCells: CellAddress<TRowId, TColumnId>[] = [];
     const permissionChangedCells: CellAddress<TRowId, TColumnId>[] = [];
+    const alignmentChangedCells: CellAddress<TRowId, TColumnId>[] = [];
 
     if (replaced !== null) {
       const replacedById = new Map<TRowId, TRow>();
@@ -249,6 +252,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       });
 
       const changedAccessorColumns = new Set<TColumnId>();
+      const changedAlignmentColumns = new Set<TColumnId>();
 
       for (const columnId of nextColumnIds) {
         const previousColumn = columnsById.get(columnId);
@@ -256,6 +260,14 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
 
         if (previousColumn && previousColumn.getValue !== nextColumn.getValue) {
           changedAccessorColumns.add(columnId);
+        }
+
+        if (
+          previousColumn &&
+          (previousColumn.align !== nextColumn.align ||
+            previousColumn.verticalAlign !== nextColumn.verticalAlign)
+        ) {
+          changedAlignmentColumns.add(columnId);
         }
       }
 
@@ -313,6 +325,10 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
 
           if (wasEditable !== isEditable) {
             permissionChangedCells.push(createCellAddress(rowId, columnId));
+          }
+
+          if (changedAlignmentColumns.has(columnId)) {
+            alignmentChangedCells.push(createCellAddress(rowId, columnId));
           }
         }
       }
@@ -523,6 +539,10 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       }
     }
 
+    if (!fast) {
+      cellAlignment?.prune(nextRowsById, nextColumnsById);
+    }
+
     for (const rowId of nextRowIds) {
       const columnVersions = cellDataVersions.get(rowId);
       const subscriptions = cellSubscriptions.get(rowId);
@@ -566,6 +586,10 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
     }
 
     for (const cell of permissionChangedCells) {
+      affectedCells.push(cell);
+    }
+
+    for (const cell of alignmentChangedCells) {
       affectedCells.push(cell);
     }
 

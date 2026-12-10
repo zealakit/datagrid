@@ -1,6 +1,13 @@
+import { getEmbeddedContainerStyle } from "@zealakit/datagrid-dom/grid/embedded-preset";
 import { useDataGridCapabilities } from "../../state/hooks.js";
-import { forwardRef, useCallback, useMemo } from "react";
-import type { ForwardedRef, ReactElement, RefAttributes } from "react";
+import { forwardRef, useCallback, useEffect, useMemo, useRef } from "react";
+import type {
+  CSSProperties,
+  FocusEvent as ReactFocusEvent,
+  ForwardedRef,
+  ReactElement,
+  RefAttributes,
+} from "react";
 import { getDataGridRowProps, useDataGridContainer } from "../../a11y/a11y.js";
 import { useDataGridClipboard } from "../../clipboard/clipboard.js";
 import { getInternal } from "../../shared/internal.js";
@@ -20,7 +27,7 @@ import {
   elementType,
   type GridContextValue,
 } from "./grid-context.js";
-import { mergeManagedProps, mergeRefs } from "./props.js";
+import { mergeManagedProps, mergeRefs, mergeStyles } from "./props.js";
 
 /**
  * Root component. It owns the grid container registration, keyboard bridge,
@@ -160,15 +167,80 @@ function GridInner<TRow, TRowId, TColumnId>(
     },
     [clipboardProps, onPaste],
   );
-  const mergedRef = useMemo(() => mergeRefs(ref, gridProps.ref), [gridProps.ref, ref]);
+  const rootElementRef = useRef<HTMLElement | null>(null);
+  const handleOutsideInteraction = useCallback(() => {
+    const embedded = grid.embedded;
+    if (!embedded) {
+      return;
+    }
+    const editing = grid.getState().editing;
+    if (editing !== null && embedded.commitOnBlurOutside) {
+      void grid.commitEdit(editing.id).then((res) => {
+        if (res.status === "validation-failed" || res.status === "commit-failed") {
+          grid.cancelEdit(editing.id);
+        }
+      });
+    }
+    if (embedded.clearSelectionOnBlurOutside) {
+      grid.selectCell(null);
+      grid.clearRange();
+    }
+  }, [grid]);
+
+  useEffect(() => {
+    if (!grid.embedded) {
+      return;
+    }
+    const onPointerDownOutside = (event: PointerEvent): void => {
+      const root = rootElementRef.current;
+      if (!root) {
+        return;
+      }
+      if (event.target instanceof Node && root.contains(event.target)) {
+        return;
+      }
+      handleOutsideInteraction();
+    };
+    document.addEventListener("pointerdown", onPointerDownOutside, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDownOutside, true);
+    };
+  }, [grid.embedded, handleOutsideInteraction]);
+
+  const handleBlur = useCallback(
+    (event: ReactFocusEvent<HTMLElement>) => {
+      (rest as { onBlur?: (e: ReactFocusEvent<HTMLElement>) => void }).onBlur?.(event);
+      if (!grid.embedded) {
+        return;
+      }
+      const next = event.relatedTarget;
+      if (next instanceof Node && event.currentTarget.contains(next)) {
+        return;
+      }
+      handleOutsideInteraction();
+    },
+    [grid.embedded, handleOutsideInteraction, rest],
+  );
+
+  const mergedRef = useMemo(
+    () =>
+      mergeRefs(ref, gridProps.ref, (el: HTMLElement | null) => {
+        rootElementRef.current = el;
+      }),
+    [gridProps.ref, ref],
+  );
   const elementProps = mergeManagedProps(gridProps, rest, GRID_ROOT_MANAGED_KEYS);
+  const embeddedStyle = grid.embedded ? getEmbeddedContainerStyle(grid.embedded) : undefined;
+  const finalStyle = mergeStyles(embeddedStyle, elementProps.style as CSSProperties | undefined);
   const Component = elementType(as, "div");
 
   return (
     <GridContext.Provider value={contextValue as GridContextValue<unknown, unknown, unknown>}>
       <Component
         {...elementProps}
+        {...(finalStyle ? { style: finalStyle } : {})}
         ref={mergedRef}
+        onBlur={handleBlur}
         onKeyDown={canUseKeyboard ? handleKeyDown : onKeyDown}
         onPointerDown={canUsePointer ? handlePointerDown : onPointerDown}
         onDoubleClick={canUsePointer ? handleDoubleClick : onDoubleClick}
