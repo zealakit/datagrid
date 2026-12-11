@@ -13,7 +13,7 @@ Zealakit Data Grid (Zealagrid) for **Svelte 5** (`^5.0.0`). Headless-first, spre
 npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `svelte` (`^5.20.0`), `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `svelte` (`^5.20.0`), `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-svelte"`.
 

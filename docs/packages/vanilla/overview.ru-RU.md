@@ -12,7 +12,7 @@ DOM-адаптер без фреймворков для Zealakit Data Grid (Zeal
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid` и `@zealakit/ui-engine` объявлены как peer dependencies.
 - Импортируйте всё из `"@zealakit/datagrid-vanilla"` (без subpath-импортов).
 

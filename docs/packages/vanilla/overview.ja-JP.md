@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）用のフレームワーク非依存 DOM アダ
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/ui-engine`（`^1.0.0-beta.2`）。
+- **Peer dependencies:** `@zealakit/ui-engine`（`^1.0.0-beta.3`）。
 - `@zealakit/datagrid` と `@zealakit/ui-engine` は peer dependencies として宣言されています。
 - すべて `"@zealakit/datagrid-vanilla"` からインポートしてください（サブパスインポートはありません）。
 

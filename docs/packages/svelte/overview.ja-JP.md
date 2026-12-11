@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）の Svelte 5 アダプター：共通ヘッド�
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.2`）。
+- **Peer dependencies:** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.3`）。
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`svelte` は peer dependencies として宣言されています。
 - すべて `"@zealakit/datagrid-svelte"` からインポートしてください（サブパスインポートはありません）。
 

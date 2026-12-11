@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 环境要求：
 
 - React 与 React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.2`（无障碍播报与浮层管理）
+- `@zealakit/ui-engine` `^1.0.0-beta.3`（无障碍播报与浮层管理）
 - 支持 ESM 的构建工具或 Node 运行时
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`react` 与 `react-dom` 声明为 peer dependencies
 

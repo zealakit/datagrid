@@ -57,7 +57,7 @@
   "dependencies": {},
   "peerDependencies": {
     "@zealakit/datagrid": "^1.0.0-beta.3",
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },
@@ -69,7 +69,7 @@
     "@types/react-dom": "catalog:",
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-dom": "workspace:*",
-    "@zealakit/ui-engine": "^1.0.0-beta.2",
+    "@zealakit/ui-engine": "^1.0.0-beta.3",
     "axe-core": "^4.14.1",
     "jsdom": "catalog:",
     "react": "catalog:",

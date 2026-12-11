@@ -12,7 +12,7 @@ Adapter Svelte 5 ສຳລັບ Zealakit Data Grid (Zealagrid): Prebuilt `<Data
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, ແລະ `svelte` ຖືກປະກາດເປັນ peer dependencies.
 - ໃຫ້ import ທຸກຢ່າງຈາກ `"@zealakit/datagrid-svelte"` (ບໍ່ມີການ import ແບບ subpath).
 

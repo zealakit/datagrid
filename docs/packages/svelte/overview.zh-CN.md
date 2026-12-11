@@ -12,7 +12,7 @@ Zealakit Data Grid（Zealagrid）的 Svelte 5 适配器：基于统一无头引�
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies：** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.2`）。
+- **Peer dependencies：** `svelte`（`^5.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.3`）。
 - `@zealakit/datagrid`、`@zealakit/ui-engine` 与 `svelte` 均声明为 peer dependencies。
 - 所有导出均来自 `"@zealakit/datagrid-svelte"`（不支持子路径导入）。
 

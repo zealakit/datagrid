@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 要件：
 
 - React および React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.2`（アクセシビリティ通知およびオーバーレイレイヤー）
+- `@zealakit/ui-engine` `^1.0.0-beta.3`（アクセシビリティ通知およびオーバーレイレイヤー）
 - ESM 対応バンドラーまたは Node ランタイム
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`react`、`react-dom` は peer dependencies として宣言されています
 

@@ -210,7 +210,7 @@ assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^
 // The engine is shared with every other component on the page: a peer, never a bundled dependency.
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/ui-engine"],
-  "^1.0.0-beta.2",
+  "^1.0.0-beta.3",
 );
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/datagrid"],

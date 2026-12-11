@@ -14,7 +14,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine
 npm install vee-validate
 ```
 
-- **Peer dependencies :** `vue` (`^3.5.0`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies :** `vue` (`^3.5.0`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid`, `@zealakit/ui-engine` et `vue` sont déclarés en peer dependencies.
 - Importez tout depuis `"@zealakit/datagrid-vue"` (aucune importation de sous-chemin).
 

@@ -12,7 +12,7 @@ Adapter DOM ທີ່ບໍ່ຕ້ອງໃຊ້ framework ສຳລັບ Ze
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid` ແລະ `@zealakit/ui-engine` ຖືກປະກາດເປັນ peer dependencies.
 - ໃຫ້ import ທຸກຢ່າງຈາກ `"@zealakit/datagrid-vanilla"` (ບໍ່ມີການ import ແບບ subpath).
 

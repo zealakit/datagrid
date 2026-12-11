@@ -12,7 +12,7 @@ Adaptateur Svelte 5 pour Zealakit Data Grid (Zealagrid) : composant préconstrui
 pnpm add @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies :** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies :** `svelte` (`^5.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid`, `@zealakit/ui-engine` et `svelte` sont déclarés en tant que peer dependencies.
 - Importez tout depuis `"@zealakit/datagrid-svelte"` (aucun import de sous-chemin).
 

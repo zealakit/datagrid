@@ -12,7 +12,7 @@ Adaptateur DOM sans framework pour Zealakit Data Grid (Zealagrid) : création im
 pnpm add @zealakit/datagrid @zealakit/datagrid-vanilla @zealakit/ui-engine
 ```
 
-- **Peer dependencies :** `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies :** `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - `@zealakit/datagrid` et `@zealakit/ui-engine` sont déclarés en tant que peer dependencies.
 - Importez tout depuis `"@zealakit/datagrid-vanilla"` (aucun import de sous-chemin).
 

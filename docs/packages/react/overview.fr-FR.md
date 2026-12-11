@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Prérequis :
 
 - React et React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.2` (annonces d'accessibilité et couche de superposition)
+- `@zealakit/ui-engine` `^1.0.0-beta.3` (annonces d'accessibilité et couche de superposition)
 - Bundler compatible ESM ou environnement Node
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react` et `react-dom` sont déclarés en peer dependencies
 

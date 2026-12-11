@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ຄວາມຕ້ອງການ:
 
 - React ແລະ React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.2` (ການປະກາດການເຂົ້າເຖິງ ແລະ ຊັ້ນຊ້ອນທັບ)
+- `@zealakit/ui-engine` `^1.0.0-beta.3` (ການປະກາດການເຂົ້າເຖິງ ແລະ ຊັ້ນຊ້ອນທັບ)
 - ບັນເດີເລີ ຫຼື ຣັນທາມ Node ທີ່ຮອງຮັບ ESM
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, ແລະ `react-dom` ຖືກປະກາດເປັນ peer dependencies
 
