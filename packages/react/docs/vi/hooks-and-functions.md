@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · **Tiếng Việt** · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md)
 
-[Giới thiệu](https://github.com/zealakit/datagrid/blob/main/packages/react/README_VI.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · **Hooks & Functions** · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
+[Giới thiệu](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.vi-VN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · **Hooks & Functions** · [Ví dụ](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md)
 
 Trang này giải thích lớp Hooks & Functions của Zealakit Data Grid (Zealagrid).
 

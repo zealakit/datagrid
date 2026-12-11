@@ -2,7 +2,7 @@
 
 **English** · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/api-reference.md) · [中文](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
 
-[Introduction](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · **API Reference**
+[Introduction](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/hooks-and-functions.md) · [Examples](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · **API Reference**
 
 This page is the API reference for the React adapter of Zealakit Data Grid (Zealagrid). All
 symbols on this page are exported from `@zealakit/datagrid-react`. The package root is the only

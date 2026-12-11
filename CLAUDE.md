@@ -11,8 +11,8 @@ The imported instructions are authoritative. Read these before changing the repo
   adapter boundary, subscriptions, editors/focus, keyboard/IME, testing.
 - [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — test coverage and
   placement.
-- [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract and invariants;
-  [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter guide and API.
+- [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md) — engine contract and invariants;
+  [`docs/packages/react/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md) — adapter guide and API.
 
 ## Current phase
 

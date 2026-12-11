@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/examples.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/examples.md) · **中文**
 
-[介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md) · **示例** · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
+[介绍](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.zh-CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md) · [Base Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/base-components.md) · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md) · **示例** · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
 
 每个示例都只从 Zealakit Data Grid（Zealagrid）的 package root 导入。从 Prebuilt 开始，只在需要更多控制时
 向下层移动。

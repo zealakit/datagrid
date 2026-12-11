@@ -34,7 +34,7 @@ if (process.argv.includes("--update") || !existsSync(budgetPath)) {
 
   assert.ok(
     size <= limit,
-    `shipped dist (core+dom+react) is ${size} bytes gzip, over the ${limit} limit (${budget.gzipBytes} +${budget.toleranceRatio * 100}%). Reduce it or run \`pnpm size:update\`.`,
+    `shipped dist (core+dom+react) is ${size} bytes gzip, over the ${limit} bytes limit (${budget.gzipBytes} bytes +${budget.toleranceRatio * 100}%). Reduce it or run \`pnpm size:update\`.`,
   );
-  console.log(`Size OK: ${size} bytes gzip (limit ${limit}).`);
+  console.log(`Size OK: ${size} bytes gzip (limit ${limit} bytes).`);
 }

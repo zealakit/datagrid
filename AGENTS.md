@@ -12,8 +12,8 @@ Read these before making changes:
    — React boundary, hooks, editor/focus, keyboard/IME, testing.
 4. [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — required test
    coverage and placement.
-5. [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract, invariants, and
-   design decisions; [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter guide.
+5. [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md) — engine contract, invariants, and
+   design decisions; [`docs/packages/react/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md) — adapter guide.
 
 > `.cursor` is a symlink to `.agent`. Edit `.agent/`, never `.cursor/`.
 
@@ -236,7 +236,7 @@ imports to relative paths. Dependency direction is adapter → dom → core; nev
 
 ## Open decisions
 
-- Editor layer placement remains open (see the decision table in `packages/core/README.md`).
+- Editor layer placement remains open (see the decision table in `docs/packages/core/overview.en-US.md`).
   `DataGridEditor` is layer-neutral; docs demos show one placement option.
 - A first-release TanStack Table adapter remains deferred.
 
@@ -298,5 +298,5 @@ Install Playwright browsers once before browser tests/benchmarks: `pnpm exec pla
     imports, or build configuration change; inspect the release-readiness checklist.
 12. Report files changed and verification results.
 
-Engine details are in [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md); the React guide is
-[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md).
+Engine details are in [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md); the React guide is
+[`docs/packages/react/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md).
