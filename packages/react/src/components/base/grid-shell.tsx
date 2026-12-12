@@ -168,18 +168,34 @@ function GridInner<TRow, TRowId, TColumnId>(
     [clipboardProps, onPaste],
   );
   const rootElementRef = useRef<HTMLElement | null>(null);
+  const outsideCommitInFlightRef = useRef(false);
   const handleOutsideInteraction = useCallback(() => {
     const embedded = grid.embedded;
-    if (!embedded) {
+    if (!embedded || outsideCommitInFlightRef.current) {
       return;
     }
     const editing = grid.getState().editing;
-    if (editing !== null && embedded.commitOnBlurOutside) {
-      void grid.commitEdit(editing.id).then((res) => {
-        if (res.status === "validation-failed" || res.status === "commit-failed") {
-          grid.cancelEdit(editing.id);
-        }
-      });
+    if (editing !== null) {
+      if (!embedded.commitOnBlurOutside) {
+        return;
+      }
+      outsideCommitInFlightRef.current = true;
+      void grid
+        .commitEdit(editing.id)
+        .then((res) => {
+          if (res.status === "validation-failed" || res.status === "commit-failed") {
+            grid.cancelEdit(editing.id);
+          }
+          if (embedded.clearSelectionOnBlurOutside && grid.getState().editing === null) {
+            grid.selectCell(null);
+            grid.clearRange();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          outsideCommitInFlightRef.current = false;
+        });
+      return;
     }
     if (embedded.clearSelectionOnBlurOutside) {
       grid.selectCell(null);

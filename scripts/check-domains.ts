@@ -318,7 +318,7 @@ for (const rules of [coreRules, reactRules]) {
     }
 
     // Rule 5: no adapter imports another adapter.
-    const adapter = /^@zealakit\/datagrid-(react|vue|svelte)\b/.exec(edge.specifier);
+    const adapter = /^@zealakit\/datagrid-(react|vue|svelte|vanilla)\b/.exec(edge.specifier);
 
     if (adapter && adapter[1] !== rules.name) {
       report("adapters: cross import", `${rel(edge.from)} -> ${edge.specifier}`);
@@ -327,7 +327,7 @@ for (const rules of [coreRules, reactRules]) {
     // Rule 6: Core stays below the DOM layer and the adapters.
     if (
       rules.name === "core" &&
-      /^@zealakit\/datagrid-(dom|react|vue|svelte)\b/.test(edge.specifier)
+      /^@zealakit\/datagrid-(dom|react|vue|svelte|vanilla)\b/.test(edge.specifier)
     ) {
       report("core: imports a higher layer", `${rel(edge.from)} -> ${edge.specifier}`);
     }

@@ -6,12 +6,12 @@
 
 Zealakit Data Grid (**Zealagrid**) ແມ່ນຕາຕະລາງຂໍ້ມູນ **headless-first ທີ່ຮອງຮັບການໂຕ້ຕອບແບບ spreadsheet** ເຊິ່ງສ້າງຂຶ້ນບົນ engine ຫຼັກທີ່ເປັນອິດສະຫຼະຈາກ framework. ມັນມີການນຳທາງດ້ວຍແປ້ນພິມ, ການເລືອກ cell ແລະ range, ການແກ້ໄຂແບບ inline ພ້ອມການກວດສອບແບບ async, clipboard TSV/HTML, ປະຫວັດ undo/redo, fill handle, ການຈັດລຽງ, ການກັ່ນຕອງ, ການຄົ້ນຫາ, ການຈັດກຸ່ມ, ແຖວແບບຕົ້ນໄມ້ (tree), ການແບ່ງໜ້າ (pagination), virtualization, ການປັບຂະໜາດຖັນ/ແຖວ ແລະ ການສົ່ງອອກ CSV/layout — ໂດຍທີ່ຂໍ້ມູນ, markup, editor ແລະ style ເປັນຂອງແອັບພລິເຄຊັນ 100%.
 
-ສະຖານະ: **`1.0.0-beta.3` — ລຸ້ນທົດສອບ beta; API ອາດມີການປ່ຽນແປງຈົນກວ່າຈະເຖິງ `1.0.0`.**
+ສະຖານະ: **`1.0.0-beta.4` — ລຸ້ນທົດສອບ beta; API ອາດມີການປ່ຽນແປງຈົນກວ່າຈະເຖິງ `1.0.0`.**
 
 > **Note**
 > `@zealakit/datagrid` ແລະ adapter ຂອງມັນ (`react`, `vue`, `svelte`, `vanilla`) ບໍ່ມີ CSS theme ທີ່ບັງຄັບ ແລະ ບໍ່ເຄີຍແກ້ໄຂ array `rows` ຂອງທ່ານໂດຍກົງ. ຕິດຕັ້ງ `@zealakit/datagrid`, adapter ຂອງ framework ທ່ານ ແລະ `@zealakit/ui-engine`.
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 ຕິດຕັ້ງ `@zealakit/datagrid` ສຳລັບການໃຊ້ງານ headless core ຫຼື ຕິດຕັ້ງ adapter ຂອງ framework ທ່ານພ້ອມກັບ `@zealakit/datagrid` ແລະ `@zealakit/ui-engine` (ໃຊ້ສະເພາະສຳລັບການປະກາດ live-region ເພື່ອການເຂົ້າເຖິງ ແລະ ການຈັດການ overlay/Escape stack — ບໍ່ມີ styling):
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **ລວມຢູ່:** 4 adapter ສາທາລະນະ (`react`, `vue`, `svelte`, `vanilla`), pipeline ແຖວ/ຖັນແບບ modular (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), server block cache (`dataSource`), Fenwick virtualization ໃນຕົວ (`useDataGridVirtualizer` ແລະ Prebuilt auto-virtualization ເກີນ 1,000 ແຖວ), clipboard TSV & HTML `<table>` ພ້ອມ formula guard, undo/redo ຕາມ operation, fill handle, ປັບຂະໜາດຖັນ/ແຖວ, ການຮ່ວມມືກັບ TanStack Table ແລະ CSV/layout serialization.
-- **ນອກຂອບເຂດສຳລັບ `v1.0.0-beta.3`:** ຕົວຂຽນໄຟລ໌ XLSX binary ໃນຕົວ (ແອັບສ້າງ XLSX ຜ່ານ `getDataGridExportMatrix`), ການເລືອກຫຼາຍຊ່ວງ (multi-range), ປະຫວັດແບບຮ່ວມມື/ຖາວອນ (undo/redo ໃນໜ່ວຍຄວາມຈຳເທົ່ານັ້ນ) ແລະ ການໃຊ້ `grouping` + `tree` ພ້ອມກັນ (`DG0011`).
+- **ນອກຂອບເຂດສຳລັບ `v1.0.0-beta.4`:** ຕົວຂຽນໄຟລ໌ XLSX binary ໃນຕົວ (ແອັບສ້າງ XLSX ຜ່ານ `getDataGridExportMatrix`), ການເລືອກຫຼາຍຊ່ວງ (multi-range), ປະຫວັດແບບຮ່ວມມື/ຖາວອນ (undo/redo ໃນໜ່ວຍຄວາມຈຳເທົ່ານັ້ນ) ແລະ ການໃຊ້ `grouping` + `tree` ພ້ອມກັນ (`DG0011`).
 
 ## License
 

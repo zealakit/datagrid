@@ -6,12 +6,12 @@
 
 Zealakit Data Grid (**Zealagrid**) est une grille de données **headless-first avec capacités de tableur** construite autour d'un moteur unique indépendant du framework. Elle offre navigation clavier, sélection de cellules et de plages, édition en ligne avec validation asynchrone, presse-papiers TSV/HTML, historique undo/redo, poignée de recopie (fill handle), tri, filtrage, recherche, regroupement, lignes arborescentes, pagination, virtualisation, redimensionnement colonnes/lignes et export CSV/layout — tout en laissant vos données, votre balisage, vos éditeurs et vos styles 100 % sous le contrôle de l'application.
 
-Statut : **`1.0.0-beta.3` — pré-version bêta ; les APIs peuvent évoluer jusqu'à la `1.0.0`.**
+Statut : **`1.0.0-beta.4` — pré-version bêta ; les APIs peuvent évoluer jusqu'à la `1.0.0`.**
 
 > **Note**
 > `@zealakit/datagrid` et ses adaptateurs (`react`, `vue`, `svelte`, `vanilla`) ne livrent aucun thème CSS obligatoire et ne mutent jamais votre tableau `rows`. Installez `@zealakit/datagrid`, votre adaptateur de framework et `@zealakit/ui-engine`.
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 Installez `@zealakit/datagrid` pour un usage headless pur, ou installez l'adaptateur de votre framework avec `@zealakit/datagrid` et `@zealakit/ui-engine` (utilisé uniquement pour les annonces live-region d'accessibilité et l'empilement des overlays/Escape — zéro style) :
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **Inclus :** 4 adaptateurs publics (`react`, `vue`, `svelte`, `vanilla`), pipeline modulaire lignes/colonnes (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), cache de blocs serveur (`dataSource`), virtualisation Fenwick intégrée (`useDataGridVirtualizer` et auto-virtualisation Prebuilt au-delà de 1 000 lignes), presse-papiers TSV & HTML `<table>` avec protection des formules, undo/redo basé sur les opérations, poignée de recopie, redimensionnement colonnes/lignes, interopérabilité TanStack Table et sérialisation CSV/layout.
-- **Hors périmètre pour `v1.0.0-beta.3` :** Générateur binaire XLSX intégré (les applications produisent du XLSX via `getDataGridExportMatrix`), sélection multi-plages, historique collaboratif ou persistant (undo/redo en mémoire uniquement) et combinaison simultanée de `grouping` + `tree` (`DG0011`).
+- **Hors périmètre pour `v1.0.0-beta.4` :** Générateur binaire XLSX intégré (les applications produisent du XLSX via `getDataGridExportMatrix`), sélection multi-plages, historique collaboratif ou persistant (undo/redo en mémoire uniquement) et combinaison simultanée de `grouping` + `tree` (`DG0011`).
 
 ## License
 

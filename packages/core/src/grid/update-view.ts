@@ -77,6 +77,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
   getRowId: (row: TRow, index: number) => TRowId,
   sizing: ReturnType<typeof createSizing<TRow, TRowId, TColumnId>>,
   cellAlignment?: CellAlignmentStore<TRowId, TColumnId>,
+  shouldPruneAlignments?: () => boolean,
 ) {
   const {
     rowsById,
@@ -539,7 +540,7 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       }
     }
 
-    if (!fast) {
+    if (!fast && (shouldPruneAlignments === undefined || shouldPruneAlignments())) {
       cellAlignment?.prune(nextRowsById, nextColumnsById);
     }
 

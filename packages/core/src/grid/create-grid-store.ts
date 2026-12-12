@@ -1,6 +1,6 @@
 import { createCellAlignmentStore } from "../cell-alignment/index.js";
 import { createClipboard } from "../clipboard/index.js";
-import type { CellAddress } from "../foundation/index.js";
+import { GridError, type CellAddress } from "../foundation/index.js";
 import type { CellRange } from "../view/index.js";
 import { createEditing } from "../editing/index.js";
 import { createFill } from "../fill/index.js";
@@ -83,7 +83,14 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   let rangeAtEditStart: CellRange<TRowId, TColumnId> | null = null;
   const rowIdOf = (row: TRow, index: number): TRowId =>
     syntheticIdOf(row) ?? options.getRowId(row, index);
-  const applyRawView = createUpdateView(k, rowIdOf, sizing, cellAlignment);
+  let isPipelineActive = (): boolean => false;
+  const applyRawView = createUpdateView(
+    k,
+    rowIdOf,
+    sizing,
+    cellAlignment,
+    () => !isPipelineActive(),
+  );
   // Every applied view change (app `updateView` or a pipeline recompute from sorting/filtering)
   // flows through here so adapters can refresh their derived snapshots.
   const applyView: typeof applyRawView = (update) => {
@@ -110,10 +117,20 @@ export function createGridStore<TRow, TRowId, TColumnId>(
   const pipeline = modules.pipeline;
 
   syntheticIdOf = pipeline.syntheticIdOf;
+  isPipelineActive = () => pipeline.active;
   const updateView: typeof applyView = (update) => {
     const result = pipeline.active ? pipeline.updateView(update) : applyView(update);
 
     if (result.status === "updated") {
+      if (pipeline.active && (update.rows !== undefined || update.columns !== undefined)) {
+        const sourceRows = pipeline.getSourceRows();
+        const sourceRowIds = new Set<TRowId>();
+        for (let i = 0; i < sourceRows.length; i += 1) {
+          sourceRowIds.add(options.getRowId(sourceRows[i] as TRow, i));
+        }
+        const sourceColIds = new Set<TColumnId>((update.columns ?? k.columns).map((col) => col.id));
+        cellAlignment.prune(sourceRowIds, sourceColIds);
+      }
       modules.notifyViewChange({
         rowsChanged: update.rows !== undefined,
         columnsChanged: update.columns !== undefined,
@@ -182,18 +199,42 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     getCellAlignment: cellAlignment.getCellAlignment,
     setCellAlignment(cell, alignment) {
       k.ensureActive();
+      if (k.isNotifying) {
+        throw new GridError(
+          "DG0004",
+          "Cell alignment commands cannot run during store notification.",
+        );
+      }
       cellAlignment.setCellAlignment(cell, alignment);
     },
     setCellsAlignment(entries) {
       k.ensureActive();
+      if (k.isNotifying) {
+        throw new GridError(
+          "DG0004",
+          "Cell alignment commands cannot run during store notification.",
+        );
+      }
       cellAlignment.setCellsAlignment(entries);
     },
     clearCellAlignment(cell) {
       k.ensureActive();
+      if (k.isNotifying) {
+        throw new GridError(
+          "DG0004",
+          "Cell alignment commands cannot run during store notification.",
+        );
+      }
       cellAlignment.clearCellAlignment(cell);
     },
     clearAllCellAlignments() {
       k.ensureActive();
+      if (k.isNotifying) {
+        throw new GridError(
+          "DG0004",
+          "Cell alignment commands cannot run during store notification.",
+        );
+      }
       cellAlignment.clearAllCellAlignments();
     },
     async commitEditToRange(sessionId) {

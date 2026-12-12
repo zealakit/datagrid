@@ -6,12 +6,12 @@
 
 Zealakit Data Grid（**Zealagrid**）是一个**无头优先（headless-first）、支持电子表格级交互**的数据网格库，基于统一的框架无关核心引擎构建。它内置键盘导航、单元格与区域选择、支持异步校验的内联编辑、TSV/HTML 剪贴板、撤销/重做历史、填充柄（fill handle）、排序、过滤、搜索、分组、树形行、分页、虚拟滚动、列宽/行高调整以及 CSV/布局导出，同时数据、DOM 结构、编辑器和样式 100% 由应用自主掌控。
 
-状态：**`1.0.0-beta.3` — Beta 预发布版本；在 `1.0.0` 之前 API 可能会调整。**
+状态：**`1.0.0-beta.4` — Beta 预发布版本；在 `1.0.0` 之前 API 可能会调整。**
 
 > **Note**
 > `@zealakit/datagrid` 及其框架适配器（`react`、`vue`、`svelte`、`vanilla`）不附带任何必需的 CSS 主题，也绝不会直接修改你的 `rows`。请安装 `@zealakit/datagrid`、对应框架适配器以及 `@zealakit/ui-engine`。
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 安装 `@zealakit/datagrid` 用于无头核心用法，或安装对应技术栈的适配器，并同时安装 `@zealakit/datagrid` 和 `@zealakit/ui-engine`（仅用于无障碍实时播报 `announce` 和浮层/Escape 栈 `createLayer`，不包含任何样式或主题）：
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **已包含：** 4 个公开适配器（`react`、`vue`、`svelte`、`vanilla`）、模块化行/列管线（`sorting`、`filtering`、`search`、`grouping`、`tree`、`pagination`、`columnLayout`、`rows`）、服务端块缓存（`dataSource`）、内置 Fenwick 虚拟滚动（`useDataGridVirtualizer` 及预构建超过 1,000 行自动开启）、带公式防护（`formulaGuard`）的 TSV & HTML `<table>` 剪贴板、基于操作的撤销/重做、填充柄、列宽/行高调整、TanStack Table 互操作以及 CSV/布局序列化。
-- **超出 `v1.0.0-beta.3` 范围：** 内置 XLSX 二进制写入器（应用可通过 `getDataGridExportMatrix` 自行生成 XLSX）、多选区（multi-range）、协同编辑或持久化历史（仅内存撤销/重做），以及同时启用 `grouping` + `tree`（`DG0011`）。
+- **超出 `v1.0.0-beta.4` 范围：** 内置 XLSX 二进制写入器（应用可通过 `getDataGridExportMatrix` 自行生成 XLSX）、多选区（multi-range）、协同编辑或持久化历史（仅内存撤销/重做），以及同时启用 `grouping` + `tree`（`DG0011`）。
 
 ## License
 

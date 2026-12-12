@@ -6,12 +6,12 @@
 
 Zealakit Data Grid（**Zealagrid**）は、フレームワーク非依存の単一コアエンジンを中心に構築された**ヘッドレスファースト・スプレッドシート対応**データグリッドです。キーボード操作、セル・範囲選択、非同期バリデーション対応のインライン編集、TSV/HTML クリップボード、undo/redo 履歴、フィルハンドル、ソート、フィルタリング、検索、グループ化、ツリー行、ページネーション、仮想化、列・行リサイズ、CSV/レイアウトエクスポートを提供しつつ、データ、マークアップ、エディター、スタイリングは 100% アプリケーション側で所有できます。
 
-ステータス：**`1.0.0-beta.3` — ベータプレリリース版。`1.0.0` までは API が変更される可能性があります。**
+ステータス：**`1.0.0-beta.4` — ベータプレリリース版。`1.0.0` までは API が変更される可能性があります。**
 
 > **Note**
 > `@zealakit/datagrid` および各フレームワークアダプター（`react`、`vue`、`svelte`、`vanilla`）には必須の CSS テーマが含まれず、渡された `rows` を直接変更することもありません。`@zealakit/datagrid`、お使いのフレームワークアダプター、`@zealakit/ui-engine` をインストールしてください。
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 ヘッドレスコアのみを使う場合は `@zealakit/datagrid` を、フレームワークアダプターを使う場合は `@zealakit/datagrid` および `@zealakit/ui-engine`（アクセシブルな live-region 通知とオーバーレイ/Escape スタック管理専用で、スタイルは含みません）とあわせてインストールしてください：
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **含まれる機能：** 4 つの公開アダプター（`react`、`vue`、`svelte`、`vanilla`）、モジュラー行/列パイプライン（`sorting`、`filtering`、`search`、`grouping`、`tree`、`pagination`、`columnLayout`、`rows`）、サーバーブロックキャッシュ（`dataSource`）、組み込み Fenwick 仮想化（`useDataGridVirtualizer` および 1,000 行超での Prebuilt 自動仮想化）、数式ガード付き TSV & HTML `<table>` クリップボード、操作ベースの undo/redo、フィルハンドル、列/行リサイズ、TanStack Table 相互運用、CSV/レイアウトシリアライズ。
-- **`v1.0.0-beta.3` の対象外：** 組み込み XLSX バイナリライター（アプリ側で `getDataGridExportMatrix` を用いて生成）、複数範囲選択（multi-range）、協調編集・永続履歴（メモリ内 undo/redo のみ）、`grouping` + `tree` の同時使用（`DG0011`）。
+- **`v1.0.0-beta.4` の対象外：** 組み込み XLSX バイナリライター（アプリ側で `getDataGridExportMatrix` を用いて生成）、複数範囲選択（multi-range）、協調編集・永続履歴（メモリ内 undo/redo のみ）、`grouping` + `tree` の同時使用（`DG0011`）。
 
 ## License
 

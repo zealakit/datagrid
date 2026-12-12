@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/datagrid-example-vanilla",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "private": true,
   "description": "Zealakit Data Grid (Zealagrid) Vanilla JS/DOM example: imperative grid attachments, Zod validation, undo/redo, and CSV export.",
   "keywords": [
@@ -20,10 +20,10 @@
   "dependencies": {
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-vanilla": "workspace:*",
-    "zod": "^4.6.7"
+    "zod": "^4.6.7",
+    "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
-    "@zealakit/ui-engine": "^1.0.0-beta.1",
     "typescript": "catalog:",
     "vite": "catalog:"
   }

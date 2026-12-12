@@ -1,6 +1,6 @@
 ---
 name: datagrid-vue
-description: Complete guide and contract for building data grids with @zealakit/datagrid-vue (v1.0.0-beta.3) — beginner-friendly Quick Start, VeeValidate editing, composables, ARIA layout CSS, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-vue (v1.0.0-beta.4) — beginner-friendly Quick Start, VeeValidate editing, composables, ARIA layout CSS, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-vue`
@@ -15,7 +15,7 @@ npm install @zealakit/datagrid @zealakit/datagrid-vue @zealakit/ui-engine
 npm install vee-validate
 ```
 
-- **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
+- **Peer dependencies:** `vue` (`^3.5.0`), `@zealakit/datagrid` (`^1.0.0-beta.4`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-vue"`.
 

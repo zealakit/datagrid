@@ -6,12 +6,12 @@
 
 Zealakit Data Grid (**Zealagrid**) is a **headless-first, spreadsheet-capable** data grid built around one framework-agnostic engine. It gives you keyboard navigation, cell & range selection, inline editing with async validation, TSV/HTML clipboard, undo/redo history, fill handle, sorting, filtering, search, grouping, tree rows, pagination, virtualization, column/row resizing, and CSV/layout export — while keeping your data, markup, editors, and styling 100% application-owned.
 
-Status: **`1.0.0-beta.3` — beta pre-release; APIs may change until `1.0.0`.**
+Status: **`1.0.0-beta.4` — beta pre-release; APIs may change until `1.0.0`.**
 
 > **Note**
 > `@zealakit/datagrid` and its framework adapters (`react`, `vue`, `svelte`, `vanilla`) ship zero required CSS themes and never mutate your `rows`. Install `@zealakit/datagrid`, your framework adapter, and `@zealakit/ui-engine`.
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 Install `@zealakit/datagrid` for headless core usage, or install your framework adapter alongside `@zealakit/datagrid`, and `@zealakit/ui-engine` (used strictly for accessible live-region announcements and overlay/Escape stacking — zero styling):
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **Included:** 4 public adapters (`react`, `vue`, `svelte`, `vanilla`), modular row/column pipeline (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), server block cache (`dataSource`), built-in Fenwick virtualization (`useDataGridVirtualizer` and Prebuilt auto-virtualization above 1,000 rows), TSV & HTML `<table>` clipboard with formula guard, operation-based undo/redo, fill handle, column/row resizing, TanStack Table interop, and CSV/layout serialization.
-- **Out of scope for `v1.0.0-beta.3`:** Built-in XLSX binary writer (apps own XLSX via `getDataGridExportMatrix`), multi-range selection, collaborative/persistent/time-travel history (in-memory undo/redo only), and combining `grouping` + `tree` simultaneously (`DG0011`).
+- **Out of scope for `v1.0.0-beta.4`:** Built-in XLSX binary writer (apps own XLSX via `getDataGridExportMatrix`), multi-range selection, collaborative/persistent/time-travel history (in-memory undo/redo only), and combining `grouping` + `tree` simultaneously (`DG0011`).
 
 ## License
 

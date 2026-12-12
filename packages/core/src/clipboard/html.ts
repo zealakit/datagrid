@@ -93,11 +93,20 @@ function parseStyleDeclarations(styleAttr: string | undefined): {
       continue;
     }
     const prop = decl.slice(0, colonIdx).trim().toLowerCase();
-    const val = decl.slice(colonIdx + 1).trim();
+    const val = decl
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/\s*!important\s*$/i, "");
     if (prop === "text-align") {
-      align = parseCellHorizontalAlign(val);
+      const parsed = parseCellHorizontalAlign(val);
+      if (parsed !== undefined) {
+        align = parsed;
+      }
     } else if (prop === "vertical-align") {
-      verticalAlign = parseCellVerticalAlign(val);
+      const parsed = parseCellVerticalAlign(val);
+      if (parsed !== undefined) {
+        verticalAlign = parsed;
+      }
     }
   }
   return {
@@ -287,6 +296,24 @@ export function parseClipboardHtml(
   }
 
   let position = 0;
+  let lowerHtml: string | null = null;
+
+  const findTagClose = (from: number): number => {
+    let quote: string | null = null;
+    for (let i = from; i < html.length; i += 1) {
+      const ch = html[i];
+      if (quote !== null) {
+        if (ch === quote) {
+          quote = null;
+        }
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        return i;
+      }
+    }
+    return -1;
+  };
 
   while (position < html.length && !finished) {
     const open = html.indexOf("<", position);
@@ -307,7 +334,7 @@ export function parseClipboardHtml(
       continue;
     }
 
-    const close = html.indexOf(">", open + 1);
+    const close = findTagClose(open + 1);
 
     if (close === -1) {
       break;
@@ -330,7 +357,10 @@ export function parseClipboardHtml(
     };
 
     if (!closing && VOID_SKIP.has(tag.name) && !body.endsWith("/")) {
-      const end = html.toLowerCase().indexOf(`</${tag.name}`, position);
+      if (lowerHtml === null) {
+        lowerHtml = html.toLowerCase();
+      }
+      const end = lowerHtml.indexOf(`</${tag.name}`, position);
 
       position = end === -1 ? html.length : html.indexOf(">", end) + 1 || html.length;
       continue;
@@ -398,7 +428,9 @@ export function parseClipboardHtml(
     return { status: "invalid", reason: "no-table" };
   }
 
-  endRow();
+  if (!endRow()) {
+    return { status: "too-large" };
+  }
 
   const populated = rows.filter((row) => row.length > 0);
 

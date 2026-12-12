@@ -629,11 +629,11 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       }
 
       markClipboardPlanApplied(plan.id);
+      recordHistory("paste", plan.changes);
+      touchDataCells(plan.changes);
       if (plan.alignments && plan.alignments.length > 0) {
         cellAlignment?.setCellsAlignment(plan.alignments);
       }
-      recordHistory("paste", plan.changes);
-      touchDataCells(plan.changes);
 
       return { status: "pasted", changes: plan.changes };
     } finally {

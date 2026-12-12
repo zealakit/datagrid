@@ -125,7 +125,6 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
         }
       : {}),
     ...(options.rowModel ? { rowModel: options.rowModel } : {}),
-    ...(options.formulaGuard ? { formulaGuard: options.formulaGuard } : {}),
     ...(options.pasteValidationConcurrency !== undefined
       ? { pasteValidationConcurrency: options.pasteValidationConcurrency }
       : {}),
@@ -241,6 +240,9 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
 
     // If the focused row left the view, keep focus on the (clamped) active cell.
     queueMicrotask(() => {
+      if (typeof document === "undefined") {
+        return;
+      }
       if (resolvedEmbedded && !resolvedEmbedded.allowPassiveFocusFallback) {
         focus.focusFallback();
         return;

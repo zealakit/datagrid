@@ -217,55 +217,90 @@ export function attachGridInteractions(
     if (isEditorTarget(event.target) || !event.clipboardData) {
       return;
     }
+    if (!internal.store.getCapabilities().clipboard.paste) {
+      return;
+    }
 
     event.preventDefault();
     const html = event.clipboardData.getData("text/html");
     if (html) {
       const parsed = parseClipboardHtml(html);
+      if (parsed.status === "too-large") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason: "too-large",
+        });
+        return;
+      }
       if (parsed.status === "ok") {
         const planned = internal.store.planPaste(parsed.data);
-        if (planned.status === "ready") {
-          const dimensions = clipboardDimensions(planned.plan.data);
-          void internal.store
-            .applyPaste(planned.plan)
-            .then((result) => {
-              if (result.status === "pasted" || result.status === "unchanged") {
-                emitGridAnnouncement(grid, {
-                  type: "clipboard",
-                  operation: "paste",
-                  status: "success",
-                  ...dimensions,
-                  changes: result.status === "pasted" ? result.changes.length : 0,
-                });
-              } else {
-                emitGridAnnouncement(grid, {
-                  type: "clipboard",
-                  operation: "paste",
-                  status: "failure",
-                  reason: result.status,
-                });
-              }
-            })
-            .catch(() => {});
+        if (planned.status !== "ready") {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "paste",
+            status: "failure",
+            reason: planned.status,
+          });
           return;
         }
+        const dimensions = clipboardDimensions(planned.plan.data);
+        void internal.store
+          .applyPaste(planned.plan)
+          .then((result) => {
+            if (result.status === "pasted" || result.status === "unchanged") {
+              emitGridAnnouncement(grid, {
+                type: "clipboard",
+                operation: "paste",
+                status: "success",
+                ...dimensions,
+                changes: result.status === "pasted" ? result.changes.length : 0,
+              });
+            } else {
+              emitGridAnnouncement(grid, {
+                type: "clipboard",
+                operation: "paste",
+                status: "failure",
+                reason: result.status,
+              });
+            }
+          })
+          .catch(() => {});
+        return;
       }
     }
     void grid.pasteText(event.clipboardData.getData("text/plain")).catch(() => {});
   };
 
+  let outsideCommitInFlight = false;
   const handleOutsideInteraction = (): void => {
     const embedded = grid.embedded;
-    if (!embedded) {
+    if (!embedded || outsideCommitInFlight) {
       return;
     }
     const editing = internal.store.getState().editing;
-    if (editing !== null && embedded.commitOnBlurOutside) {
-      void grid.commitEdit(editing.id).then((res) => {
-        if (res.status === "validation-failed" || res.status === "commit-failed") {
-          grid.cancelEdit(editing.id);
-        }
-      });
+    if (editing !== null) {
+      if (!embedded.commitOnBlurOutside) {
+        return;
+      }
+      outsideCommitInFlight = true;
+      void grid
+        .commitEdit(editing.id)
+        .then((res) => {
+          if (res.status === "validation-failed" || res.status === "commit-failed") {
+            grid.cancelEdit(editing.id);
+          }
+          if (embedded.clearSelectionOnBlurOutside && internal.store.getState().editing === null) {
+            grid.selectCell(null);
+            grid.clearRange();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          outsideCommitInFlight = false;
+        });
+      return;
     }
     if (embedded.clearSelectionOnBlurOutside) {
       grid.selectCell(null);

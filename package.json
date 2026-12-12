@@ -1,6 +1,6 @@
 {
   "name": "@zealakit/datagrid-monorepo",
-  "version": "1.0.0-beta.3",
+  "version": "1.0.0-beta.4",
   "private": true,
   "description": "Headless, spreadsheet-capable data grid core, DOM runtime, and framework adapters.",
   "keywords": [

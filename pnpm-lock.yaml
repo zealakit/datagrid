@@ -302,6 +302,9 @@ importers:
       '@zealakit/datagrid-react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       next:
         specifier: ^16.0.0
         version: 16.4.6(@playwright/test@1.65.2)(@types/node@26.6.11)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -324,9 +327,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
-      '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -339,6 +339,9 @@ importers:
       '@zealakit/datagrid-react':
         specifier: workspace:*
         version: link:../../packages/react
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -358,9 +361,6 @@ importers:
       '@vitejs/plugin-react':
         specifier: 'catalog:'
         version: 6.3.1(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
-      '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -376,6 +376,9 @@ importers:
       '@zealakit/datagrid-svelte':
         specifier: workspace:*
         version: link:../../packages/svelte
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       svelte:
         specifier: ^5.59.1
         version: 5.59.1
@@ -386,9 +389,6 @@ importers:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^6.2.1
         version: 6.2.4(svelte@5.59.1)(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))
-      '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
       svelte-check:
         specifier: ^4.7.8
         version: 4.7.8(picomatch@4.0.7)(svelte@5.59.1)(typescript@7.0.2)
@@ -407,13 +407,13 @@ importers:
       '@zealakit/datagrid-vanilla':
         specifier: workspace:*
         version: link:../../packages/vanilla
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       zod:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
-      '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -429,6 +429,9 @@ importers:
       '@zealakit/datagrid-vue':
         specifier: workspace:*
         version: link:../../packages/vue
+      '@zealakit/ui-engine':
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       vee-validate:
         specifier: ^4.15.1
         version: 4.15.1(vue@3.5.46(typescript@7.0.2))
@@ -439,9 +442,6 @@ importers:
       '@vitejs/plugin-vue':
         specifier: ^5.2.3
         version: 5.2.4(vite@8.4.1(@types/node@26.6.11)(jiti@2.7.0)(yaml@2.9.1))(vue@3.5.46(typescript@7.0.2))
-      '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.1
-        version: 1.0.0-beta.1
       typescript:
         specifier: 'catalog:'
         version: 7.0.2
@@ -491,8 +491,8 @@ importers:
         specifier: workspace:*
         version: link:../dom
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       axe-core:
         specifier: ^4.14.1
         version: 4.14.1
@@ -524,8 +524,8 @@ importers:
         specifier: workspace:*
         version: link:../dom
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1
@@ -548,8 +548,8 @@ importers:
         specifier: workspace:*
         version: link:../dom
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1
@@ -569,8 +569,8 @@ importers:
         specifier: workspace:*
         version: link:../dom
       '@zealakit/ui-engine':
-        specifier: ^1.0.0-beta.2
-        version: 1.0.0-beta.2
+        specifier: ^1.0.0-beta.3
+        version: 1.0.0-beta.3
       jsdom:
         specifier: 'catalog:'
         version: 31.0.1
@@ -1796,12 +1796,8 @@ packages:
   '@vue/shared@3.5.47':
     resolution: {integrity: sha512-MrIBiAoWPEs9NBg2ZElTghaUMDfpVL+Zbogw31saY9vmHXShBncOAUzuYkAVASRWB3AsDhgCcn8L9LDG7Lez2Q==}
 
-  '@zealakit/ui-engine@1.0.0-beta.1':
-    resolution: {integrity: sha512-kKLZBNOkpk6ikjDwsSP9eBTmINU/AjDZopuz0C66jlKdjWisCcVcRfL1UCrWQWK9dJ/Jup2/FiD5MUufB4f3ag==}
-    engines: {node: '>=20'}
-
-  '@zealakit/ui-engine@1.0.0-beta.2':
-    resolution: {integrity: sha512-wzl4rPb+FB+JDR4VoF9Eijx1HvpQZyqNjeenj20HSd6aU0rYS1KzQajKsHwAw4GLq6LdVRDBGV+x4a7+LUdAIQ==}
+  '@zealakit/ui-engine@1.0.0-beta.3':
+    resolution: {integrity: sha512-oUddUSKRVmP64rNQQ6pGmBGdjLueUgclgoBtBhx9Txqkzyf2Fs3eiVkJHrwdza114oLLf8r+w7oQ/9xRQbEqww==}
     engines: {node: '>=20'}
 
   acorn@8.19.0:
@@ -3789,9 +3785,7 @@ snapshots:
 
   '@vue/shared@3.5.47': {}
 
-  '@zealakit/ui-engine@1.0.0-beta.1': {}
-
-  '@zealakit/ui-engine@1.0.0-beta.2': {}
+  '@zealakit/ui-engine@1.0.0-beta.3': {}
 
   acorn@8.19.0: {}
 

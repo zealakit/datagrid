@@ -6,7 +6,7 @@
 
 Headless-first, spreadsheet-capable data grid built around one framework-agnostic engine with keyboard navigation, selection, inline editing, clipboard, undo/redo history, fill handle, sorting, filtering, search, grouping, tree rows, pagination, virtualization, and CSV/layout export.
 
-Status: **`1.0.0-beta.3` — beta pre-release; APIs may change until `1.0.0`.**
+Status: **`1.0.0-beta.4` — beta pre-release; APIs may change until `1.0.0`.**
 
 > **Note**
 > `@zealakit/datagrid` and its framework adapters (`react`, `vue`, `svelte`, `vanilla`) ship zero required CSS themes and never mutate your `rows`. Install `@zealakit/datagrid` alongside your framework adapter and `@zealakit/ui-engine`.

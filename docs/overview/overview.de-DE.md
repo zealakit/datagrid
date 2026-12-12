@@ -6,12 +6,12 @@
 
 Zealakit Data Grid (**Zealagrid**) ist ein **headless-first, tabellenkalkulationsfähiges** Data Grid rund um eine framework-unabhängige Engine. Es bietet Tastaturnavigation, Zell- und Bereichsauswahl, Inline-Bearbeitung mit asynchroner Validierung, TSV/HTML-Zwischenablage, Undo/Redo-Verlauf, Fill Handle, Sortierung, Filterung, Suche, Gruppierung, Baumzeilen, Paginierung, Virtualisierung, Spalten-/Zeilengrößenänderung sowie CSV/Layout-Export — während Daten, Markup, Editoren und Styling zu 100 % in der Hand der Anwendung bleiben.
 
-Status: **`1.0.0-beta.3` — Beta-Vorabversion; APIs können sich bis `1.0.0` ändern.**
+Status: **`1.0.0-beta.4` — Beta-Vorabversion; APIs können sich bis `1.0.0` ändern.**
 
 > **Note**
 > `@zealakit/datagrid` und seine Framework-Adapter (`react`, `vue`, `svelte`, `vanilla`) liefern keine verpflichtenden CSS-Themes mit und mutieren niemals dein `rows`-Array. Installiere `@zealakit/datagrid`, deinen Framework-Adapter und `@zealakit/ui-engine`.
 
-## Packages (`v1.0.0-beta.3`)
+## Packages (`v1.0.0-beta.4`)
 
 Installiere `@zealakit/datagrid` für reine Headless-Nutzung oder deinen Framework-Adapter zusammen mit `@zealakit/datagrid` und `@zealakit/ui-engine` (ausschließlich für barrierefreie Live-Region-Ansagen und Overlay-/Escape-Stacking — ohne Styling):
 
@@ -126,7 +126,7 @@ pnpm dev:vanilla  # examples/vanilla (Framework-free DOM + Zod)
 ## Scope and Limitations
 
 - **Enthalten:** 4 öffentliche Adapter (`react`, `vue`, `svelte`, `vanilla`), modulare Zeilen-/Spalten-Pipeline (`sorting`, `filtering`, `search`, `grouping`, `tree`, `pagination`, `columnLayout`, `rows`), Server-Block-Cache (`dataSource`), integrierte Fenwick-Virtualisierung (`useDataGridVirtualizer` und Prebuilt-Auto-Virtualisierung ab 1.000 Zeilen), TSV- & HTML-`<table>`-Zwischenablage mit Formelschutz, operationsbasiertes Undo/Redo, Fill Handle, Spalten-/Zeilengrößenänderung, TanStack-Table-Interoperabilität und CSV/Layout-Serialisierung.
-- **Nicht enthalten in `v1.0.0-beta.3`:** Integrierter binärer XLSX-Writer (Anwendungen erzeugen XLSX über `getDataGridExportMatrix`), Mehrfachbereichsauswahl (multi-range), kollaborativer/persistenter Verlauf (nur In-Memory-Undo/Redo) sowie die gleichzeitige Kombination von `grouping` + `tree` (`DG0011`).
+- **Nicht enthalten in `v1.0.0-beta.4`:** Integrierter binärer XLSX-Writer (Anwendungen erzeugen XLSX über `getDataGridExportMatrix`), Mehrfachbereichsauswahl (multi-range), kollaborativer/persistenter Verlauf (nur In-Memory-Undo/Redo) sowie die gleichzeitige Kombination von `grouping` + `tree` (`DG0011`).
 
 ## License
 
