@@ -3,6 +3,7 @@
   "useTabs": false,
   "tabWidth": 2,
   "printWidth": 100,
+  "proseWrap": "never",
   "singleQuote": false,
   "jsxSingleQuote": false,
   "quoteProps": "as-needed",

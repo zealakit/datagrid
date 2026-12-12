@@ -4,6 +4,7 @@ import type {
   DataGridEditingSession,
   DataGridEditingSessionId,
 } from "./editing.js";
+import type { DataGridBoundaryEdge } from "./embedded.js";
 import type { DataGridResolvedRange } from "./range.js";
 
 export type DataGridKeyboardIgnoreReason =
@@ -194,4 +195,10 @@ export type DataGridKeyboardOptions<TRowId, TColumnId> = {
    * in-progress commit. Never called for successful navigation.
    */
   readonly onCommitBlocked?: (result: DataGridCommitResult<TRowId, TColumnId>) => void;
+  /** When true, stops propagation of keyboard events consumed by the grid. */
+  readonly stopPropagation?: boolean;
+  /** Return true to let host containers handle the key event untouched. */
+  readonly ignoreKey?: (event: KeyboardEvent) => boolean;
+  /** Called when navigation hits a boundary edge or Escape is pressed outside editing. */
+  readonly onBoundaryExit?: (edge: DataGridBoundaryEdge, event: KeyboardEvent) => void;
 };

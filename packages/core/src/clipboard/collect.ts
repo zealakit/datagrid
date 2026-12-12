@@ -1,3 +1,4 @@
+import type { CellAlignment } from "../cell-alignment/index.js";
 import { createCellAddress } from "../foundation/index.js";
 import type { CellChange } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
@@ -11,6 +12,7 @@ import type { StoreKernel } from "../store/index.js";
 /** Reads the current clipboard range and builds copy payloads and cut changes from it. */
 export function createClipboardCollector<TRow, TRowId, TColumnId>(
   k: StoreKernel<TRow, TRowId, TColumnId>,
+  getCellAlignment?: (cell: CellAddress<TRowId, TColumnId>) => CellAlignment | undefined,
 ) {
   const { rowsById, columnsById, resolveRange } = k;
 
@@ -84,11 +86,19 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
       }
     }
 
+    const override = getCellAlignment?.(cell);
+    const align = override?.align ?? column.align;
+    const verticalAlign = override?.verticalAlign ?? column.verticalAlign;
+
     return {
       status: "ok",
-      cell: Object.freeze(
-        text === undefined ? { kind: "value", value } : { kind: "value", value, text },
-      ),
+      cell: Object.freeze({
+        kind: "value",
+        value,
+        ...(text === undefined ? {} : { text }),
+        ...(align === undefined ? {} : { align }),
+        ...(verticalAlign === undefined ? {} : { verticalAlign }),
+      }),
     };
   }
 

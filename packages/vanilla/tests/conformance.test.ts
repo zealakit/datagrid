@@ -120,4 +120,43 @@ describe("Vanilla DOM adapter", () => {
     await Promise.resolve();
     expect(grid.getState().editing).toBeNull();
   });
+
+  it("restores inline styles on container and cell cleanup", () => {
+    const host = document.createElement("div");
+    host.style.maxWidth = "600px";
+    host.style.overflowX = "hidden";
+    const cell = document.createElement("div");
+    cell.style.textAlign = "left";
+    cell.style.verticalAlign = "top";
+    host.append(cell);
+    document.body.append(host);
+
+    const grid = createDataGrid({
+      rows: [{ id: 1, a: "alpha" }],
+      columns: [{ id: "a", getValue: (r) => r.a, align: "center", verticalAlign: "bottom" }],
+      getRowId: (r) => r.id,
+      embedded: { maxHeight: 300 },
+    });
+
+    const detachContainer = attachDataGridContainer(host, { grid });
+    const detachCell = attachDataGridCell(cell, { grid, cell: { rowId: 1, columnId: "a" } });
+
+    expect(host.style.maxWidth).toBe("100%");
+    expect(host.style.overflowX).toBe("auto");
+    expect(host.style.maxHeight).toBe("300px");
+    expect(cell.style.textAlign).toBe("center");
+    expect(cell.style.verticalAlign).toBe("bottom");
+
+    detachCell();
+    detachContainer();
+
+    expect(host.style.maxWidth).toBe("600px");
+    expect(host.style.overflowX).toBe("hidden");
+    expect(host.style.maxHeight).toBe("");
+    expect(cell.style.textAlign).toBe("left");
+    expect(cell.style.verticalAlign).toBe("top");
+
+    grid.dispose();
+    host.remove();
+  });
 });

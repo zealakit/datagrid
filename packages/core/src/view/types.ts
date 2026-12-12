@@ -1,3 +1,4 @@
+import type { CellHorizontalAlign, CellVerticalAlign } from "../cell-alignment/index.js";
 import type { CellAddress, CellValue } from "../foundation/index.js";
 
 /**
@@ -39,6 +40,10 @@ export type GridColumn<TRow, TColumnId> = {
   ): unknown;
   /** Grouping options; read only when a grouping module is installed. */
   readonly group?: { readonly value?: (row: TRow) => unknown };
+  /** Default horizontal alignment for cells in this column. */
+  readonly align?: CellHorizontalAlign;
+  /** Default vertical alignment for cells in this column. */
+  readonly verticalAlign?: CellVerticalAlign;
 };
 
 /** Per-column sorting options (all optional). */

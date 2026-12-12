@@ -48,10 +48,10 @@ two-space indentation, and a 100-column line width. `pnpm format` writes formatt
 - Application data writes remain in application callbacks (`onCellChange` / `onCellsChange`).
 - No HTML sinks (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `style.cssText`, `v-html`, `{@html`).
 - Add tests for behavior, not implementation details.
-- Update the relevant package README (`packages/{core,react,vue,svelte,vanilla}/README.md`), consumer skill (`skills/datagrid-*.md`), and `.agent/` skills when changing contracts.
+- Update the relevant package overview (`docs/packages/{core,dom,react,vue,svelte,vanilla}/overview.<locale>.md`), package card (`packages/{core,dom,react,vue,svelte,vanilla}/README.md`), consumer skill (`skills/datagrid-*.md`), and `.agent/` skills when changing contracts.
 - Live demos live in `examples/{react,nextjs,vue,svelte,vanilla}`.
 
-Start with [AGENTS.md](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md), then read [`docs/brd.md`](https://github.com/zealakit/datagrid/blob/main/docs/brd.md), [`docs/spec.md`](https://github.com/zealakit/datagrid/blob/main/docs/spec.md), and [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md).
+Start with [AGENTS.md](https://github.com/zealakit/datagrid/blob/main/AGENTS.md) and [`.agent/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/SKILL.md), then read [`docs/specs/brd/brd.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/specs/brd/brd.en-US.md), [`docs/specs/spec/spec.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/specs/spec/spec.en-US.md), and [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md).
 
 ## Changesets
 

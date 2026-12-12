@@ -12,6 +12,8 @@ export type FocusManagerOptions<TRowId, TColumnId> = {
   readonly isCurrentCell: (cell: DataGridCellAddress<TRowId, TColumnId>) => boolean;
   readonly scrollToCell?: DataGridScrollToCell<TRowId, TColumnId>;
   readonly focusTimeoutMs?: number;
+  readonly preventScroll?: boolean;
+  readonly allowPassiveFocusFallback?: boolean;
 };
 
 /**
@@ -124,12 +126,15 @@ export function createFocusManager<TRowId, TColumnId>(
       return true;
     }
 
-    element.focus();
+    element.focus(options.preventScroll ? { preventScroll: true } : undefined);
 
     return document.activeElement === element;
   }
 
   function focusFallback(): void {
+    if (options.allowPassiveFocusFallback === false) {
+      return;
+    }
     const activeElement = document.activeElement;
 
     if (
@@ -139,7 +144,7 @@ export function createFocusManager<TRowId, TColumnId>(
         activeElement === document.body ||
         activeElement === document.documentElement)
     ) {
-      container.focus();
+      container.focus(options.preventScroll ? { preventScroll: true } : undefined);
     }
   }
 

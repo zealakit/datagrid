@@ -208,6 +208,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       ...(cellState.searchMatch
         ? { "data-search-match": cellState.searchCurrent ? ("current" as const) : ("" as const) }
         : {}),
+      ...(cellState.align ? { "data-align": cellState.align } : {}),
+      ...(cellState.verticalAlign ? { "data-vertical-align": cellState.verticalAlign } : {}),
       tabIndex: cellState.active ? 0 : -1,
     }),
     [
@@ -225,6 +227,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       cellState.pinnedEdge,
       cellState.searchMatch,
       cellState.searchCurrent,
+      cellState.align,
+      cellState.verticalAlign,
       edgeAttribute,
     ],
   );
@@ -241,6 +245,8 @@ export function useDataGridCell<TRow, TRowId, TColumnId>(
       editable: cellState.editable,
       searchMatch: cellState.searchMatch,
       searchCurrent: cellState.searchCurrent,
+      ...(cellState.align !== undefined ? { align: cellState.align } : {}),
+      ...(cellState.verticalAlign !== undefined ? { verticalAlign: cellState.verticalAlign } : {}),
       loading,
       cellProps,
     }),

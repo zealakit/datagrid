@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createDataGrid } from "../src/grid/create-data-grid.js";
 import { attachGridInteractions } from "../src/interaction/attach-grid.js";
+import { getInternal } from "../src/shared/internal.js";
 
 describe("DOM interaction clipboard & server timer hygiene", () => {
   afterEach(() => {
@@ -35,8 +36,9 @@ describe("DOM interaction clipboard & server timer hygiene", () => {
     el.dispatchEvent(cutEvent);
 
     // Must be called synchronously during the cut event dispatch!
-    expect(setData).toHaveBeenCalledTimes(1);
+    expect(setData).toHaveBeenCalledTimes(2);
     expect(setData).toHaveBeenCalledWith("text/plain", "Ada");
+    expect(setData).toHaveBeenCalledWith("text/html", expect.stringContaining("Ada"));
     expect(cutEvent.defaultPrevented).toBe(true);
 
     resolveCut?.();
@@ -74,5 +76,44 @@ describe("DOM interaction clipboard & server timer hygiene", () => {
     await vi.runAllTimersAsync();
 
     expect(getRowsSpy).not.toHaveBeenCalled();
+  });
+
+  it("calls store.copySelection and store.createCutPlan only once per clipboard event", async () => {
+    const grid = createDataGrid({
+      rows: [{ id: 1, name: "Ada" }],
+      columns: [{ id: "name", getValue: (r) => r.name }],
+      getRowId: (r) => r.id,
+      commitCellChanges: () => {},
+    });
+
+    const internal = getInternal(grid);
+    const copySpy = vi.spyOn(internal.store, "copySelection");
+    const cutPlanSpy = vi.spyOn(internal.store, "createCutPlan");
+
+    const el = document.createElement("div");
+    document.body.append(el);
+    const detach = attachGridInteractions(el, grid);
+
+    grid.selectCell({ rowId: 1, columnId: "name" });
+
+    const setData = vi.fn();
+    const copyEvent = new Event("copy", { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(copyEvent, "clipboardData", {
+      value: { setData, getData: () => "" },
+    });
+    el.dispatchEvent(copyEvent);
+    expect(copySpy).toHaveBeenCalledTimes(1);
+
+    const cutEvent = new Event("cut", { bubbles: true, cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(cutEvent, "clipboardData", {
+      value: { setData, getData: () => "" },
+    });
+    el.dispatchEvent(cutEvent);
+    expect(cutPlanSpy).toHaveBeenCalledTimes(1);
+
+    await Promise.resolve();
+    detach();
+    grid.dispose();
+    el.remove();
   });
 });

@@ -8,6 +8,7 @@ import { toHistoryResult } from "../shared/commands.js";
 import { createFillMethods } from "../fill/fill-methods.js";
 import { createClipboardMethods } from "../clipboard/clipboard-methods.js";
 import { createHeaderSelectionMethods } from "../selection/header-selection-methods.js";
+import { resolveEmbeddedOptions } from "./embedded-preset.js";
 import { createColumnMappers, toPublicState } from "./mappers.js";
 import { createSizingMethods } from "../sizing/sizing-methods.js";
 import { createFocusManager } from "../shared/focus-manager.js";
@@ -91,6 +92,9 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
   const validateCellChange = options.validateCellChange;
   const commitCellChanges = options.commitCellChanges;
 
+  const resolvedEmbedded = resolveEmbeddedOptions(options.embedded);
+  const effectiveFormulaGuard =
+    options.formulaGuard ?? (resolvedEmbedded ? "prefix-quote" : undefined);
   const store = createGridStore<TRow, TRowId, TColumnId>({
     rows: currentRows,
     columns: currentCoreColumns,
@@ -121,7 +125,6 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
         }
       : {}),
     ...(options.rowModel ? { rowModel: options.rowModel } : {}),
-    ...(options.formulaGuard ? { formulaGuard: options.formulaGuard } : {}),
     ...(options.pasteValidationConcurrency !== undefined
       ? { pasteValidationConcurrency: options.pasteValidationConcurrency }
       : {}),
@@ -134,6 +137,7 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
             ),
         }
       : {}),
+    ...(effectiveFormulaGuard !== undefined ? { formulaGuard: effectiveFormulaGuard } : {}),
     ...(options.history ? { history: options.history } : {}),
     ...(options.sizing ? { sizing: options.sizing } : {}),
     ...(options.headers ? { headers: options.headers } : {}),
@@ -203,6 +207,12 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
     ...(virtualization?.focusTimeoutMs !== undefined
       ? { focusTimeoutMs: virtualization.focusTimeoutMs }
       : {}),
+    ...(resolvedEmbedded
+      ? {
+          preventScroll: resolvedEmbedded.preventScrollOnFocus,
+          allowPassiveFocusFallback: resolvedEmbedded.allowPassiveFocusFallback,
+        }
+      : {}),
   });
   // Row changes that do not come from `grid.updateView` (sorting/filtering/paging recomputes)
   // refresh the public view here. `updateView` handles its own refresh, so it sets the flag.
@@ -230,6 +240,13 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
 
     // If the focused row left the view, keep focus on the (clamped) active cell.
     queueMicrotask(() => {
+      if (typeof document === "undefined") {
+        return;
+      }
+      if (resolvedEmbedded && !resolvedEmbedded.allowPassiveFocusFallback) {
+        focus.focusFallback();
+        return;
+      }
       const active = store.getState().activeCell;
 
       if (active && (document.activeElement === null || document.activeElement === document.body)) {
@@ -252,6 +269,7 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
 
   grid = {
     ...(extra?.server ? { server: extra.server } : {}),
+    embedded: resolvedEmbedded,
     get rows() {
       return currentView.rows;
     },
@@ -480,6 +498,11 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
 
       disposeListeners.clear();
     },
+    getCellAlignment: store.getCellAlignment,
+    setCellAlignment: store.setCellAlignment,
+    setCellsAlignment: store.setCellsAlignment,
+    clearCellAlignment: store.clearCellAlignment,
+    clearAllCellAlignments: store.clearAllCellAlignments,
   };
 
   registerInternal(grid, {

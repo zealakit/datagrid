@@ -1,3 +1,7 @@
+import type { CellAlignment } from '@zealakit/datagrid/cell-alignment';
+import type { CellAlignmentEntry } from '@zealakit/datagrid/cell-alignment';
+import type { CellHorizontalAlign } from '@zealakit/datagrid/cell-alignment';
+import type { CellVerticalAlign } from '@zealakit/datagrid/cell-alignment';
 import type { ChangeEvent } from 'react';
 import type { ClipboardEventHandler } from 'react';
 import type { ComponentType } from 'react';
@@ -217,6 +221,12 @@ declare type DataGrid_2<TRow, TRowId, TColumnId> = {
     subscribeSizing(listener: () => void): () => void;
     subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
     subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
+    getCellAlignment(cell: DataGridCellAddress<TRowId, TColumnId>): CellAlignment | undefined;
+    setCellAlignment(cell: DataGridCellAddress<TRowId, TColumnId>, alignment: CellAlignment | undefined): void;
+    setCellsAlignment(entries: readonly CellAlignmentEntry<TRowId, TColumnId>[]): void;
+    clearCellAlignment(cell: DataGridCellAddress<TRowId, TColumnId>): void;
+    clearAllCellAlignments(): void;
+    readonly embedded: ResolvedDataGridEmbeddedOptions | null;
     dispose(): void;
 };
 
@@ -349,6 +359,8 @@ export declare type DataGridBeginEditOptions = {
     readonly initialDraftValue?: DataGridCellValue;
 };
 
+declare type DataGridBoundaryEdge = "top" | "bottom" | "left" | "right" | "escape";
+
 export declare type DataGridBuiltinFilterName = "includesText" | "equals" | "notEquals" | "inSet" | "between" | "isEmpty" | "isNotEmpty" | "startsWith" | "regex" | "expression";
 
 export declare type DataGridCancelResult<TRowId, TColumnId> = {
@@ -444,6 +456,8 @@ export declare type DataGridCellProps = {
     readonly "data-search-match"?: "" | "current";
     /** Present on the range anchor cell. */
     readonly "data-range-anchor"?: "";
+    readonly "data-align"?: CellHorizontalAlign;
+    readonly "data-vertical-align"?: CellVerticalAlign;
     readonly tabIndex: number;
 };
 
@@ -490,6 +504,10 @@ export declare type DataGridCellState = {
     readonly searchMatch: boolean;
     /** True for the current search match. */
     readonly searchCurrent: boolean;
+    /** Resolved horizontal alignment (`cellOverride ?? columnDefault`). */
+    readonly align?: CellHorizontalAlign;
+    /** Resolved vertical alignment (`cellOverride ?? columnDefault`). */
+    readonly verticalAlign?: CellVerticalAlign;
 };
 
 export declare type DataGridCellValue = unknown;
@@ -633,6 +651,10 @@ export declare type DataGridColumn<TRow, TRowId, TColumnId> = {
     readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
     /** Grouping options (needs the grouping module). */
     readonly group?: DataGridColumnGroupOptions<TRow>;
+    /** Default horizontal alignment for cells in this column. */
+    readonly align?: CellHorizontalAlign;
+    /** Default vertical alignment for cells in this column. */
+    readonly verticalAlign?: CellVerticalAlign;
 };
 
 export declare type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> = {
@@ -1418,6 +1440,20 @@ export declare type DataGridElementProps = Omit<HTMLAttributes<HTMLElement>, "ch
     readonly as?: ElementType;
 };
 
+declare type DataGridEmbeddedOptions = {
+    readonly enabled?: boolean;
+    readonly preventScrollOnFocus?: boolean;
+    readonly allowPassiveFocusFallback?: boolean;
+    readonly stopKeyPropagation?: boolean;
+    readonly tabBehavior?: "exit" | "navigate";
+    readonly commitOnBlurOutside?: boolean;
+    readonly clearSelectionOnBlurOutside?: boolean;
+    readonly autoVirtualize?: boolean;
+    readonly maxHeight?: number | string;
+    readonly ignoreKey?: (event: KeyboardEvent) => boolean;
+    readonly onBoundaryExit?: (edge: DataGridBoundaryEdge, event: KeyboardEvent) => void;
+};
+
 export declare type DataGridErrorInfo = {
     readonly code: string;
     readonly details: Readonly<Record<string, unknown>>;
@@ -2127,6 +2163,12 @@ export declare type DataGridKeyboardOptions<TRowId, TColumnId> = {
      * in-progress commit. Never called for successful navigation.
      */
     readonly onCommitBlocked?: (result: DataGridCommitResult<TRowId, TColumnId>) => void;
+    /** When true, stops propagation of keyboard events consumed by the grid. */
+    readonly stopPropagation?: boolean;
+    /** Return true to let host containers handle the key event untouched. */
+    readonly ignoreKey?: (event: KeyboardEvent) => boolean;
+    /** Called when navigation hits a boundary edge or Escape is pressed outside editing. */
+    readonly onBoundaryExit?: (edge: DataGridBoundaryEdge, event: KeyboardEvent) => void;
 };
 
 /**
@@ -2436,6 +2478,8 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      * available regardless of this option.
      */
     readonly cellActivationMode?: CellActivationMode;
+    /** Lightweight embedded preset to prevent focus hijacking, scroll trapping, and key leakage. */
+    readonly embedded?: boolean | DataGridEmbeddedOptions;
 };
 
 export declare type DataGridPaginationApi = {
@@ -4008,6 +4052,20 @@ export declare function printModelToHtml<TColumnId>(model: DataGridPrintModel<TC
  * to compile matches nothing. Prefer non-regex filters for user-typed values.
  */
 export declare function regex(cellValue: unknown, filterValue: unknown): boolean;
+
+declare type ResolvedDataGridEmbeddedOptions = {
+    readonly enabled: true;
+    readonly preventScrollOnFocus: boolean;
+    readonly allowPassiveFocusFallback: boolean;
+    readonly stopKeyPropagation: boolean;
+    readonly tabBehavior: "exit" | "navigate";
+    readonly commitOnBlurOutside: boolean;
+    readonly clearSelectionOnBlurOutside: boolean;
+    readonly autoVirtualize: boolean;
+    readonly maxHeight?: number | string;
+    readonly ignoreKey?: (event: KeyboardEvent) => boolean;
+    readonly onBoundaryExit?: (edge: DataGridBoundaryEdge, event: KeyboardEvent) => void;
+};
 
 /**
  * Row features: checked-row selection (include/exclude), master-detail expansion, pinned rows and

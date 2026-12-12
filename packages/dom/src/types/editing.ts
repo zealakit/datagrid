@@ -289,6 +289,7 @@ export type DataGridEditorComponent<TRow, TRowId, TColumnId> =
   | ((props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown)
   | (new (props: DataGridEditorProps<TRow, TRowId, TColumnId>) => unknown);
 
+import type { CellHorizontalAlign, CellVerticalAlign } from "@zealakit/datagrid/cell-alignment";
 import type {
   DataGridAggregateFn,
   DataGridAggregateName,
@@ -325,6 +326,10 @@ export type DataGridColumn<TRow, TRowId, TColumnId> = {
   readonly aggregate?: DataGridAggregateName | DataGridAggregateFn<TRow>;
   /** Grouping options (needs the grouping module). */
   readonly group?: DataGridColumnGroupOptions<TRow>;
+  /** Default horizontal alignment for cells in this column. */
+  readonly align?: CellHorizontalAlign;
+  /** Default vertical alignment for cells in this column. */
+  readonly verticalAlign?: CellVerticalAlign;
 };
 
 /**

@@ -1,6 +1,6 @@
 ---
 name: datagrid-svelte
-description: Complete guide and contract for building data grids with @zealakit/datagrid-svelte (v1.0.0-beta.3) — Svelte 5 runes readers, Quick Start, ARIA layout CSS, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-svelte (v1.0.0-beta.4) — Svelte 5 runes readers, Quick Start, ARIA layout CSS, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-svelte`
@@ -13,7 +13,7 @@ Zealakit Data Grid (Zealagrid) for **Svelte 5** (`^5.0.0`). Headless-first, spre
 npm install @zealakit/datagrid @zealakit/datagrid-svelte @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `svelte` (`^5.20.0`), `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `svelte` (`^5.20.0`), `@zealakit/datagrid` (`^1.0.0-beta.4`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-svelte"`.
 

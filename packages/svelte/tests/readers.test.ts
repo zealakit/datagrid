@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   createDataGrid,
   dataGridCell,
+  dataGridCellAction,
+  dataGridContainer,
   dataGridRange,
   dataGridState,
   dataGridView,
@@ -104,5 +106,58 @@ describe("svelte readers", () => {
 
     expect(dataGridState(grid).current.activeCell).toBeNull();
     expect(dataGridCell(grid, { rowId: 1, columnId: "name" }).state.editable).toBe(true);
+  });
+
+  it("restores inline styles on Svelte container and cell actions on grid swap and destroy", () => {
+    const container = document.createElement("div");
+    container.style.maxWidth = "500px";
+    container.style.overflowX = "hidden";
+    const cellNode = document.createElement("div");
+    cellNode.style.textAlign = "left";
+    cellNode.style.verticalAlign = "top";
+    document.body.append(container, cellNode);
+
+    const embeddedGrid = createDataGrid<Row, number, string>({
+      rows: [{ id: 1, name: "a" }],
+      columns: [
+        { id: "name", getValue: (row) => row.name, align: "right", verticalAlign: "middle" },
+      ],
+      getRowId: (row) => row.id,
+      embedded: { maxHeight: 240 },
+    });
+    const normalGrid = createDataGrid<Row, number, string>({
+      rows: [{ id: 1, name: "a" }],
+      columns: [{ id: "name", getValue: (row) => row.name }],
+      getRowId: (row) => row.id,
+    });
+
+    const containerAction = dataGridContainer(container, { grid: embeddedGrid });
+    const cellAction = dataGridCellAction(cellNode, {
+      grid: embeddedGrid,
+      cell: { rowId: 1, columnId: "name" },
+    });
+
+    expect(container.style.maxWidth).toBe("100%");
+    expect(container.style.overflowX).toBe("auto");
+    expect(container.style.maxHeight).toBe("240px");
+    expect(cellNode.style.textAlign).toBe("right");
+    expect(cellNode.style.verticalAlign).toBe("middle");
+
+    // Swapping to a non-embedded grid restores previous container inline styles
+    containerAction.update?.({ grid: normalGrid });
+    expect(container.style.maxWidth).toBe("500px");
+    expect(container.style.overflowX).toBe("hidden");
+    expect(container.style.maxHeight).toBe("");
+
+    // Destroying restores cell inline styles
+    cellAction.destroy?.();
+    containerAction.destroy?.();
+    expect(cellNode.style.textAlign).toBe("left");
+    expect(cellNode.style.verticalAlign).toBe("top");
+
+    embeddedGrid.dispose();
+    normalGrid.dispose();
+    container.remove();
+    cellNode.remove();
   });
 });

@@ -1,6 +1,6 @@
 ---
 name: datagrid-react
-description: Complete guide and contract for building data grids with @zealakit/datagrid-react (v1.0.0-beta.3) — beginner-friendly Quick Start plus exact API signatures, invariants, pitfalls, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-react (v1.0.0-beta.4) — beginner-friendly Quick Start plus exact API signatures, invariants, pitfalls, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-react`
@@ -14,7 +14,7 @@ npm install @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 # or: pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/datagrid` (`^1.0.0-beta.3`), `@zealakit/ui-engine` (`^1.0.0-beta.2`).
+- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/datagrid` (`^1.0.0-beta.4`), `@zealakit/ui-engine` (`^1.0.0-beta.3`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-react"`.
 - **`@zealakit/ui-engine` role:** Strictly provides accessible live-region announcements (`announce`) and overlay/Escape stacking (`createLayer`). It imposes zero styling or theme assumptions.

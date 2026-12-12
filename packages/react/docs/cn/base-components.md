@@ -2,7 +2,7 @@
 
 [English](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/base-components.md) · [Tiếng Việt](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/vi/base-components.md) · **中文**
 
-[介绍](https://github.com/zealakit/datagrid/blob/main/packages/react/README_CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md) · **Base Components** · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md) · [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
+[介绍](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.zh-CN.md) · [Prebuilt Components](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/prebuilt-components.md) · **Base Components** · [Hooks & Functions](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/hooks-and-functions.md) · [示例](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/examples.md) · [API Reference](https://github.com/zealakit/datagrid/blob/main/packages/react/docs/cn/api-reference.md)
 
 本页介绍 Zealakit Data Grid（Zealagrid）的 Base Components 层级。
 

@@ -1,5 +1,8 @@
+import { parseClipboardHtml, serializeClipboardHtml } from "@zealakit/datagrid/clipboard";
 import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { fromNativeKeyboardEvent, handleGridKeyDown } from "../keyboard/keyboard-handler.js";
+import { emitGridAnnouncement } from "../shared/announcement-events.js";
+import { clipboardDimensions } from "../shared/commands.js";
 import { isEditorTarget } from "../shared/editor-target.js";
 import { getInternal } from "../shared/internal.js";
 import type { DataGrid, DataGridCellAddress, DataGridKeyboardOptions } from "../types/index.js";
@@ -132,11 +135,32 @@ export function attachGridInteractions(
       return;
     }
 
-    const result = grid.copySelection();
+    const result = internal.store.copySelection();
 
     if (result.status === "copied") {
       event.clipboardData.setData("text/plain", result.text);
+      event.clipboardData.setData("text/html", serializeClipboardHtml(result.data));
       event.preventDefault();
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "copy",
+        status: "success",
+        ...clipboardDimensions(result.data),
+      });
+    } else {
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "copy",
+        status: "failure",
+        reason:
+          result.status === "codec-failed"
+            ? "codec-failed"
+            : result.status === "disabled"
+              ? "disabled"
+              : result.status === "too-large"
+                ? "too-large"
+                : "no-selection",
+      });
     }
   };
 
@@ -147,25 +171,162 @@ export function attachGridInteractions(
 
     const planned = internal.store.createCutPlan();
 
-    if (planned.status === "ready") {
-      try {
-        event.clipboardData.setData("text/plain", planned.plan.text);
-        event.preventDefault();
-      } catch {
-        return;
-      }
+    if (planned.status !== "ready") {
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "cut",
+        status: "failure",
+        reason: planned.status === "not-editable" ? "not-editable" : planned.status,
+      });
+      return;
     }
 
-    void grid.cutSelection();
+    try {
+      event.clipboardData.setData("text/plain", planned.plan.text);
+      event.clipboardData.setData("text/html", serializeClipboardHtml(planned.plan.data));
+      event.preventDefault();
+    } catch {
+      return;
+    }
+
+    const dimensions = clipboardDimensions(planned.plan.data);
+    void internal.store
+      .applyCut(planned.plan)
+      .then((result) => {
+        if (result.status === "cut" || result.status === "unchanged") {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "cut",
+            status: "success",
+            ...dimensions,
+            changes: result.status === "cut" ? result.changes.length : 0,
+          });
+        } else {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "cut",
+            status: "failure",
+            reason: result.status,
+          });
+        }
+      })
+      .catch(() => {});
   };
 
   const onPaste = (event: ClipboardEvent): void => {
     if (isEditorTarget(event.target) || !event.clipboardData) {
       return;
     }
+    if (!internal.store.getCapabilities().clipboard.paste) {
+      return;
+    }
 
     event.preventDefault();
-    void grid.pasteText(event.clipboardData.getData("text/plain"));
+    const html = event.clipboardData.getData("text/html");
+    if (html) {
+      const parsed = parseClipboardHtml(html);
+      if (parsed.status === "too-large") {
+        emitGridAnnouncement(grid, {
+          type: "clipboard",
+          operation: "paste",
+          status: "failure",
+          reason: "too-large",
+        });
+        return;
+      }
+      if (parsed.status === "ok") {
+        const planned = internal.store.planPaste(parsed.data);
+        if (planned.status !== "ready") {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "paste",
+            status: "failure",
+            reason: planned.status,
+          });
+          return;
+        }
+        const dimensions = clipboardDimensions(planned.plan.data);
+        void internal.store
+          .applyPaste(planned.plan)
+          .then((result) => {
+            if (result.status === "pasted" || result.status === "unchanged") {
+              emitGridAnnouncement(grid, {
+                type: "clipboard",
+                operation: "paste",
+                status: "success",
+                ...dimensions,
+                changes: result.status === "pasted" ? result.changes.length : 0,
+              });
+            } else {
+              emitGridAnnouncement(grid, {
+                type: "clipboard",
+                operation: "paste",
+                status: "failure",
+                reason: result.status,
+              });
+            }
+          })
+          .catch(() => {});
+        return;
+      }
+    }
+    void grid.pasteText(event.clipboardData.getData("text/plain")).catch(() => {});
+  };
+
+  let outsideCommitInFlight = false;
+  const handleOutsideInteraction = (): void => {
+    const embedded = grid.embedded;
+    if (!embedded || outsideCommitInFlight) {
+      return;
+    }
+    const editing = internal.store.getState().editing;
+    if (editing !== null) {
+      if (!embedded.commitOnBlurOutside) {
+        return;
+      }
+      outsideCommitInFlight = true;
+      void grid
+        .commitEdit(editing.id)
+        .then((res) => {
+          if (res.status === "validation-failed" || res.status === "commit-failed") {
+            grid.cancelEdit(editing.id);
+          }
+          if (embedded.clearSelectionOnBlurOutside && internal.store.getState().editing === null) {
+            grid.selectCell(null);
+            grid.clearRange();
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          outsideCommitInFlight = false;
+        });
+      return;
+    }
+    if (embedded.clearSelectionOnBlurOutside) {
+      grid.selectCell(null);
+      grid.clearRange();
+    }
+  };
+
+  const onFocusOut = (event: FocusEvent): void => {
+    if (!grid.embedded) {
+      return;
+    }
+    const next = event.relatedTarget;
+    if (next instanceof Node && element.contains(next)) {
+      return;
+    }
+    handleOutsideInteraction();
+  };
+
+  const onDocumentPointerDown = (event: PointerEvent): void => {
+    if (!grid.embedded) {
+      return;
+    }
+    if (event.target instanceof Node && element.contains(event.target)) {
+      return;
+    }
+    handleOutsideInteraction();
   };
 
   element.addEventListener("keydown", onKeydown);
@@ -173,6 +334,8 @@ export function attachGridInteractions(
   element.addEventListener("copy", onCopy);
   element.addEventListener("cut", onCut);
   element.addEventListener("paste", onPaste);
+  element.addEventListener("focusout", onFocusOut);
+  document.addEventListener("pointerdown", onDocumentPointerDown, true);
 
   return () => {
     stopDrag?.();
@@ -181,5 +344,7 @@ export function attachGridInteractions(
     element.removeEventListener("copy", onCopy);
     element.removeEventListener("cut", onCut);
     element.removeEventListener("paste", onPaste);
+    element.removeEventListener("focusout", onFocusOut);
+    document.removeEventListener("pointerdown", onDocumentPointerDown, true);
   };
 }

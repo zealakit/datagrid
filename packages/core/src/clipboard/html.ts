@@ -71,7 +71,65 @@ function readSpan(value: string | undefined): number {
   return Number.isFinite(span) && span > 0 ? Math.min(span, MAX_SPAN) : 1;
 }
 
+import {
+  parseCellHorizontalAlign,
+  parseCellVerticalAlign,
+  type CellHorizontalAlign,
+  type CellVerticalAlign,
+} from "../cell-alignment/index.js";
+
+function parseStyleDeclarations(styleAttr: string | undefined): {
+  readonly align?: CellHorizontalAlign;
+  readonly verticalAlign?: CellVerticalAlign;
+} {
+  if (!styleAttr) {
+    return {};
+  }
+  let align: CellHorizontalAlign | undefined;
+  let verticalAlign: CellVerticalAlign | undefined;
+  for (const decl of styleAttr.split(";")) {
+    const colonIdx = decl.indexOf(":");
+    if (colonIdx <= 0) {
+      continue;
+    }
+    const prop = decl.slice(0, colonIdx).trim().toLowerCase();
+    const val = decl
+      .slice(colonIdx + 1)
+      .trim()
+      .replace(/\s*!important\s*$/i, "");
+    if (prop === "text-align") {
+      const parsed = parseCellHorizontalAlign(val);
+      if (parsed !== undefined) {
+        align = parsed;
+      }
+    } else if (prop === "vertical-align") {
+      const parsed = parseCellVerticalAlign(val);
+      if (parsed !== undefined) {
+        verticalAlign = parsed;
+      }
+    }
+  }
+  return {
+    ...(align === undefined ? {} : { align }),
+    ...(verticalAlign === undefined ? {} : { verticalAlign }),
+  };
+}
+
 function typedValue(attrs: Map<string, string>, text: string): ClipboardCell {
+  const styleAlign = parseStyleDeclarations(attrs.get("style"));
+  const align =
+    parseCellHorizontalAlign(attrs.get("data-align")) ??
+    styleAlign.align ??
+    parseCellHorizontalAlign(attrs.get("align"));
+  const verticalAlign =
+    parseCellVerticalAlign(attrs.get("data-vertical-align")) ??
+    styleAlign.verticalAlign ??
+    parseCellVerticalAlign(attrs.get("valign"));
+  const alignFields = {
+    ...(align === undefined ? {} : { align }),
+    ...(verticalAlign === undefined ? {} : { verticalAlign }),
+  };
+
   const sheets = attrs.get("data-sheets-value");
 
   if (sheets !== undefined && sheets.length <= MAX_SHEETS_VALUE) {
@@ -79,11 +137,11 @@ function typedValue(attrs: Map<string, string>, text: string): ClipboardCell {
       const parsed = JSON.parse(sheets) as Record<string, unknown>;
 
       if (parsed["1"] === 3 && typeof parsed["3"] === "number") {
-        return Object.freeze({ kind: "value", value: parsed["3"] });
+        return Object.freeze({ kind: "value", value: parsed["3"], ...alignFields });
       }
 
       if (parsed["1"] === 4 && typeof parsed["4"] === "boolean") {
-        return Object.freeze({ kind: "value", value: parsed["4"] });
+        return Object.freeze({ kind: "value", value: parsed["4"], ...alignFields });
       }
     } catch {
       // Malformed hints are ignored; the visible text is used.
@@ -93,16 +151,20 @@ function typedValue(attrs: Map<string, string>, text: string): ClipboardCell {
   const num = attrs.get("x:num");
 
   if (num !== undefined && num.trim() !== "" && Number.isFinite(Number(num))) {
-    return Object.freeze({ kind: "value", value: Number(num) });
+    return Object.freeze({ kind: "value", value: Number(num), ...alignFields });
   }
 
   const bool = attrs.get("x:bool");
 
   if (bool !== undefined) {
-    return Object.freeze({ kind: "value", value: bool === "TRUE" || bool === "1" });
+    return Object.freeze({
+      kind: "value",
+      value: bool === "TRUE" || bool === "1",
+      ...alignFields,
+    });
   }
 
-  return text === "" ? EMPTY : Object.freeze({ kind: "value", value: text });
+  return text === "" ? EMPTY : Object.freeze({ kind: "value", value: text, ...alignFields });
 }
 
 /** Reads the first `<table>` of an HTML fragment as clipboard data (text and typed hints only). */
@@ -234,6 +296,24 @@ export function parseClipboardHtml(
   }
 
   let position = 0;
+  let lowerHtml: string | null = null;
+
+  const findTagClose = (from: number): number => {
+    let quote: string | null = null;
+    for (let i = from; i < html.length; i += 1) {
+      const ch = html[i];
+      if (quote !== null) {
+        if (ch === quote) {
+          quote = null;
+        }
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === ">") {
+        return i;
+      }
+    }
+    return -1;
+  };
 
   while (position < html.length && !finished) {
     const open = html.indexOf("<", position);
@@ -254,7 +334,7 @@ export function parseClipboardHtml(
       continue;
     }
 
-    const close = html.indexOf(">", open + 1);
+    const close = findTagClose(open + 1);
 
     if (close === -1) {
       break;
@@ -277,7 +357,10 @@ export function parseClipboardHtml(
     };
 
     if (!closing && VOID_SKIP.has(tag.name) && !body.endsWith("/")) {
-      const end = html.toLowerCase().indexOf(`</${tag.name}`, position);
+      if (lowerHtml === null) {
+        lowerHtml = html.toLowerCase();
+      }
+      const end = lowerHtml.indexOf(`</${tag.name}`, position);
 
       position = end === -1 ? html.length : html.indexOf(">", end) + 1 || html.length;
       continue;
@@ -345,7 +428,9 @@ export function parseClipboardHtml(
     return { status: "invalid", reason: "no-table" };
   }
 
-  endRow();
+  if (!endRow()) {
+    return { status: "too-large" };
+  }
 
   const populated = rows.filter((row) => row.length > 0);
 
@@ -383,8 +468,21 @@ export function serializeClipboardHtml(data: ClipboardData): string {
           cell.text === undefined && typeof cell.value === "number" && Number.isFinite(cell.value)
             ? ` x:num="${cell.value}"`
             : "";
+        const safeAlign = parseCellHorizontalAlign(cell.align);
+        const safeVertical = parseCellVerticalAlign(cell.verticalAlign);
+        const styleParts: string[] = [];
+        let dataAttrs = "";
+        if (safeAlign !== undefined) {
+          styleParts.push(`text-align:${safeAlign}`);
+          dataAttrs += ` data-align="${safeAlign}"`;
+        }
+        if (safeVertical !== undefined) {
+          styleParts.push(`vertical-align:${safeVertical}`);
+          dataAttrs += ` data-vertical-align="${safeVertical}"`;
+        }
+        const styleAttr = styleParts.length > 0 ? ` style="${styleParts.join(";")}"` : "";
 
-        return `<td${hint}>${escapeHtml(text).replace(/\r?\n/g, "<br>")}</td>`;
+        return `<td${hint}${dataAttrs}${styleAttr}>${escapeHtml(text).replace(/\r?\n/g, "<br>")}</td>`;
       });
 
       return `<tr>${cells.join("")}</tr>`;

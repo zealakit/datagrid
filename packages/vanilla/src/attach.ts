@@ -1,6 +1,7 @@
 import { announce as announceToPage, createLayer } from "@zealakit/ui-engine";
 import { cellAddressesEqual, createCellAddress } from "@zealakit/datagrid/foundation";
 import { createDataGrid as createDataGridRuntime } from "@zealakit/datagrid-dom/grid/create-data-grid";
+import { getEmbeddedContainerStyle } from "@zealakit/datagrid-dom/grid/embedded-preset";
 import { attachGridInteractions } from "@zealakit/datagrid-dom/interaction/attach-grid";
 import { subscribeGridAnnouncements } from "@zealakit/datagrid-dom/shared/announcement-events";
 import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
@@ -90,12 +91,25 @@ export function attachDataGridContainer(
   const detach = attachGridInteractions(element, grid, {
     keyboardOptions: () => keyboardOptions,
   });
+  const savedEmbeddedStyles: Array<[string, string]> = [];
+  if (grid.embedded) {
+    const styles = getEmbeddedContainerStyle(grid.embedded);
+    const styleMap = element.style as unknown as Record<string, string>;
+    for (const [prop, value] of Object.entries(styles)) {
+      savedEmbeddedStyles.push([prop, styleMap[prop] ?? ""]);
+      styleMap[prop] = value;
+    }
+  }
   refresh();
 
   return () => {
     unsubscribe();
     unregister();
     detach();
+    const styleMap = element.style as unknown as Record<string, string>;
+    for (const [prop, value] of savedEmbeddedStyles) {
+      styleMap[prop] = value;
+    }
     applied = applyAttributes(element, applied, {});
   };
 }
@@ -119,6 +133,8 @@ export function attachDataGridCell(
   const read = createCellStateReader(internal, address);
   let applied = new Set<string>();
   let last: CellSnapshot | null = null;
+  const prevTextAlign = element.style.textAlign;
+  const prevVerticalAlign = element.style.verticalAlign;
 
   const apply = (): void => {
     const snapshot = read();
@@ -132,6 +148,8 @@ export function attachDataGridCell(
         loading: grid.server?.isPlaceholder(address.rowId) ?? false,
       }),
     );
+    element.style.textAlign = snapshot.align ?? prevTextAlign;
+    element.style.verticalAlign = snapshot.verticalAlign ?? prevVerticalAlign;
     onChange?.(snapshot);
   };
 
@@ -142,6 +160,8 @@ export function attachDataGridCell(
   return () => {
     unsubscribe();
     unregister();
+    element.style.textAlign = prevTextAlign;
+    element.style.verticalAlign = prevVerticalAlign;
     const editing = internal.store.getState().editing;
     const editingThisCell = editing !== null && cellAddressesEqual(editing.cell, address);
     if (

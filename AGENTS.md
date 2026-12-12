@@ -12,8 +12,8 @@ Read these before making changes:
    — React boundary, hooks, editor/focus, keyboard/IME, testing.
 4. [`.agent/skills/testing/SKILL.md`](https://github.com/zealakit/datagrid/blob/main/.agent/skills/testing/SKILL.md) — required test
    coverage and placement.
-5. [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md) — engine contract, invariants, and
-   design decisions; [`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md) — adapter guide.
+5. [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md) — engine contract, invariants, and
+   design decisions; [`docs/packages/react/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md) — adapter guide.
 
 > `.cursor` is a symlink to `.agent`. Edit `.agent/`, never `.cursor/`.
 
@@ -21,9 +21,9 @@ Read these before making changes:
 
 Zealakit Data Grid (`zealakit-datagrid`) is a pnpm workspace for a headless data grid. A private, framework-agnostic core
 is bundled into framework adapters through a private, framework-free DOM layer. React, Vue, Svelte, and Vanilla
-are public adapters (`1.0.0-beta.1`); Core and DOM remain private, vendored packages. Live demos ship in `examples/*`.
+are public adapters (`1.0.0-beta.4`); `@zealakit/datagrid` Core is public (`1.0.0-beta.4`) while `@zealakit/datagrid-dom` remains private and vendored. Live demos ship in `examples/*`.
 
-**Current phase: Phase 13 — v1.0.0-beta.1 release-candidate validation.** Identity, immutable store
+**Current phase: Phase 13 — v1.0.0-beta.4 release-candidate validation.** Identity, immutable store
 snapshots, selection, editing, clipboard, history, row/column pipelines, virtualization, server data-source,
 performance work, and the adapters are implemented and documented. This phase covers release-candidate validation,
 external consumer verification, compatibility checks, final regression, and the release decision. It does not
@@ -57,7 +57,7 @@ editor layer, and Phase 14+ work are not implemented. Do not begin them without 
 | `packages/core`                   | Private, framework-agnostic, DOM-free; built with tsc, vendored into the adapter tarball          |
 | `packages/react`                  | Public ESM adapter; React peer/external; core + dom vendored at pack time                         |
 | `packages/dom`                    | Private, framework-free runtime + types shared by adapters; built with tsc, vendored at pack time |
-| `packages/vue`, `packages/svelte`, `packages/vanilla` | Public ESM adapters (`1.0.0-beta.1`); pass the shared conformance suite |
+| `packages/vue`, `packages/svelte`, `packages/vanilla` | Public ESM adapters (`1.0.0-beta.4`); pass the shared conformance suite |
 
 Core and dom are **devDependencies** of the React package, not runtime dependencies. At pack time
 `scripts/vendor-private-packages.ts` copies their `dist` into `dist/vendor/{core,dom}` and rewrites
@@ -236,7 +236,7 @@ imports to relative paths. Dependency direction is adapter → dom → core; nev
 
 ## Open decisions
 
-- Editor layer placement remains open (see the decision table in `packages/core/README.md`).
+- Editor layer placement remains open (see the decision table in `docs/packages/core/overview.en-US.md`).
   `DataGridEditor` is layer-neutral; docs demos show one placement option.
 - A first-release TanStack Table adapter remains deferred.
 
@@ -298,5 +298,5 @@ Install Playwright browsers once before browser tests/benchmarks: `pnpm exec pla
     imports, or build configuration change; inspect the release-readiness checklist.
 12. Report files changed and verification results.
 
-Engine details are in [`packages/core/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/core/README.md); the React guide is
-[`packages/react/README.md`](https://github.com/zealakit/datagrid/blob/main/packages/react/README.md).
+Engine details are in [`docs/packages/core/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/core/overview.en-US.md); the React guide is
+[`docs/packages/react/overview.en-US.md`](https://github.com/zealakit/datagrid/blob/main/docs/packages/react/overview.en-US.md).

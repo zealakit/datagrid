@@ -210,11 +210,11 @@ assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^
 // The engine is shared with every other component on the page: a peer, never a bundled dependency.
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/ui-engine"],
-  "^1.0.0-beta.2",
+  "^1.0.0-beta.3",
 );
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/datagrid"],
-  "^1.0.0-beta.3",
+  `^${String(reactPackage.version)}`,
 );
 
 const declarationPath = join(reactDir, ".api/index.d.ts");
@@ -464,10 +464,21 @@ for (const tarball of tarballs) {
   }
 }
 
-const packOutput = execFileSync("pnpm", ["pack", "--dry-run"], {
+const rawPackOutput = execFileSync("pnpm", ["pack", "--dry-run"], {
   cwd: reactDir,
   encoding: "utf8",
 });
+const packContentsStart = rawPackOutput.indexOf("Tarball Contents");
+const packDetailsStart =
+  packContentsStart !== -1 ? rawPackOutput.indexOf("Tarball Details", packContentsStart) : -1;
+const scopedPackOutput =
+  packContentsStart !== -1 && packDetailsStart !== -1
+    ? rawPackOutput.slice(packContentsStart, packDetailsStart)
+    : rawPackOutput;
+const packOutput = scopedPackOutput
+  .split("\n")
+  .filter((line) => !line.includes("[WARN]"))
+  .join("\n");
 
 for (const required of [
   "dist/index.d.ts",
@@ -503,4 +514,6 @@ if (existsSync(sourceMapPath)) {
 }
 
 console.log("Package validation passed.");
-console.log("Published package: @zealakit/datagrid-react (Core and Dom vendored; React peer).");
+console.log(
+  "Published package: @zealakit/datagrid-react (Dom vendored; Core, ui-engine, and React peers).",
+);

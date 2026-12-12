@@ -16,6 +16,9 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
     enterDirection,
     tabBehavior,
     direction,
+    stopPropagation,
+    ignoreKey,
+    onBoundaryExit,
   } = options;
 
   return useCallback(
@@ -33,6 +36,9 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
         enterDirection,
         tabBehavior,
         direction,
+        stopPropagation,
+        ignoreKey,
+        onBoundaryExit,
       } as DataGridKeyboardOptions<TRowId, TColumnId>);
     },
     [
@@ -40,9 +46,12 @@ export function useDataGridKeyboard<TRow, TRowId, TColumnId>(
       direction,
       enterDirection,
       grid,
+      ignoreKey,
+      onBoundaryExit,
       onCommitBlocked,
       onResult,
       pageRowCount,
+      stopPropagation,
       tabBehavior,
     ],
   );

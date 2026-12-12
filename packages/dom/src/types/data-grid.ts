@@ -1,3 +1,5 @@
+import type { CellAlignment, CellAlignmentEntry } from "@zealakit/datagrid/cell-alignment";
+import type { ResolvedDataGridEmbeddedOptions } from "./embedded.js";
 import type { DataGridServerApi } from "./server.js";
 import type {
   DataGridBeginEditOptions,
@@ -263,5 +265,14 @@ export type DataGrid<TRow, TRowId, TColumnId> = {
   subscribeSizing(listener: () => void): () => void;
   subscribeColumnSize(columnId: TColumnId, listener: () => void): () => void;
   subscribeRowSize(rowId: TRowId, listener: () => void): () => void;
+  getCellAlignment(cell: DataGridCellAddress<TRowId, TColumnId>): CellAlignment | undefined;
+  setCellAlignment(
+    cell: DataGridCellAddress<TRowId, TColumnId>,
+    alignment: CellAlignment | undefined,
+  ): void;
+  setCellsAlignment(entries: readonly CellAlignmentEntry<TRowId, TColumnId>[]): void;
+  clearCellAlignment(cell: DataGridCellAddress<TRowId, TColumnId>): void;
+  clearAllCellAlignments(): void;
+  readonly embedded: ResolvedDataGridEmbeddedOptions | null;
   dispose(): void;
 };

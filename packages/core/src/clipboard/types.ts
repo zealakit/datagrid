@@ -1,3 +1,8 @@
+import type {
+  CellAlignmentEntry,
+  CellHorizontalAlign,
+  CellVerticalAlign,
+} from "../cell-alignment/index.js";
 import type { CellChange, CellChangeError } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 
@@ -10,6 +15,8 @@ export type ClipboardCell =
        * payloads; absent on external TSV input.
        */
       readonly text?: string;
+      readonly align?: CellHorizontalAlign;
+      readonly verticalAlign?: CellVerticalAlign;
     }
   | {
       readonly kind: "empty";
@@ -112,6 +119,7 @@ export type ClipboardPastePlan<TRow, TRowId, TColumnId> = {
   /** Rows/columns dropped by `overflow: "clip"`; `null` when everything fit. */
   readonly clipped: { readonly rows: number; readonly columns: number } | null;
   readonly changes: readonly CellChange<TRow, TRowId, TColumnId>[];
+  readonly alignments?: readonly CellAlignmentEntry<TRowId, TColumnId>[];
 };
 
 export type ClipboardPasteOptions = {
@@ -128,6 +136,8 @@ export type ClipboardPasteOptions = {
    * explicit target is given. Defaults to `"none"`.
    */
   readonly fill?: "none" | "tile";
+  /** Whether to apply pasted cell alignments from HTML/internal payloads. Defaults to `true`. */
+  readonly applyAlignment?: boolean;
 };
 
 export type ClipboardParseOptions = {

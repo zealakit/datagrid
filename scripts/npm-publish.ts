@@ -323,15 +323,17 @@ function assertBuiltEntryPoints(pkg: PackageConfig): void {
 }
 
 function buildPackage(pkg: PackageConfig): void {
+  if (pkg.id !== "core") {
+    runInherited("pnpm", ["--filter", "@zealakit/datagrid", "run", "build"], PROJECT_ROOT);
+    runInherited("pnpm", ["--filter", "@zealakit/datagrid-dom", "run", "build"], PROJECT_ROOT);
+  }
   runInherited("pnpm", ["run", "build"], pkg.packageDir);
   assertBuiltEntryPoints(pkg);
 }
 
 function runPackageChecks(pkg: PackageConfig): void {
   runInherited("pnpm", ["run", "typecheck"], pkg.packageDir);
-  if (pkg.id !== "core") {
-    runInherited("pnpm", ["test", `packages/${pkg.dirName}/tests`], PROJECT_ROOT);
-  }
+  runInherited("pnpm", ["test", `packages/${pkg.dirName}/tests`], PROJECT_ROOT);
 }
 
 function packAndVerifyTarball(pkg: PackageConfig): string {

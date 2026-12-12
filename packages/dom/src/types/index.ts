@@ -95,6 +95,11 @@ export type {
 } from "./state.js";
 export type { DataGrid } from "./data-grid.js";
 export type {
+  DataGridBoundaryEdge,
+  DataGridEmbeddedOptions,
+  ResolvedDataGridEmbeddedOptions,
+} from "./embedded.js";
+export type {
   DataGridHistoryCellChange,
   DataGridHistoryConflict,
   DataGridHistoryOperation,

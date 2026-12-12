@@ -210,7 +210,7 @@ export const DataGrid = defineComponent({
           ...(props.virtualize
             ? {
                 keyboardOptions: {
-                  pageSize: Math.max(1, Math.floor(viewportHeight / rowHeight)),
+                  pageRowCount: Math.max(1, Math.floor(viewportHeight / rowHeight)),
                 } as never,
               }
             : {}),

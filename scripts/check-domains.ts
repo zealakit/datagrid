@@ -31,7 +31,8 @@ const coreRules: PackageRules = {
   srcRoot: join(repoRoot, "packages/core/src"),
   allowed: {
     foundation: [],
-    view: ["foundation"],
+    "cell-alignment": ["foundation"],
+    view: ["foundation", "cell-alignment"],
     store: ["foundation", "view"],
     headers: ["foundation", "view"],
     sizing: ["foundation", "view", "store"],
@@ -44,8 +45,8 @@ const coreRules: PackageRules = {
     rows: ["foundation", "view", "modules"],
     fill: ["foundation", "view", "store", "editing", "clipboard"],
     "data-source": ["foundation", "row-model"],
-    serialization: ["foundation", "clipboard"],
-    clipboard: ["foundation", "view", "store", "selection", "editing"],
+    serialization: ["foundation", "clipboard", "cell-alignment"],
+    clipboard: ["foundation", "view", "store", "selection", "editing", "cell-alignment"],
     keyboard: ["foundation", "view", "selection", "editing"],
     grid: [
       "foundation",
@@ -60,6 +61,7 @@ const coreRules: PackageRules = {
       "keyboard",
       "modules",
       "fill",
+      "cell-alignment",
     ],
   },
 };
@@ -316,7 +318,7 @@ for (const rules of [coreRules, reactRules]) {
     }
 
     // Rule 5: no adapter imports another adapter.
-    const adapter = /^@zealakit\/datagrid-(react|vue|svelte)\b/.exec(edge.specifier);
+    const adapter = /^@zealakit\/datagrid-(react|vue|svelte|vanilla)\b/.exec(edge.specifier);
 
     if (adapter && adapter[1] !== rules.name) {
       report("adapters: cross import", `${rel(edge.from)} -> ${edge.specifier}`);
@@ -325,7 +327,7 @@ for (const rules of [coreRules, reactRules]) {
     // Rule 6: Core stays below the DOM layer and the adapters.
     if (
       rules.name === "core" &&
-      /^@zealakit\/datagrid-(dom|react|vue|svelte)\b/.test(edge.specifier)
+      /^@zealakit\/datagrid-(dom|react|vue|svelte|vanilla)\b/.test(edge.specifier)
     ) {
       report("core: imports a higher layer", `${rel(edge.from)} -> ${edge.specifier}`);
     }

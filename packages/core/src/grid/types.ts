@@ -1,3 +1,4 @@
+import type { CellAlignment, CellAlignmentEntry } from "../cell-alignment/index.js";
 import type {
   ClearCellsResult,
   ClipboardCopyOptions,
@@ -178,6 +179,8 @@ export type GridStore<TRow, TRowId, TColumnId> = {
   getCellValue(cell: CellAddress<TRowId, TColumnId>): unknown;
   /** Current row object for an ID (internal accessor; adapters need not mirror the row map). */
   getRow(rowId: TRowId): TRow | undefined;
+  /** Current column object for an ID (internal accessor; reflects committed view updates immediately). */
+  getColumn(columnId: TColumnId): GridColumn<TRow, TColumnId> | undefined;
   /** Resolved interaction capabilities; a new frozen object after `setCapabilities`. */
   getCapabilities(): ResolvedGridCapabilities;
   /**
@@ -325,6 +328,14 @@ export type GridStore<TRow, TRowId, TColumnId> = {
    * For adapters whose column accessors read state outside the rows (for example a pending-write overlay).
    */
   touchCells(cells: readonly CellAddress<TRowId, TColumnId>[]): void;
+  getCellAlignment(cell: CellAddress<TRowId, TColumnId>): CellAlignment | undefined;
+  setCellAlignment(
+    cell: CellAddress<TRowId, TColumnId>,
+    alignment: CellAlignment | undefined,
+  ): void;
+  setCellsAlignment(entries: readonly CellAlignmentEntry<TRowId, TColumnId>[]): void;
+  clearCellAlignment(cell: CellAddress<TRowId, TColumnId>): void;
+  clearAllCellAlignments(): void;
   getHistoryState(): HistoryState;
   subscribeHistory(listener: () => void): () => void;
   undo(): Promise<HistoryApplyResult<TRowId, TColumnId>>;

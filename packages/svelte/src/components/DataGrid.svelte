@@ -167,7 +167,7 @@
       instance={resolvedGrid}
       rowCount={view.current.rows.length + 1}
       columnCount={cols.length}
-      keyboardOptions={{ pageSize: Math.max(1, Math.floor(viewportHeight / safeRowHeight)) }}
+      keyboardOptions={{ pageRowCount: Math.max(1, Math.floor(viewportHeight / safeRowHeight)) }}
       aria-label={ariaLabel}
     >
       <GridHeader>

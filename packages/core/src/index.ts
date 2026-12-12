@@ -161,3 +161,16 @@ export type {
 } from "./keyboard/index.js";
 export { createGridStore } from "./grid/index.js";
 export type { GridOptions, GridStore } from "./grid/index.js";
+export {
+  areCellAlignmentsEqual,
+  normalizeCellAlignment,
+  parseCellHorizontalAlign,
+  parseCellVerticalAlign,
+} from "./cell-alignment/index.js";
+export type {
+  CellAlignment,
+  CellAlignmentApi,
+  CellAlignmentEntry,
+  CellHorizontalAlign,
+  CellVerticalAlign,
+} from "./cell-alignment/index.js";

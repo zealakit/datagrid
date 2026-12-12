@@ -26,6 +26,7 @@ export type GridKeyboardEvent = {
   readonly currentTarget: EventTarget | null;
   readonly nativeEvent: { readonly isComposing: boolean; readonly keyCode: number };
   preventDefault(): void;
+  stopPropagation?(): void;
 };
 
 /** Wraps a native DOM keyboard event for `handleGridKeyDown` (Vue, Svelte, plain DOM). */
@@ -43,6 +44,7 @@ export function fromNativeKeyboardEvent(event: KeyboardEvent): GridKeyboardEvent
     currentTarget: event.currentTarget,
     nativeEvent: event,
     preventDefault: () => event.preventDefault(),
+    stopPropagation: () => event.stopPropagation(),
   };
 }
 
@@ -284,15 +286,23 @@ export function handleGridKeyDown<TRow, TRowId, TColumnId>(
   options: DataGridKeyboardOptions<TRowId, TColumnId> = {},
 ): void {
   const internal = getInternal(grid);
+  const embedded = grid.embedded;
   const {
     onResult,
     onCommitBlocked,
     pageRowCount,
     bindings,
     enterDirection,
-    tabBehavior,
+    tabBehavior = embedded?.tabBehavior,
     direction,
+    stopPropagation = embedded?.stopKeyPropagation ?? false,
+    ignoreKey = embedded?.ignoreKey,
+    onBoundaryExit = embedded?.onBoundaryExit,
   } = options;
+
+  if (ignoreKey?.(event.nativeEvent as KeyboardEvent)) {
+    return;
+  }
 
   const nativeEvent = event.nativeEvent as unknown as MarkedEvent;
 
@@ -317,6 +327,9 @@ export function handleGridKeyDown<TRow, TRowId, TColumnId>(
     }
 
     event.preventDefault();
+    if (stopPropagation) {
+      event.stopPropagation?.();
+    }
 
     const pending = historyShortcut === "undo" ? internal.store.undo() : internal.store.redo();
 
@@ -371,6 +384,9 @@ export function handleGridKeyDown<TRow, TRowId, TColumnId>(
     if (rowId !== undefined && columnId !== undefined) {
       const cell = { rowId, columnId };
       event.preventDefault();
+      if (stopPropagation) {
+        event.stopPropagation?.();
+      }
       internal.store.selectCell(cell);
       void internal.focus.requestFocus(cell, "navigation");
       return;
@@ -378,7 +394,46 @@ export function handleGridKeyDown<TRow, TRowId, TColumnId>(
   }
 
   if (handleTreeKey(grid, internal, event, state, key)) {
+    if (stopPropagation) {
+      event.stopPropagation?.();
+    }
     return;
+  }
+
+  if (onBoundaryExit && state.editing === null && !input.isComposing && !input.editorClaimsKey) {
+    if (input.key === "Escape" && !input.ctrlKey && !input.altKey && !input.metaKey) {
+      event.preventDefault();
+      if (stopPropagation) {
+        event.stopPropagation?.();
+      }
+      onBoundaryExit("escape", event.nativeEvent as KeyboardEvent);
+      return;
+    }
+
+    if (
+      state.activeCell !== null &&
+      !input.shiftKey &&
+      !input.ctrlKey &&
+      !input.altKey &&
+      !input.metaKey
+    ) {
+      const order = internal.store.getNavigationOrder();
+      const rIdx = order.getRowIndex(state.activeCell.rowId);
+      const cIdx = order.getColumnIndex(state.activeCell.columnId);
+      let edge: "top" | "bottom" | "left" | "right" | null = null;
+      if (input.key === "ArrowUp" && rIdx === 0) edge = "top";
+      else if (input.key === "ArrowDown" && rIdx === order.rowIds.length - 1) edge = "bottom";
+      else if (input.key === "ArrowLeft" && cIdx === 0) edge = "left";
+      else if (input.key === "ArrowRight" && cIdx === order.columnIds.length - 1) edge = "right";
+      if (edge !== null) {
+        event.preventDefault();
+        if (stopPropagation) {
+          event.stopPropagation?.();
+        }
+        onBoundaryExit(edge, event.nativeEvent as KeyboardEvent);
+        return;
+      }
+    }
   }
 
   const intent = getKeyboardIntent(
@@ -392,6 +447,9 @@ export function handleGridKeyDown<TRow, TRowId, TColumnId>(
 
   if (intent.preventDefault) {
     event.preventDefault();
+    if (stopPropagation) {
+      event.stopPropagation?.();
+    }
   }
 
   void handleKeyboardInput(
