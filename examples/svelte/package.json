@@ -25,8 +25,8 @@
     "@zealakit/ui-engine": "^1.0.0-beta.3"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^6.2.1",
-    "svelte-check": "^4.7.8",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte-check": "^4.7.9",
     "typescript": "catalog:",
     "vite": "catalog:"
   }
