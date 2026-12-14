@@ -52,6 +52,16 @@ const DefaultTextEditor = defineComponent({
   },
 });
 
+const DEFAULT_MAX_SCROLL_SIZE = 10_000_000;
+
+function scaleFor(total: number, viewport: number, maxScrollSize: number): number {
+  if (total <= maxScrollSize) {
+    return 1;
+  }
+
+  return Math.max(1, (total - viewport) / Math.max(1, maxScrollSize - viewport));
+}
+
 /**
  * Prebuilt DataGrid component for Vue 3. Accepts either an external `instance`
  * or managed `rows` + `columns` + `getRowId`.
@@ -60,17 +70,23 @@ export const DataGrid = defineComponent({
   name: "DataGrid",
   props: {
     instance: { type: Object as PropType<AnyGrid>, default: undefined },
-    rows: { type: Array as PropType<readonly unknown[]>, default: () => [] },
+    rows: { type: Array as PropType<readonly unknown[]>, default: undefined },
     columns: {
       type: Array as PropType<readonly VueDataGridColumn<unknown, unknown, unknown>[]>,
-      default: () => [],
+      default: undefined,
     },
     getRowId: {
       type: Function as PropType<(row: unknown) => unknown>,
-      default: (row: { readonly id?: unknown }) => row.id,
+      default: undefined,
     },
     onCellChange: {
       type: Function as PropType<(change: DataGridCellChange<unknown, unknown, unknown>) => void>,
+      default: undefined,
+    },
+    onCellsChange: {
+      type: Function as PropType<
+        (changes: readonly DataGridCellChange<unknown, unknown, unknown>[]) => void | Promise<void>
+      >,
       default: undefined,
     },
     ariaLabel: { type: String, default: undefined },
@@ -82,29 +98,58 @@ export const DataGrid = defineComponent({
     rowHeight: { type: Number, default: 36 },
     overscan: { type: Number, default: 5 },
     maxHeight: { type: [Number, String] as PropType<number | string>, default: 400 },
+    maxScrollSize: { type: Number, default: DEFAULT_MAX_SCROLL_SIZE },
   },
   setup(props, { slots }) {
+    if (
+      props.instance !== undefined &&
+      (props.rows !== undefined ||
+        props.columns !== undefined ||
+        props.getRowId !== undefined ||
+        props.onCellChange !== undefined ||
+        props.onCellsChange !== undefined)
+    ) {
+      throw new Error(
+        "DataGrid accepts either an external `instance` or managed `rows`/`columns`/`getRowId` props, not both.",
+      );
+    }
+
+    const resolvedRows = () => props.rows ?? [];
+    const resolvedGetRowId = props.getRowId ?? ((row: { readonly id?: unknown }) => row.id);
     const resolvedColumns = () =>
-      props.columns.map((col) =>
+      (props.columns ?? []).map((col) =>
         col.editable && !col.component ? { ...col, component: DefaultTextEditor } : col,
       );
 
     const grid: AnyGrid =
       props.instance ??
       createDataGrid({
-        rows: props.rows,
+        rows: resolvedRows(),
         columns: resolvedColumns(),
-        getRowId: props.getRowId,
-        ...(props.onCellChange
+        getRowId: resolvedGetRowId,
+        ...(props.onCellsChange || props.onCellChange
           ? {
               commitEdit: (ctx) => {
-                props.onCellChange?.({
+                const change: DataGridCellChange<unknown, unknown, unknown> = {
                   cell: ctx.cell,
                   row: ctx.row,
                   column: ctx.column,
                   previousValue: ctx.previousValue,
                   value: ctx.value,
-                });
+                };
+                if (props.onCellChange) {
+                  return props.onCellChange(change);
+                }
+                return props.onCellsChange?.([change]);
+              },
+              commitCellChanges: async (changes) => {
+                if (props.onCellsChange) {
+                  await props.onCellsChange(changes);
+                  return;
+                }
+                for (const change of changes) {
+                  await props.onCellChange?.(change);
+                }
               },
             }
           : {}),
@@ -114,7 +159,7 @@ export const DataGrid = defineComponent({
       watch(
         () => [props.rows, props.columns] as const,
         () => {
-          grid.updateView({ rows: props.rows, columns: resolvedColumns() });
+          grid.updateView({ rows: resolvedRows(), columns: resolvedColumns() });
         },
       );
       if (getCurrentScope()) {
@@ -140,7 +185,7 @@ export const DataGrid = defineComponent({
         const internal = getInternal(grid);
         const unregister = internal.focus.setScrollToCell(({ cell }) => {
           const container = scrollContainer.value;
-          const rowIndex = view.value.rowIds.indexOf(cell.rowId);
+          const rowIndex = internal.store.getNavigationOrder().getRowIndex(cell.rowId);
           if (rowIndex < 0) {
             return;
           }
@@ -151,14 +196,17 @@ export const DataGrid = defineComponent({
               : Number.parseInt(props.maxHeight, 10) || 400;
           const clientHeight =
             container && container.clientHeight > 0 ? container.clientHeight : vh;
+          const totalHeight = view.value.rows.length * rh;
+          const scale = scaleFor(totalHeight, clientHeight, props.maxScrollSize);
           const currentTop = container ? container.scrollTop : scrollTop.value;
+          const virtualScroll = currentTop * scale;
           const rowTop = rowIndex * rh;
           const rowBottom = rowTop + rh;
           let nextTop = currentTop;
-          if (rowTop < currentTop) {
-            nextTop = rowTop;
-          } else if (rowBottom > currentTop + clientHeight) {
-            nextTop = rowBottom - clientHeight;
+          if (rowTop < virtualScroll) {
+            nextTop = rowTop / scale;
+          } else if (rowBottom > virtualScroll + clientHeight) {
+            nextTop = (rowBottom - clientHeight) / scale;
           }
           if (nextTop !== currentTop) {
             if (container) {
@@ -186,19 +234,33 @@ export const DataGrid = defineComponent({
         typeof props.maxHeight === "number"
           ? props.maxHeight
           : Number.parseInt(props.maxHeight, 10) || 400;
-      const startIndex = props.virtualize
-        ? Math.max(0, Math.floor(scrollTop.value / rowHeight) - props.overscan)
-        : 0;
-      const endIndex = props.virtualize
-        ? Math.min(
+      const totalHeight = current.rows.length * rowHeight;
+      const scale = scaleFor(totalHeight, viewportHeight, props.maxScrollSize);
+      const computeRange = (scrollOffset: number): { start: number; end: number } => {
+        if (!props.virtualize) {
+          return { start: 0, end: current.rows.length };
+        }
+        const virtualScroll = scrollOffset * scale;
+        return {
+          start: Math.max(0, Math.floor(virtualScroll / rowHeight) - props.overscan),
+          end: Math.min(
             current.rows.length,
-            Math.ceil((scrollTop.value + viewportHeight) / rowHeight) + props.overscan,
-          )
-        : current.rows.length;
+            Math.ceil((virtualScroll + viewportHeight) / rowHeight) + props.overscan,
+          ),
+        };
+      };
+      const { start: startIndex, end: endIndex } = computeRange(scrollTop.value);
       const visibleRows = current.rows.slice(startIndex, endIndex);
-      const topSpacerHeight = props.virtualize ? startIndex * rowHeight : 0;
+      const topSpacerHeight = props.virtualize
+        ? Math.max(0, startIndex * rowHeight - Math.round(scrollTop.value * (scale - 1)))
+        : 0;
       const bottomSpacerHeight = props.virtualize
-        ? Math.max(0, (current.rows.length - endIndex) * rowHeight)
+        ? Math.max(
+            0,
+            Math.min(totalHeight, props.maxScrollSize) -
+              topSpacerHeight -
+              visibleRows.length * rowHeight,
+          )
         : 0;
 
       const gridNode = h(
@@ -306,7 +368,11 @@ export const DataGrid = defineComponent({
           },
           style: { maxHeight: maxHeightCss, overflow: "auto" },
           onScroll: (event: Event) => {
-            scrollTop.value = (event.currentTarget as HTMLElement).scrollTop;
+            const nextScrollTop = (event.currentTarget as HTMLElement).scrollTop;
+            const next = computeRange(nextScrollTop);
+            if (next.start !== startIndex || next.end !== endIndex || scale > 1) {
+              scrollTop.value = nextScrollTop;
+            }
           },
         },
         [gridNode],

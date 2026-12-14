@@ -1,4 +1,4 @@
-import { guardFormulaText, isGuardableValue } from "./formula-guard.js";
+import { guardFormulaText, isFormulaGuarded, isGuardableValue } from "./formula-guard.js";
 import type { ClipboardSerializePolicy, FormulaGuardMode } from "./formula-guard.js";
 import type {
   ClipboardCell,
@@ -42,9 +42,8 @@ function serializeCell(
         ? cell.value
         : String(cell.value);
 
-  // Text already produced by the collector (`cell.text`) is guarded there; only raw values are
-  // guarded here, so a policy passed to the serializer never double-guards.
-  if (mode !== "off" && cell.text === undefined && isGuardableValue(cell.value)) {
+  // Cells already guarded by the collector are skipped so we never double-guard.
+  if (mode !== "off" && !isFormulaGuarded(cell) && isGuardableValue(cell.value)) {
     value = guardFormulaText(value, mode);
   }
   const requiresQuotes =
@@ -68,7 +67,7 @@ export function serializeClipboardData(
   data: ClipboardData,
   policy?: ClipboardSerializePolicy,
 ): string {
-  const mode = policy?.formulaGuard ?? "off";
+  const mode = policy?.formulaGuard ?? "prefix-quote";
   const delimiter = policy?.delimiter ?? "\t";
   const newline = policy?.newline ?? "\n";
   const width = data.rows.reduce((max, row) => Math.max(max, row.length), 0);

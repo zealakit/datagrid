@@ -1,4 +1,5 @@
 import { parseClipboardHtml, serializeClipboardHtml } from "@zealakit/datagrid/clipboard";
+import type { ClipboardData } from "@zealakit/datagrid/clipboard";
 import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { fromNativeKeyboardEvent, handleGridKeyDown } from "../keyboard/keyboard-handler.js";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
@@ -9,6 +10,7 @@ import type { DataGrid, DataGridCellAddress, DataGridKeyboardOptions } from "../
 
 const INTERACTIVE =
   'input,textarea,select,button,a,[contenteditable="true"],[role="textbox"],[role="button"]';
+let nextClipboardInstanceId = 0;
 
 // oxlint-disable-next-line typescript/no-explicit-any -- the handlers are generic over the application's IDs
 type AnyGrid = DataGrid<any, any, any>;
@@ -130,6 +132,75 @@ export function attachGridInteractions(
     stopDrag = stop;
   };
 
+  const INTERNAL_CLIPBOARD_MIME = "application/x-zealakit-datagrid";
+  const clipboardInstanceId = ++nextClipboardInstanceId;
+  let internalCopySeq = 0;
+  let lastInternalCopy: {
+    readonly token: string;
+    readonly text: string;
+    readonly normalizedText: string;
+    readonly html: string;
+    readonly data: ClipboardData;
+  } | null = null;
+
+  const writeInternalClipboard = (
+    clipboardData: DataTransfer,
+    text: string,
+    data: ClipboardData,
+  ): void => {
+    const html = serializeClipboardHtml(data);
+    const token = `${clipboardInstanceId}:${++internalCopySeq}`;
+    lastInternalCopy = {
+      token,
+      text,
+      normalizedText: text.replace(/\r\n/g, "\n"),
+      html,
+      data,
+    };
+    clipboardData.setData("text/plain", text);
+    clipboardData.setData("text/html", html);
+    try {
+      clipboardData.setData(INTERNAL_CLIPBOARD_MIME, token);
+    } catch {
+      // Custom MIME types may be disallowed by restricted clipboard shims; html/text fallback still matches.
+    }
+  };
+
+  const pasteClipboardData = (data: ClipboardData): void => {
+    const planned = internal.store.planPaste(data);
+    if (planned.status !== "ready") {
+      emitGridAnnouncement(grid, {
+        type: "clipboard",
+        operation: "paste",
+        status: "failure",
+        reason: planned.status,
+      });
+      return;
+    }
+    const dimensions = clipboardDimensions(planned.plan.data);
+    void internal.store
+      .applyPaste(planned.plan)
+      .then((result) => {
+        if (result.status === "pasted" || result.status === "unchanged") {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "paste",
+            status: "success",
+            ...dimensions,
+            changes: result.status === "pasted" ? result.changes.length : 0,
+          });
+        } else {
+          emitGridAnnouncement(grid, {
+            type: "clipboard",
+            operation: "paste",
+            status: "failure",
+            reason: result.status,
+          });
+        }
+      })
+      .catch(() => {});
+  };
+
   const onCopy = (event: ClipboardEvent): void => {
     if (isEditorTarget(event.target) || !event.clipboardData) {
       return;
@@ -138,8 +209,7 @@ export function attachGridInteractions(
     const result = internal.store.copySelection();
 
     if (result.status === "copied") {
-      event.clipboardData.setData("text/plain", result.text);
-      event.clipboardData.setData("text/html", serializeClipboardHtml(result.data));
+      writeInternalClipboard(event.clipboardData, result.text, result.data);
       event.preventDefault();
       emitGridAnnouncement(grid, {
         type: "clipboard",
@@ -182,8 +252,7 @@ export function attachGridInteractions(
     }
 
     try {
-      event.clipboardData.setData("text/plain", planned.plan.text);
-      event.clipboardData.setData("text/html", serializeClipboardHtml(planned.plan.data));
+      writeInternalClipboard(event.clipboardData, planned.plan.text, planned.plan.data);
       event.preventDefault();
     } catch {
       return;
@@ -222,7 +291,22 @@ export function attachGridInteractions(
     }
 
     event.preventDefault();
+    const internalToken = event.clipboardData.getData(INTERNAL_CLIPBOARD_MIME);
     const html = event.clipboardData.getData("text/html");
+    const plain = event.clipboardData.getData("text/plain");
+    const normalizedPlain = plain.replace(/\r\n/g, "\n");
+    if (
+      lastInternalCopy !== null &&
+      (internalToken === lastInternalCopy.token
+        ? normalizedPlain === lastInternalCopy.normalizedText ||
+          (html.length > 0 && html === lastInternalCopy.html)
+        : !internalToken &&
+          ((html && html === lastInternalCopy.html) ||
+            (!html && normalizedPlain === lastInternalCopy.normalizedText)))
+    ) {
+      pasteClipboardData(lastInternalCopy.data);
+      return;
+    }
     if (html) {
       const parsed = parseClipboardHtml(html);
       if (parsed.status === "too-large") {
@@ -235,42 +319,11 @@ export function attachGridInteractions(
         return;
       }
       if (parsed.status === "ok") {
-        const planned = internal.store.planPaste(parsed.data);
-        if (planned.status !== "ready") {
-          emitGridAnnouncement(grid, {
-            type: "clipboard",
-            operation: "paste",
-            status: "failure",
-            reason: planned.status,
-          });
-          return;
-        }
-        const dimensions = clipboardDimensions(planned.plan.data);
-        void internal.store
-          .applyPaste(planned.plan)
-          .then((result) => {
-            if (result.status === "pasted" || result.status === "unchanged") {
-              emitGridAnnouncement(grid, {
-                type: "clipboard",
-                operation: "paste",
-                status: "success",
-                ...dimensions,
-                changes: result.status === "pasted" ? result.changes.length : 0,
-              });
-            } else {
-              emitGridAnnouncement(grid, {
-                type: "clipboard",
-                operation: "paste",
-                status: "failure",
-                reason: result.status,
-              });
-            }
-          })
-          .catch(() => {});
+        pasteClipboardData(parsed.data);
         return;
       }
     }
-    void grid.pasteText(event.clipboardData.getData("text/plain")).catch(() => {});
+    void grid.pasteText(plain).catch(() => {});
   };
 
   let outsideCommitInFlight = false;

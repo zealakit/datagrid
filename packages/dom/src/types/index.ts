@@ -123,6 +123,7 @@ export type {
   DataGridKeyboardNoopReason,
   DataGridKeyboardBindings,
   DataGridKeyboardIntentName,
+  DataGridKeyboardOptInIntentName,
   DataGridKeyChord,
   DataGridKeyboardOptions,
   DataGridKeyboardResult,

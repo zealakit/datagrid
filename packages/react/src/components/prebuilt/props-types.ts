@@ -336,7 +336,7 @@ export type DataGridExternalFeatures = Pick<
   | "export"
 >;
 
-type DataGridExternalInstanceProps<TRow, TRowId> = {
+export type DataGridExternalInstanceProps<TRow, TRowId> = {
   /** The application-owned instance rendered by this component. */
   readonly instance: DataGrid<TRow, TRowId, string>;
 };

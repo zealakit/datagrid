@@ -93,9 +93,53 @@ export function autoCompare(a: unknown, b: unknown, locale?: string): number {
   }
 }
 
+const DIACRITICS = /\p{Diacritic}/gu;
+let cachedRawQuery: string | undefined;
+let cachedNormalizedQuery = "";
+
+/** Normalizes text for case- and diacritic-insensitive substring matching. */
+export function normalizeSearchText(text: string): string {
+  if (!NON_ASCII.test(text)) {
+    return text.toLowerCase();
+  }
+
+  return text.normalize("NFKD").replace(DIACRITICS, "").toLocaleLowerCase();
+}
+
+function getNormalizedQuery(query: string): string {
+  if (query !== cachedRawQuery) {
+    cachedRawQuery = query;
+    cachedNormalizedQuery = normalizeSearchText(query);
+  }
+
+  return cachedNormalizedQuery;
+}
+
+/** Fast text matcher when the query has already been normalized with `normalizeSearchText`. */
+export function includesNormalizedText(
+  haystack: unknown,
+  rawQuery: string,
+  normalizedQuery: string,
+): boolean {
+  const text = String(haystack ?? "");
+
+  if (rawQuery.length === 0) {
+    return true;
+  }
+
+  if (normalizedQuery.length === 0) {
+    return text.includes(rawQuery);
+  }
+
+  if (!NON_ASCII.test(text) && !NON_ASCII.test(rawQuery)) {
+    return text.length >= normalizedQuery.length && text.toLowerCase().includes(normalizedQuery);
+  }
+
+  return normalizeSearchText(text).includes(normalizedQuery);
+}
+
 /** Shared text matcher used by filtering and search (diacritic/case-insensitive). */
 export function includesText(haystack: unknown, needle: unknown): boolean {
-  const base = collatorFor(undefined, "base");
   const text = String(haystack ?? "");
   const query = String(needle ?? "");
 
@@ -103,20 +147,16 @@ export function includesText(haystack: unknown, needle: unknown): boolean {
     return true;
   }
 
-  if (text.length < query.length) {
-    return false;
-  }
-
-  // Fast path: plain ASCII on both sides needs no collation.
+  // Fast path: plain ASCII on both sides needs no Unicode normalization.
   if (!NON_ASCII.test(text) && !NON_ASCII.test(query)) {
-    return text.toLowerCase().includes(query.toLowerCase());
+    const normalizedQuery = query.toLowerCase();
+    return text.length >= normalizedQuery.length && text.toLowerCase().includes(normalizedQuery);
   }
 
-  for (let start = 0; start + query.length <= text.length; start += 1) {
-    if (base.compare(text.slice(start, start + query.length), query) === 0) {
-      return true;
-    }
+  const normalizedQuery = getNormalizedQuery(query);
+  if (normalizedQuery.length === 0) {
+    return text.includes(query);
   }
 
-  return false;
+  return normalizeSearchText(text).includes(normalizedQuery);
 }

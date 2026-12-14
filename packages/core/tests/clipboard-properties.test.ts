@@ -41,7 +41,7 @@ describe("clipboard TSV properties", () => {
         const last = data.rows[data.rows.length - 1];
         fc.pre(!(width === 1 && last?.[0]?.kind === "empty"));
 
-        const parsed = parseClipboardText(serializeClipboardData(data));
+        const parsed = parseClipboardText(serializeClipboardData(data, { formulaGuard: "off" }));
 
         expect(parsed.status).toBe("ok");
 

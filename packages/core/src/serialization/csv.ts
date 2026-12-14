@@ -8,7 +8,7 @@ export type CsvSerializeOptions = {
   readonly delimiter?: CsvDelimiter;
   /** Prefix a UTF-8 byte order mark so Excel reads the file as UTF-8. Defaults to `false`. */
   readonly bom?: boolean;
-  /** Spreadsheet formula-injection guard. Defaults to `"off"` here; the React export defaults to `"prefix-quote"`. */
+  /** Spreadsheet formula-injection guard. Defaults to `"prefix-quote"`. */
   readonly formulaGuard?: FormulaGuardMode;
   /** Row separator. Defaults to `"\r\n"` (RFC 4180). */
   readonly newline?: string;
@@ -33,7 +33,7 @@ export function serializeCsv(data: ClipboardData, options?: CsvSerializeOptions)
   const text = serializeClipboardData(data, {
     delimiter: options?.delimiter ?? ",",
     newline: options?.newline ?? "\r\n",
-    formulaGuard: options?.formulaGuard ?? "off",
+    formulaGuard: options?.formulaGuard ?? "prefix-quote",
   });
 
   return options?.bom ? BOM + text : text;

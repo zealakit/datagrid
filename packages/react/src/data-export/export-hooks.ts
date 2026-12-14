@@ -8,12 +8,60 @@ import type {
   DataGridPrintModel,
 } from "../types/index.js";
 
+function decodeCssEscapes(css: string): string {
+  let current = css;
+
+  for (let i = 0; i < 8; i += 1) {
+    const next = current.replace(
+      /\\([0-9a-fA-F]{1,6})[ \t\r\n\f]?|\\([^\r\n\f0-9a-fA-F])/g,
+      (match, hex?: string, char?: string) => {
+        if (hex !== undefined) {
+          const code = Number.parseInt(hex, 16);
+          return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff)
+            ? String.fromCodePoint(code)
+            : "\uFFFD";
+        }
+        return char ?? match;
+      },
+    );
+
+    if (next === current) {
+      break;
+    }
+
+    current = next;
+  }
+
+  return current.replaceAll("\\", "");
+}
+
 function sanitizePrintStyles(css: string): string {
-  return css
-    .replace(/<\/style/gi, "")
-    .replace(/@import\b[^;]*(;|$)/gi, "")
-    .replace(/expression\s*\(/gi, "/* blocked */(")
-    .replace(/javascript\s*:/gi, "/* blocked */:");
+  let current = decodeCssEscapes(css);
+
+  for (let i = 0; i < 8; i += 1) {
+    const next = current
+      .replace(/<\/style/gi, "/* blocked */")
+      .replace(/@import\b[^;]*(;|$)/gi, "/* blocked */")
+      .replace(/url\s*\([^)]*\)/gi, "/* blocked */")
+      .replace(/url\s*\(/gi, "/* blocked */(")
+      .replace(/image-set\s*\(/gi, "/* blocked */(")
+      .replace(/src\s*\(/gi, "/* blocked */(")
+      .replace(/expression\s*\(/gi, "/* blocked */(")
+      .replace(/-moz-binding\s*:/gi, "/* blocked */:")
+      .replace(/javascript\s*:/gi, "/* blocked */:");
+
+    if (next === current) {
+      break;
+    }
+
+    current = next;
+  }
+
+  return current;
+}
+
+function normalizeColSpan(colSpan: unknown): number {
+  return typeof colSpan === "number" && Number.isInteger(colSpan) && colSpan >= 1 ? colSpan : 1;
 }
 
 function appendPrintTable<TColumnId>(
@@ -27,7 +75,7 @@ function appendPrintTable<TColumnId>(
     const tr = doc.createElement("tr");
     for (const cell of headerRow) {
       const th = doc.createElement("th");
-      th.colSpan = cell.colSpan;
+      th.colSpan = normalizeColSpan(cell.colSpan);
       th.textContent = cell.label;
       tr.append(th);
     }
@@ -91,7 +139,10 @@ export function printModelToHtml<TColumnId>(model: DataGridPrintModel<TColumnId>
     .map(
       (row) =>
         `<tr>${row
-          .map((cell) => `<th colspan="${cell.colSpan}">${escapeHtml(cell.label)}</th>`)
+          .map(
+            (cell) =>
+              `<th colspan="${normalizeColSpan(cell.colSpan)}">${escapeHtml(cell.label)}</th>`,
+          )
           .join("")}</tr>`,
     )
     .join("");
@@ -117,6 +168,7 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
     return;
   }
 
+  const model = getDataGridPrintModel(grid, options);
   const frame = document.createElement("iframe");
 
   frame.style.position = "fixed";
@@ -134,7 +186,6 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
     return;
   }
 
-  const model = getDataGridPrintModel(grid, options);
   const meta = doc.createElement("meta");
   meta.setAttribute("charset", "utf-8");
 
@@ -148,15 +199,37 @@ export function printDataGrid<TRow, TRowId, TColumnId>(
   doc.body.replaceChildren(appendPrintTable(doc, model));
 
   let printCompleted = false;
+  let cleaned = false;
+  let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const cleanup = (): void => {
+    if (cleaned) {
+      return;
+    }
+    cleaned = true;
+    if (fallbackTimer !== undefined) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = undefined;
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("focus", cleanup);
+    }
+    view.removeEventListener?.("afterprint", cleanup);
+    frame.remove();
+  };
 
   try {
-    view.addEventListener("afterprint", () => frame.remove(), { once: true });
+    view.addEventListener("afterprint", cleanup, { once: true });
+    if (typeof window !== "undefined") {
+      window.addEventListener("focus", cleanup, { once: true });
+    }
+    fallbackTimer = setTimeout(cleanup, 60_000);
     view.focus();
     view.print();
     printCompleted = true;
   } finally {
     if (!printCompleted) {
-      frame.remove();
+      cleanup();
     }
   }
 }

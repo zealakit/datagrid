@@ -10,9 +10,6 @@ import type {
   DataGridRange,
 } from "../types/index.js";
 
-// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
-type AnyGrid = DataGrid<any, any, any>;
-
 export type DataGridFillPreview<TRowId, TColumnId> = {
   readonly source: DataGridRange<TRowId, TColumnId>;
   /** The whole range the fill would produce (source included); draw the outline from this. */
@@ -28,7 +25,10 @@ type FillStore = {
 const stores = new WeakMap<object, FillStore>();
 const DRAG_THRESHOLD_PX = 4;
 
-function storeFor(grid: AnyGrid): FillStore {
+function storeFor(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): FillStore {
   let store = stores.get(grid);
 
   if (!store) {
@@ -49,7 +49,8 @@ function publish(store: FillStore, preview: DataGridFillPreview<unknown, unknown
 
 /** The live fill drag target (or `null`) for drawing an outline. */
 export function useDataGridFillPreview<TRowId = unknown, TColumnId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridFillPreview<TRowId, TColumnId> | null {
   const store = storeFor(grid);
   const subscribe = useCallback(
@@ -76,7 +77,10 @@ export type DataGridFillHandleProps = {
 };
 
 /** The selection as a range (the active/selected cell when there is no range), or `null`. */
-function selectionRange(grid: AnyGrid): DataGridRange<unknown, unknown> | null {
+function selectionRange(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): DataGridRange<unknown, unknown> | null {
   const range = grid.getRange();
 
   if (range) {
@@ -96,7 +100,8 @@ function selectionRange(grid: AnyGrid): DataGridRange<unknown, unknown> | null {
  * removed on up/cancel/blur. Auto-scroll is app-owned.
  */
 export function getDataGridFillHandleProps(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   options?: DataGridFillOptions & {
     readonly onResult?: (
       result: DataGridFillApplyResult<unknown, unknown> | DataGridFillPlanResult<unknown, unknown>,
@@ -238,7 +243,8 @@ export function getDataGridFillHandleProps(
 
 /** The last validation error of a failed paste/fill/replace on this cell, or `undefined`. */
 export function useDataGridCellError<TRowId = unknown, TColumnId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   cell: DataGridCellAddress<TRowId, TColumnId>,
 ): unknown {
   const { rowId, columnId } = cell;

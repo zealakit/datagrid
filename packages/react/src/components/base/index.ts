@@ -28,6 +28,7 @@ export type {
   GridEditorProps,
   GridHeaderProps,
   GridHeaderRowProps,
+  GridInstanceProps,
   GridProps,
   GridRowHeaderProps,
   GridRowHeaderRenderState,

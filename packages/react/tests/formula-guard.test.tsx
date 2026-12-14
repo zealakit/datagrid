@@ -19,7 +19,7 @@ function copyAllText(grid: DataGridInstance<Row, number, string>): string {
 }
 
 describe("formula guard in the adapter", () => {
-  it("is off for hooks and Base by default and opt-in via formulaGuard", () => {
+  it("defaults to prefix-quote for hooks and Base and allows opt-in off via formulaGuard", () => {
     const plain = createDataGrid<Row, number, string>({
       rows,
       columns: [
@@ -28,18 +28,18 @@ describe("formula guard in the adapter", () => {
       ],
       getRowId: (r) => r.id,
     });
-    const guarded = createDataGrid<Row, number, string>({
+    const unguarded = createDataGrid<Row, number, string>({
       rows,
       columns: [
         { id: "name", getValue: (r) => r.name },
         { id: "qty", getValue: (r) => r.qty },
       ],
       getRowId: (r) => r.id,
-      formulaGuard: "prefix-quote",
+      formulaGuard: "off",
     });
 
-    expect(copyAllText(plain)).toBe("=HYPERLINK(1)\t-2");
-    expect(copyAllText(guarded)).toBe("'=HYPERLINK(1)\t-2");
+    expect(copyAllText(plain)).toBe("'=HYPERLINK(1)\t-2");
+    expect(copyAllText(unguarded)).toBe("=HYPERLINK(1)\t-2");
   });
 
   it.each([

@@ -1,5 +1,5 @@
 import { createCellAlignmentStore } from "../cell-alignment/index.js";
-import { createClipboard } from "../clipboard/index.js";
+import { CLIPBOARD_MAX_CELLS, createClipboard } from "../clipboard/index.js";
 import { GridError, type CellAddress } from "../foundation/index.js";
 import type { CellRange } from "../view/index.js";
 import { createEditing } from "../editing/index.js";
@@ -122,14 +122,13 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     const result = pipeline.active ? pipeline.updateView(update) : applyView(update);
 
     if (result.status === "updated") {
-      if (pipeline.active && (update.rows !== undefined || update.columns !== undefined)) {
-        const sourceRows = pipeline.getSourceRows();
-        const sourceRowIds = new Set<TRowId>();
-        for (let i = 0; i < sourceRows.length; i += 1) {
-          sourceRowIds.add(options.getRowId(sourceRows[i] as TRow, i));
-        }
+      if (
+        pipeline.active &&
+        !cellAlignment.isEmpty() &&
+        (update.rows !== undefined || update.columns !== undefined)
+      ) {
         const sourceColIds = new Set<TColumnId>((update.columns ?? k.columns).map((col) => col.id));
-        cellAlignment.prune(sourceRowIds, sourceColIds);
+        cellAlignment.prune({ has: (id) => pipeline.getSourceRow(id) !== undefined }, sourceColIds);
       }
       modules.notifyViewChange({
         rowsChanged: update.rows !== undefined,
@@ -240,7 +239,7 @@ export function createGridStore<TRow, TRowId, TColumnId>(
     async commitEditToRange(sessionId) {
       const session = k.state.editing;
 
-      if (session === null || session.id !== sessionId) {
+      if (session === null || session.status !== "editing" || session.id !== sessionId) {
         return { status: "invalid-session" };
       }
 
@@ -252,11 +251,18 @@ export function createGridStore<TRow, TRowId, TColumnId>(
       }
 
       const draft = session.draftValue;
-      const entries: { cell: CellAddress<TRowId, TColumnId>; value: unknown }[] = [];
       const rowStart = k.rowOrderIndex.get(bounds.rowStart) ?? 0;
       const rowEnd = k.rowOrderIndex.get(bounds.rowEnd) ?? -1;
       const columnStart = k.columnOrderIndex.get(bounds.columnStart) ?? 0;
       const columnEnd = k.columnOrderIndex.get(bounds.columnEnd) ?? -1;
+      const cellCount =
+        Math.max(0, rowEnd - rowStart + 1) * Math.max(0, columnEnd - columnStart + 1);
+
+      if (cellCount > CLIPBOARD_MAX_CELLS) {
+        return { status: "too-large", cells: cellCount };
+      }
+
+      const entries: { cell: CellAddress<TRowId, TColumnId>; value: unknown }[] = [];
 
       for (let r = rowStart; r <= rowEnd; r += 1) {
         for (let c = columnStart; c <= columnEnd; c += 1) {
@@ -269,10 +275,18 @@ export function createGridStore<TRow, TRowId, TColumnId>(
         }
       }
 
-      editing.cancelEdit(sessionId);
-      rangeAtEditStart = null;
+      const result = await fill.applyCellValues(entries, "transaction", "range edit", true);
 
-      return fill.applyCellValues(entries, "transaction", "range edit");
+      if (
+        !k.disposed &&
+        k.state.editing?.id === sessionId &&
+        (result.status === "committed" || result.status === "unchanged")
+      ) {
+        editing.cancelEdit(sessionId);
+        rangeAtEditStart = null;
+      }
+
+      return result;
     },
     dispose() {
       if (k.disposed) {

@@ -8,6 +8,7 @@ export type CellAlignmentStore<TRowId, TColumnId> = CellAlignmentApi<TRowId, TCo
     retainedColumnIds: { readonly has: (id: TColumnId) => boolean },
   ) => void;
   readonly getAllEntries: () => readonly CellAlignmentEntry<TRowId, TColumnId>[];
+  readonly isEmpty: () => boolean;
   readonly dispose: () => void;
 };
 
@@ -98,6 +99,9 @@ export function createCellAlignmentStore<TRowId, TColumnId>(
     retainedRowIds: { readonly has: (id: TRowId) => boolean },
     retainedColumnIds: { readonly has: (id: TColumnId) => boolean },
   ): void {
+    if (byRow.size === 0) {
+      return;
+    }
     for (const [rowId, rowMap] of byRow) {
       if (!retainedRowIds.has(rowId)) {
         byRow.delete(rowId);
@@ -139,6 +143,7 @@ export function createCellAlignmentStore<TRowId, TColumnId>(
     clearAllCellAlignments,
     prune,
     getAllEntries,
+    isEmpty: () => byRow.size === 0,
     dispose,
   };
 }

@@ -46,6 +46,8 @@ export type TreeOptions<TRow, TRowId> = {
 
 export const TREE_MODULE_NAME = "tree";
 
+export const MAX_TREE_DEPTH = 64;
+
 /**
  * Flattens nested rows (`getSubRows`) into the flat list plus parent pointers the tree module
  * reads. Parents come before their children. Cycles are cut.
@@ -58,10 +60,21 @@ export function flattenSubRows<TRow, TRowId>(
   const rows: TRow[] = [];
   const parentIds = new Map<TRowId, TRowId | null>();
   const seen = new Set<TRow>();
+  const stack: Array<{ readonly row: TRow; readonly parent: TRowId | null }> = [];
 
-  function visit(row: TRow, parent: TRowId | null): void {
+  for (let i = roots.length - 1; i >= 0; i -= 1) {
+    stack.push({ row: roots[i] as TRow, parent: null });
+  }
+
+  while (stack.length > 0) {
+    const entry = stack.pop();
+    if (!entry) {
+      continue;
+    }
+    const { row, parent } = entry;
+
     if (seen.has(row)) {
-      return;
+      continue;
     }
 
     seen.add(row);
@@ -71,13 +84,12 @@ export function flattenSubRows<TRow, TRowId>(
     rows.push(row);
     parentIds.set(rowId, parent);
 
-    for (const child of getSubRows(row) ?? []) {
-      visit(child, rowId);
+    const children = getSubRows(row);
+    if (children && children.length > 0) {
+      for (let i = children.length - 1; i >= 0; i -= 1) {
+        stack.push({ row: children[i] as TRow, parent: rowId });
+      }
     }
-  }
-
-  for (const root of roots) {
-    visit(root, null);
   }
 
   return { rows, parentIds };
@@ -192,7 +204,6 @@ export function createTreeModule<TRow, TRowId, TColumnId>(
               return parent;
             };
 
-            const matched = new Set<TRowId>(ids);
             const present = new Set<TRowId>(ids);
             const order: TRowId[] = [...ids];
 
@@ -215,14 +226,17 @@ export function createTreeModule<TRow, TRowId, TColumnId>(
               }
 
               // Ancestors re-added by the filter go where they sit in the source data.
-              order.sort((a, b) => {
-                const aSource = !matched.has(a);
-                const bSource = !matched.has(b);
+              // Map source ranks upfront so `order.sort` uses a single consistent coordinate space.
+              if (order.length > ids.length) {
+                const rank = new Map<TRowId, number>();
 
-                return aSource || bSource
-                  ? (ctx.getSourceIndex(a) ?? 0) - (ctx.getSourceIndex(b) ?? 0)
-                  : 0;
-              });
+                for (let i = 0; i < order.length; i += 1) {
+                  const id = order[i] as TRowId;
+                  rank.set(id, ctx.getSourceIndex(id) ?? i);
+                }
+
+                order.sort((a, b) => (rank.get(a) ?? 0) - (rank.get(b) ?? 0));
+              }
             }
 
             const children = new Map<TRowId, TRowId[]>();
@@ -255,7 +269,7 @@ export function createTreeModule<TRow, TRowId, TColumnId>(
               setSize: number,
               parentId: TRowId | null,
             ): void {
-              if (visited.has(rowId)) {
+              if (visited.has(rowId) || depth > MAX_TREE_DEPTH) {
                 return;
               }
 
@@ -263,12 +277,13 @@ export function createTreeModule<TRow, TRowId, TColumnId>(
               out.push(rowId);
 
               const kids = children.get(rowId) ?? [];
-              const open = kids.length > 0 && isOpen(rowId);
+              const canExpand = kids.length > 0 && depth < MAX_TREE_DEPTH;
+              const open = canExpand && isOpen(rowId);
 
               info.set(rowId, {
                 depth,
                 parentId,
-                canExpand: kids.length > 0,
+                canExpand,
                 expanded: open,
                 setSize,
                 posInSet,

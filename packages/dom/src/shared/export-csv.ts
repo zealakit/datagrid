@@ -14,7 +14,7 @@ import type {
 
 type AnyGrid = DataGrid<unknown, unknown, unknown>;
 
-function resolveColumns(
+export function resolveExportColumns(
   grid: AnyGrid,
   options: DataGridExportOptions<unknown> | undefined,
 ): { ids: unknown[]; columns: Map<unknown, DataGridColumn<unknown, unknown, unknown>> } {
@@ -34,14 +34,14 @@ function resolveColumns(
   return { ids, columns };
 }
 
-function isDataRow(grid: AnyGrid, rowId: unknown): boolean {
+export function isExportDataRow(grid: AnyGrid, rowId: unknown): boolean {
   const group = grid.getModule<{ getRowKind(id: unknown): string }>("grouping");
   const kind = group?.api.getRowKind(rowId);
 
   return (kind === undefined || kind === "data") && !grid.server?.isPlaceholder(rowId);
 }
 
-function selectionBounds(
+export function selectionExportBounds(
   grid: AnyGrid,
   ids: readonly unknown[],
 ): { rowIds: readonly unknown[]; columnIds: readonly unknown[] } {
@@ -78,17 +78,17 @@ export function getDataGridExportMatrix<TRow, TRowId, TColumnId>(
 ): DataGridExportMatrix<TRowId, TColumnId> {
   const any = grid as unknown as AnyGrid;
   const store = getInternal(grid).store;
-  const resolved = resolveColumns(any, options as DataGridExportOptions<unknown>);
+  const resolved = resolveExportColumns(any, options as DataGridExportOptions<unknown>);
   let columnIds: readonly unknown[] = resolved.ids;
   let candidateRows: readonly unknown[] = any.getView().rowIds;
 
   if ((options?.scope ?? "all") === "selection") {
-    const bounds = selectionBounds(any, columnIds);
+    const bounds = selectionExportBounds(any, columnIds);
     columnIds = bounds.columnIds;
     candidateRows = bounds.rowIds;
   }
 
-  const rowIds = candidateRows.filter((rowId) => isDataRow(any, rowId));
+  const rowIds = candidateRows.filter((rowId) => isExportDataRow(any, rowId));
   const getHeader = (options?.getHeader ?? String) as (id: unknown) => string;
 
   return {
@@ -112,10 +112,10 @@ function toCell(
   if (value === null || value === undefined) {
     return { kind: "empty" };
   }
-  if (typeof value === "number" || typeof value === "bigint") {
+  const serialize = column?.clipboardCodec?.serialize;
+  if (!serialize && (typeof value === "number" || typeof value === "bigint")) {
     return { kind: "value", value, text: String(value) };
   }
-  const serialize = column?.clipboardCodec?.serialize;
   const text = serialize
     ? serialize(value as never)
     : typeof value === "string"
@@ -125,24 +125,25 @@ function toCell(
   return { kind: "value", value: text, text: guardFormulaText(text, mode) };
 }
 
-function matrixToData(
+export function formatCsvRowsData(
   grid: AnyGrid,
-  matrix: DataGridExportMatrix<unknown, unknown>,
+  columnIds: readonly unknown[],
+  headers: readonly string[],
+  rows: readonly (readonly unknown[])[],
   options: DataGridCsvExportOptions<unknown> | undefined,
-  rows: readonly (readonly unknown[])[] = matrix.rows,
   withHeader = options?.headers !== false,
 ): ClipboardData {
   const guard = options?.formulaGuard ?? "prefix-quote";
   const columns = new Map(grid.getView().columns.map((column) => [column.id, column] as const));
   const header: ClipboardCell[] = withHeader
-    ? matrix.headers.map((text) => ({
+    ? headers.map((text) => ({
         kind: "value",
         value: text,
         text: guardFormulaText(text, guard),
       }))
     : [];
   const body = rows.map((row) =>
-    row.map((value, index) => toCell(value, columns.get(matrix.columnIds[index]), guard)),
+    row.map((value, index) => toCell(value, columns.get(columnIds[index]), guard)),
   );
   return { rows: withHeader ? [header, ...body] : body };
 }
@@ -153,11 +154,20 @@ export function exportDataGridCsv<TRow, TRowId, TColumnId>(
 ): string {
   const any = grid as unknown as AnyGrid;
   const matrix = getDataGridExportMatrix(grid, options) as DataGridExportMatrix<unknown, unknown>;
-  return serializeCsv(matrixToData(any, matrix, options as DataGridCsvExportOptions<unknown>), {
-    delimiter: options?.delimiter ?? ",",
-    bom: options?.bom ?? false,
-    formulaGuard: "off",
-  });
+  return serializeCsv(
+    formatCsvRowsData(
+      any,
+      matrix.columnIds,
+      matrix.headers,
+      matrix.rows,
+      options as DataGridCsvExportOptions<unknown>,
+    ),
+    {
+      delimiter: options?.delimiter ?? ",",
+      bom: options?.bom ?? false,
+      formulaGuard: "off",
+    },
+  );
 }
 
 export async function importDataGridCsv<TRow, TRowId, TColumnId>(
@@ -175,7 +185,7 @@ export async function importDataGridCsv<TRow, TRowId, TColumnId>(
   }
 
   const rows = options?.hasHeader ? parsed.data.rows.slice(1) : parsed.data.rows;
-  const tsv = serializeClipboardData({ rows });
+  const tsv = serializeClipboardData({ rows }, { formulaGuard: "off" });
 
   return grid.pasteText(tsv, options?.target);
 }

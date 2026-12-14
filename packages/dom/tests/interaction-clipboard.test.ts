@@ -36,9 +36,10 @@ describe("DOM interaction clipboard & server timer hygiene", () => {
     el.dispatchEvent(cutEvent);
 
     // Must be called synchronously during the cut event dispatch!
-    expect(setData).toHaveBeenCalledTimes(2);
+    expect(setData).toHaveBeenCalledTimes(3);
     expect(setData).toHaveBeenCalledWith("text/plain", "Ada");
     expect(setData).toHaveBeenCalledWith("text/html", expect.stringContaining("Ada"));
+    expect(setData).toHaveBeenCalledWith("application/x-zealakit-datagrid", expect.any(String));
     expect(cutEvent.defaultPrevented).toBe(true);
 
     resolveCut?.();

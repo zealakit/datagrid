@@ -120,7 +120,9 @@ function syncAxis<TId>(
     }
   }
 
-  axis.applied = new Map(overrides);
+  if (lowest !== -1 || axis.applied.size !== overrides.size) {
+    axis.applied = overrides;
+  }
 
   return { axis, lowest };
 }
@@ -263,14 +265,9 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
       const columnScale = scaleFor(current.columns.index.total(), width, t.maxScrollSize);
 
       return {
-        rows: windowOf(current.rows, scrollTop * rowScale, height * rowScale, t.overscan),
+        rows: windowOf(current.rows, scrollTop * rowScale, height, t.overscan),
         columns: t.both
-          ? windowOf(
-              current.columns,
-              scrollLeft * columnScale,
-              width * columnScale,
-              t.columnOverscan,
-            )
+          ? windowOf(current.columns, scrollLeft * columnScale, width, t.columnOverscan)
           : { start: 0, end: current.columns.ids.length - 1 },
         scrollTop,
         scrollLeft,
@@ -324,6 +321,14 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
 
       current.rows = rows.axis;
       current.columns = columns.axis;
+
+      if (observers.current) {
+        for (const rowId of observers.current.refs.keys()) {
+          if (!rows.axis.positions.has(rowId) && !observers.current.elements.has(rowId)) {
+            observers.current.refs.delete(rowId);
+          }
+        }
+      }
 
       if (rows.lowest === -1 && columns.lowest === -1) {
         return;
@@ -397,9 +402,7 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
           return start / scale;
         }
 
-        return end > virtualScroll + viewportSize * scale
-          ? (end - viewportSize * scale) / scale
-          : scrollOffset;
+        return end > virtualScroll + viewportSize ? (end - viewportSize) / scale : scrollOffset;
       };
       const top = place(current.rows, cell.rowId, viewport.height, element.scrollTop);
       const left = tuning.current.both
@@ -497,6 +500,9 @@ export function useDataGridVirtualizer<TRow, TRowId, TColumnId>(
           registry.elements.set(rowId, element);
           registry.ids.set(element, rowId);
           registry.observer?.observe(element);
+        } else {
+          registry.elements.delete(rowId);
+          registry.refs.delete(rowId);
         }
       };
 

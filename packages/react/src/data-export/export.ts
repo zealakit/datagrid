@@ -1,10 +1,16 @@
-import { guardFormulaText, serializeClipboardData } from "@zealakit/datagrid/clipboard";
-import type { ClipboardCell, ClipboardData } from "@zealakit/datagrid/clipboard";
-import { parseCsv, serializeCsv } from "@zealakit/datagrid/serialization";
+import { serializeCsv } from "@zealakit/datagrid/serialization";
+import {
+  exportDataGridCsv as domExportDataGridCsv,
+  formatCsvRowsData,
+  getDataGridExportMatrix as domGetDataGridExportMatrix,
+  importDataGridCsv as domImportDataGridCsv,
+  isExportDataRow,
+  resolveExportColumns,
+  selectionExportBounds,
+} from "@zealakit/datagrid-dom/shared/export-csv";
 import { getInternal } from "../shared/internal.js";
 import type {
   DataGrid,
-  DataGridColumn,
   DataGridCsvChunkOptions,
   DataGridCsvExportOptions,
   DataGridCsvImportOptions,
@@ -16,64 +22,6 @@ import type {
 
 type AnyGrid = DataGrid<unknown, unknown, unknown>;
 
-function resolveColumns(
-  grid: AnyGrid,
-  options: DataGridExportOptions<unknown> | undefined,
-): { ids: unknown[]; columns: Map<unknown, DataGridColumn<unknown, unknown, unknown>> } {
-  const view = grid.getView();
-  const columns = new Map(view.columns.map((column) => [column.id, column] as const));
-  const scope = options?.scope ?? "all";
-  let ids: unknown[];
-
-  if (options?.columns) {
-    ids = options.columns.filter((id) => columns.has(id));
-  } else if (scope === "all") {
-    ids = view.columns.map((column) => column.id);
-  } else {
-    ids = [...view.columnIds];
-  }
-
-  return { ids, columns };
-}
-
-function isDataRow(grid: AnyGrid, rowId: unknown): boolean {
-  const group = grid.getModule<{ getRowKind(id: unknown): string }>("grouping");
-  const kind = group?.api.getRowKind(rowId);
-
-  return (kind === undefined || kind === "data") && !grid.server?.isPlaceholder(rowId);
-}
-
-function selectionBounds(
-  grid: AnyGrid,
-  ids: readonly unknown[],
-): { rowIds: readonly unknown[]; columnIds: readonly unknown[] } {
-  const view = grid.getView();
-  const range = grid.getRange();
-  const state = grid.getState();
-  const cell = state.selectedCell ?? state.activeCell;
-  const rowStart = range ? range.rowStart : cell?.rowId;
-  const rowEnd = range ? range.rowEnd : cell?.rowId;
-  const columnStart = range ? range.columnStart : cell?.columnId;
-  const columnEnd = range ? range.columnEnd : cell?.columnId;
-
-  if (rowStart === undefined || columnStart === undefined) {
-    return { rowIds: [], columnIds: [] };
-  }
-
-  const first = view.rowIds.indexOf(rowStart);
-  const last = view.rowIds.indexOf(rowEnd);
-  const columnFirst = view.columnIds.indexOf(columnStart);
-  const columnLast = view.columnIds.indexOf(columnEnd);
-
-  return {
-    rowIds: first < 0 || last < 0 ? [] : view.rowIds.slice(first, last + 1),
-    columnIds:
-      columnFirst < 0 || columnLast < 0
-        ? []
-        : view.columnIds.slice(columnFirst, columnLast + 1).filter((id) => ids.includes(id)),
-  };
-}
-
 /**
  * The export matrix for apps that write XLSX themselves (SheetJS, ExcelJS): headers, typed values as
  * displayed, and column widths. Nothing is serialized and no XLSX code ships with the grid.
@@ -82,80 +30,7 @@ export function getDataGridExportMatrix<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   options?: DataGridExportOptions<TColumnId>,
 ): DataGridExportMatrix<TRowId, TColumnId> {
-  const any = grid as unknown as AnyGrid;
-  const store = getInternal(grid).store;
-  const resolved = resolveColumns(any, options as DataGridExportOptions<unknown>);
-  let columnIds: readonly unknown[] = resolved.ids;
-  let candidateRows: readonly unknown[] = any.getView().rowIds;
-
-  if ((options?.scope ?? "all") === "selection") {
-    const bounds = selectionBounds(any, columnIds);
-
-    columnIds = bounds.columnIds;
-    candidateRows = bounds.rowIds;
-  }
-
-  const rowIds = candidateRows.filter((rowId) => isDataRow(any, rowId));
-  const getHeader = (options?.getHeader ?? String) as (id: unknown) => string;
-
-  return {
-    columnIds: columnIds as TColumnId[],
-    rowIds: rowIds as TRowId[],
-    headers: columnIds.map(getHeader),
-    rows: rowIds.map((rowId) =>
-      columnIds.map((columnId) =>
-        store.getCellValue({ rowId: rowId as TRowId, columnId: columnId as TColumnId }),
-      ),
-    ),
-    columnWidths: columnIds.map((columnId) => any.getColumnWidth(columnId) ?? 0),
-  };
-}
-
-function toCell(
-  value: unknown,
-  column: DataGridColumn<unknown, unknown, unknown> | undefined,
-  guard: "off" | "prefix-quote" | "strip",
-): ClipboardCell {
-  if (value === null || value === undefined) {
-    return { kind: "empty" };
-  }
-
-  if (typeof value === "number" || typeof value === "bigint") {
-    return { kind: "value", value, text: String(value) };
-  }
-
-  const serialize = column?.clipboardCodec?.serialize;
-  const text = serialize
-    ? serialize(value as never)
-    : typeof value === "string"
-      ? value
-      : String(value);
-  const mode = column?.clipboardCodec?.formulaGuard ?? guard;
-
-  return { kind: "value", value: text, text: guardFormulaText(text, mode) };
-}
-
-function matrixToData(
-  grid: AnyGrid,
-  matrix: DataGridExportMatrix<unknown, unknown>,
-  options: DataGridCsvExportOptions<unknown> | undefined,
-  rows: readonly (readonly unknown[])[] = matrix.rows,
-  withHeader = options?.headers !== false,
-): ClipboardData {
-  const guard = options?.formulaGuard ?? "prefix-quote";
-  const columns = new Map(grid.getView().columns.map((column) => [column.id, column] as const));
-  const header: ClipboardCell[] = withHeader
-    ? matrix.headers.map((text) => ({
-        kind: "value",
-        value: text,
-        text: guardFormulaText(text, guard),
-      }))
-    : [];
-  const body = rows.map((row) =>
-    row.map((value, index) => toCell(value, columns.get(matrix.columnIds[index]), guard)),
-  );
-
-  return { rows: withHeader ? [header, ...body] : body };
+  return domGetDataGridExportMatrix(grid, options);
 }
 
 /** RFC 4180 CSV of the grid's rows. Formula-looking text is guarded (`prefix-quote`) by default. */
@@ -163,17 +38,15 @@ export function exportDataGridCsv<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
   options?: DataGridCsvExportOptions<TColumnId>,
 ): string {
-  const any = grid as unknown as AnyGrid;
-  const matrix = getDataGridExportMatrix(grid, options) as DataGridExportMatrix<unknown, unknown>;
-
-  return serializeCsv(matrixToData(any, matrix, options as DataGridCsvExportOptions<unknown>), {
-    delimiter: options?.delimiter ?? ",",
-    bom: options?.bom ?? false,
-    formulaGuard: "off",
-  });
+  return domExportDataGridCsv(grid, options);
 }
 
-function waitForRows(grid: AnyGrid, start: number, end: number): Promise<void> {
+function waitForRows(
+  grid: AnyGrid,
+  start: number,
+  end: number,
+  activeCleanups: Set<() => void>,
+): Promise<void> {
   const server = grid.server;
 
   if (!server) {
@@ -183,40 +56,54 @@ function waitForRows(grid: AnyGrid, start: number, end: number): Promise<void> {
   server.ensureRange(start, end);
 
   return new Promise((resolve, reject) => {
-    const check = (): boolean => {
+    const stops: (() => void)[] = [];
+    const cleanup = (): void => {
+      activeCleanups.delete(cleanup);
+      for (const stop of stops) {
+        stop();
+      }
+      stops.length = 0;
+    };
+
+    const check = (): "ready" | "error" | "pending" => {
       const state = server.getLoadingState();
       const ids = grid.getView().rowIds.slice(start, end);
 
       if (state.blocks.size === 0 && ids.every((id) => !server.isPlaceholder(id))) {
-        return true;
+        return "ready";
       }
 
       if ([...state.blocks.values()].includes("error")) {
-        reject(state.error ?? new Error("A block failed to load."));
-        return true;
+        return "error";
       }
 
-      return false;
+      return "pending";
     };
 
-    if (check()) {
+    const initial = check();
+    if (initial === "ready") {
       resolve();
+      return;
+    }
+    if (initial === "error") {
+      reject(server.getLoadingState().error ?? new Error("A block failed to load."));
       return;
     }
 
     // The rows reach the view a microtask after the block settles, so watch both.
-    const stops: (() => void)[] = [];
     const onChange = (): void => {
-      if (check()) {
-        for (const stop of stops) {
-          stop();
-        }
-
+      const status = check();
+      if (status === "ready") {
+        cleanup();
         resolve();
+      } else if (status === "error") {
+        cleanup();
+        reject(server.getLoadingState().error ?? new Error("A block failed to load."));
       }
     };
 
     stops.push(server.subscribeLoading(onChange), grid.subscribeView(onChange));
+    activeCleanups.add(cleanup);
   });
 }
 
@@ -230,8 +117,22 @@ export async function* exportDataGridCsvChunks<TRow, TRowId, TColumnId>(
 ): AsyncGenerator<string, void, undefined> {
   const any = grid as unknown as AnyGrid;
   const size = Math.max(1, Math.floor(options?.chunkSize ?? 1000));
-  const first = getDataGridExportMatrix(grid, { ...options, scope: options?.scope ?? "all" });
-  const columnIds = first.columnIds as readonly unknown[];
+  const scope = options?.scope ?? "all";
+  const resolved = resolveExportColumns(any, {
+    ...(options as DataGridExportOptions<unknown>),
+    scope,
+  });
+  let columnIds: readonly unknown[] = resolved.ids;
+  let selectionRowIds: readonly unknown[] | null = null;
+
+  if (scope === "selection") {
+    const bounds = selectionExportBounds(any, columnIds);
+    columnIds = bounds.columnIds;
+    selectionRowIds = bounds.rowIds.filter((id) => isExportDataRow(any, id));
+  }
+
+  const getHeader = (options?.getHeader ?? String) as (id: unknown) => string;
+  const headers = columnIds.map(getHeader);
   const csvOptions = {
     delimiter: options?.delimiter ?? ",",
     formulaGuard: "off" as const,
@@ -239,46 +140,59 @@ export async function* exportDataGridCsvChunks<TRow, TRowId, TColumnId>(
   const guard = options?.formulaGuard ?? "prefix-quote";
   const store = getInternal(grid).store;
   const newline = "\r\n";
+  const activeCleanups = new Set<() => void>();
   let emittedHeader = false;
   let bom = options?.bom ?? false;
 
-  const total = (): number => any.getView().rowIds.length;
+  const total = (): number =>
+    selectionRowIds !== null ? selectionRowIds.length : any.getView().rowIds.length;
 
-  for (let start = 0; start < total() || !emittedHeader; start += size) {
-    const end = Math.min(start + size, total());
+  try {
+    for (let start = 0; start < total() || !emittedHeader; start += size) {
+      const end = Math.min(start + size, total());
 
-    if (end > start) {
-      await waitForRows(any, start, end);
+      if (selectionRowIds === null && end > start) {
+        await waitForRows(any, start, end, activeCleanups);
+      }
+
+      const rowIds =
+        selectionRowIds !== null
+          ? selectionRowIds.slice(start, end)
+          : any
+              .getView()
+              .rowIds.slice(start, end)
+              .filter((id) => isExportDataRow(any, id));
+      const rows = rowIds.map((rowId) =>
+        columnIds.map((columnId) =>
+          store.getCellValue({ rowId: rowId as TRowId, columnId: columnId as TColumnId }),
+        ),
+      );
+      const data = formatCsvRowsData(
+        any,
+        columnIds,
+        headers,
+        rows,
+        { ...(options as DataGridCsvExportOptions<unknown>), formulaGuard: guard },
+        !emittedHeader && options?.headers !== false,
+      );
+      const text = data.rows.length === 0 ? "" : serializeCsv(data, csvOptions);
+
+      emittedHeader = true;
+
+      if (text.length > 0) {
+        yield (bom ? "\uFEFF" : "") + text + newline;
+        bom = false;
+      }
+
+      if (end >= total()) {
+        break;
+      }
     }
-
-    const rowIds = any
-      .getView()
-      .rowIds.slice(start, end)
-      .filter((id) => isDataRow(any, id));
-    const rows = rowIds.map((rowId) =>
-      columnIds.map((columnId) =>
-        store.getCellValue({ rowId: rowId as TRowId, columnId: columnId as TColumnId }),
-      ),
-    );
-    const data = matrixToData(
-      any,
-      { ...first, rowIds, rows } as DataGridExportMatrix<unknown, unknown>,
-      { ...(options as DataGridCsvExportOptions<unknown>), formulaGuard: guard },
-      rows,
-      !emittedHeader && options?.headers !== false,
-    );
-    const text = data.rows.length === 0 ? "" : serializeCsv(data, csvOptions);
-
-    emittedHeader = true;
-
-    if (text.length > 0) {
-      yield (bom ? "﻿" : "") + text + newline;
-      bom = false;
+  } finally {
+    for (const cleanup of activeCleanups) {
+      cleanup();
     }
-
-    if (end >= total()) {
-      break;
-    }
+    activeCleanups.clear();
   }
 }
 
@@ -291,19 +205,7 @@ export async function importDataGridCsv<TRow, TRowId, TColumnId>(
   text: string,
   options?: DataGridCsvImportOptions<TRowId, TColumnId>,
 ): Promise<DataGridPasteTextResult<TRowId, TColumnId>> {
-  const parsed = parseCsv(text, { delimiter: options?.delimiter ?? "auto" });
-
-  if (parsed.status !== "ok") {
-    return {
-      status: "failed",
-      reason: parsed.status === "too-large" ? "too-large" : "parse-failed",
-    };
-  }
-
-  const rows = options?.hasHeader ? parsed.data.rows.slice(1) : parsed.data.rows;
-  const tsv = serializeClipboardData({ rows });
-
-  return grid.pasteText(tsv, options?.target);
+  return domImportDataGridCsv(grid, text, options);
 }
 
 /** Header rows (with column-group spans when the column layout module has groups) and display text. */

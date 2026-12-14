@@ -14,12 +14,16 @@
   };
 
   let { cell, grid: gridProp }: Props = $props();
-  const grid = gridProp ?? getDataGridContext();
-  if (!grid) {
-    throw new Error("DataGridEditor needs a grid (inside <Grid> or via `grid`).");
-  }
+  const fallbackGrid = getDataGridContext();
+  const grid = $derived.by(() => {
+    const resolved = gridProp ?? fallbackGrid;
+    if (!resolved) {
+      throw new Error("DataGridEditor needs a grid (inside <Grid> or via `grid`).");
+    }
+    return resolved;
+  });
 
-  const editing = dataGridEditing(grid);
+  const editing = $derived(dataGridEditing(grid));
   const isEditing = $derived(editing.current !== null && cellAddressesEqual(editing.current.cell, cell));
   const bindings = $derived(editing.current ? getDataGridEditorBindings(grid, cell) : null);
 

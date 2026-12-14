@@ -527,33 +527,35 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       rowHeaderSelectionListeners.delete(rowId);
     }
 
-    for (const columnId of previousColumnIds) {
-      if (nextColumnsById.has(columnId)) {
-        continue;
+    if (!fast) {
+      for (const columnId of previousColumnIds) {
+        if (nextColumnsById.has(columnId)) {
+          continue;
+        }
+
+        columnHeaderSelectionListeners.delete(columnId);
+
+        for (const rowId of nextRowIds) {
+          cellDataVersions.get(rowId)?.delete(columnId);
+          cellSubscriptions.get(rowId)?.delete(columnId);
+        }
       }
 
-      columnHeaderSelectionListeners.delete(columnId);
+      if (shouldPruneAlignments === undefined || shouldPruneAlignments()) {
+        cellAlignment?.prune(nextRowsById, nextColumnsById);
+      }
 
       for (const rowId of nextRowIds) {
-        cellDataVersions.get(rowId)?.delete(columnId);
-        cellSubscriptions.get(rowId)?.delete(columnId);
-      }
-    }
+        const columnVersions = cellDataVersions.get(rowId);
+        const subscriptions = cellSubscriptions.get(rowId);
 
-    if (!fast && (shouldPruneAlignments === undefined || shouldPruneAlignments())) {
-      cellAlignment?.prune(nextRowsById, nextColumnsById);
-    }
+        if (columnVersions?.size === 0) {
+          cellDataVersions.delete(rowId);
+        }
 
-    for (const rowId of nextRowIds) {
-      const columnVersions = cellDataVersions.get(rowId);
-      const subscriptions = cellSubscriptions.get(rowId);
-
-      if (columnVersions?.size === 0) {
-        cellDataVersions.delete(rowId);
-      }
-
-      if (subscriptions?.size === 0) {
-        cellSubscriptions.delete(rowId);
+        if (subscriptions?.size === 0) {
+          cellSubscriptions.delete(rowId);
+        }
       }
     }
 

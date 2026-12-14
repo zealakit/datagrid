@@ -85,8 +85,12 @@ function resolveFn<TRow>(column: GridColumn<TRow, unknown>): FilterFn<TRow> {
     return () => true;
   }
 
-  return (BUILTIN_FILTERS[(fn ?? "includesText") as keyof typeof BUILTIN_FILTERS] ??
-    BUILTIN_FILTERS.includesText) as FilterFn<TRow>;
+  const name = fn ?? "includesText";
+  return (
+    typeof name === "string" && Object.hasOwn(BUILTIN_FILTERS, name)
+      ? BUILTIN_FILTERS[name as keyof typeof BUILTIN_FILTERS]
+      : BUILTIN_FILTERS.includesText
+  ) as FilterFn<TRow>;
 }
 
 /** Filtering as a feature module: AND across columns, ANDed with the quick filter. */
@@ -118,19 +122,46 @@ export function createFilteringModule<TRow, TRowId, TColumnId>(
         kernel.invalidateView();
       }
 
+      const MAX_FILTER_EXPR_DEPTH = 32;
+
       function evaluateExpression(
         expression: FilterExpression<TColumnId>,
         row: TRow,
         getColumn: (id: TColumnId) => GridColumn<TRow, TColumnId> | undefined,
+        depth = 0,
       ): boolean {
+        if (depth >= MAX_FILTER_EXPR_DEPTH || !expression || typeof expression !== "object") {
+          return false;
+        }
+
         if ("op" in expression) {
           if (expression.op === "not") {
-            return !evaluateExpression(expression.arg, row, getColumn);
+            return expression.arg && typeof expression.arg === "object"
+              ? !evaluateExpression(expression.arg, row, getColumn, depth + 1)
+              : false;
           }
 
-          return expression.op === "and"
-            ? expression.args.every((arg) => evaluateExpression(arg, row, getColumn))
-            : expression.args.some((arg) => evaluateExpression(arg, row, getColumn));
+          if (!Array.isArray(expression.args)) {
+            return false;
+          }
+
+          if (expression.op === "and") {
+            return expression.args.every((arg) =>
+              evaluateExpression(arg, row, getColumn, depth + 1),
+            );
+          }
+
+          if (expression.op === "or") {
+            return expression.args.some((arg) =>
+              evaluateExpression(arg, row, getColumn, depth + 1),
+            );
+          }
+
+          return false;
+        }
+
+        if (!("columnId" in expression)) {
+          return false;
         }
 
         const column = getColumn(expression.columnId);
@@ -142,7 +173,9 @@ export function createFilteringModule<TRow, TRowId, TColumnId>(
         const fn =
           typeof expression.fn === "function"
             ? expression.fn
-            : (BUILTIN_FILTERS[expression.fn ?? "includesText"] ?? BUILTIN_FILTERS.includesText);
+            : typeof expression.fn === "string" && Object.hasOwn(BUILTIN_FILTERS, expression.fn)
+              ? BUILTIN_FILTERS[expression.fn as keyof typeof BUILTIN_FILTERS]
+              : BUILTIN_FILTERS.includesText;
         const value = (column.filter?.value ?? column.getValue)(row);
 
         return fn(value, expression.value, row);

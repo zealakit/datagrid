@@ -2,7 +2,7 @@ import type { CellAlignmentEntry, CellAlignmentStore } from "../cell-alignment/i
 import { createClipboardCollector } from "./collect.js";
 import { createPlanRegistry } from "./plan-registry.js";
 import { serializeClipboardData } from "./codec.js";
-import { cellAddressesEqual, createCellAddress, valuesEqual } from "../foundation/index.js";
+import { createCellAddress, valuesEqual } from "../foundation/index.js";
 import type {
   CellChange,
   CellChangeCommitHandler,
@@ -101,7 +101,10 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "too-large", cells: cellCount };
     }
 
-    const collected = collectClipboardData(range, options?.formulaGuard ?? formulaGuard ?? "off");
+    const collected = collectClipboardData(
+      range,
+      options?.formulaGuard ?? formulaGuard ?? "prefix-quote",
+    );
 
     if (!collected) {
       return { status: "no-selection" };
@@ -114,7 +117,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
     return {
       status: "copied",
       data: collected.data,
-      text: serializeClipboardData(collected.data),
+      text: serializeClipboardData(collected.data, { formulaGuard: "off" }),
     };
   }
 
@@ -215,7 +218,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       return { status: "not-editable", cells: Object.freeze(blockedCells) };
     }
 
-    const collected = collectClipboardData(range, formulaGuard ?? "off");
+    const collected = collectClipboardData(range, formulaGuard ?? "prefix-quote");
 
     if (!collected) {
       return { status: "no-selection" };
@@ -231,7 +234,7 @@ export function createClipboard<TRow, TRowId, TColumnId>(
       id: nextClipboardPlanId(),
       version: k.state.dataVersion,
       data,
-      text: serializeClipboardData(data),
+      text: serializeClipboardData(data, { formulaGuard: "off" }),
       changes: Object.freeze(changes),
     });
 
@@ -539,18 +542,28 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     const collectNonEditableCells = (): CellAddress<TRowId, TColumnId>[] => {
       const blocked: CellAddress<TRowId, TColumnId>[] = [];
+      const seenByRow = new Map<TRowId, Set<TColumnId>>();
+      const addBlocked = (cell: CellAddress<TRowId, TColumnId>): void => {
+        let cols = seenByRow.get(cell.rowId);
+        if (!cols) {
+          cols = new Set<TColumnId>();
+          seenByRow.set(cell.rowId, cols);
+        }
+        if (!cols.has(cell.columnId)) {
+          cols.add(cell.columnId);
+          blocked.push(cell);
+        }
+      };
+
       for (const change of plan.changes) {
         if (!canEditCell(change.cell)) {
-          blocked.push(change.cell);
+          addBlocked(change.cell);
         }
       }
       if (plan.alignments) {
         for (const entry of plan.alignments) {
-          if (
-            !canEditCell(entry.cell) &&
-            !blocked.some((cell) => cellAddressesEqual(cell, entry.cell))
-          ) {
-            blocked.push(entry.cell);
+          if (!canEditCell(entry.cell)) {
+            addBlocked(entry.cell);
           }
         }
       }
@@ -664,6 +677,12 @@ export function createClipboard<TRow, TRowId, TColumnId>(
 
     if (!range) {
       return { status: "no-selection" };
+    }
+
+    const cellCount = countRangeCells(range);
+
+    if (cellCount > CLIPBOARD_MAX_CELLS) {
+      return { status: "too-large", cells: cellCount };
     }
 
     const changes = collectCutChanges(range);

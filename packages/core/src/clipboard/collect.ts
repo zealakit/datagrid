@@ -3,7 +3,7 @@ import { createCellAddress } from "../foundation/index.js";
 import type { CellChange } from "../editing/index.js";
 import type { CellAddress } from "../foundation/index.js";
 import type { GridColumn, ResolvedCellRange } from "../view/index.js";
-import { guardFormulaText, isGuardableValue } from "./formula-guard.js";
+import { guardFormulaText, isGuardableValue, markFormulaGuarded } from "./formula-guard.js";
 import type { FormulaGuardMode } from "./formula-guard.js";
 import type { ClipboardCell, ClipboardData } from "./types.js";
 import { createCellChange } from "../editing/index.js";
@@ -90,21 +90,26 @@ export function createClipboardCollector<TRow, TRowId, TColumnId>(
     const align = override?.align ?? column.align;
     const verticalAlign = override?.verticalAlign ?? column.verticalAlign;
 
+    const resultCell: ClipboardCell = Object.freeze({
+      kind: "value",
+      value,
+      ...(text === undefined ? {} : { text }),
+      ...(align === undefined ? {} : { align }),
+      ...(verticalAlign === undefined ? {} : { verticalAlign }),
+    });
+    if (guard !== "off" && isGuardableValue(value)) {
+      markFormulaGuarded(resultCell);
+    }
+
     return {
       status: "ok",
-      cell: Object.freeze({
-        kind: "value",
-        value,
-        ...(text === undefined ? {} : { text }),
-        ...(align === undefined ? {} : { align }),
-        ...(verticalAlign === undefined ? {} : { verticalAlign }),
-      }),
+      cell: resultCell,
     };
   }
 
   function collectClipboardData(
     range: ResolvedCellRange<TRowId, TColumnId>,
-    guard: FormulaGuardMode = "off",
+    guard: FormulaGuardMode = "prefix-quote",
   ): ClipboardCollection | null {
     const rowStart = k.rowOrderIndex.get(range.rowStart);
     const rowEnd = k.rowOrderIndex.get(range.rowEnd);
