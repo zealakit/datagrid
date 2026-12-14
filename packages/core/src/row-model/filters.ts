@@ -73,10 +73,193 @@ export const isNotEmpty: FilterFn = (cell) => !isEmptyValue(cell);
 
 const regexCache = new Map<string, RegExp | null>();
 
+function readQuantifier(
+  source: string,
+  index: number,
+): { nextIndex: number; repeating: boolean; unbounded: boolean } | null {
+  const ch = source[index];
+
+  if (ch === "*" || ch === "+") {
+    let next = index + 1;
+    if (source[next] === "?") {
+      next += 1;
+    }
+    return { nextIndex: next, repeating: true, unbounded: true };
+  }
+
+  if (ch === "?") {
+    let next = index + 1;
+    if (source[next] === "?") {
+      next += 1;
+    }
+    return { nextIndex: next, repeating: false, unbounded: false };
+  }
+
+  if (ch === "{") {
+    const close = source.indexOf("}", index + 1);
+    if (close === -1) {
+      return null;
+    }
+    const body = source.slice(index + 1, close);
+    const match = /^(\d+)(?:,(\d*))?$/.exec(body);
+    if (!match) {
+      return null;
+    }
+    const min = Number(match[1]);
+    const maxStr = match[2];
+    const unbounded = maxStr === "";
+    const repeating = maxStr === undefined ? min > 1 : unbounded ? true : Number(maxStr) > 1;
+    let next = close + 1;
+    if (source[next] === "?") {
+      next += 1;
+    }
+    return { nextIndex: next, repeating, unbounded };
+  }
+
+  return null;
+}
+
+const MAX_UNBOUNDED_QUANTIFIERS_PER_BRANCH = 2;
+
 /**
- * Case-insensitive regular expression match. User-typed patterns are length-capped and a pattern
- * that fails to compile matches nothing; prefer non-regex filters for user-typed values (a
- * hostile pattern can still be slow on long text).
+ * Static ReDoS guard: rejects backreferences, nested quantifiers, and quantified alternations
+ * before `new RegExp` is ever invoked.
+ */
+function isSafeRegexPattern(source: string): boolean {
+  let pos = 0;
+
+  function parseGroup(isTopLevel: boolean): {
+    safe: boolean;
+    hasQuantifier: boolean;
+    hasAlternation: boolean;
+  } {
+    let hasQuantifier = false;
+    let hasAlternation = false;
+    let branchUnboundedCount = 0;
+
+    while (pos < source.length) {
+      const ch = source[pos];
+
+      if (ch === ")") {
+        if (!isTopLevel) {
+          pos += 1;
+          return { safe: true, hasQuantifier, hasAlternation };
+        }
+        return { safe: false, hasQuantifier, hasAlternation };
+      }
+
+      if (ch === "|") {
+        hasAlternation = true;
+        branchUnboundedCount = 0;
+        pos += 1;
+        continue;
+      }
+
+      if (ch === "*" || ch === "+" || ch === "?") {
+        return { safe: false, hasQuantifier, hasAlternation };
+      }
+
+      let atomHasQuantifier = false;
+      let atomHasAlternation = false;
+
+      if (ch === "\\") {
+        pos += 1;
+        if (pos >= source.length) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        const esc = source[pos] as string;
+        if (esc >= "1" && esc <= "9") {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        if (esc === "k" && source[pos + 1] === "<") {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        pos += 1;
+      } else if (ch === "[") {
+        pos += 1;
+        if (source[pos] === "^") {
+          pos += 1;
+        }
+        if (source[pos] === "]") {
+          pos += 1;
+        }
+        while (pos < source.length && source[pos] !== "]") {
+          if (source[pos] === "\\") {
+            pos += 2;
+          } else {
+            pos += 1;
+          }
+        }
+        if (pos >= source.length) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        pos += 1;
+      } else if (ch === "(") {
+        pos += 1;
+        if (source[pos] === "?") {
+          pos += 1;
+          if (source[pos] === ":" || source[pos] === "=" || source[pos] === "!") {
+            pos += 1;
+          } else if (source[pos] === "<") {
+            pos += 1;
+            if (source[pos] === "=" || source[pos] === "!") {
+              pos += 1;
+            } else {
+              const nameEnd = source.indexOf(">", pos);
+              if (nameEnd === -1) {
+                return { safe: false, hasQuantifier, hasAlternation };
+              }
+              pos = nameEnd + 1;
+            }
+          }
+        }
+        const inner = parseGroup(false);
+        if (!inner.safe) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        atomHasQuantifier = inner.hasQuantifier;
+        atomHasAlternation = inner.hasAlternation;
+      } else {
+        pos += 1;
+      }
+
+      const quant = readQuantifier(source, pos);
+      if (quant) {
+        if (quant.repeating && (atomHasQuantifier || atomHasAlternation)) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+        if (quant.unbounded) {
+          branchUnboundedCount += 1;
+          if (branchUnboundedCount > MAX_UNBOUNDED_QUANTIFIERS_PER_BRANCH) {
+            return { safe: false, hasQuantifier, hasAlternation };
+          }
+        }
+        hasQuantifier = true;
+        pos = quant.nextIndex;
+        // Reject stacked quantifiers like `a++` or `a*+`.
+        if (readQuantifier(source, pos) !== null) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
+      } else {
+        if (atomHasQuantifier) {
+          hasQuantifier = true;
+        }
+        if (atomHasAlternation) {
+          hasAlternation = true;
+        }
+      }
+    }
+
+    return { safe: isTopLevel, hasQuantifier, hasAlternation };
+  }
+
+  return parseGroup(true).safe;
+}
+
+/**
+ * Case-insensitive regular expression match. User-typed patterns are length-capped and validated
+ * against nested/ambiguous quantifiers and backreferences; rejected or invalid patterns match
+ * nothing.
  */
 export const regex: FilterFn = (cell, filter) => {
   const source = String(filter ?? "");
@@ -92,10 +275,14 @@ export const regex: FilterFn = (cell, filter) => {
   let compiled = regexCache.get(source);
 
   if (compiled === undefined) {
-    try {
-      compiled = new RegExp(source, "i");
-    } catch {
+    if (!isSafeRegexPattern(source)) {
       compiled = null;
+    } else {
+      try {
+        compiled = new RegExp(source, "i");
+      } catch {
+        compiled = null;
+      }
     }
 
     if (regexCache.size > 200) {
@@ -109,17 +296,19 @@ export const regex: FilterFn = (cell, filter) => {
 };
 
 export const BUILTIN_FILTERS: Readonly<Record<Exclude<BuiltinFilterName, "expression">, FilterFn>> =
-  Object.freeze({
-    includesText,
-    equals,
-    notEquals,
-    inSet,
-    between,
-    isEmpty,
-    isNotEmpty,
-    startsWith,
-    regex,
-  });
+  Object.freeze(
+    Object.assign(Object.create(null), {
+      includesText,
+      equals,
+      notEquals,
+      inSet,
+      between,
+      isEmpty,
+      isNotEmpty,
+      startsWith,
+      regex,
+    }),
+  );
 
 /**
  * A boolean query tree for `filterFn: "expression"`, so query builders can sit on top without Core

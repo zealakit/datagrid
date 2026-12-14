@@ -208,6 +208,7 @@ export type ClearCellsResult<TRow, TRowId, TColumnId> =
   | { readonly status: "not-configured" }
   | { readonly status: "editing-active" }
   | { readonly status: "in-progress" }
+  | { readonly status: "too-large"; readonly cells: number }
   | { readonly status: "commit-failed"; readonly error: unknown }
   | {
       readonly status: "not-editable";

@@ -34,7 +34,7 @@ const NOOP_STATUSES: ReadonlySet<string> = new Set([
   "ignored",
 ]);
 
-type WithStatus = { readonly status: string };
+export type WithStatus = { readonly status: string };
 
 /** True when the command did what was asked (it changed something or advanced state). */
 export function isDataGridSuccess<TResult extends WithStatus>(result: TResult): boolean {

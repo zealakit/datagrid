@@ -139,6 +139,7 @@ export function createFill<TRow, TRowId, TColumnId>(
     type: WriteType,
     label?: string,
     isStale: () => boolean = () => false,
+    allowActiveEdit = false,
   ): Promise<WriteResult<TRow, TRowId, TColumnId>> {
     k.ensureActive();
 
@@ -146,7 +147,7 @@ export function createFill<TRow, TRowId, TColumnId>(
       return { status: "disabled" };
     }
 
-    if (k.state.editing !== null) {
+    if (!allowActiveEdit && k.state.editing !== null) {
       return { status: "editing-active" };
     }
 
@@ -236,6 +237,7 @@ export function createFill<TRow, TRowId, TColumnId>(
     entries: readonly CellValueEntry<TRowId, TColumnId>[],
     type: WriteType,
     label?: string,
+    allowActiveEdit = false,
   ): Promise<WriteResult<TRow, TRowId, TColumnId>> {
     const built = toChanges(entries);
 
@@ -243,7 +245,7 @@ export function createFill<TRow, TRowId, TColumnId>(
       return built;
     }
 
-    return applyChanges(built.changes, type, label);
+    return applyChanges(built.changes, type, label, undefined, allowActiveEdit);
   }
 
   async function transaction(

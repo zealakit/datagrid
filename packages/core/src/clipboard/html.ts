@@ -1,4 +1,6 @@
 import { CLIPBOARD_MAX_CELLS, CLIPBOARD_MAX_TEXT_LENGTH } from "./codec.js";
+import { guardFormulaText, isFormulaGuarded, isGuardableValue } from "./formula-guard.js";
+import type { ClipboardSerializePolicy } from "./formula-guard.js";
 import type { ClipboardCell, ClipboardData, ClipboardParseResult } from "./types.js";
 
 /**
@@ -11,14 +13,14 @@ const EMPTY: ClipboardCell = Object.freeze({ kind: "empty" });
 const MAX_SPAN = 1000;
 const MAX_SHEETS_VALUE = 2000;
 const VOID_SKIP = new Set(["script", "style", "template", "noscript"]);
-const NAMED_ENTITIES: Readonly<Record<string, string>> = {
+const NAMED_ENTITIES: Readonly<Record<string, string>> = Object.assign(Object.create(null), {
   amp: "&",
   lt: "<",
   gt: ">",
   quot: '"',
   apos: "'",
   nbsp: " ",
-};
+});
 
 function decodeEntities(text: string): string {
   if (!text.includes("&")) {
@@ -39,7 +41,8 @@ function decodeEntities(text: string): string {
         : match;
     }
 
-    return NAMED_ENTITIES[body.toLowerCase()] ?? match;
+    const entity = body.toLowerCase();
+    return Object.hasOwn(NAMED_ENTITIES, entity) ? (NAMED_ENTITIES[entity] as string) : match;
   });
 }
 
@@ -454,7 +457,11 @@ function escapeHtml(text: string): string {
  * A minimal `<table>` of escaped text. Cell text is the column's serialized text (already
  * formula-guarded when the data came from a copy); numbers carry an `x:num` hint for Excel.
  */
-export function serializeClipboardHtml(data: ClipboardData): string {
+export function serializeClipboardHtml(
+  data: ClipboardData,
+  policy?: Pick<ClipboardSerializePolicy, "formulaGuard">,
+): string {
+  const mode = policy?.formulaGuard ?? "prefix-quote";
   const body = data.rows
     .map((row) => {
       const cells = row.map((cell) => {
@@ -462,8 +469,10 @@ export function serializeClipboardHtml(data: ClipboardData): string {
           return "<td></td>";
         }
 
-        const text =
-          cell.text ?? (typeof cell.value === "string" ? cell.value : String(cell.value));
+        let text = cell.text ?? (typeof cell.value === "string" ? cell.value : String(cell.value));
+        if (mode !== "off" && !isFormulaGuarded(cell) && isGuardableValue(cell.value)) {
+          text = guardFormulaText(text, mode);
+        }
         const hint =
           cell.text === undefined && typeof cell.value === "number" && Number.isFinite(cell.value)
             ? ` x:num="${cell.value}"`

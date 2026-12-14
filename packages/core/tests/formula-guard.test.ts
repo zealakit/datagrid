@@ -74,8 +74,9 @@ describe("guardFormulaText", () => {
 });
 
 describe("clipboard formula guard", () => {
-  it("is off by default", () => {
-    expect(copyAll(make().store)).toBe("=SUM(A1)\t-5\n@cmd\t7\nplain\t0");
+  it("defaults to prefix-quote and allows opt-in off", () => {
+    expect(copyAll(make().store)).toBe("'=SUM(A1)\t-5\n'@cmd\t7\nplain\t0");
+    expect(copyAll(make("off").store)).toBe("=SUM(A1)\t-5\n@cmd\t7\nplain\t0");
   });
 
   it("prefix-quotes text but never numbers", () => {
@@ -133,9 +134,7 @@ describe("clipboard formula guard", () => {
       ],
     ];
 
-    expect(serializeClipboardData({ rows: cells }, { formulaGuard: "prefix-quote" })).toBe(
-      "'=x\t-3",
-    );
-    expect(serializeClipboardData({ rows: cells })).toBe("=x\t-3");
+    expect(serializeClipboardData({ rows: cells }, { formulaGuard: "off" })).toBe("=x\t-3");
+    expect(serializeClipboardData({ rows: cells })).toBe("'=x\t-3");
   });
 });

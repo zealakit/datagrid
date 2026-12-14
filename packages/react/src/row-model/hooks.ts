@@ -27,9 +27,6 @@ import type {
   DataGridTreeState,
 } from "../types/index.js";
 
-// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only getModule is used
-type AnyGrid = DataGrid<any, any, any>;
-
 const HINT: Record<string, string> = {
   sorting: "sorting()",
   filtering: "filtering()",
@@ -42,7 +39,8 @@ const HINT: Record<string, string> = {
 
 /** Looks up an installed module or throws a message that says how to install it. */
 function requireModule<TApi, TState>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): DataGridModuleHandle<TApi, TState> {
   const handle = grid.getModule<TApi, TState>(name);
@@ -57,7 +55,8 @@ function requireModule<TApi, TState>(
 }
 
 function useModuleState<TApi, TState>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): { handle: DataGridModuleHandle<TApi, TState>; state: TState } {
   const handle = requireModule<TApi, TState>(grid, name);
@@ -73,7 +72,8 @@ function useModuleState<TApi, TState>(
  * components can read optional modules without conditional hooks.
  */
 export function useOptionalModuleState(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   name: "sorting" | "filtering" | "search" | "pagination" | "tree" | "grouping" | "columns",
 ): unknown {
   const handle = grid.getModule(name);
@@ -97,7 +97,8 @@ export type DataGridSortingResult<TColumnId> = {
 
 /** The sort model and commands. Re-renders when the model changes. */
 export function useDataGridSorting<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridSortingResult<TColumnId> {
   const { handle, state } = useModuleState<
     DataGridSortingApi<TColumnId>,
@@ -131,7 +132,8 @@ export type DataGridSortHeaderProps = {
  * (or a parent) to re-render when the model changes.
  */
 export function getDataGridSortHeaderProps<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   columnId: TColumnId,
 ): DataGridSortHeaderProps {
   const api = requireModule<DataGridSortingApi<TColumnId>, unknown>(grid, "sorting").api;
@@ -169,7 +171,8 @@ export type DataGridFiltersResult<TColumnId> = {
 
 /** The filter model and commands, with row counts. Re-renders when the model changes. */
 export function useDataGridFilters<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridFiltersResult<TColumnId> {
   const { handle, state } = useModuleState<
     DataGridFilteringApi<TColumnId>,
@@ -194,7 +197,8 @@ export function useDataGridFilters<TColumnId = string>(
 
 /** One column's filter value for wiring an input. */
 export function useDataGridColumnFilter<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   columnId: TColumnId,
 ): { readonly value: unknown; readonly setValue: (value: unknown) => void } {
   const { handle, state } = useModuleState<
@@ -221,7 +225,8 @@ export type DataGridFilterInputProps = {
  * The label stays app-owned. Read at render time; pair with `useDataGridFilters`.
  */
 export function getDataGridFilterInputProps<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   columnId: TColumnId,
   options?: { readonly controls?: string },
 ): DataGridFilterInputProps {
@@ -250,7 +255,8 @@ export type DataGridSearchResult<TRowId, TColumnId> = DataGridSearchState & {
 };
 
 export function useDataGridSearch<TRowId = unknown, TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridSearchResult<TRowId, TColumnId> {
   const { handle, state } = useModuleState<
     DataGridSearchApi<TRowId, TColumnId>,
@@ -296,7 +302,10 @@ export type DataGridPaginationResult = DataGridPaginationState & {
 };
 
 /** The page model, counts and navigation commands. */
-export function useDataGridPagination(grid: AnyGrid): DataGridPaginationResult {
+export function useDataGridPagination(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): DataGridPaginationResult {
   const { handle, state } = useModuleState<DataGridPaginationApi, DataGridPaginationState>(
     grid,
     "pagination",
@@ -328,7 +337,10 @@ export type DataGridTreeResult<TRowId> = {
 };
 
 /** Expand state and commands for tree data. Re-renders when nodes expand or collapse. */
-export function useDataGridTree<TRowId = unknown>(grid: AnyGrid): DataGridTreeResult<TRowId> {
+export function useDataGridTree<TRowId = unknown>(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): DataGridTreeResult<TRowId> {
   const { handle, state } = useModuleState<DataGridTreeApi<TRowId>, DataGridTreeState<TRowId>>(
     grid,
     "tree",
@@ -362,7 +374,8 @@ export type DataGridTreeRowAttributes = {
  * a `toggle` command. Returns `undefined` for a row that is not displayed.
  */
 export function getDataGridTreeRowProps<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId,
 ): { readonly rowProps: DataGridTreeRowAttributes; readonly toggle: () => void } | undefined {
   const api = requireModule<DataGridTreeApi<TRowId>, unknown>(grid, "tree").api;
@@ -402,7 +415,8 @@ export type DataGridGroupingResult<TRowId, TColumnId> = {
 
 /** The grouping model and commands. Re-renders when grouping or expansion changes. */
 export function useDataGridGrouping<TRowId = unknown, TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridGroupingResult<TRowId, TColumnId> {
   const { handle, state } = useModuleState<
     DataGridGroupingApi<TRowId, TColumnId>,
@@ -443,7 +457,8 @@ export type DataGridGroupRowAttributes = {
  * hierarchy, plus a `toggle` command for group rows. `undefined` when the row is not displayed.
  */
 export function getDataGridGroupRowProps<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId | DataGridGroupRowId,
 ):
   | {
@@ -479,7 +494,8 @@ export function getDataGridGroupRowProps<TRowId = unknown>(
 
 /** A column's aggregate over one group (or the footer); re-renders when it is invalidated. */
 export function useDataGridAggregate<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   groupRowId: DataGridGroupRowId,
   columnId: TColumnId,
 ): unknown {
@@ -515,7 +531,8 @@ export type DataGridColumnLayoutResult<TColumnId> = {
 
 /** The column layout and its commands. Re-renders when it changes. */
 export function useDataGridColumnLayout<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridColumnLayoutResult<TColumnId> {
   const { handle, state } = useModuleState<
     DataGridColumnLayoutApi<TColumnId>,
@@ -549,7 +566,8 @@ export type DataGridColumnVisibilityItem<TColumnId> = {
 
 /** Everything needed for an app-owned "columns" menu: each column with its visibility. */
 export function useDataGridColumnVisibility<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): {
   readonly columns: readonly DataGridColumnVisibilityItem<TColumnId>[];
   readonly toggleColumn: (columnId: TColumnId) => DataGridColumnCommandStatus;
@@ -575,7 +593,8 @@ export function useDataGridColumnVisibility<TColumnId = string>(
 
 /** Header rows (group spans and depth) for multi-level headers. */
 export function useDataGridHeaderRows<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): readonly DataGridHeaderRow<TColumnId>[] {
   return useDataGridColumnLayout<TColumnId>(grid).headerRows;
 }
@@ -595,7 +614,10 @@ type DragStore = {
 
 const dragStores = new WeakMap<object, DragStore>();
 
-function dragStoreFor(grid: AnyGrid): DragStore {
+function dragStoreFor(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): DragStore {
   let store = dragStores.get(grid);
 
   if (!store) {
@@ -616,7 +638,8 @@ function publishDrag(store: DragStore, next: DataGridColumnDragState<unknown> | 
 
 /** The live drag (or `null`) for drawing a drop indicator. */
 export function useDataGridColumnDragState<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridColumnDragState<TColumnId> | null {
   const store = dragStoreFor(grid);
   const subscribe = useCallback(
@@ -662,7 +685,8 @@ const DRAG_THRESHOLD_PX = 4;
  * app-owned announcement.
  */
 export function getDataGridColumnDragProps<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   columnId: TColumnId,
   options?: { readonly onMove?: (status: DataGridColumnCommandStatus) => void },
 ): DataGridColumnDragProps {
@@ -784,7 +808,8 @@ export type DataGridPinnedOffsets<TColumnId> = {
  * the cells; headless users can ignore it and lay out with the `data-pinned` attributes instead.
  */
 export function useDataGridPinnedOffsets<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   options?: DataGridPinnedOffsetsOptions,
 ): DataGridPinnedOffsets<TColumnId> {
   requireModule(grid, "columns");
@@ -802,13 +827,15 @@ export type DataGridPinnedOffsetsOptions = {
 
 /** Like `useDataGridPinnedOffsets` but inert (no pinned columns) when the module is not installed. */
 export function useOptionalPinnedOffsets<TColumnId = string>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridPinnedOffsets<TColumnId> {
   return usePinnedOffsets<TColumnId>(grid);
 }
 
 function usePinnedOffsets<TColumnId>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   direction: "ltr" | "rtl" = "ltr",
 ): DataGridPinnedOffsets<TColumnId> {
   const view = useOptionalModuleState(grid, "columns") as
@@ -867,7 +894,11 @@ function usePinnedOffsets<TColumnId>(
 }
 
 /** Reads the container's width and feeds `grid.setContainerWidth` so `flex` columns fill it. */
-export function useDataGridContainerWidth(grid: AnyGrid, element: HTMLElement | null): void {
+export function useDataGridContainerWidth(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+  element: HTMLElement | null,
+): void {
   useEffect(() => {
     if (!element || typeof ResizeObserver === "undefined") {
       return;

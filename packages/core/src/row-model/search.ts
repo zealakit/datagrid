@@ -1,6 +1,6 @@
 import type { CellAddress } from "../foundation/index.js";
 import type { GridModule } from "../modules/index.js";
-import { includesText } from "./comparators.js";
+import { includesNormalizedText, normalizeSearchText } from "./comparators.js";
 
 export type SearchOptions<TColumnId> = {
   /** Restrict the search to these columns. Defaults to every column. */
@@ -85,14 +85,21 @@ export function createSearchModule<TRow, TRowId, TColumnId>(): GridModule<
       let computedFor: { dataVersion: number; rowIds: readonly TRowId[] } | null = null;
       const listeners = new Set<() => void>();
 
-      function matches1(text: string): boolean {
+      function createCellMatcher(): (text: string) => boolean {
         if (settings.wholeCell) {
-          return settings.matchCase
-            ? text === query
-            : text.toLocaleLowerCase() === query.toLocaleLowerCase();
+          if (settings.matchCase) {
+            return (text) => text === query;
+          }
+          const lowerQuery = query.toLocaleLowerCase();
+          return (text) => text.toLocaleLowerCase() === lowerQuery;
         }
 
-        return settings.matchCase ? text.includes(query) : includesText(text, query);
+        if (settings.matchCase) {
+          return (text) => text.includes(query);
+        }
+
+        const normalizedQuery = normalizeSearchText(query);
+        return (text) => includesNormalizedText(text, query, normalizedQuery);
       }
 
       function scan(): void {
@@ -103,6 +110,7 @@ export function createSearchModule<TRow, TRowId, TColumnId>(): GridModule<
           .map((columnId) => kernel.getColumn(columnId))
           .filter((column) => column !== undefined);
         const next: CellAddress<TRowId, TColumnId>[] = [];
+        const matchesCell = createCellMatcher();
 
         truncated = false;
 
@@ -111,7 +119,7 @@ export function createSearchModule<TRow, TRowId, TColumnId>(): GridModule<
           const rowId = order.rowIds[index] as TRowId;
 
           for (const column of columns) {
-            if (matches1(String(column.getValue(row) ?? ""))) {
+            if (matchesCell(String(column.getValue(row) ?? ""))) {
               if (next.length >= limit) {
                 truncated = true;
                 break scanning;

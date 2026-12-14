@@ -16,11 +16,9 @@ import type {
   DataGridRowsState,
 } from "../types/index.js";
 
-// oxlint-disable-next-line typescript/no-explicit-any -- any grid instance; only modules and the view are used
-type AnyGrid = DataGrid<any, any, any>;
-
 function requireRows<TRow, TRowId>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridModuleHandle<DataGridRowsApi<TRow, TRowId>, DataGridRowsState<TRowId>> {
   const handle = grid.getModule<DataGridRowsApi<TRow, TRowId>, DataGridRowsState<TRowId>>("rows");
 
@@ -34,7 +32,8 @@ function requireRows<TRow, TRowId>(
 }
 
 function useRowsState<TRow, TRowId>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): {
   readonly api: DataGridRowsApi<TRow, TRowId>;
   readonly state: DataGridRowsState<TRowId>;
@@ -48,7 +47,10 @@ function useRowsState<TRow, TRowId>(
 }
 
 /** Re-renders when rows are replaced (totals change) without subscribing to cell state. */
-function useViewVersion(grid: AnyGrid): number {
+function useViewVersion(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): number {
   const subscribe = useCallback((listener: () => void) => grid.subscribeView(listener), [grid]);
   const getSnapshot = useCallback(() => grid.getView().version, [grid]);
 
@@ -73,7 +75,8 @@ export type DataGridRowsResult<TRow, TRowId> = DataGridRowsState<TRowId> & {
 
 /** Row selection summary, pinned rows, expansion and the row commands. Re-renders on any change. */
 export function useDataGridRows<TRow = unknown, TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridRowsResult<TRow, TRowId> {
   const { api, state } = useRowsState<TRow, TRowId>(grid);
   const viewVersion = useViewVersion(grid);
@@ -102,7 +105,11 @@ export function useDataGridRows<TRow = unknown, TRowId = unknown>(
 }
 
 /** Whether one row is checked. Only that row re-renders when it is toggled. */
-export function useDataGridRowChecked<TRowId = unknown>(grid: AnyGrid, rowId: TRowId): boolean {
+export function useDataGridRowChecked<TRowId = unknown>(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+  rowId: TRowId,
+): boolean {
   const handle = requireRows<unknown, TRowId>(grid);
   const subscribe = useCallback(
     (listener: () => void) => handle.api.subscribeRowChecked(rowId, listener),
@@ -126,7 +133,10 @@ type AnchorState = { anchor: unknown; skipChange: boolean };
 
 const anchors = new WeakMap<object, AnchorState>();
 
-function anchorFor(grid: AnyGrid): AnchorState {
+function anchorFor(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): AnchorState {
   let state = anchors.get(grid);
 
   if (!state) {
@@ -142,7 +152,8 @@ function anchorFor(grid: AnyGrid): AnchorState {
  * `useDataGridRowCheckbox` to re-render on change). Labels stay app-owned.
  */
 export function getDataGridRowCheckboxProps<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId,
 ): DataGridRowCheckboxProps {
   const { api } = { api: requireRows<unknown, TRowId>(grid).api };
@@ -174,7 +185,8 @@ export function getDataGridRowCheckboxProps<TRowId = unknown>(
 
 /** `getDataGridRowCheckboxProps` that re-renders only when this row's checked state changes. */
 export function useDataGridRowCheckbox<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId,
 ): DataGridRowCheckboxProps {
   const checked = useDataGridRowChecked(grid, rowId);
@@ -193,7 +205,10 @@ export type DataGridSelectAllCheckboxProps = {
 };
 
 /** Select-all checkbox state: checked, indeterminate (`"mixed"`) or empty. */
-export function useDataGridSelectAllCheckbox(grid: AnyGrid): DataGridSelectAllCheckboxProps {
+export function useDataGridSelectAllCheckbox(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): DataGridSelectAllCheckboxProps {
   const { summary, selectAllRows, clearRowSelection } = useDataGridRows(grid);
 
   return useMemo(() => {
@@ -232,7 +247,8 @@ export type DataGridRowDetailResult = {
 
 /** Master-detail state for one row. Rendering the panel is up to the application. */
 export function useDataGridRowDetail<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId,
 ): DataGridRowDetailResult {
   const { api, state } = useRowsState<unknown, TRowId>(grid);
@@ -266,7 +282,8 @@ export type DataGridPinnedRowOffsets<TRowId> = {
  * `defaultRowHeight`; `topOffset` is the header height pinned rows stack below.
  */
 export function useDataGridPinnedRowOffsets<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   options: { readonly defaultRowHeight: number; readonly topOffset?: number },
 ): DataGridPinnedRowOffsets<TRowId> {
   const { state } = useRowsState<unknown, TRowId>(grid);
@@ -329,7 +346,10 @@ type RowDragStore = {
 const rowDragStores = new WeakMap<object, RowDragStore>();
 const ROW_DRAG_THRESHOLD_PX = 4;
 
-function rowDragStoreFor(grid: AnyGrid): RowDragStore {
+function rowDragStoreFor(
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
+): RowDragStore {
   let store = rowDragStores.get(grid);
 
   if (!store) {
@@ -350,7 +370,8 @@ function publishRowDrag(store: RowDragStore, next: DataGridRowDragState<unknown>
 
 /** The live row drag (or `null`) for drawing a drop indicator. */
 export function useDataGridRowDragState<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): DataGridRowDragState<TRowId> | null {
   const store = rowDragStoreFor(grid);
   const subscribe = useCallback(
@@ -385,7 +406,8 @@ export type DataGridRowDragHandleProps = {
  * of `moveRows` goes to `onResult`; moves while sorting are reported as `reorder-blocked-by-sort`.
  */
 export function getDataGridRowDragHandleProps<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
   rowId: TRowId,
   options?: { readonly onResult?: (result: DataGridRowCommandResult) => void },
 ): DataGridRowDragHandleProps {
@@ -491,7 +513,8 @@ const NO_PINNED_ROWS = Object.freeze({ top: Object.freeze([]), bottom: Object.fr
  * pinned rows change, not on selection or expansion.
  */
 export function useOptionalPinnedRows<TRowId = unknown>(
-  grid: AnyGrid,
+  grid: // oxlint-disable-next-line typescript/no-explicit-any -- any grid instance
+  DataGrid<any, any, any>,
 ): { readonly top: readonly TRowId[]; readonly bottom: readonly TRowId[] } {
   const handle = grid.getModule<unknown, DataGridRowsState<TRowId>>("rows");
   const subscribe = useCallback(

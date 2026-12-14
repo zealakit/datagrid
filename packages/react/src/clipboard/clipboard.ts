@@ -21,8 +21,14 @@ import type {
   DataGridClipboardResult,
 } from "../types/index.js";
 
+const INTERNAL_CLIPBOARD_MIME = "application/x-zealakit-datagrid";
+let nextReactClipboardInstanceId = 0;
+let nextReactClipboardSeq = 0;
+
 type CachedClipboard = {
+  readonly token: string;
   readonly text: string;
+  readonly normalizedText: string;
   readonly data: ClipboardData;
 };
 
@@ -64,6 +70,10 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
 ): DataGridClipboardResult {
   const store = getInternal(grid).store;
   const capabilities = useDataGridCapabilities(grid);
+  const instanceIdRef = useRef<number | null>(null);
+  if (instanceIdRef.current === null) {
+    instanceIdRef.current = ++nextReactClipboardInstanceId;
+  }
   const cacheRef = useRef<CachedClipboard | null>(null);
   const onResult = options?.onResult;
   const pasteOverflow = options?.pasteOverflow ?? "reject";
@@ -136,18 +146,31 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      const token = `${instanceIdRef.current}:${++nextReactClipboardSeq}`;
+
       try {
         clipboardData.setData("text/plain", result.text);
 
         if (html) {
           clipboardData.setData("text/html", serializeClipboardHtml(result.data));
         }
+
+        try {
+          clipboardData.setData(INTERNAL_CLIPBOARD_MIME, token);
+        } catch {
+          // Custom MIME types may be disallowed by restricted clipboard shims.
+        }
       } catch {
         emit(failure("copy", "unavailable"));
         return;
       }
 
-      cacheRef.current = { text: result.text, data: result.data };
+      cacheRef.current = {
+        token,
+        text: result.text,
+        normalizedText: result.text.replace(/\r\n/g, "\n"),
+        data: result.data,
+      };
       event.preventDefault();
       emit({
         operation: "copy",
@@ -201,11 +224,19 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      const token = `${instanceIdRef.current}:${++nextReactClipboardSeq}`;
+
       try {
         clipboardData.setData("text/plain", planned.plan.text);
 
         if (html) {
           clipboardData.setData("text/html", serializeClipboardHtml(planned.plan.data));
+        }
+
+        try {
+          clipboardData.setData(INTERNAL_CLIPBOARD_MIME, token);
+        } catch {
+          // Custom MIME types may be disallowed by restricted clipboard shims.
         }
       } catch {
         emit(failure("cut", "unavailable"));
@@ -213,7 +244,9 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
       }
 
       cacheRef.current = {
+        token,
         text: planned.plan.text,
+        normalizedText: planned.plan.text.replace(/\r\n/g, "\n"),
         data: planned.plan.data,
       };
       event.preventDefault();
@@ -279,11 +312,25 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         return;
       }
 
+      let internalToken = "";
+
+      try {
+        internalToken = clipboardData.getData(INTERNAL_CLIPBOARD_MIME);
+      } catch {
+        internalToken = "";
+      }
+
+      const normalizedPlain = text.replace(/\r\n/g, "\n");
+      const isInternalMatch =
+        cacheRef.current !== null &&
+        cacheRef.current.normalizedText === normalizedPlain &&
+        (internalToken.length === 0 || cacheRef.current.token === internalToken);
+
       let data: ClipboardData;
 
       let fromHtml: ClipboardData | null = null;
 
-      if (html && cacheRef.current?.text !== text) {
+      if (html && !isInternalMatch) {
         try {
           const markup = clipboardData.getData("text/html");
           const parsedHtml = markup ? parseClipboardHtml(markup) : null;
@@ -294,7 +341,7 @@ export function useDataGridClipboard<TRow, TRowId, TColumnId>(
         }
       }
 
-      if (cacheRef.current?.text === text) {
+      if (isInternalMatch && cacheRef.current) {
         data = cacheRef.current.data;
       } else if (fromHtml) {
         data = fromHtml;

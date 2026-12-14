@@ -29,7 +29,7 @@ export type DataGridElementProps = Omit<
   readonly as?: ElementType;
 };
 
-type GridInstanceProps<TRow, TRowId, TColumnId> = {
+export type GridInstanceProps<TRow, TRowId, TColumnId> = {
   /** The grid instance rendered by this root component. */
   readonly instance: DataGrid<TRow, TRowId, TColumnId>;
 };

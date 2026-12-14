@@ -167,7 +167,7 @@ describe("serializeClipboardHtml", () => {
               }),
             ),
           };
-          const result = parseClipboardHtml(serializeClipboardHtml(data));
+          const result = parseClipboardHtml(serializeClipboardHtml(data, { formulaGuard: "off" }));
 
           return (
             result.status === "ok" &&

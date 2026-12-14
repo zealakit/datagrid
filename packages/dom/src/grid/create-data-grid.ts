@@ -1,7 +1,6 @@
 import { cellAddressesEqual } from "@zealakit/datagrid/foundation";
 import { createGridStore } from "@zealakit/datagrid/grid";
 import { CORE_MODULE } from "../shared/core-module.js";
-import { applyRowPatch } from "@zealakit/datagrid/view";
 import type { GridColumn as CoreGridColumn } from "@zealakit/datagrid/view";
 import { emitGridAnnouncement } from "../shared/announcement-events.js";
 import { toHistoryResult } from "../shared/commands.js";
@@ -280,20 +279,7 @@ function createBaseDataGrid<TRow, TRowId, TColumnId>(
       return store.getCapabilities();
     },
     patchRows(patch) {
-      const order = store.getNavigationOrder();
-
-      return grid.updateView({
-        rows: applyRowPatch(
-          store.getState().rows,
-          (rowId) => {
-            const index = order.getRowIndex(rowId);
-
-            return index === -1 ? undefined : index;
-          },
-          patch,
-          options.getRowId,
-        ),
-      });
+      return store.patchRows(patch);
     },
     getModule(name) {
       return store.getModule(name) as never;

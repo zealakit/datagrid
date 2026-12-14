@@ -139,6 +139,32 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
       // Keyed by the row object (not the ID): a replaced row object must never see the old value.
       let aggregateCache = new WeakMap<SyntheticRow<TRowId>, Map<unknown, unknown>>();
       let pendingTouch = new Map<string, CellAddress<unknown, TColumnId>>();
+      type CachedGroupTree = {
+        readonly dataVersion: number;
+        readonly ids: readonly TRowId[];
+        readonly columns: readonly TColumnId[];
+        readonly footerOption: boolean;
+        readonly roots: readonly Node<TRowId>[];
+        readonly allGroupIds: readonly GroupRowId[];
+        readonly rowGroups: Map<TRowId, GroupRowId[]>;
+        readonly objects: Map<GroupRowId, SyntheticRow<TRowId>>;
+        readonly children: Map<GroupRowId, (TRowId | GroupRowId)[]>;
+      };
+      let cachedTree: CachedGroupTree | null = null;
+
+      function pruneInternNode(node: InternNode, activeIds: ReadonlySet<GroupRowId>): boolean {
+        for (const [key, child] of node.next) {
+          if (!pruneInternNode(child, activeIds)) {
+            node.next.delete(key);
+          }
+        }
+
+        if (node.id !== undefined && !activeIds.has(node.id)) {
+          delete node.id;
+        }
+
+        return node.id !== undefined || node.next.size > 0;
+      }
 
       function intern(kind: "group" | "footer", path: readonly unknown[]): GroupRowId {
         let node = internRoots[kind];
@@ -172,7 +198,10 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
         expanded = next.expanded ?? expanded;
         version += 1;
         state = Object.freeze({ grouping, expanded, footer: footerOption });
-        aggregateCache = new WeakMap();
+        if (next.grouping !== undefined) {
+          aggregateCache = new WeakMap();
+          cachedTree = null;
+        }
 
         for (const listener of [...listeners]) {
           listener();
@@ -394,6 +423,7 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
           },
           apply(ids, ctx) {
             const columns = grouping.filter((id) => ctx.getColumn(id as never) !== undefined);
+            const dataVersion = kernel.getState().dataVersion;
 
             if (columns.length === 0 && !footerOption) {
               infoById = new Map();
@@ -401,9 +431,96 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
               groupsOfRow = new Map();
               allGroupIds = [];
               rowObjects.clear();
+              cachedTree = null;
+              const retained = expanded === "all" ? new Set<GroupRowId>() : expanded;
+              pruneInternNode(internRoots.group, retained);
+              pruneInternNode(internRoots.footer, new Set());
 
               return ids;
             }
+
+            if (
+              cachedTree !== null &&
+              cachedTree.dataVersion === dataVersion &&
+              cachedTree.footerOption === footerOption &&
+              sameIds(cachedTree.columns, columns) &&
+              (cachedTree.ids === ids || sameIds(cachedTree.ids, ids))
+            ) {
+              const activeCache = cachedTree;
+              const out: unknown[] = [];
+              const info = new Map<unknown, GroupRowInfo<TRowId>>();
+
+              function visitCached(node: Node<TRowId>, position: number, size: number): void {
+                const open = isOpen(node.id);
+                const kids = activeCache.children.get(node.id) ?? [];
+
+                info.set(node.id, {
+                  kind: "group",
+                  depth: node.depth,
+                  parentId: node.parent ? node.parent.id : null,
+                  canExpand: kids.length > 0,
+                  expanded: open,
+                  setSize: size,
+                  posInSet: position,
+                  key: node.key,
+                  columnId: node.columnId,
+                  count: node.all.length,
+                });
+                out.push(node.id);
+
+                if (!open) {
+                  return;
+                }
+
+                node.children.forEach((child, index) => {
+                  visitCached(child, index + 1, node.children.length);
+                });
+                node.leaves.forEach((rowId, index) => {
+                  out.push(rowId);
+                  info.set(rowId, {
+                    kind: "data",
+                    depth: node.depth + 1,
+                    parentId: node.id,
+                    canExpand: false,
+                    expanded: false,
+                    setSize: node.leaves.length,
+                    posInSet: index + 1,
+                  });
+                });
+              }
+
+              if (columns.length === 0) {
+                for (const rowId of ids) {
+                  out.push(rowId);
+                }
+              } else {
+                activeCache.roots.forEach((node, index) => {
+                  visitCached(node, index + 1, activeCache.roots.length);
+                });
+              }
+
+              if (footerOption) {
+                const footerId = intern("footer", []);
+
+                info.set(footerId, {
+                  kind: "footer",
+                  depth: 0,
+                  parentId: null,
+                  canExpand: false,
+                  expanded: false,
+                  setSize: 1,
+                  posInSet: 1,
+                  count: ids.length,
+                });
+                out.push(footerId);
+              }
+
+              infoById = info;
+
+              return out as TRowId[];
+            }
+
+            aggregateCache = new WeakMap();
 
             const roots: Node<TRowId>[] = [];
             const rootMap = new Map<unknown, Node<TRowId>>();
@@ -496,8 +613,7 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
               });
             }
 
-            function visit(node: Node<TRowId>, position: number, size: number): void {
-              const open = isOpen(node.id);
+            for (const node of nodes) {
               const kids: (TRowId | GroupRowId)[] = [
                 ...node.children.map((child) => child.id),
                 ...node.leaves,
@@ -508,6 +624,12 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
                 objectFor(node.id, "group", node.depth, node.key, node.columnId, node.all),
               );
               children.set(node.id, kids);
+            }
+
+            function visit(node: Node<TRowId>, position: number, size: number): void {
+              const open = isOpen(node.id);
+              const kids = children.get(node.id) ?? [];
+
               info.set(node.id, {
                 kind: "group",
                 depth: node.depth,
@@ -574,10 +696,32 @@ export function createGroupingModule<TRow, TRowId, TColumnId>(
             for (const [id, object] of objects) {
               rowObjects.set(id, object);
             }
+            const activeGroupIds = new Set<GroupRowId>(nodes.map((node) => node.id));
+            if (expanded !== "all") {
+              for (const id of expanded) {
+                activeGroupIds.add(id);
+              }
+            }
+            if (footerOption) {
+              activeGroupIds.add(intern("footer", []));
+            }
+            pruneInternNode(internRoots.group, activeGroupIds);
+            pruneInternNode(internRoots.footer, activeGroupIds);
             infoById = info;
             childrenOf = children;
             groupsOfRow = rowGroups;
             allGroupIds = nodes.map((node) => node.id);
+            cachedTree = {
+              dataVersion,
+              ids: [...ids],
+              columns: [...columns],
+              footerOption,
+              roots,
+              allGroupIds,
+              rowGroups,
+              objects,
+              children,
+            };
 
             return out as TRowId[];
           },

@@ -1,10 +1,20 @@
+<script module lang="ts">
+  import type { DataGridColumn } from "@zealakit/datagrid-dom/types/index";
+
+  export type SvelteDataGridColumn<TRow = unknown, TRowId = unknown, TColumnId = string> =
+    DataGridColumn<TRow, TRowId, TColumnId> & {
+      readonly header?: string;
+      readonly editable?: boolean;
+    };
+</script>
+
 <script lang="ts">
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
   import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
   import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
   import { resolveDataGridMessages, type DataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
-  import type { DataGridCellChange, DataGridColumn } from "@zealakit/datagrid-dom/types/index";
+  import type { DataGridCellChange } from "@zealakit/datagrid-dom/types/index";
   import type { AnyGrid } from "../context.js";
   import { createDataGrid } from "../create-data-grid.js";
   import { dataGridView } from "../readers.js";
@@ -18,11 +28,15 @@
   import GridCell from "./GridCell.svelte";
   import DataGridEditor from "./DataGridEditor.svelte";
 
-  export type SvelteDataGridColumn<TRow = unknown, TRowId = unknown, TColumnId = string> =
-    DataGridColumn<TRow, TRowId, TColumnId> & {
-      readonly header?: string;
-      readonly editable?: boolean;
-    };
+  const DEFAULT_MAX_SCROLL_SIZE = 10_000_000;
+
+  function scaleFor(total: number, viewport: number, maxScrollSizeLimit: number): number {
+    if (total <= maxScrollSizeLimit) {
+      return 1;
+    }
+
+    return Math.max(1, (total - viewport) / Math.max(1, maxScrollSizeLimit - viewport));
+  }
 
   type Props = {
     readonly instance?: AnyGrid;
@@ -30,56 +44,97 @@
     readonly columns?: readonly SvelteDataGridColumn<unknown, unknown, unknown>[];
     readonly getRowId?: (row: unknown) => unknown;
     readonly onCellChange?: (change: DataGridCellChange<unknown, unknown, unknown>) => void;
+    readonly onCellsChange?: (
+      changes: readonly DataGridCellChange<unknown, unknown, unknown>[],
+    ) => void | Promise<void>;
     readonly ariaLabel?: string;
     readonly messages?: Partial<DataGridMessages>;
     readonly virtualize?: boolean;
     readonly rowHeight?: number;
     readonly overscan?: number;
     readonly maxHeight?: number | string;
+    readonly maxScrollSize?: number;
     readonly cell?: Snippet<[{ readonly row: unknown; readonly column: SvelteDataGridColumn<unknown, unknown, unknown>; readonly value: unknown }]>;
     readonly header?: Snippet<[{ readonly column: SvelteDataGridColumn<unknown, unknown, unknown> }]>;
   };
 
   let {
     instance,
-    rows = [],
-    columns = [],
-    getRowId = (row: { readonly id?: unknown }) => row.id,
+    rows,
+    columns,
+    getRowId,
     onCellChange,
+    onCellsChange,
     ariaLabel,
     messages,
     virtualize = false,
     rowHeight = 36,
     overscan = 5,
     maxHeight = 400,
+    maxScrollSize = DEFAULT_MAX_SCROLL_SIZE,
     cell: cellSnippet,
     header: headerSnippet,
   }: Props = $props();
+
+  // svelte-ignore state_referenced_locally
+  if (
+    instance !== undefined &&
+    (rows !== undefined ||
+      columns !== undefined ||
+      getRowId !== undefined ||
+      onCellChange !== undefined ||
+      onCellsChange !== undefined)
+  ) {
+    throw new Error(
+      "DataGrid accepts either an external `instance` or managed `rows`/`columns`/`getRowId` props, not both.",
+    );
+  }
+
+  const resolvedRows = $derived(rows ?? []);
+  const resolvedColumns = $derived(columns ?? []);
+  const resolvedGetRowId =
+    // svelte-ignore state_referenced_locally
+    getRowId ?? ((row: unknown) => (row as { readonly id?: unknown }).id);
 
   const resolvedGrid: AnyGrid =
     // svelte-ignore state_referenced_locally
     instance ??
     // svelte-ignore state_referenced_locally
     createDataGrid({
-      rows,
-      columns,
-      getRowId,
-      commitEdit: onCellChange
-        ? (ctx) => {
-            onCellChange({
-              cell: ctx.cell,
-              row: ctx.row,
-              column: ctx.column,
-              previousValue: ctx.previousValue,
-              value: ctx.value,
-            });
+      rows: resolvedRows,
+      columns: resolvedColumns,
+      getRowId: resolvedGetRowId,
+      ...(onCellsChange || onCellChange
+        ? {
+            commitEdit: (ctx) => {
+              const change: DataGridCellChange<unknown, unknown, unknown> = {
+                cell: ctx.cell,
+                row: ctx.row,
+                column: ctx.column,
+                previousValue: ctx.previousValue,
+                value: ctx.value,
+              };
+              if (onCellChange) {
+                return onCellChange(change);
+              }
+              return onCellsChange?.([change]);
+            },
+            commitCellChanges: async (changes) => {
+              if (onCellsChange) {
+                await onCellsChange(changes);
+                return;
+              }
+              for (const change of changes) {
+                await onCellChange?.(change);
+              }
+            },
           }
-        : undefined,
+        : {}),
     });
 
   $effect(() => {
     if (!instance) {
-      resolvedGrid.updateView({ rows, columns });
+      resolvedGrid.updateView({ rows: resolvedRows, columns: resolvedColumns });
     }
   });
 
@@ -98,18 +153,36 @@
   const viewportHeight = $derived(
     typeof maxHeight === "number" ? maxHeight : Number.parseInt(maxHeight, 10) || 400,
   );
-  const startIndex = $derived(
-    virtualize ? Math.max(0, Math.floor(scrollTop / safeRowHeight) - overscan) : 0,
-  );
-  const endIndex = $derived(
-    virtualize
-      ? Math.min(view.current.rows.length, Math.ceil((scrollTop + viewportHeight) / safeRowHeight) + overscan)
-      : view.current.rows.length,
-  );
+  const totalHeight = $derived(view.current.rows.length * safeRowHeight);
+  const scale = $derived(scaleFor(totalHeight, viewportHeight, maxScrollSize));
+  const range = $derived.by(() => {
+    if (!virtualize) {
+      return { start: 0, end: view.current.rows.length };
+    }
+    const virtualScroll = scrollTop * scale;
+    return {
+      start: Math.max(0, Math.floor(virtualScroll / safeRowHeight) - overscan),
+      end: Math.min(
+        view.current.rows.length,
+        Math.ceil((virtualScroll + viewportHeight) / safeRowHeight) + overscan,
+      ),
+    };
+  });
+  const startIndex = $derived(range.start);
+  const endIndex = $derived(range.end);
   const visibleRows = $derived(view.current.rows.slice(startIndex, endIndex));
-  const topSpacerHeight = $derived(virtualize ? startIndex * safeRowHeight : 0);
+  const topSpacerHeight = $derived(
+    virtualize
+      ? Math.max(0, startIndex * safeRowHeight - Math.round(scrollTop * (scale - 1)))
+      : 0,
+  );
   const bottomSpacerHeight = $derived(
-    virtualize ? Math.max(0, (view.current.rows.length - endIndex) * safeRowHeight) : 0,
+    virtualize
+      ? Math.max(
+          0,
+          Math.min(totalHeight, maxScrollSize) - topSpacerHeight - visibleRows.length * safeRowHeight,
+        )
+      : 0,
   );
 
   $effect(() => {
@@ -119,21 +192,23 @@
     const internal = getInternal(resolvedGrid);
     return internal.focus.setScrollToCell(({ cell }) => {
       const container = scrollContainer;
-      const rowIndex = view.current.rowIds.indexOf(cell.rowId);
+      const rowIndex = internal.store.getNavigationOrder().getRowIndex(cell.rowId);
       if (rowIndex < 0) {
         return;
       }
       const rh = safeRowHeight;
       const clientHeight =
         container && container.clientHeight > 0 ? container.clientHeight : viewportHeight;
+      const rowScale = scaleFor(view.current.rows.length * rh, clientHeight, maxScrollSize);
       const currentTop = container ? container.scrollTop : scrollTop;
+      const virtualScroll = currentTop * rowScale;
       const rowTop = rowIndex * rh;
       const rowBottom = rowTop + rh;
       let nextTop = currentTop;
-      if (rowTop < currentTop) {
-        nextTop = rowTop;
-      } else if (rowBottom > currentTop + clientHeight) {
-        nextTop = rowBottom - clientHeight;
+      if (rowTop < virtualScroll) {
+        nextTop = rowTop / rowScale;
+      } else if (rowBottom > virtualScroll + clientHeight) {
+        nextTop = (rowBottom - clientHeight) / rowScale;
       }
       if (nextTop !== currentTop) {
         if (container) {
@@ -160,7 +235,16 @@
     style:max-height={typeof maxHeight === "number" ? `${maxHeight}px` : maxHeight}
     style:overflow="auto"
     onscroll={(e) => {
-      scrollTop = (e.currentTarget as HTMLElement).scrollTop;
+      const nextScrollTop = (e.currentTarget as HTMLElement).scrollTop;
+      const virtualScroll = nextScrollTop * scale;
+      const nextStart = Math.max(0, Math.floor(virtualScroll / safeRowHeight) - overscan);
+      const nextEnd = Math.min(
+        view.current.rows.length,
+        Math.ceil((virtualScroll + viewportHeight) / safeRowHeight) + overscan,
+      );
+      if (nextStart !== startIndex || nextEnd !== endIndex || scale > 1) {
+        scrollTop = nextScrollTop;
+      }
     }}
   >
     <Grid

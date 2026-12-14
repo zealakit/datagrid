@@ -152,6 +152,7 @@ export type DataGridClearCellsResult<TRowId, TColumnId> =
         | "not-configured"
         | "editing-active"
         | "in-progress"
+        | "too-large"
         | "commit-failed"
         | "not-editable";
       readonly cells?: readonly DataGridCellAddress<TRowId, TColumnId>[];

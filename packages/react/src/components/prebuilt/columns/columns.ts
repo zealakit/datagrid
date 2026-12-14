@@ -48,11 +48,20 @@ function defaultFormat(
   return value == null ? "" : String(value);
 }
 
+const UNSAFE_PROPERTY_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
 function columnValueGetter<TRow>(column: DataGridColumns<TRow>[number]): (row: TRow) => unknown {
   if ("accessorKey" in column && typeof column.accessorKey === "string") {
-    const key = column.accessorKey as keyof TRow;
+    const key = column.accessorKey;
 
-    return (row) => row[key];
+    if (UNSAFE_PROPERTY_KEYS.has(key)) {
+      return () => undefined;
+    }
+
+    return (row) =>
+      row !== null && row !== undefined && Object.hasOwn(row as object, key)
+        ? (row as Record<string, unknown>)[key]
+        : undefined;
   }
 
   if ("getValue" in column && typeof column.getValue === "function") {

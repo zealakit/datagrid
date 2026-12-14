@@ -56,7 +56,18 @@ export function dataGridEditing<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): Reader<DataGridEditingSession<TRowId, TColumnId> | null> {
   return reader(
-    (listener) => grid.subscribe(listener),
+    (listener) => {
+      let last = grid.getState().editing;
+
+      return grid.subscribe(() => {
+        const next = grid.getState().editing;
+
+        if (next !== last) {
+          last = next;
+          listener();
+        }
+      });
+    },
     () => grid.getState().editing,
   );
 }

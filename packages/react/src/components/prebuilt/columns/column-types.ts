@@ -224,7 +224,9 @@ export type DataGridColumnBase<TRow, TValue, TColumnId extends string = string> 
   readonly meta?: unknown;
 };
 
-type DataGridColumnTypeValue<TType extends DataGridColumnType> = TType extends "text" | "date"
+export type DataGridColumnTypeValue<TType extends DataGridColumnType> = TType extends
+  | "text"
+  | "date"
   ? string
   : TType extends "number"
     ? number
@@ -232,7 +234,7 @@ type DataGridColumnTypeValue<TType extends DataGridColumnType> = TType extends "
       ? boolean
       : unknown;
 
-type DataGridColumnTypeCompatibility<
+export type DataGridColumnTypeCompatibility<
   TValue,
   TType extends DataGridColumnType | undefined,
 > = TType extends undefined
@@ -256,7 +258,7 @@ export type DataGridAccessorColumnDef<
   readonly type?: TType;
 } & DataGridColumnTypeCompatibility<TRow[TKey], TType>;
 
-type DataGridAccessorColumnVariants<
+export type DataGridAccessorColumnVariants<
   TRow,
   TKey extends keyof TRow & string,
   TColumnId extends string,

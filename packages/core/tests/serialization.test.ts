@@ -78,7 +78,7 @@ describe("csv", () => {
     ];
 
     for (const delimiter of [",", ";", "\t", "|"] as const) {
-      const text = serializeCsv(dataOf(rows), { delimiter });
+      const text = serializeCsv(dataOf(rows), { delimiter, formulaGuard: "off" });
 
       expect(textsOf(parseCsv(text, { delimiter }))).toEqual(rows);
     }
@@ -97,7 +97,7 @@ describe("csv", () => {
           const rows = raw.map((row) =>
             Array.from({ length: width }, (_, index) => row[index] ?? ""),
           );
-          const text = serializeCsv(dataOf(rows), { delimiter });
+          const text = serializeCsv(dataOf(rows), { delimiter, formulaGuard: "off" });
 
           expect(textsOf(parseCsv(text, { delimiter }))).toEqual(rows);
         },

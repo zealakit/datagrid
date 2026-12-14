@@ -19,7 +19,8 @@ export type DataGridWriteResult<TRowId, TColumnId> =
   | { readonly status: "in-progress" }
   | { readonly status: "not-configured" }
   | { readonly status: "editing-active" }
-  | { readonly status: "disabled" };
+  | { readonly status: "disabled" }
+  | { readonly status: "too-large"; readonly cells: number };
 
 export type DataGridTransactionContext<TRowId, TColumnId> = {
   /** Queues a write; the last write to a cell wins. Nothing is applied until the callback ends. */
