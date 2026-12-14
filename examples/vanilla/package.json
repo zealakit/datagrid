@@ -21,7 +21,7 @@
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-vanilla": "workspace:*",
     "zod": "^4.6.7",
-    "@zealakit/ui-engine": "^1.0.0-beta.3"
+    "@zealakit/ui-engine": "^1.0.0-beta.4"
   },
   "devDependencies": {
     "typescript": "catalog:",
