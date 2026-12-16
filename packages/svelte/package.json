@@ -66,7 +66,7 @@
     "@zealakit/ui-engine": "^1.0.0-beta.4",
     "jsdom": "catalog:",
     "svelte": "^5.60.2",
-    "svelte-check": "^4.7.9",
+    "svelte-check": "^4.8.0",
     "typescript": "catalog:"
   },
   "publishConfig": {
