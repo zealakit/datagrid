@@ -22,7 +22,7 @@
   "dependencies": {
     "@zealakit/datagrid": "workspace:*",
     "@zealakit/datagrid-react": "workspace:*",
-    "next": "^16.0.0",
+    "next": "^16.5.1",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "^4.6.7",
