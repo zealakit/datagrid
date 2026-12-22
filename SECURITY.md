@@ -3,7 +3,7 @@
 ## Supported versions
 
 Only the latest published release of `@zealakit/datagrid-react` receives security fixes. While the
-package is in its beta line (`1.0.0-beta.N`), fixes land on the newest beta.
+package is in its `1.0.x` line, fixes land on the newest `1.0.x` release.
 
 ## Reporting a vulnerability
 

@@ -236,6 +236,19 @@ export function ManagedDataGrid<TRow, TRowId>(props: DataGridProps<TRow, TRowId>
     recreateGridRef.current();
   }, [grid, resolvedFeatures.signature]);
 
+  const manualRowCount = resolvedFeatures.pagination?.manual
+    ? resolvedFeatures.pagination.rowCount
+    : undefined;
+  useIsomorphicLayoutEffect(() => {
+    if (manualRowCount === undefined) {
+      return;
+    }
+
+    grid
+      .getModule<{ setRowCount(count: number): void }, unknown>("pagination")
+      ?.api.setRowCount(manualRowCount);
+  }, [grid, manualRowCount]);
+
   useIsomorphicLayoutEffect(() => {
     if (appliedRowsRef.current === rows && appliedColumnsRef.current === columns) {
       pendingViewRef.current = null;

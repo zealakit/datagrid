@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 要件：
 
 - React および React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4`（アクセシビリティ通知およびオーバーレイレイヤー）
+- `@zealakit/ui-engine` `^1.0.0`（アクセシビリティ通知およびオーバーレイレイヤー）
 - ESM 対応バンドラーまたは Node ランタイム
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`react`、`react-dom` は peer dependencies として宣言されています
 
@@ -66,7 +66,7 @@ import {
 
 カスタムレンダラー（`cell`、`header`、エディター）はあなた自身のコードであるため、同様の原則を守ってください。値は React children としてレンダリングし、データから構築する URL はすべて検証し（`https:`/`mailto:` を許可し `javascript:` を拒否）、セル値から HTML を注入しないでください。
 
-コピーされたテキストをスプレッドシートに貼り付けると、`=`、`+`、`-`、`@` で始まるセルが数式として実行される可能性があります。Prebuilt `DataGrid` はデフォルトでこのようなテキストにプレフィックス引用符を付与します（`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`）。Hooks と Base Components のデフォルトは `off` です（`createDataGrid({ formulaGuard })`）。数値が変更されることはなく、内部のコピー＆ペーストでは型付きの値が維持されます。バリデーターとコミットハンドラーは `AbortSignal`（`context.signal`）を受け取り、下書きが上書きされたり、セッションが終了したり、グリッドが破棄されたりすると中断されるため、ネットワーク呼び出しをキャンセルできます。コピー、切り取り、貼り付けには上限（デフォルトは 100 000 セル）があり、超過時は `too-large` を報告します。
+コピーされたテキストをスプレッドシートに貼り付けると、`=`、`+`、`-`、`@` で始まるセルが数式として実行される可能性があります。Prebuilt `DataGrid`、Hooks、Base Components はデフォルトでこのようなテキストにプレフィックス引用符を付与します（`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`）。数値が変更されることはなく、内部のコピー＆ペーストでは型付きの値が維持されます。バリデーターとコミットハンドラーは `AbortSignal`（`context.signal`）を受け取り、下書きが上書きされたり、セッションが終了したり、グリッドが破棄されたりすると中断されるため、ネットワーク呼び出しをキャンセルできます。コピー、切り取り、貼り付けには上限（デフォルトは 100 000 セル）があり、超過時は `too-large` を報告します。
 
 ## Quick tips for beginners & AI agents
 

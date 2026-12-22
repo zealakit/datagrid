@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Prérequis :
 
 - React et React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4` (annonces d'accessibilité et couche de superposition)
+- `@zealakit/ui-engine` `^1.0.0` (annonces d'accessibilité et couche de superposition)
 - Bundler compatible ESM ou environnement Node
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react` et `react-dom` sont déclarés en peer dependencies
 
@@ -66,7 +66,7 @@ Les valeurs de cellule et les en-têtes sont traités comme des données non fia
 
 Les moteurs de rendu personnalisés (`cell`, `header`, éditeurs) sont votre code, alors respectez la même règle : affichez les valeurs en tant que React children, validez toute URL construite à partir des données (autorisez `https:`/`mailto:` et rejetez `javascript:`), et n'injectez jamais de HTML depuis les valeurs de cellule.
 
-Le texte copié peut être collé dans des tableurs, qui peuvent exécuter les cellules commençant par `=`, `+`, `-` ou `@` comme des formules. Le `DataGrid` préconstruit préfixe ce texte par une apostrophe par défaut (`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`) ; les hooks et Base Components utilisent `off` par défaut (`createDataGrid({ formulaGuard })`). Les nombres ne sont jamais modifiés et la valeur typée survit à un copier-coller interne. Les validateurs et gestionnaires de validation reçoivent un `AbortSignal` (`context.signal`) qui s'interrompt lorsque le brouillon est remplacé, la session se termine ou la grille est détruite, permettant d'annuler les appels réseau. La copie, la coupe et le collage sont bornés (100 000 cellules par défaut) et signalent `too-large`.
+Le texte copié peut être collé dans des tableurs, qui peuvent exécuter les cellules commençant par `=`, `+`, `-` ou `@` comme des formules. Le `DataGrid` préconstruit, les hooks et Base Components préfixent ce texte par une apostrophe par défaut (`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`). Les nombres ne sont jamais modifiés et la valeur typée survit à un copier-coller interne. Les validateurs et gestionnaires de validation reçoivent un `AbortSignal` (`context.signal`) qui s'interrompt lorsque le brouillon est remplacé, la session se termine ou la grille est détruite, permettant d'annuler les appels réseau. La copie, la coupe et le collage sont bornés (100 000 cellules par défaut) et signalent `too-large`.
 
 ## Quick tips for beginners & AI agents
 

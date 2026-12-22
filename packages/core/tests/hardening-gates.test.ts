@@ -31,6 +31,9 @@ describe("P0.2 formula guard & P0.5 html entity prototype lookup", () => {
   it("escapes leading newline and tab+plus formulas while keeping finite numeric literals unquoted", () => {
     expect(guardFormulaText("\n=CMD|'/C calc'!A0", "prefix-quote")).toBe("'\n=CMD|'/C calc'!A0");
     expect(guardFormulaText(" \t+1+1", "prefix-quote")).toBe("' \t+1+1");
+    expect(guardFormulaText("\uFEFF=1+1", "prefix-quote")).toBe("'\uFEFF=1+1");
+    expect(guardFormulaText("\u0000=1+1", "prefix-quote")).toBe("'\u0000=1+1");
+    expect(guardFormulaText("\uFEFF=1+1", "strip")).toBe("1+1");
     expect(guardFormulaText("-42.5", "prefix-quote")).toBe("-42.5");
     expect(guardFormulaText("+1e-5", "prefix-quote")).toBe("+1e-5");
 
@@ -91,6 +94,10 @@ describe("P0.3 ReDoS & FilterExpression depth gates", () => {
     // Nested alternation group ((a|a))+$ and multiple unbounded quantifiers a+a+...b
     expect(regex("aaaaaaaaaaaaaaaaaaaaaaaa!", "((a|a))+$", { id: 1, name: "" })).toBe(false);
     expect(regex("aaaaaaaaaaaaaaaaaaaaaaaa!", "a+a+a+a+a+a+a+a+b", { id: 1, name: "" })).toBe(
+      false,
+    );
+    // Repeated optional quantifiers a?a?...a...
+    expect(regex("a".repeat(30), `${"a?".repeat(30)}${"a".repeat(30)}`, { id: 1, name: "" })).toBe(
       false,
     );
   });

@@ -592,6 +592,7 @@ function PrebuiltGridViewBase<TRow, TRowId>(
           previousLabel={pagination.previousLabel}
           nextLabel={pagination.nextLabel}
           statusLabel={pagination.statusLabel}
+          {...(pagination.renderPager ? { renderPager: pagination.renderPager } : {})}
         />
       ) : null}
       {contextMenu && contextMenuEnabled ? (

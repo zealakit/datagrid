@@ -45,6 +45,7 @@ function sanitizePrintStyles(css: string): string {
       .replace(/url\s*\([^)]*\)/gi, "/* blocked */")
       .replace(/url\s*\(/gi, "/* blocked */(")
       .replace(/image-set\s*\(/gi, "/* blocked */(")
+      .replace(/\bimage\s*\(/gi, "/* blocked */(")
       .replace(/src\s*\(/gi, "/* blocked */(")
       .replace(/expression\s*\(/gi, "/* blocked */(")
       .replace(/-moz-binding\s*:/gi, "/* blocked */:")

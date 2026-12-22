@@ -7,6 +7,7 @@ import {
   resolveColumnLayoutFeatures,
   resolveFilteringFeatures,
   resolveGroupingFeatures,
+  resolvePaginationFeatures,
   resolveFillHandle,
   resolveVirtualization,
   resolveExport,
@@ -97,6 +98,9 @@ export function ExternalDataGrid<TRow, TRowId>(
         : {})}
       {...(resolveFilteringFeatures(features, messages)
         ? { filtering: resolveFilteringFeatures(features, messages) as never }
+        : {})}
+      {...(resolvePaginationFeatures(features, messages)
+        ? { pagination: resolvePaginationFeatures(features, messages) as never }
         : {})}
       {...(editingBehavior !== undefined ? { editingBehavior } : {})}
       {...(contextMenu !== undefined ? { contextMenu } : {})}

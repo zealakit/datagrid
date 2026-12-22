@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **Sản phẩm:** Zealakit Data Grid (`zealakit-datagrid` / Zealagrid)
-- **Gói công khai chính:** `@zealakit/datagrid-react` (`v1.0.0-beta.1`, giấy phép MIT, ESM, `"sideEffects": false`)
+- **Gói công khai chính:** `@zealakit/datagrid-react` (`v1.0.0`, giấy phép MIT, ESM, `"sideEffects": false`)
 - **Các gói riêng tư được nhúng (vendored):** `@zealakit/datagrid`, `@zealakit/datagrid-dom` (được đóng gói vào `dist/vendor/{core,dom}` khi pack; không bao giờ phát hành riêng lẻ)
 - **Các gói adapter cùng cấp:** `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla` (xem Mục 8 về trạng thái phát hành)
-- **Peer dependencies bắt buộc:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`)
+- **Peer dependencies bắt buộc:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0`)
 - **Nền tảng runtime & workspace:** Node `>=22.12.0`, `pnpm@12.14.0`, mã nguồn thuần TypeScript (`^7.0.2`)
-- **Giai đoạn vòng đời phát hành:** **Phase 13 — kiểm chứng ứng viên phát hành `v1.0.0-beta.1`** (chế độ prerelease đang bật trong [`.changeset/pre.json`](../../../.changeset/pre.json) với `"tag": "beta"`).
+- **Giai đoạn vòng đời phát hành:** **Phase 13 — kiểm chứng ứng viên phát hành `v1.0.0`** (chế độ prerelease đang bật trong [`.changeset/pre.json`](../../../.changeset/pre.json) với `"tag": "beta"`).
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid là một **React data grid ưu tiên headless (headless-firs
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| Trong phạm vi (`v1.0.0-beta.1`) | Tạm hoãn / Ngoài phạm vi |
+| Trong phạm vi (`v1.0.0`) | Tạm hoãn / Ngoài phạm vi |
 | --- | --- |
 | API công khai ba lớp `@zealakit/datagrid-react` + `core` & `dom` được vendor | Phát hành `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte` (theo `AGENTS.md` / `.changeset/README.md`; xem Mục 8) |
 | Clipboard TSV + tập con HTML `<table>` không dùng DOM (`parseClipboardHtml` / `serializeClipboardHtml`) | Định dạng clipboard nhị phân/XML riêng của Rich/Excel; bộ xuất tệp XLSX tích hợp sẵn (ứng dụng dùng `getDataGridExportMatrix`) |
@@ -136,7 +136,7 @@ Mọi kiểm tra trong [`package.json`](../../../package.json) ở thư mục g�
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **Ma trận trình đọc màn hình & IME thủ công chưa chạy:** [`docs/specs/a11y-matrix/a11y-matrix.vi-VN.md`](../a11y-matrix/a11y-matrix.vi-VN.md) liệt kê các kịch bản NVDA, JAWS, VoiceOver (macOS/iOS), TalkBack và IME CJK + Telex tiếng Việt trên Safari/Firefox với trạng thái `not run`.
-- **Ma trận Hydration chưa hoàn tất:** [`README.md`](../../../README.md) gốc ghi nhận các ma trận kiểm thử trình đọc màn hình thủ công và SSR hydration chưa hoàn tất cho bản `v1.0.0-beta.1`.
+- **Ma trận Hydration chưa hoàn tất:** [`README.md`](../../../README.md) gốc ghi nhận các ma trận kiểm thử trình đọc màn hình thủ công và SSR hydration chưa hoàn tất cho bản `v1.0.0`.
 - **Kiểm thử trình duyệt giới hạn Chrome:** `packages/react/tests/browser/grid.browser.test.tsx:91` sử dụng `it.skipIf(!navigator.userAgent.includes("Chrome"))`.
 - **Đánh đổi bàn phím & con trỏ:** `Tab`/`Shift+Tab` mặc định giới hạn bên trong bảng lưới (`tabBehavior: "exit"` là tùy chọn bật thêm); tự động cuộn khi kéo con trỏ là tùy chọn qua `useDataGridAutoScroll`.
 
@@ -144,11 +144,11 @@ Mọi kiểm tra trong [`package.json`](../../../package.json) ở thư mục g�
 
 ## 8. Discrepancies & Follow-ups
 
-Các điểm không khớp sau đây đã được ghi nhận trong đợt kiểm tra ban đầu và **đã được khắc phục** (chính sách đa adapter `1.0.0-beta.1`):
+Các điểm không khớp sau đây đã được ghi nhận trong đợt kiểm tra ban đầu và **đã được khắc phục** (chính sách đa adapter `1.0.0`):
 
 1. **`scripts/check-local-engine.ts` so với `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` báo lỗi nếu bất kỳ gói nào liệt kê `@zealakit/ui-engine` trong `peerDependencies`, mâu thuẫn trực tiếp với `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` và `scripts/validate-package.ts:206-210` (vốn yêu cầu `@zealakit/ui-engine` trong `peerDependencies`). Ngoài ra, `packages/vue`, `packages/svelte` và `packages/vanilla` import `@zealakit/ui-engine` trong `src/` nhưng chỉ khai báo ở `devDependencies`, không phải `peerDependencies`.
 2. **`scripts/check-engine-usage.ts` yêu cầu `@zealakit/ui-engine` trong `packages/dom/src`**: `scripts/check-engine-usage.ts:5` đưa `"dom"` vào `REQUIRED_PACKAGES`, nhưng `packages/dom/src` không chứa bất kỳ import `@zealakit/ui-engine` nào.
-3. **Trạng thái phát hành của các adapter Vue / Svelte / Vanilla**: `AGENTS.md` (dòng 24, 31, 61) và `.changeset/README.md` nêu chỉ `@zealakit/datagrid-react` được phát hành còn Vue/Svelte là riêng tư/chưa phát hành, trong khi `packages/{vue,svelte,vanilla}/package.json` đặt `"private": false`, `"version": "1.0.0-beta.1"` và `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` khẳng định Vue và Svelte phải phát hành được; `scripts/publish.ts:8-13` đóng gói/phát hành cả bốn adapter; và `artifacts/` chứa các tarball `1.0.0-beta.1.tgz` cho cả bốn gói.
+3. **Trạng thái phát hành của các adapter Vue / Svelte / Vanilla**: `AGENTS.md` (dòng 24, 31, 61) và `.changeset/README.md` nêu chỉ `@zealakit/datagrid-react` được phát hành còn Vue/Svelte là riêng tư/chưa phát hành, trong khi `packages/{vue,svelte,vanilla}/package.json` đặt `"private": false`, `"version": "1.0.0"` và `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` khẳng định Vue và Svelte phải phát hành được; `scripts/publish.ts:8-13` đóng gói/phát hành cả bốn adapter; và `artifacts/` chứa các tarball `1.0.0.tgz` cho cả bốn gói.
 4. **Mục "Scope and limitations" trong `README.md` gốc chậm hơn tính năng đã triển khai**: `README.md:115-118` nêu chưa có sắp xếp, lọc, phân trang, virtualizer, HTML clipboard hay fill handle tích hợp sẵn, trong khi tất cả các tính năng này đều đã được triển khai và export trong `packages/react/src/index.ts`.
 5. **Mã lỗi `DG0012` thiếu trong `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` định nghĩa `DG0012` (thứ tự patch hàng không hợp lệ, được ném trong `packages/core/src/view/row-patch.ts:56,63`), nhưng `packages/core/README.md:375-387` dừng ở `DG0011`.
 6. **Bảng mô-đun trong `packages/core/README.md` chưa đầy đủ**: `packages/core/README.md:32-45` mô tả 12 thư mục miền và bỏ sót 6 thư mục đang hoạt động (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) có mặt trong `packages/core/src/`, `packages/core/package.json` và `scripts/check-domains.ts`.

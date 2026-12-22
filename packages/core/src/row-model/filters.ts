@@ -76,7 +76,7 @@ const regexCache = new Map<string, RegExp | null>();
 function readQuantifier(
   source: string,
   index: number,
-): { nextIndex: number; repeating: boolean; unbounded: boolean } | null {
+): { nextIndex: number; repeating: boolean; unbounded: boolean; variable: boolean } | null {
   const ch = source[index];
 
   if (ch === "*" || ch === "+") {
@@ -84,7 +84,7 @@ function readQuantifier(
     if (source[next] === "?") {
       next += 1;
     }
-    return { nextIndex: next, repeating: true, unbounded: true };
+    return { nextIndex: next, repeating: true, unbounded: true, variable: true };
   }
 
   if (ch === "?") {
@@ -92,7 +92,7 @@ function readQuantifier(
     if (source[next] === "?") {
       next += 1;
     }
-    return { nextIndex: next, repeating: false, unbounded: false };
+    return { nextIndex: next, repeating: false, unbounded: false, variable: true };
   }
 
   if (ch === "{") {
@@ -108,18 +108,21 @@ function readQuantifier(
     const min = Number(match[1]);
     const maxStr = match[2];
     const unbounded = maxStr === "";
+    const variable = maxStr !== undefined && (unbounded || Number(maxStr) !== min);
     const repeating = maxStr === undefined ? min > 1 : unbounded ? true : Number(maxStr) > 1;
     let next = close + 1;
     if (source[next] === "?") {
       next += 1;
     }
-    return { nextIndex: next, repeating, unbounded };
+    return { nextIndex: next, repeating, unbounded, variable };
   }
 
   return null;
 }
 
-const MAX_UNBOUNDED_QUANTIFIERS_PER_BRANCH = 2;
+const MAX_UNBOUNDED_QUANTIFIERS_PER_BRANCH = 1;
+const MAX_VARIABLE_QUANTIFIERS_PER_BRANCH = 6;
+const MAX_ALTERNATIONS_PER_GROUP = 16;
 
 /**
  * Static ReDoS guard: rejects backreferences, nested quantifiers, and quantified alternations
@@ -136,6 +139,8 @@ function isSafeRegexPattern(source: string): boolean {
     let hasQuantifier = false;
     let hasAlternation = false;
     let branchUnboundedCount = 0;
+    let branchVariableCount = 0;
+    let alternationCount = 0;
 
     while (pos < source.length) {
       const ch = source[pos];
@@ -150,7 +155,12 @@ function isSafeRegexPattern(source: string): boolean {
 
       if (ch === "|") {
         hasAlternation = true;
+        alternationCount += 1;
+        if (alternationCount > MAX_ALTERNATIONS_PER_GROUP) {
+          return { safe: false, hasQuantifier, hasAlternation };
+        }
         branchUnboundedCount = 0;
+        branchVariableCount = 0;
         pos += 1;
         continue;
       }
@@ -231,6 +241,12 @@ function isSafeRegexPattern(source: string): boolean {
         if (quant.unbounded) {
           branchUnboundedCount += 1;
           if (branchUnboundedCount > MAX_UNBOUNDED_QUANTIFIERS_PER_BRANCH) {
+            return { safe: false, hasQuantifier, hasAlternation };
+          }
+        }
+        if (quant.variable) {
+          branchVariableCount += 1;
+          if (branchVariableCount > MAX_VARIABLE_QUANTIFIERS_PER_BRANCH) {
             return { safe: false, hasQuantifier, hasAlternation };
           }
         }

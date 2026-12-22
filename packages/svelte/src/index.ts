@@ -44,6 +44,7 @@ export { default as GridColumnResizeHandle } from "./components/GridColumnResize
 export { default as GridRowResizeHandle } from "./components/GridRowResizeHandle.svelte";
 export { default as DataGridEditor } from "./components/DataGridEditor.svelte";
 export { default as DataGrid } from "./components/DataGrid.svelte";
+export type { SvelteDataGridColumn } from "./types.js";
 
 export {
   dataGridMessagesEn,

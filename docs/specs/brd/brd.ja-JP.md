@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **製品:** Zealakit Data Grid（`zealakit-datagrid` / Zealagrid）
-- **主要公開パッケージ:** `@zealakit/datagrid-react`（`v1.0.0-beta.1`、MIT ライセンス、ESM、`"sideEffects": false`）
+- **主要公開パッケージ:** `@zealakit/datagrid-react`（`v1.0.0`、MIT ライセンス、ESM、`"sideEffects": false`）
 - **バンドル内包プライベートパッケージ（vendored）:** `@zealakit/datagrid`、`@zealakit/datagrid-dom`（pack 時に `dist/vendor/{core,dom}` へ内包され、単独では公開されない）
 - **兄弟アダプターパッケージ:** `@zealakit/datagrid-vue`、`@zealakit/datagrid-svelte`、`@zealakit/datagrid-vanilla`（公開ステータスについてはセクション 8 を参照）
-- **必須ピア依存関係:** `react`（`^18.0.0 || ^19.0.0`）、`react-dom`（`^18.0.0 || ^19.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.1`）
+- **必須ピア依存関係:** `react`（`^18.0.0 || ^19.0.0`）、`react-dom`（`^18.0.0 || ^19.0.0`）、`@zealakit/ui-engine`（`^1.0.0`）
 - **ランタイムおよびワークスペース基準:** Node `>=22.12.0`、`pnpm@12.14.0`、TypeScript のみのソース（`^7.0.2`）
-- **リリースライフサイクルフェーズ:** **Phase 13 — `v1.0.0-beta.1` リリース候補検証**（[`.changeset/pre.json`](../../../.changeset/pre.json) で `"tag": "beta"` のプレリリースモードが有効）。
+- **リリースライフサイクルフェーズ:** **Phase 13 — `v1.0.0` リリース候補検証**（[`.changeset/pre.json`](../../../.changeset/pre.json) で `"tag": "beta"` のプレリリースモードが有効）。
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid は、**ヘッドレスファーストでスプレッドシ�
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| 対象範囲（`v1.0.0-beta.1`） | 明示的に延期 / 対象外 |
+| 対象範囲（`v1.0.0`） | 明示的に延期 / 対象外 |
 | --- | --- |
 | `@zealakit/datagrid-react` 3 層公開 API + 内包 `core` & `dom` | `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte` の公開（`AGENTS.md` / `.changeset/README.md` に準拠；セクション 8 を参照） |
 | TSV クリップボード + DOM 非依存 HTML `<table>` サブセット（`parseClipboardHtml` / `serializeClipboardHtml`） | リッチ/Excel 専用のバイナリ/XML クリップボード形式；組み込み XLSX ファイルライター（アプリは `getDataGridExportMatrix` を使用） |
@@ -136,7 +136,7 @@ Zealakit Data Grid は、**ヘッドレスファーストでスプレッドシ�
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **手動スクリーンリーダー & IME マトリクス未実施:** [`docs/specs/a11y-matrix/a11y-matrix.ja-JP.md`](../a11y-matrix/a11y-matrix.ja-JP.md) は NVDA、JAWS、VoiceOver（macOS/iOS）、TalkBack、および Safari/Firefox の CJK + ベトナム語 Telex IME シナリオを `not run` ステータスとして記載しています。
-- **ハイドレーションマトリクス未完了:** ルート [`README.md`](../../../README.md) には、`v1.0.0-beta.1` において手動スクリーンリーダーおよび SSR ハイドレーションマトリクスが完了していないことが記載されています。
+- **ハイドレーションマトリクス未完了:** ルート [`README.md`](../../../README.md) には、`v1.0.0` において手動スクリーンリーダーおよび SSR ハイドレーションマトリクスが完了していないことが記載されています。
 - **Chrome 限定のブラウザテスト:** `packages/react/tests/browser/grid.browser.test.tsx:91` は `it.skipIf(!navigator.userAgent.includes("Chrome"))` を使用しています。
 - **キーボードとポインターのトレードオフ:** `Tab`/`Shift+Tab` はデフォルトでグリッド内にクランプされます（`tabBehavior: "exit"` はオプトイン）；ポインタードラッグ時の自動スクロールは `useDataGridAutoScroll` によるオプトインです。
 
@@ -144,11 +144,11 @@ Zealakit Data Grid は、**ヘッドレスファーストでスプレッドシ�
 
 ## 8. Discrepancies & Follow-ups
 
-初期監査で以下の不一致が確認され、**是正済み**です（マルチアダプター `1.0.0-beta.1` ポリシー）：
+初期監査で以下の不一致が確認され、**是正済み**です（マルチアダプター `1.0.0` ポリシー）：
 
 1. **`scripts/check-local-engine.ts` 対 `packages/react/package.json` および `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` はいずれかのパッケージが `peerDependencies` に `@zealakit/ui-engine` を記載していると失敗し、`packages/react/package.json:54`、`.changeset/ui-engine-peer.md`、および `scripts/validate-package.ts:206-210`（`peerDependencies` に `@zealakit/ui-engine` を要求する）と直接矛盾しています。さらに、`packages/vue`、`packages/svelte`、`packages/vanilla` は `src/` で `@zealakit/ui-engine` をインポートしているにもかかわらず、`peerDependencies` ではなく `devDependencies` にのみ記載しています。
 2. **`scripts/check-engine-usage.ts` が `packages/dom/src` に `@zealakit/ui-engine` を要求**: `scripts/check-engine-usage.ts:5` は `REQUIRED_PACKAGES` に `"dom"` を含めていますが、`packages/dom/src` には `@zealakit/ui-engine` のインポートがゼロです。
-3. **Vue / Svelte / Vanilla アダプターの公開可能性**: `AGENTS.md`（24、31、61 行目）および `.changeset/README.md` は `@zealakit/datagrid-react` のみが公開可能で Vue/Svelte はプライベート/非公開であると記述している一方、`packages/{vue,svelte,vanilla}/package.json` は `"private": false`、`"version": "1.0.0-beta.1"`、`"publishConfig": { "access": "public" }` を設定しており、`scripts/validate-package.ts:159-160` は Vue と Svelte が公開可能でなければならないとアサートし、`scripts/publish.ts:8-13` は 4 つのアダプターすべてをパッケージ/公開し、`artifacts/` には 4 つすべての `1.0.0-beta.1.tgz` tarball が含まれています。
+3. **Vue / Svelte / Vanilla アダプターの公開可能性**: `AGENTS.md`（24、31、61 行目）および `.changeset/README.md` は `@zealakit/datagrid-react` のみが公開可能で Vue/Svelte はプライベート/非公開であると記述している一方、`packages/{vue,svelte,vanilla}/package.json` は `"private": false`、`"version": "1.0.0"`、`"publishConfig": { "access": "public" }` を設定しており、`scripts/validate-package.ts:159-160` は Vue と Svelte が公開可能でなければならないとアサートし、`scripts/publish.ts:8-13` は 4 つのアダプターすべてをパッケージ/公開し、`artifacts/` には 4 つすべての `1.0.0.tgz` tarball が含まれています。
 4. **ルート `README.md` の「Scope and limitations」が実装済み機能に追従していない**: `README.md:115-118` は組み込みのソート、フィルタリング、ページネーション、仮想化、HTML クリップボード、フィルハンドルが存在しないと記述していますが、これらすべてが `packages/react/src/index.ts` に実装・エクスポートされています。
 5. **`packages/core/README.md` にエラーコード `DG0012` が欠落**: `packages/core/src/foundation/errors.ts:17` は `DG0012`（無効な行パッチ順序、`packages/core/src/view/row-patch.ts:56,63` でスロー）を定義していますが、`packages/core/README.md:375-387` は `DG0011` で止まっています。
 6. **`packages/core/README.md` のモジュール表が不完全**: `packages/core/README.md:32-45` は 12 個のドメインフォルダのみを記載し、`packages/core/src/`、`packages/core/package.json`、`scripts/check-domains.ts` に存在する 6 個のアクティブなフォルダ（`row-model`、`columns`、`rows`、`fill`、`data-source`、`serialization`）を記載漏れしています。

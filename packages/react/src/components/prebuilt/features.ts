@@ -1,6 +1,7 @@
 import { dataGridMessagesEn } from "./messages/en.js";
 import type { DataGridMessages } from "./messages/types.js";
 import type { ReactNode } from "react";
+import type { DataGridPaginationResult } from "../../row-model/hooks.js";
 import type { DataGridFeatures, DataGridSelectionMode } from "./types.js";
 import type { DataGridFillHandleFeatures } from "./props-types.js";
 import type {
@@ -320,6 +321,7 @@ export type ResolvedPaginationFeatures = {
   readonly manual: boolean;
   readonly rowCount?: number;
   readonly pager: boolean;
+  readonly renderPager?: (page: DataGridPaginationResult) => ReactNode;
   readonly previousLabel: string;
   readonly nextLabel: string;
   readonly statusLabel: (pageNumber: number, pageCount: number) => string;
@@ -344,7 +346,7 @@ function resolveTreeFeatures(
   };
 }
 
-function resolvePaginationFeatures(
+export function resolvePaginationFeatures(
   features: DataGridFeatures | undefined,
   messages: DataGridMessages = dataGridMessagesEn,
 ): ResolvedPaginationFeatures | undefined {
@@ -362,6 +364,7 @@ function resolvePaginationFeatures(
     manual: options.manual === true,
     ...(options.rowCount !== undefined ? { rowCount: options.rowCount } : {}),
     pager: options.pager !== false,
+    ...(options.renderPager ? { renderPager: options.renderPager } : {}),
     previousLabel: options.previousLabel ?? messages.previousPage,
     nextLabel: options.nextLabel ?? messages.nextPage,
     statusLabel: options.statusLabel ?? messages.pageStatus,
@@ -459,7 +462,7 @@ export function resolveSimpleFeatures(
     `rows:${rowFeatures ? `${rowFeatures.selection?.mode ?? ""}:${rowFeatures.detail ? "detail" : ""}:${JSON.stringify(rowFeatures.pinned ?? null)}:${rowFeatures.operations ? "ops" : ""}` : "off"}`,
     `fill:${fillHandle ? fillHandle.mode : "off"}`,
     `tree:${tree ? `${tree.filterMode ?? ""}:${String(tree.defaultExpanded)}` : "off"}`,
-    `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}:${pagination.rowCount ?? ""}` : "off"}`,
+    `pagination:${pagination ? `${pagination.pageSize ?? ""}:${pagination.manual}` : "off"}`,
   ].join("|");
 
   return {

@@ -10,7 +10,9 @@
     readonly rowId: unknown;
     readonly columnId: unknown;
     readonly as?: string;
-    readonly children?: Snippet<[{ readonly state: CellSnapshot; readonly cell: DataGridCellAddress<unknown, unknown> }]>;
+    readonly children?: Snippet<
+      [{ readonly state: CellSnapshot; readonly cell: DataGridCellAddress<unknown, unknown> }]
+    >;
     readonly [key: string]: unknown;
   };
 
@@ -25,10 +27,6 @@
   const cell = $derived({ rowId, columnId });
 </script>
 
-<svelte:element
-  this={as}
-  use:dataGridCellAction={{ grid, cell }}
-  {...rest}
->
+<svelte:element this={as} use:dataGridCellAction={{ grid, cell }} {...rest}>
   {@render children?.({ state: reader.state, cell })}
 </svelte:element>

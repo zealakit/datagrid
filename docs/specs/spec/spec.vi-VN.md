@@ -12,7 +12,7 @@ Zealakit Data Grid áp dụng luồng phụ thuộc một chiều nghiêm ngặt
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid áp dụng luồng phụ thuộc một chiều nghiêm ngặt
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | Engine TypeScript thuần túy gồm 18 thư mục domain được xuất qua subpath (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | Runtime DOM không phụ thuộc framework (`clipboard`, `diagnostics`, `fill`, `grid`, `interaction`, `keyboard`, `selection`, `server`, `shared`, `sizing`, `state`, `tanstack`, `types`) + bộ kiểm thử tuân thủ dùng chung cho adapter (`packages/dom/tests/conformance`). |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Công khai (`1.0.0-beta.1`) | Adapter React chính. `core` và `dom` là `devDependencies` được vendor vào `dist/vendor/{core,dom}` khi đóng gói. |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Công khai (`1.0.0`) | Adapter React chính. `core` và `dom` là `devDependencies` được vendor vào `dist/vendor/{core,dom}` khi đóng gói. |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | Xem Mục 6 | Các adapter anh em dùng chung `dom` và vượt qua `packages/dom/tests/conformance`. |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Thực thi **Quy tắc X36**: quét toàn bộ tệp trong kho lưu trữ (loạ
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine` (`^1.0.0-beta.1`) chỉ được dùng cho điều phối cấp trang, không bao giờ dùng cho tạo kiểu trực quan:
+`@zealakit/ui-engine` (`^1.0.0`) chỉ được dùng cho điều phối cấp trang, không bao giờ dùng cho tạo kiểu trực quan:
 
 | Thành phần gốc | Điểm gọi React | Điểm gọi Adapter anh em | Hành vi & Hợp đồng |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Kết quả lệnh trả về đối tượng trạng thái phân biệt thay v�
   - **Đánh đổi Bàn phím & ARIA**: `Tab`/`Shift+Tab` mặc định kẹp bên trong lưới (`keyboard.tabBehavior: "exit"` là tùy chọn bật thêm); chưa có mô hình năng lực ARIA cho trạng thái vô hiệu hóa.
 - **Phạm vi kiểm thử chưa xác minh / bị giới hạn**:
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.vi-VN.md): Ma trận trình đọc màn hình thủ công (NVDA, JAWS, VoiceOver macOS/iOS, TalkBack) và ma trận IME (Safari/Firefox cho tiếng Nhật, tiếng Trung giản thể, tiếng Hàn, tiếng Việt Telex) đang ở trạng thái `not run`.
-  - [`README.md`](../../../README.md) gốc: Ma trận trình đọc màn hình thủ công và hydration chưa hoàn thiện cho `v1.0.0-beta.1`.
+  - [`README.md`](../../../README.md) gốc: Ma trận trình đọc màn hình thủ công và hydration chưa hoàn thiện cho `v1.0.0`.
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91): Kiểm thử trình duyệt bị bỏ qua trên user agent không phải Chrome (`it.skipIf(!navigator.userAgent.includes("Chrome"))`).
 - **Nút thắt kiến trúc & Trường hợp biên**:
   - **Dựng lại View**: Thêm/xóa/sắp xếp lại hàng trong `updateView({ rows })` sẽ dựng lại các map nội bộ (nhánh nhanh `O(replaced rows)` chỉ áp dụng khi độ dài hàng, ID và thứ tự không đổi).
@@ -217,11 +217,11 @@ Kết quả lệnh trả về đối tượng trạng thái phân biệt thay v�
 
 ## 6. Discrepancies & Follow-ups
 
-Các sai lệch sau đây đã được ghi nhận trong đợt kiểm toán ban đầu và **đã được khắc phục** (chính sách đa adapter `1.0.0-beta.1`):
+Các sai lệch sau đây đã được ghi nhận trong đợt kiểm toán ban đầu và **đã được khắc phục** (chính sách đa adapter `1.0.0`):
 
-1. **`scripts/check-local-engine.ts` so với `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` báo lỗi nếu bất kỳ gói nào đặt `@zealakit/ui-engine` vào `peerDependencies`, mâu thuẫn trực tiếp với `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` và `scripts/validate-package.ts:206-210`, vốn yêu cầu `"@zealakit/ui-engine": "^1.0.0-beta.1"` trong `peerDependencies`. Ngoài ra, `packages/vue`, `packages/svelte` và `packages/vanilla` import `@zealakit/ui-engine` trong `src/` nhưng chỉ liệt kê ở `devDependencies`.
+1. **`scripts/check-local-engine.ts` so với `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` báo lỗi nếu bất kỳ gói nào đặt `@zealakit/ui-engine` vào `peerDependencies`, mâu thuẫn trực tiếp với `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` và `scripts/validate-package.ts:206-210`, vốn yêu cầu `"@zealakit/ui-engine": "^1.0.0"` trong `peerDependencies`. Ngoài ra, `packages/vue`, `packages/svelte` và `packages/vanilla` import `@zealakit/ui-engine` trong `src/` nhưng chỉ liệt kê ở `devDependencies`.
 2. **`scripts/check-engine-usage.ts` so với `packages/dom/src`**: `scripts/check-engine-usage.ts:5` yêu cầu `"dom"` phải import `@zealakit/ui-engine`, nhưng `packages/dom/src` không chứa import `@zealakit/ui-engine` nào.
-3. **Khả năng xuất bản của Vue / Svelte / Vanilla**: `AGENTS.md` (dòng 24, 31, 61) và `.changeset/README.md` mô tả Vue/Svelte là riêng tư/chưa xuất bản và nêu chỉ React có thể xuất bản, trong khi `packages/{vue,svelte,vanilla}/package.json` khai báo `"private": false`, `"version": "1.0.0-beta.1"` và `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` khẳng định Vue và Svelte có thể xuất bản; `scripts/publish.ts:8-13` xuất bản cả bốn adapter; và `artifacts/` chứa các tarball `1.0.0-beta.1.tgz` cho cả bốn gói.
+3. **Khả năng xuất bản của Vue / Svelte / Vanilla**: `AGENTS.md` (dòng 24, 31, 61) và `.changeset/README.md` mô tả Vue/Svelte là riêng tư/chưa xuất bản và nêu chỉ React có thể xuất bản, trong khi `packages/{vue,svelte,vanilla}/package.json` khai báo `"private": false`, `"version": "1.0.0"` và `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` khẳng định Vue và Svelte có thể xuất bản; `scripts/publish.ts:8-13` xuất bản cả bốn adapter; và `artifacts/` chứa các tarball `1.0.0.tgz` cho cả bốn gói.
 4. **Hạn chế lỗi thời trong `README.md` gốc**: `README.md:115-118` tuyên bố không có sẵn sắp xếp, lọc, phân trang, virtualizer, HTML clipboard hoặc fill handle, trái ngược với các module đã triển khai và xuất trong `packages/react/src/index.ts`.
 5. **`DG0012` chưa được tài liệu hóa trong `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` định nghĩa `DG0012` (được ném trong `packages/core/src/view/row-patch.ts:56,63`), bị bỏ sót trong `packages/core/README.md:375-387`.
 6. **Bảng module chưa đầy đủ trong `packages/core/README.md`**: `packages/core/README.md:32-45` liệt kê 12 thư mục domain và bỏ sót 6 thư mục đang hoạt động (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) có mặt trong `packages/core/src/`, `packages/core/package.json` và `scripts/check-domains.ts`.

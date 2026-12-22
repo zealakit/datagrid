@@ -21,8 +21,10 @@ export type ClipboardSerializePolicy = {
   readonly newline?: string;
 };
 
-const DANGEROUS_START = /^[ \t\r\n]*[=+\-@]|^[\t\r\n]/;
-const DANGEROUS_RUN = /^[ \t\r\n=+\-@]+/;
+// oxlint-disable-next-line eslint/no-control-regex -- intentionally guard leading C0 control chars before formula triggers
+const DANGEROUS_START = /^[\s\u0000-\u001f\ufeff]*[=+\-@]|^[\t\r\n]/;
+// oxlint-disable-next-line eslint/no-control-regex -- intentionally strip leading C0 control chars in strip mode
+const DANGEROUS_RUN = /^[\s\u0000-\u001f\ufeff=+\-@]+/;
 const FINITE_NUMERIC_LITERAL = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 const guardedCells = new WeakSet<object>();
 

@@ -25,7 +25,7 @@ here.
 
 ## Current phase guard
 
-Phase 13 is v1.0.0-beta.1 release validation: the React adapter surface is frozen for release
+Phase 13 is v1.0.0 release validation: the React adapter surface is frozen for release
 verification and consumer checks. Do not add product features,
 Vue/Svelte adapters, a built-in virtualization engine, a floating editor layer, a
 disabled/read-only permission system, a fill handle, HTML/rich/Excel clipboard formats,

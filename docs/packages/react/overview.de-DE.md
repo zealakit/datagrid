@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Anforderungen:
 
 - React und React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4` (Barrierefreiheits-Ansagen & Overlay-Schicht)
+- `@zealakit/ui-engine` `^1.0.0` (Barrierefreiheits-Ansagen & Overlay-Schicht)
 - ESM-kompatibler Bundler oder Node-Laufzeitumgebung
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react` und `react-dom` sind als peer dependencies deklariert
 
@@ -66,7 +66,7 @@ Zellwerte und Spaltenköpfe werden als nicht vertrauenswürdige Daten behandelt.
 
 Benutzerdefinierte Renderer (`cell`, `header`, Editoren) sind Ihr eigener Code, halten Sie sich daher an dasselbe Prinzip: Rendern Sie Werte als React children, validieren Sie jede aus Daten erstellte URL (erlauben Sie `https:`/`mailto:` und lehnen Sie `javascript:` ab) und fügen Sie niemals HTML aus Zelldaten ein.
 
-Kopierter Text kann in Tabellenkalkulationen eingefügt werden, die Zellen, die mit `=`, `+`, `-` oder `@` beginnen, als Formeln ausführen könnten. Das vorgefertigte `DataGrid` stellt solchem Text standardmäßig ein Anführungszeichen voran (`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`); Hooks und Base Components verwenden standardmäßig `off` (`createDataGrid({ formulaGuard })`). Zahlen werden niemals verändert und der typisierte Wert bleibt beim internen Kopieren und Einfügen erhalten. Validatoren und Commit-Handler erhalten ein `AbortSignal` (`context.signal`), das abbricht, wenn der Entwurf ersetzt, die Sitzung beendet oder das Grid verworfen wird, sodass Netzwerkaufrufe abgebrochen werden können. Kopieren, Ausschneiden und Einfügen sind begrenzt (standardmäßig 100 000 Zellen) und melden `too-large`.
+Kopierter Text kann in Tabellenkalkulationen eingefügt werden, die Zellen, die mit `=`, `+`, `-` oder `@` beginnen, als Formeln ausführen könnten. Das vorgefertigte `DataGrid`, Hooks und Base Components stellen solchem Text standardmäßig ein Anführungszeichen voran (`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`). Zahlen werden niemals verändert und der typisierte Wert bleibt beim internen Kopieren und Einfügen erhalten. Validatoren und Commit-Handler erhalten ein `AbortSignal` (`context.signal`), das abbricht, wenn der Entwurf ersetzt, die Sitzung beendet oder das Grid verworfen wird, sodass Netzwerkaufrufe abgebrochen werden können. Kopieren, Ausschneiden und Einfügen sind begrenzt (standardmäßig 100 000 Zellen) und melden `too-large`.
 
 ## Quick tips for beginners & AI agents
 

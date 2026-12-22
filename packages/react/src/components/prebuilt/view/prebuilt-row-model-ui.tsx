@@ -1,6 +1,14 @@
-import { type ChangeEvent, type ReactElement, type SyntheticEvent, useEffect, useRef } from "react";
+import {
+  type ChangeEvent,
+  type ReactElement,
+  type ReactNode,
+  type SyntheticEvent,
+  useEffect,
+  useRef,
+} from "react";
 import { announce } from "@zealakit/ui-engine";
 import {
+  type DataGridPaginationResult,
   getDataGridFilterInputProps,
   useDataGridColumnFilter,
   useDataGridPagination,
@@ -130,11 +138,13 @@ export function PrebuiltPager({
   previousLabel,
   nextLabel,
   statusLabel,
+  renderPager,
 }: {
   readonly grid: AnyGrid;
   readonly previousLabel: string;
   readonly nextLabel: string;
   readonly statusLabel: (pageNumber: number, pageCount: number) => string;
+  readonly renderPager?: (page: DataGridPaginationResult) => ReactNode;
 }): ReactElement {
   const page = useDataGridPagination(grid);
   const status = statusLabel(page.pageIndex + 1, page.pageCount);
@@ -146,6 +156,10 @@ export function PrebuiltPager({
     spoken.current = status;
     announce(status);
   }, [status]);
+
+  if (renderPager) {
+    return <>{renderPager(page)}</>;
+  }
 
   return (
     <nav className="data-grid-simple__pager" aria-label={status}>

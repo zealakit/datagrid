@@ -1,3 +1,4 @@
+import type { ButtonHTMLAttributes } from 'react';
 import type { CellAlignment } from '@zealakit/datagrid/cell-alignment';
 import type { CellAlignmentEntry } from '@zealakit/datagrid/cell-alignment';
 import type { CellHorizontalAlign } from '@zealakit/datagrid/cell-alignment';
@@ -5,20 +6,27 @@ import type { CellVerticalAlign } from '@zealakit/datagrid/cell-alignment';
 import type { ChangeEvent } from 'react';
 import type { ClipboardEventHandler } from 'react';
 import type { ComponentType } from 'react';
+import { computePaginationSnapshot } from '@zealakit/datagrid/row-model';
 import type { CSSProperties } from 'react';
 import { ElementType } from 'react';
 import { ForwardRefExoticComponent } from 'react';
+import { getPaginationRange } from '@zealakit/datagrid/row-model';
 import { HTMLAttributes } from 'react';
 import type { KeyboardEvent as KeyboardEvent_2 } from 'react';
 import type { KeyboardEventHandler } from 'react';
+import type { LiHTMLAttributes } from 'react';
 import type { MouseEvent as MouseEvent_2 } from 'react';
 import type { MouseEventHandler } from 'react';
+import type { PaginationRangeItem } from '@zealakit/datagrid/row-model';
+import type { PaginationRangeOptions } from '@zealakit/datagrid/row-model';
+import type { PaginationSnapshot } from '@zealakit/datagrid/row-model';
 import type { PointerEvent as PointerEvent_2 } from 'react';
 import type { PointerEventHandler } from 'react';
 import type { ReactElement } from 'react';
 import { ReactNode } from 'react';
-import type { RefAttributes } from 'react';
+import { RefAttributes } from 'react';
 import type { RefObject } from 'react';
+import type { SelectHTMLAttributes } from 'react';
 
 /** `filterValue` is `[min, max]` (inclusive; `null` leaves a side open). Numbers and dates. */
 export declare function between(cellValue: unknown, filterValue: unknown): boolean;
@@ -41,6 +49,8 @@ export declare function compareNumber(a: unknown, b: unknown): number;
 
 /** Natural text order via `Intl.Collator` (numeric, so "item 2" < "item 10"). */
 export declare function compareText(a: unknown, b: unknown, locale?: string): number;
+
+export { computePaginationSnapshot }
 
 /**
  * Creates one adapter-owned grid instance. The implementation is the framework-free runtime shared by
@@ -1335,7 +1345,7 @@ export declare type DataGridExtendRangeResult<TRowId, TColumnId> = DataGridRange
  * Capability-backed behavior (selection, editing, clipboard, history) is fixed
  * when the supplied instance is created.
  */
-export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle" | "virtualization" | "export">;
+export declare type DataGridExternalFeatures = Pick<DataGridFeatures, "columnResizing" | "rowResizing" | "rowHeaders" | "filtering" | "pagination" | "grouping" | "columns" | "rowSelection" | "rowDetail" | "pinnedRows" | "rowOperations" | "fillHandle" | "virtualization" | "export">;
 
 export declare type DataGridExternalInstanceProps<TRow, TRowId> = {
     /** The application-owned instance rendered by this component. */
@@ -2435,8 +2445,7 @@ export declare type DataGridOptions<TRow, TRowId, TColumnId> = {
      * `validateCellChange` when both are set.
      */
     /**
-     * Guards copied text against spreadsheet formula injection. Defaults to `off` for hooks and Base
-     * Components; the Prebuilt `DataGrid` defaults to `prefix-quote`.
+     * Guards copied text against spreadsheet formula injection. Defaults to `prefix-quote`.
      */
     readonly formulaGuard?: DataGridFormulaGuard;
     readonly validateCellChanges?: (changes: readonly DataGridCellChange<TRow, TRowId, TColumnId>[], context: DataGridOperationContext) => readonly DataGridCellChangeError<TRowId, TColumnId>[] | Promise<readonly DataGridCellChangeError<TRowId, TColumnId>[]>;
@@ -2496,6 +2505,8 @@ export declare type DataGridPaginationFeatures = {
     readonly rowCount?: number;
     /** Render the default pager. Defaults to `true`. */
     readonly pager?: boolean;
+    /** Custom pager renderer overriding the default UI while reusing grid pagination state. */
+    readonly renderPager?: (page: DataGridPaginationResult) => ReactNode;
     /** Pager labels (app-owned text). */
     readonly previousLabel?: string;
     readonly nextLabel?: string;
@@ -3794,6 +3805,8 @@ export declare function getDataGridTreeRowProps<TRowId = unknown>(grid: DataGrid
     readonly toggle: () => void;
 } | undefined;
 
+export { getPaginationRange }
+
 export declare const Grid: <TRow, TRowId, TColumnId>(props: GridProps<TRow, TRowId, TColumnId> & RefAttributes<HTMLElement>) => ReactElement;
 
 export declare const GridBody: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML"> & {
@@ -4029,8 +4042,127 @@ export declare function isNotEmpty(cellValue: unknown): boolean;
 
 export declare function notEquals(cellValue: unknown, filterValue: unknown): boolean;
 
+export declare const Pagination: {
+    Root: ForwardRefExoticComponent<HTMLAttributes<HTMLElement> & {
+    readonly value: PaginationController;
+    } & RefAttributes<HTMLElement>>;
+    First: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    readonly disabled?: boolean;
+    } & RefAttributes<HTMLButtonElement>>;
+    Prev: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    readonly disabled?: boolean;
+    } & RefAttributes<HTMLButtonElement>>;
+    Next: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    readonly disabled?: boolean;
+    } & RefAttributes<HTMLButtonElement>>;
+    Last: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    readonly disabled?: boolean;
+    } & RefAttributes<HTMLButtonElement>>;
+    List: ForwardRefExoticComponent<PaginationListProps & RefAttributes<HTMLUListElement>>;
+    Item: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    /** 1-based page number represented by this button. */
+    readonly page: number;
+    readonly disabled?: boolean;
+    } & RefAttributes<HTMLButtonElement>>;
+    Ellipsis: ForwardRefExoticComponent<PaginationEllipsisProps & RefAttributes<HTMLLIElement>>;
+    PageSize: ForwardRefExoticComponent<Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange" | "value"> & {
+    readonly options?: readonly number[];
+    readonly onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
+    } & RefAttributes<HTMLSelectElement>>;
+    Summary: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+    readonly children?: (snapshot: PaginationController) => ReactNode;
+    } & RefAttributes<HTMLSpanElement>>;
+};
+
 /** Pagination as the last pipeline stage: slices the filtered, sorted, flattened rows. */
 export declare function pagination<TRow = unknown, TRowId = unknown, TColumnId = string>(options?: DataGridPaginationOptions): DataGridModule<TRow, TRowId, TColumnId, DataGridPaginationApi, DataGridPaginationState>;
+
+export declare type PaginationController = PaginationSnapshot & {
+    readonly setPage: (page: number) => void;
+    readonly setPageSize: (pageSize: number) => void;
+    readonly nextPage: () => void;
+    readonly prevPage: () => void;
+    readonly firstPage: () => void;
+    readonly lastPage: () => void;
+};
+
+/** Decorative gap marker inside `<Pagination.List>`. */
+export declare const PaginationEllipsis: ForwardRefExoticComponent<PaginationEllipsisProps & RefAttributes<HTMLLIElement>>;
+
+export declare type PaginationEllipsisProps = LiHTMLAttributes<HTMLLIElement>;
+
+export declare const PaginationFirst: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+readonly disabled?: boolean;
+} & RefAttributes<HTMLButtonElement>>;
+
+/** Single page button exposing `aria-current="page"`, `data-active`, and `data-disabled`. */
+export declare const PaginationItem: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+/** 1-based page number represented by this button. */
+readonly page: number;
+readonly disabled?: boolean;
+} & RefAttributes<HTMLButtonElement>>;
+
+export declare type PaginationItemProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    /** 1-based page number represented by this button. */
+    readonly page: number;
+    readonly disabled?: boolean;
+};
+
+export declare const PaginationLast: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+readonly disabled?: boolean;
+} & RefAttributes<HTMLButtonElement>>;
+
+/** List container adding ArrowLeft/ArrowRight/Home/End focus navigation across page items. */
+export declare const PaginationList: ForwardRefExoticComponent<PaginationListProps & RefAttributes<HTMLUListElement>>;
+
+export declare type PaginationListProps = HTMLAttributes<HTMLUListElement>;
+
+export declare type PaginationNavButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+    readonly disabled?: boolean;
+};
+
+export declare const PaginationNext: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+readonly disabled?: boolean;
+} & RefAttributes<HTMLButtonElement>>;
+
+/** Unstyled `<select>` wired to `ctx.pageSize` and `ctx.setPageSize`. */
+export declare const PaginationPageSize: ForwardRefExoticComponent<Omit<SelectHTMLAttributes<HTMLSelectElement>, "onChange" | "value"> & {
+readonly options?: readonly number[];
+readonly onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
+} & RefAttributes<HTMLSelectElement>>;
+
+export declare type PaginationPageSizeProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "value" | "onChange"> & {
+    readonly options?: readonly number[];
+    readonly onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
+};
+
+export declare const PaginationPrev: ForwardRefExoticComponent<Omit<ButtonHTMLAttributes<HTMLButtonElement>, "disabled"> & {
+readonly disabled?: boolean;
+} & RefAttributes<HTMLButtonElement>>;
+
+export { PaginationRangeItem }
+
+export { PaginationRangeOptions }
+
+/** Landmark wrapper providing pagination state/actions to compound children. */
+export declare const PaginationRoot: ForwardRefExoticComponent<HTMLAttributes<HTMLElement> & {
+readonly value: PaginationController;
+} & RefAttributes<HTMLElement>>;
+
+export declare type PaginationRootProps = HTMLAttributes<HTMLElement> & {
+    readonly value: PaginationController;
+};
+
+export { PaginationSnapshot }
+
+/** Range summary text (defaults to `"Showing X–Y of Z"`, or `"0 of 0"` when empty). */
+export declare const PaginationSummary: ForwardRefExoticComponent<Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+readonly children?: (snapshot: PaginationController) => ReactNode;
+} & RefAttributes<HTMLSpanElement>>;
+
+export declare type PaginationSummaryProps = Omit<HTMLAttributes<HTMLSpanElement>, "children"> & {
+    readonly children?: (snapshot: PaginationController) => ReactNode;
+};
 
 /**
  * Prints the grid through a hidden iframe holding a plain, non-virtualized `<table>` (all rows of the
@@ -4122,6 +4254,9 @@ export declare type TanStackTableLike<TData> = {
         readonly accessorFn?: (original: TData, index: number) => unknown;
     }[];
 };
+
+/** Adapts a 0-based `useDataGridPagination` result into a 1-based `PaginationController`. */
+export declare function toPaginationController(gridPage: DataGridPaginationResult, options?: PaginationRangeOptions): PaginationController;
 
 /**
  * Tree data over a flat row list with parent pointers. Tree rows are ordinary data rows. Use
@@ -4390,6 +4525,38 @@ export declare function useDataGridView<TRow, TRowId, TColumnId>(grid: DataGridI
  * cancels an edit; the Core session survives and the remounted editor restores focus.
  */
 export declare function useDataGridVirtualizer<TRow, TRowId, TColumnId>(grid: DataGridInstance<TRow, TRowId, TColumnId>, options: DataGridVirtualizerOptions<TRowId, TColumnId>): DataGridVirtualizer<TRowId, TColumnId>;
+
+/**
+ * Standalone headless pagination hook supporting controlled and uncontrolled
+ * modes, client-side slicing, and server-side/async paging without CSS or
+ * fetch assumptions.
+ */
+export declare function usePagination(options: UsePaginationOptions): UsePaginationResult;
+
+export declare type UsePaginationOptions = PaginationRangeOptions & {
+    /** Controlled 1-based page number. */
+    readonly page?: number;
+    /** Initial 1-based page number when uncontrolled. Defaults to `1`. */
+    readonly defaultPage?: number;
+    /** Controlled page size (items per page). */
+    readonly pageSize?: number;
+    /** Initial page size when uncontrolled. Defaults to `25`. */
+    readonly defaultPageSize?: number;
+    /** Total item count across all pages (client array length or server total). */
+    readonly totalItems: number;
+    /**
+     * Behavior when `setPageSize` is called: `"first"` resets to page 1 (default),
+     * `"preserve"` keeps the first visible item on screen.
+     */
+    readonly pageSizeReset?: "first" | "preserve";
+    readonly onPageChange?: (page: number) => void;
+    readonly onPageSizeChange?: (pageSize: number) => void;
+};
+
+export declare type UsePaginationResult = PaginationController & {
+    /** Client-side slice helper using the clamped `[startIndex, endIndex)` range. */
+    readonly slice: <T>(items: readonly T[]) => readonly T[];
+};
 
 /**
  * Result vocabulary helpers. Every command result carries a string `status`:

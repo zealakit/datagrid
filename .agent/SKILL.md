@@ -30,10 +30,10 @@ datagrid/
 ├── skills/                      # Consumer & AI-agent framework skills (datagrid-*.md)
 ├── packages/core/               # Private, framework-agnostic core (18 domains, DOM-free)
 ├── packages/dom/                # Private, framework-free DOM runtime shared by adapters
-├── packages/react/              # Public React 18/19 adapter (v1.0.0-beta.1)
-├── packages/vue/                # Public Vue 3.5+ adapter (v1.0.0-beta.1)
-├── packages/svelte/             # Public Svelte 5 adapter (v1.0.0-beta.1)
-├── packages/vanilla/            # Public Vanilla DOM adapter (v1.0.0-beta.1)
+├── packages/react/              # Public React 18/19 adapter (v1.0.0)
+├── packages/vue/                # Public Vue 3.5+ adapter (v1.0.0)
+├── packages/svelte/             # Public Svelte 5 adapter (v1.0.0)
+├── packages/vanilla/            # Public Vanilla DOM adapter (v1.0.0)
 ├── benchmarks/                  # Core + React browser benchmarks
 ├── .agent/                      # Canonical agent instructions and skills
 │   └── skills/                  # Focused core-development, React, and testing skills
@@ -62,7 +62,7 @@ datagrid/
 7. **Do not expose private core types in public declarations.** The React package's
    `.d.ts` files must not reference `@zealakit/datagrid` or `../core`.
 8. **React stays external.** The React adapter must not bundle React.
-9. **Phase 13 is the v1.0.0-beta.1 release-validation boundary.** The implemented surface is frozen
+9. **Phase 13 is the v1.0.0 release-validation boundary.** The implemented surface is frozen
    for release-candidate validation, external consumer checks, compatibility verification, and
    publishing readiness. Do not add product features, fill handles, HTML/rich/Excel clipboard
    formats, collaborative/persistent/time-travel history, publishing the Vue/Svelte adapters, a built-in
@@ -82,10 +82,10 @@ are `*.test.tsx` in `packages/react/tests/` (helpers in `tests/support/`).
 | ---------------------------- | ------------------------------------------------------------------- | ------- |
 | `@zealakit/datagrid`    | Framework-independent logic (18 domains), vendored into adapters    | No      |
 | `@zealakit/datagrid-dom`     | Framework-free DOM runtime shared by adapters, vendored at pack     | No      |
-| `@zealakit/datagrid-react`   | Public React 18/19 adapter (`v1.0.0-beta.1`)                        | Yes     |
-| `@zealakit/datagrid-vue`     | Public Vue 3.5+ adapter (`v1.0.0-beta.1`)                           | Yes     |
-| `@zealakit/datagrid-svelte`  | Public Svelte 5 adapter (`v1.0.0-beta.1`)                           | Yes     |
-| `@zealakit/datagrid-vanilla` | Public Vanilla DOM adapter (`v1.0.0-beta.1`)                        | Yes     |
+| `@zealakit/datagrid-react`   | Public React 18/19 adapter (`v1.0.0`)                        | Yes     |
+| `@zealakit/datagrid-vue`     | Public Vue 3.5+ adapter (`v1.0.0`)                           | Yes     |
+| `@zealakit/datagrid-svelte`  | Public Svelte 5 adapter (`v1.0.0`)                           | Yes     |
+| `@zealakit/datagrid-vanilla` | Public Vanilla DOM adapter (`v1.0.0`)                        | Yes     |
 
 ### Core packaging rules
 
@@ -115,7 +115,7 @@ React adapter, Phase 6 implements virtualization-aware focus/editing, Phase 7 im
 accessibility/focus polish, Phase 8 implements range selection, Phase 9 implements clipboard
 copy/cut/paste, Phase 10 implements operation history, Phase 11 adds performance benchmarks and targeted
 optimizations, and Phase 12 prepared documentation, examples, package validation, CI, and
-release readiness; Phase 13 validates the v1.0.0-beta.1 artifact and consumer experience. Vue/Svelte, a built-in virtualizer, a disabled/read-only system,
+release readiness; Phase 13 validates the v1.0.0 artifact and consumer experience. Vue/Svelte, a built-in virtualizer, a disabled/read-only system,
 collaborative/persistent history, and a floating editor layer remain future work.
 
 Read the package document that matches the change:

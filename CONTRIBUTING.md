@@ -55,7 +55,7 @@ Start with [AGENTS.md](https://github.com/zealakit/datagrid/blob/main/AGENTS.md)
 
 ## Changesets
 
-All four framework adapters (`@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla`) are publishable (`v1.0.0-beta.1`). Add a changeset for user-visible changes:
+All four framework adapters (`@zealakit/datagrid-react`, `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla`) are publishable (`v1.0.0`). Add a changeset for user-visible changes:
 
 ```bash
 pnpm changeset

@@ -46,26 +46,32 @@ export function fromTanStackTable<TData extends object>(
   options: TanStackGridOptions<TData> = {},
 ): TanStackGridBinding<TData> {
   const { getValue, columns: extras, ...rest } = options;
-  const ids = new WeakMap<object, string>();
+  let currentIds: string[] = [];
   let columnKey = "";
 
-  const rowsOf = (): TData[] =>
-    table.getRowModel().rows.map((row) => {
-      ids.set(row.original, row.id);
+  const rowsOf = (): TData[] => {
+    const modelRows = table.getRowModel().rows;
+    currentIds = modelRows.map((row) => row.id);
 
-      return row.original;
-    });
+    return modelRows.map((row) => row.original);
+  };
   const columnsOf = (): DataGridColumn<TData, string, string>[] =>
-    table.getVisibleLeafColumns().map((column) => ({
-      id: column.id,
-      getValue: (original: TData) =>
-        (column.accessorFn
-          ? column.accessorFn(original, 0)
-          : getValue
-            ? getValue(original, column.id)
-            : (original as Record<string, unknown>)[column.id]) as DataGridCellValue,
-      ...(extras?.[column.id] ?? {}),
-    }));
+    table.getVisibleLeafColumns().map((column) => {
+      const extra = extras && Object.hasOwn(extras, column.id) ? extras[column.id] : undefined;
+
+      return {
+        getValue: (original: TData) =>
+          (column.accessorFn
+            ? column.accessorFn(original, 0)
+            : getValue
+              ? getValue(original, column.id)
+              : Object.hasOwn(original, column.id)
+                ? (original as Record<string, unknown>)[column.id]
+                : undefined) as DataGridCellValue,
+        ...extra,
+        id: column.id,
+      };
+    });
 
   const initialColumns = columnsOf();
 
@@ -75,7 +81,7 @@ export function fromTanStackTable<TData extends object>(
     ...(rest as object),
     rows: rowsOf(),
     columns: initialColumns,
-    getRowId: (row) => ids.get(row) as string,
+    getRowId: (_row, index) => currentIds[index] as string,
   } as DataGridOptions<TData, string, string>);
 
   return {

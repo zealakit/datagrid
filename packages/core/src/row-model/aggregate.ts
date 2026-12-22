@@ -36,38 +36,41 @@ function numbers(values: readonly unknown[]): number[] {
  * `NaN`); `min`/`max` also work on text and dates. An empty input gives `null`, except `sum` and
  * the counts which give `0`.
  */
-export const BUILTIN_AGGREGATES: Readonly<Record<AggregateName, AggregateFn>> = Object.freeze({
-  sum: (values) => numbers(values).reduce((total, n) => total + n, 0),
-  avg(values) {
-    const list = numbers(values);
+export const BUILTIN_AGGREGATES: Readonly<Record<AggregateName, AggregateFn>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<AggregateName, AggregateFn>, {
+    sum: (values: readonly unknown[]) => numbers(values).reduce((total, n) => total + n, 0),
+    avg(values: readonly unknown[]) {
+      const list = numbers(values);
 
-    return list.length === 0 ? null : list.reduce((total, n) => total + n, 0) / list.length;
-  },
-  min(values) {
-    let best: unknown = null;
+      return list.length === 0 ? null : list.reduce((total, n) => total + n, 0) / list.length;
+    },
+    min(values: readonly unknown[]) {
+      let best: unknown = null;
 
-    for (const value of values) {
-      if (!isMissing(value) && (best === null || autoCompare(value, best) < 0)) {
-        best = value;
+      for (const value of values) {
+        if (!isMissing(value) && (best === null || autoCompare(value, best) < 0)) {
+          best = value;
+        }
       }
-    }
 
-    return best;
-  },
-  max(values) {
-    let best: unknown = null;
+      return best;
+    },
+    max(values: readonly unknown[]) {
+      let best: unknown = null;
 
-    for (const value of values) {
-      if (!isMissing(value) && (best === null || autoCompare(value, best) > 0)) {
-        best = value;
+      for (const value of values) {
+        if (!isMissing(value) && (best === null || autoCompare(value, best) > 0)) {
+          best = value;
+        }
       }
-    }
 
-    return best;
-  },
-  count: (values) => values.filter((value) => !isMissing(value)).length,
-  countDistinct: (values) => new Set(values.filter((value) => !isMissing(value))).size,
-});
+      return best;
+    },
+    count: (values: readonly unknown[]) => values.filter((value) => !isMissing(value)).length,
+    countDistinct: (values: readonly unknown[]) =>
+      new Set(values.filter((value) => !isMissing(value))).size,
+  }),
+);
 
 export function resolveAggregate<TRow>(
   aggregate: string | AggregateFn<TRow> | undefined,
@@ -76,7 +79,7 @@ export function resolveAggregate<TRow>(
     return aggregate;
   }
 
-  return aggregate === undefined
-    ? undefined
-    : (BUILTIN_AGGREGATES as Record<string, AggregateFn>)[aggregate];
+  return aggregate !== undefined && Object.hasOwn(BUILTIN_AGGREGATES, aggregate)
+    ? (BUILTIN_AGGREGATES as Record<string, AggregateFn>)[aggregate]
+    : undefined;
 }

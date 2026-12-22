@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **Produkt:** Zealakit Data Grid (`zealakit-datagrid` / Zealagrid)
-- **Primäres öffentliches Paket:** `@zealakit/datagrid-react` (`v1.0.0-beta.1`, MIT-Lizenz, ESM, `"sideEffects": false`)
+- **Primäres öffentliches Paket:** `@zealakit/datagrid-react` (`v1.0.0`, MIT-Lizenz, ESM, `"sideEffects": false`)
 - **Eingebettete private Pakete (vendored):** `@zealakit/datagrid`, `@zealakit/datagrid-dom` (werden beim Packen in `dist/vendor/{core,dom}` eingebettet; niemals separat veröffentlicht)
 - **Geschwister-Adapterpakete:** `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla` (siehe Abschnitt 8 zum Veröffentlichungsstatus)
-- **Erforderliche Peer-Abhängigkeiten:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`)
+- **Erforderliche Peer-Abhängigkeiten:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0`)
 - **Runtime- & Workspace-Baseline:** Node `>=22.12.0`, `pnpm@12.14.0`, reiner TypeScript-Quellcode (`^7.0.2`)
-- **Release-Lebenszyklusphase:** **Phase 13 — Release-Candidate-Validierung `v1.0.0-beta.1`** (Prerelease-Modus aktiv in [`.changeset/pre.json`](../../../.changeset/pre.json) mit `"tag": "beta"`).
+- **Release-Lebenszyklusphase:** **Phase 13 — Release-Candidate-Validierung `v1.0.0`** (Prerelease-Modus aktiv in [`.changeset/pre.json`](../../../.changeset/pre.json) mit `"tag": "beta"`).
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid ist ein **Headless-First-, tabellenkalkulationsfähiges React
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| Im Umfang (`v1.0.0-beta.1`) | Explizit zurückgestellt / Außerhalb des Umfangs |
+| Im Umfang (`v1.0.0`) | Explizit zurückgestellt / Außerhalb des Umfangs |
 | --- | --- |
 | Öffentliches Drei-Schichten-API `@zealakit/datagrid-react` + eingebettete `core` & `dom` | Veröffentlichung von `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte` (gemäß `AGENTS.md` / `.changeset/README.md`; siehe Abschnitt 8) |
 | TSV-Zwischenablage + DOM-freies HTML-`<table>`-Subset (`parseClipboardHtml` / `serializeClipboardHtml`) | Proprietäre binäre/XML-Zwischenablageformate von Rich/Excel; eingebauter XLSX-Dateischreiber (Apps nutzen `getDataGridExportMatrix`) |
@@ -136,7 +136,7 @@ Alle Prüfungen im Root-[`package.json`](../../../package.json) müssen vor dem 
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **Manuelle Screenreader- & IME-Matrix nicht ausgeführt:** [`docs/specs/a11y-matrix/a11y-matrix.de-DE.md`](../a11y-matrix/a11y-matrix.de-DE.md) listet NVDA, JAWS, VoiceOver (macOS/iOS), TalkBack sowie Safari/Firefox CJK + vietnamesische Telex-IME-Szenarien mit Status `not run`.
-- **Hydration-Matrix unvollständig:** Das Root-[`README.md`](../../../README.md) dokumentiert, dass manuelle Screenreader- und SSR-Hydration-Matrizen für `v1.0.0-beta.1` nicht abgeschlossen sind.
+- **Hydration-Matrix unvollständig:** Das Root-[`README.md`](../../../README.md) dokumentiert, dass manuelle Screenreader- und SSR-Hydration-Matrizen für `v1.0.0` nicht abgeschlossen sind.
 - **Chrome-beschränkter Browser-Test:** `packages/react/tests/browser/grid.browser.test.tsx:91` verwendet `it.skipIf(!navigator.userAgent.includes("Chrome"))`.
 - **Tastatur- & Zeiger-Abwägungen:** `Tab`/`Shift+Tab` bleiben standardmäßig im Grid gefangen (`tabBehavior: "exit"` ist Opt-in); Auto-Scroll beim Zeigerziehen ist Opt-in über `useDataGridAutoScroll`.
 
@@ -144,11 +144,11 @@ Alle Prüfungen im Root-[`package.json`](../../../package.json) müssen vor dem 
 
 ## 8. Discrepancies & Follow-ups
 
-Die folgenden Abweichungen wurden bei der Erstprüfung festgestellt und **wurden behoben** (Multi-Adapter-`1.0.0-beta.1`-Richtlinie):
+Die folgenden Abweichungen wurden bei der Erstprüfung festgestellt und **wurden behoben** (Multi-Adapter-`1.0.0`-Richtlinie):
 
 1. **`scripts/check-local-engine.ts` vs. `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` schlägt fehl, wenn ein Paket `@zealakit/ui-engine` in `peerDependencies` aufführt, was direkt `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` und `scripts/validate-package.ts:206-210` (die `@zealakit/ui-engine` in `peerDependencies` verlangen) widerspricht. Zudem importieren `packages/vue`, `packages/svelte` und `packages/vanilla` `@zealakit/ui-engine` in `src/`, führen es aber nur in `devDependencies` statt in `peerDependencies` auf.
 2. **`scripts/check-engine-usage.ts` verlangt `@zealakit/ui-engine` in `packages/dom/src`**: `scripts/check-engine-usage.ts:5` nimmt `"dom"` in `REQUIRED_PACKAGES` auf, obwohl `packages/dom/src` null `@zealakit/ui-engine`-Imports enthält.
-3. **Veröffentlichbarkeit der Vue- / Svelte- / Vanilla-Adapter**: `AGENTS.md` (Zeilen 24, 31, 61) und `.changeset/README.md` geben an, dass nur `@zealakit/datagrid-react` veröffentlichbar ist, während Vue/Svelte privat/unveröffentlicht seien; dagegen setzen `packages/{vue,svelte,vanilla}/package.json` `"private": false`, `"version": "1.0.0-beta.1"` und `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` verlangt, dass Vue und Svelte veröffentlichbar sind; `scripts/publish.ts:8-13` paketiert/veröffentlicht alle vier Adapter; und `artifacts/` enthält `1.0.0-beta.1.tgz`-Tarballs für alle vier.
+3. **Veröffentlichbarkeit der Vue- / Svelte- / Vanilla-Adapter**: `AGENTS.md` (Zeilen 24, 31, 61) und `.changeset/README.md` geben an, dass nur `@zealakit/datagrid-react` veröffentlichbar ist, während Vue/Svelte privat/unveröffentlicht seien; dagegen setzen `packages/{vue,svelte,vanilla}/package.json` `"private": false`, `"version": "1.0.0"` und `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` verlangt, dass Vue und Svelte veröffentlichbar sind; `scripts/publish.ts:8-13` paketiert/veröffentlicht alle vier Adapter; und `artifacts/` enthält `1.0.0.tgz`-Tarballs für alle vier.
 4. **Abschnitt „Scope and limitations“ im Root-`README.md` hinkt den implementierten Features hinterher**: `README.md:115-118` besagt, es gebe keine eingebaute Sortierung, Filterung, Paginierung, Virtualizer, HTML-Zwischenablage oder Ausfüllgriff, obwohl all diese in `packages/react/src/index.ts` implementiert und exportiert sind.
 5. **Fehlercode `DG0012` fehlt in `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` definiert `DG0012` (ungültige Zeilen-Patch-Reihenfolge, geworfen in `packages/core/src/view/row-patch.ts:56,63`), aber `packages/core/README.md:375-387` endet bei `DG0011`.
 6. **Modultabelle in `packages/core/README.md` ist unvollständig**: `packages/core/README.md:32-45` dokumentiert 12 Domain-Ordner und lässt 6 aktive Ordner (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) aus, die in `packages/core/src/`, `packages/core/package.json` und `scripts/check-domains.ts` vorhanden sind.

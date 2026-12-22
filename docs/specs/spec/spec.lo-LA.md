@@ -12,7 +12,7 @@ Zealakit Data Grid ບັງຄັບໃຊ້ກະແສການເພິ່�
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid ບັງຄັບໃຊ້ກະແສການເພິ່�
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | ເອັນຈິນ TypeScript ບໍລິສຸດໃນ 18 ໂຟນເດີໂດເມນທີ່ສົ່ງອອກຜ່ານ subpath (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | DOM runtime ທີ່ບໍ່ຂຶ້ນກັບ framework (`clipboard`, `diagnostics`, `fill`, `grid`, `interaction`, `keyboard`, `selection`, `server`, `shared`, `sizing`, `state`, `tanstack`, `types`) + ຊຸດທົດສອບຄວາມສອດຄ່ອງຮ່ວມກັນຂອງ adapter (`packages/dom/tests/conformance`). |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | ສາທາລະນະ (`1.0.0-beta.1`) | React adapter ຫຼັກ. `core` ແລະ `dom` ເປັນ `devDependencies` ທີ່ຖືກ vendor ເຂົ້າໄປໃນ `dist/vendor/{core,dom}` ຕອນແພັກ. |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | ສາທາລະນະ (`1.0.0`) | React adapter ຫຼັກ. `core` ແລະ `dom` ເປັນ `devDependencies` ທີ່ຖືກ vendor ເຂົ້າໄປໃນ `dist/vendor/{core,dom}` ຕອນແພັກ. |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | ເບິ່ງພາກທີ 6 | Adapter ພີ່ນ້ອງທີ່ໃຊ້ `dom` ຮ່ວມກັນ ແລະ ຜ່ານ `packages/dom/tests/conformance`. |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Zealakit Data Grid ບັງຄັບໃຊ້ກະແສການເພິ່�
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine` (`^1.0.0-beta.1`) ຖືກໃຊ້ສະເພາະສຳລັບການປະສານງານລະດັບໜ້າເທົ່ານັ້ນ, ບໍ່ເຄີຍໃຊ້ສຳລັບການຈັດຮູບແບບພາບ:
+`@zealakit/ui-engine` (`^1.0.0`) ຖືກໃຊ້ສະເພາະສຳລັບການປະສານງານລະດັບໜ້າເທົ່ານັ້ນ, ບໍ່ເຄີຍໃຊ້ສຳລັບການຈັດຮູບແບບພາບ:
 
 | ອົງປະກອບພື້ນຖານ | ຈຸດເອີ້ນ React | ຈຸດເອີ້ນ Adapter ພີ່ນ້ອງ | ພຶດຕິກຳ ແລະ ສັນຍາ |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Core ໂຍນ `GridError` (ຫຼື `GridRangeError` ສຳລັບການ�
   - **ຂໍ້ແລກປ່ຽນ Keyboard & ARIA**: `Tab`/`Shift+Tab` ຖືກກັກໄວ້ພາຍໃນຕາຕະລາງຕາມຄ່າເລີ່ມຕົ້ນ (`keyboard.tabBehavior: "exit"` ເປັນຕົວເລືອກເປີດໃຊ້); ຍັງບໍ່ມີໂມເດວຄວາມສາມາດ ARIA ສຳລັບສະຖານະ disabled.
 - **ຂອບເຂດການທົດສອບທີ່ຍັງບໍ່ໄດ້ຢືນຢັນ / ຖືກຈຳກັດ**:
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.lo-LA.md): ຕາຕະລາງຕົວອ່ານໜ້າຈໍດ້ວຍມື (NVDA, JAWS, VoiceOver macOS/iOS, TalkBack) ແລະ ຕາຕະລາງ IME (Safari/Firefox ສຳລັບພາສາຍີ່ປຸ່ນ, ຈີນຕົວຫຍໍ້, ເກົາຫຼີ, ຫວຽດນາມ Telex) ຢູ່ໃນສະຖານະ `not run`.
-  - [`README.md`](../../../README.md) ຮາກ: ຕາຕະລາງຕົວອ່ານໜ້າຈໍດ້ວຍມື ແລະ hydration ຍັງບໍ່ສົມບູນສຳລັບ `v1.0.0-beta.1`.
+  - [`README.md`](../../../README.md) ຮາກ: ຕາຕະລາງຕົວອ່ານໜ້າຈໍດ້ວຍມື ແລະ hydration ຍັງບໍ່ສົມບູນສຳລັບ `v1.0.0`.
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91): ການທົດສອບ browser ຖືກຂ້າມໃນ user agent ທີ່ບໍ່ແມ່ນ Chrome (`it.skipIf(!navigator.userAgent.includes("Chrome"))`).
 - **ຂໍ້ຈຳກັດດ້ານສະຖາປັດຕະຍະກຳ & ກໍລະນີຂອບ**:
   - **ການສ້າງ View ຄືນໃໝ່**: ການເພີ່ມ/ລຶບ/ຈັດລຽງແຖວໃໝ່ໃນ `updateView({ rows })` ຈະສ້າງ map ພາຍໃນຄືນໃໝ່ (ເສັ້ນທາງໄວ `O(replaced rows)` ໃຊ້ໄດ້ສະເພາະເມື່ອຄວາມຍາວແຖວ, ID ແລະ ລຳດັບບໍ່ປ່ຽນແປງ).
@@ -217,11 +217,11 @@ Core ໂຍນ `GridError` (ຫຼື `GridRangeError` ສຳລັບການ�
 
 ## 6. Discrepancies & Follow-ups
 
-ຄວາມບໍ່ກົງກັນຕໍ່ໄປນີ້ຖືກພົບເຫັນໃນລະຫວ່າງການກວດສອບເບື້ອງຕົ້ນ ແລະ **ໄດ້ຮັບການແກ້ໄຂແລ້ວ** (ນະໂຍບາຍຫຼາຍ adapter `1.0.0-beta.1`):
+ຄວາມບໍ່ກົງກັນຕໍ່ໄປນີ້ຖືກພົບເຫັນໃນລະຫວ່າງການກວດສອບເບື້ອງຕົ້ນ ແລະ **ໄດ້ຮັບການແກ້ໄຂແລ້ວ** (ນະໂຍບາຍຫຼາຍ adapter `1.0.0`):
 
-1. **`scripts/check-local-engine.ts` ທຽບກັບ `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` ລົ້ມເຫຼວຖ້າແພັກເກດໃດວາງ `@zealakit/ui-engine` ໃນ `peerDependencies`, ເຊິ່ງຂັດແຍ່ງໂດຍກົງກັບ `packages/react/package.json:54`, `.changeset/ui-engine-peer.md`, ແລະ `scripts/validate-package.ts:206-210`, ທີ່ຕ້ອງການ `"@zealakit/ui-engine": "^1.0.0-beta.1"` ໃນ `peerDependencies`. ນອກຈາກນີ້, `packages/vue`, `packages/svelte`, ແລະ `packages/vanilla` import `@zealakit/ui-engine` ໃນ `src/` ແຕ່ລະບຸໄວ້ສະເພາະໃນ `devDependencies`.
+1. **`scripts/check-local-engine.ts` ທຽບກັບ `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` ລົ້ມເຫຼວຖ້າແພັກເກດໃດວາງ `@zealakit/ui-engine` ໃນ `peerDependencies`, ເຊິ່ງຂັດແຍ່ງໂດຍກົງກັບ `packages/react/package.json:54`, `.changeset/ui-engine-peer.md`, ແລະ `scripts/validate-package.ts:206-210`, ທີ່ຕ້ອງການ `"@zealakit/ui-engine": "^1.0.0"` ໃນ `peerDependencies`. ນອກຈາກນີ້, `packages/vue`, `packages/svelte`, ແລະ `packages/vanilla` import `@zealakit/ui-engine` ໃນ `src/` ແຕ່ລະບຸໄວ້ສະເພາະໃນ `devDependencies`.
 2. **`scripts/check-engine-usage.ts` ທຽບກັບ `packages/dom/src`**: `scripts/check-engine-usage.ts:5` ຕ້ອງການໃຫ້ `"dom"` import `@zealakit/ui-engine`, ແຕ່ `packages/dom/src` ບໍ່ມີການ import `@zealakit/ui-engine` ໃດໆ.
-3. **ຄວາມສາມາດໃນການເຜີຍແຜ່ຂອງ Vue / Svelte / Vanilla**: `AGENTS.md` (ແຖວ 24, 31, 61) ແລະ `.changeset/README.md` ອະທິບາຍ Vue/Svelte ວ່າເປັນສ່ວນຕົວ/ຍັງບໍ່ເຜີຍແຜ່ ແລະ ລະບຸວ່າມີແຕ່ React ເທົ່ານັ້ນທີ່ເຜີຍແຜ່ໄດ້, ໃນຂະນະທີ່ `packages/{vue,svelte,vanilla}/package.json` ປະກາດ `"private": false`, `"version": "1.0.0-beta.1"`, ແລະ `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` ຢືນຢັນວ່າ Vue ແລະ Svelte ເຜີຍແຜ່ໄດ້; `scripts/publish.ts:8-13` ເຜີຍແຜ່ທັງສີ່ adapter; ແລະ `artifacts/` ເກັບ tarball `1.0.0-beta.1.tgz` ສຳລັບທັງສີ່.
+3. **ຄວາມສາມາດໃນການເຜີຍແຜ່ຂອງ Vue / Svelte / Vanilla**: `AGENTS.md` (ແຖວ 24, 31, 61) ແລະ `.changeset/README.md` ອະທິບາຍ Vue/Svelte ວ່າເປັນສ່ວນຕົວ/ຍັງບໍ່ເຜີຍແຜ່ ແລະ ລະບຸວ່າມີແຕ່ React ເທົ່ານັ້ນທີ່ເຜີຍແຜ່ໄດ້, ໃນຂະນະທີ່ `packages/{vue,svelte,vanilla}/package.json` ປະກາດ `"private": false`, `"version": "1.0.0"`, ແລະ `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` ຢືນຢັນວ່າ Vue ແລະ Svelte ເຜີຍແຜ່ໄດ້; `scripts/publish.ts:8-13` ເຜີຍແຜ່ທັງສີ່ adapter; ແລະ `artifacts/` ເກັບ tarball `1.0.0.tgz` ສຳລັບທັງສີ່.
 4. **ຂໍ້ຈຳກັດທີ່ລ້າສະໄໝໃນ `README.md` ຮາກ**: `README.md:115-118` ອ້າງວ່າບໍ່ມີການຈັດລຽງ, ກັ່ນຕອງ, ແບ່ງໜ້າ, virtualizer, HTML clipboard, ຫຼື fill handle ໃນຕົວ, ເຊິ່ງຂັດແຍ່ງກັບໂມດູນທີ່ຈັດຕັ້ງປະຕິບັດ ແລະ ສົ່ງອອກໃນ `packages/react/src/index.ts`.
 5. **`DG0012` ທີ່ບໍ່ໄດ້ບັນທຶກໄວ້ໃນ `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` ກຳນົດ `DG0012` (ໂຍນໃນ `packages/core/src/view/row-patch.ts:56,63`), ເຊິ່ງຖືກລະເວັ້ນຈາກ `packages/core/README.md:375-387`.
 6. **ຕາຕະລາງໂມດູນທີ່ບໍ່ສົມບູນໃນ `packages/core/README.md`**: `packages/core/README.md:32-45` ລະບຸ 12 ໂຟນເດີໂດເມນ ແລະ ລະເວັ້ນ 6 ໂຟນເດີທີ່ເຄື່ອນໄຫວ (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) ທີ່ມີຢູ່ໃນ `packages/core/src/`, `packages/core/package.json`, ແລະ `scripts/check-domains.ts`.

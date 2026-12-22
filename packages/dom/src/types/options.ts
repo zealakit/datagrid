@@ -75,8 +75,7 @@ export type DataGridOptions<TRow, TRowId, TColumnId> = {
    * `validateCellChange` when both are set.
    */
   /**
-   * Guards copied text against spreadsheet formula injection. Defaults to `off` for hooks and Base
-   * Components; the Prebuilt `DataGrid` defaults to `prefix-quote`.
+   * Guards copied text against spreadsheet formula injection. Defaults to `prefix-quote`.
    */
   readonly formulaGuard?: DataGridFormulaGuard;
   readonly validateCellChanges?: (

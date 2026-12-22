@@ -18,7 +18,7 @@
   aria-orientation="vertical"
   aria-label={label}
   data-grid-column-resize-handle=""
-  {...(nativeButton ? { type: "button" } : {})}
+  {...nativeButton ? { type: "button" } : {}}
   {...rest}
 >
   {@render children?.()}

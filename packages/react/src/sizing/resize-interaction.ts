@@ -95,6 +95,7 @@ export function useResizeInteraction<TRowId, TColumnId>(
         return;
       }
 
+      finish();
       event.preventDefault();
       event.stopPropagation();
 
@@ -229,7 +230,7 @@ export function useResizeInteraction<TRowId, TColumnId>(
       window.addEventListener("blur", handleBlur);
       cleanupRef.current = cleanup;
     },
-    [axis, cancel, commit, start, update],
+    [axis, cancel, commit, finish, start, update],
   );
 
   const onDoubleClick = useCallback<MouseEventHandler<HTMLElement>>(

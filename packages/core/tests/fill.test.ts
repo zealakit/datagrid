@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { inferSeries } from "../src/fill/index.js";
 import { createGridStore } from "../src/grid/index.js";

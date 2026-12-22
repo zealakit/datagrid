@@ -54,7 +54,13 @@ export const DEFAULT_LAYOUT_LIMITS: LayoutLimits = Object.freeze({
 
 const BANNED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-type Context = { readonly limits: LayoutLimits; readonly issues: LayoutIssue[] };
+const MAX_JSON_NODES = 10_000;
+
+type Context = {
+  readonly limits: LayoutLimits;
+  readonly issues: LayoutIssue[];
+  remainingNodes: number;
+};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -150,6 +156,13 @@ function jsonValue(
   path: string,
   depth = 0,
 ): LayoutJson | undefined {
+  context.remainingNodes -= 1;
+  if (context.remainingNodes < 0) {
+    note(context, path, "Value exceeds maximum node budget.");
+
+    return undefined;
+  }
+
   if (value === null || typeof value === "boolean") {
     return value;
   }
@@ -253,6 +266,7 @@ function sanitizeSections(input: Record<string, unknown>, context: Context): Lay
       note(context, "sorting", "Expected a short array.");
     } else {
       const items: { columnId: string; direction: "asc" | "desc" }[] = [];
+      const seenSorting = new Set<string>();
 
       input.sorting.forEach((item, index) => {
         const columnId = isRecord(item)
@@ -264,7 +278,10 @@ function sanitizeSections(input: Record<string, unknown>, context: Context): Lay
           isRecord(item) &&
           (item.direction === "asc" || item.direction === "desc")
         ) {
-          items.push({ columnId, direction: item.direction });
+          if (!seenSorting.has(columnId)) {
+            seenSorting.add(columnId);
+            items.push({ columnId, direction: item.direction });
+          }
         } else {
           note(context, `sorting[${index}]`, "Expected { columnId, direction: 'asc' | 'desc' }.");
         }
@@ -284,6 +301,7 @@ function sanitizeSections(input: Record<string, unknown>, context: Context): Lay
       note(context, "filters", "Expected { columns: [...], global? }.");
     } else {
       const columns: { columnId: string; value: LayoutJson }[] = [];
+      const seenFilterColumns = new Set<string>();
 
       filters.columns.forEach((item, index) => {
         const columnId = isRecord(item)
@@ -293,7 +311,8 @@ function sanitizeSections(input: Record<string, unknown>, context: Context): Lay
           ? jsonValue(item.value, context, `filters.columns[${index}].value`)
           : undefined;
 
-        if (columnId !== null && value !== undefined) {
+        if (columnId !== null && value !== undefined && !seenFilterColumns.has(columnId)) {
+          seenFilterColumns.add(columnId);
           columns.push({ columnId, value });
         }
       });
@@ -355,7 +374,11 @@ export function sanitizeLayoutState(
   input: unknown,
   limits: Partial<LayoutLimits> = {},
 ): SanitizeLayoutResult {
-  const context: Context = { limits: { ...DEFAULT_LAYOUT_LIMITS, ...limits }, issues: [] };
+  const context: Context = {
+    limits: { ...DEFAULT_LAYOUT_LIMITS, ...limits },
+    issues: [],
+    remainingNodes: MAX_JSON_NODES,
+  };
 
   try {
     if (!isRecord(input)) {

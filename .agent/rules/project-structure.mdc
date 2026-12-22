@@ -20,7 +20,7 @@ in `packages/core/README.md` (engine) and `packages/react/README.md` (adapter) b
   `dist/index.d.ts` and must not contain private core imports/paths.
 - Live demos live in `apps/docs/src/examples`. Do not add a separate playground package.
 - The documentation website lives in `apps/docs` (Astro Starlight).
-- Phase 13 is v1.0.0-beta.1 release validation. Do not add product features, fill handles,
+- Phase 13 is v1.0.0 release validation. Do not add product features, fill handles,
   HTML/rich/Excel clipboard formats, collaborative/persistent/time-travel history, Vue/Svelte
   adapters, a built-in virtualizer, a disabled/read-only permission system, a floating editor
   layer, or Phase 14+ work without an explicit request. Do not publish, tag, or deploy. Do not

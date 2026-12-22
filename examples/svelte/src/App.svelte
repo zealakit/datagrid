@@ -321,7 +321,8 @@
           type="button"
           class="showcase-btn"
           onclick={() =>
-            downloadText("zealagrid-svelte-orders.csv", exportDataGridCsv(grid, { bom: true }))}
+            downloadText("zealagrid-svelte-orders.csv", exportDataGridCsv(grid, { bom: true }))
+          }
         >
           Export CSV
         </button>
@@ -331,7 +332,8 @@
           onclick={() =>
             loadDataset(
               mode === "prebuilt" ? prebuiltCount : mode === "benchmark" ? benchmarkCount : 30,
-            )}
+            )
+          }
         >
           Reset
         </button>
@@ -441,13 +443,12 @@
         <code>PageUp</code>/<code>PageDown</code>, <code>Shift+Arrow</code> for ranges.
       </li>
       <li>
-        <strong>Edit &amp; IME:</strong> Press <code>Enter</code>, <code>F2</code>, or type
-        directly (IME/Vietnamese Telex safe); <code>Escape</code> cancels.
+        <strong>Edit &amp; IME:</strong> Press <code>Enter</code>, <code>F2</code>, or type directly
+        (IME/Vietnamese Telex safe); <code>Escape</code> cancels.
       </li>
       <li>
-        <strong>Clipboard &amp; History:</strong> <code>Ctrl/Cmd+C</code>,
-        <code>Ctrl/Cmd+X</code>, <code>Ctrl/Cmd+V</code>, <code>Ctrl/Cmd+Z</code> /
-        <code>Ctrl/Cmd+Y</code>.
+        <strong>Clipboard &amp; History:</strong> <code>Ctrl/Cmd+C</code>, <code>Ctrl/Cmd+X</code>,
+        <code>Ctrl/Cmd+V</code>, <code>Ctrl/Cmd+Z</code> / <code>Ctrl/Cmd+Y</code>.
       </li>
     </ul>
   </footer>

@@ -15,6 +15,28 @@ export {
   GridSelectableColumnHeader,
 } from "./components.js";
 export { DataGridEditor } from "./data-grid-editor.js";
+export {
+  Pagination,
+  PaginationEllipsis,
+  PaginationFirst,
+  PaginationItem,
+  PaginationLast,
+  PaginationList,
+  PaginationNext,
+  PaginationPageSize,
+  PaginationPrev,
+  PaginationRoot,
+  PaginationSummary,
+} from "./pagination.js";
+export type {
+  PaginationEllipsisProps,
+  PaginationItemProps,
+  PaginationListProps,
+  PaginationNavButtonProps,
+  PaginationPageSizeProps,
+  PaginationRootProps,
+  PaginationSummaryProps,
+} from "./pagination.js";
 export type {
   DataGridElementProps,
   GridBodyProps,

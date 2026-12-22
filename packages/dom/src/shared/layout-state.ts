@@ -79,9 +79,16 @@ function toJson(value: unknown, depth = 0): DataGridLayoutJson | undefined {
       return json === undefined ? [] : [json];
     });
   }
-  if (typeof value === "object" && Object.getPrototypeOf(value) === Object.prototype) {
+  if (typeof value === "object") {
+    const proto = Object.getPrototypeOf(value);
+    if (proto !== Object.prototype && proto !== null) {
+      return undefined;
+    }
     const result: Record<string, DataGridLayoutJson> = {};
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") {
+        continue;
+      }
       const json = toJson(item, depth + 1);
       if (json !== undefined) {
         result[key] = json;

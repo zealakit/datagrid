@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **ຜະລິດຕະພັນ:** Zealakit Data Grid (`zealakit-datagrid` / Zealagrid)
-- **ແພັກເກັດສາທາລະນະຫຼັກ:** `@zealakit/datagrid-react` (`v1.0.0-beta.1`, ໃບອະນຸຍາດ MIT, ESM, `"sideEffects": false`)
+- **ແພັກເກັດສາທາລະນະຫຼັກ:** `@zealakit/datagrid-react` (`v1.0.0`, ໃບອະນຸຍາດ MIT, ESM, `"sideEffects": false`)
 - **ແພັກເກັດສ່ວນຕົວທີ່ຝັງໄວ້ (vendored):** `@zealakit/datagrid`, `@zealakit/datagrid-dom` (ຖືກຝັງລົງໃນ `dist/vendor/{core,dom}` ຕອນ pack; ບໍ່ເຄີຍເຜີຍແຜ່ແຍກຕ່າງຫາກ)
 - **ແພັກເກັດອະແດັບເຕີຮ່ວມລະດັບ:** `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla` (ເບິ່ງພາກທີ 8 ສຳລັບສະຖານະການເຜີຍແຜ່)
-- **Peer Dependencies ທີ່ຈຳເປັນ:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`)
+- **Peer Dependencies ທີ່ຈຳເປັນ:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0`)
 - **ພື້ນຖານ Runtime & Workspace:** Node `>=22.12.0`, `pnpm@12.14.0`, ຊອດໂຄ້ດ TypeScript ລ້ວນ (`^7.0.2`)
-- **ໄລຍະວົງຈອນການປ່ອຍ:** **Phase 13 — ການກວດສອບຕົວແທນການປ່ອຍ `v1.0.0-beta.1`** (ໂໝດ prerelease ເປີດໃຊ້ຢູ່ໃນ [`.changeset/pre.json`](../../../.changeset/pre.json) ດ້ວຍ `"tag": "beta"`).
+- **ໄລຍະວົງຈອນການປ່ອຍ:** **Phase 13 — ການກວດສອບຕົວແທນການປ່ອຍ `v1.0.0`** (ໂໝດ prerelease ເປີດໃຊ້ຢູ່ໃນ [`.changeset/pre.json`](../../../.changeset/pre.json) ດ້ວຍ `"tag": "beta"`).
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid ແມ່ນ **React data grid ທີ່ໃຫ້ຄວາມ
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| ໃນຂອບເຂດ (`v1.0.0-beta.1`) | ເລື່ອນອອກໄປຢ່າງຊັດເຈນ / ນອກຂອບເຂດ |
+| ໃນຂອບເຂດ (`v1.0.0`) | ເລື່ອນອອກໄປຢ່າງຊັດເຈນ / ນອກຂອບເຂດ |
 | --- | --- |
 | API ສາທາລະນະສາມຊັ້ນ `@zealakit/datagrid-react` + `core` & `dom` ທີ່ vendored | ການເຜີຍແຜ່ `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte` (ຕາມ `AGENTS.md` / `.changeset/README.md`; ເບິ່ງພາກທີ 8) |
 | ຄລິບບອດ TSV + ຊຸດຍ່ອຍ HTML `<table>` ທີ່ບໍ່ໃຊ້ DOM (`parseClipboardHtml` / `serializeClipboardHtml`) | ຮູບແບບຄລິບບອດ binary/XML ສະເພາະ Rich/Excel; ຕົວຂຽນໄຟລ໌ XLSX ໃນຕົວ (ແອັບໃຊ້ `getDataGridExportMatrix`) |
@@ -136,7 +136,7 @@ Zealakit Data Grid ແມ່ນ **React data grid ທີ່ໃຫ້ຄວາມ
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **ມາຕຣິກສ໌ໂປຣແກຣມອ່ານໜ້າຈໍ ແລະ IME ດ້ວຍມືຍັງບໍ່ໄດ້ແລ່ນ:** [`docs/specs/a11y-matrix/a11y-matrix.lo-LA.md`](../a11y-matrix/a11y-matrix.lo-LA.md) ລາຍງານສະຖານະການຂອງ NVDA, JAWS, VoiceOver (macOS/iOS), TalkBack ແລະ Safari/Firefox CJK + ພາສາຫວຽດນາມ Telex IME ດ້ວຍສະຖານະ `not run`.
-- **ມາຕຣິກສ໌ Hydration ຍັງບໍ່ສົມບູນ:** [`README.md`](../../../README.md) ຢູ່ຮາກບັນທຶກວ່າ ມາຕຣິກສ໌ໂປຣແກຣມອ່ານໜ້າຈໍດ້ວຍມື ແລະ SSR hydration ຍັງບໍ່ສົມບູນສຳລັບ `v1.0.0-beta.1`.
+- **ມາຕຣິກສ໌ Hydration ຍັງບໍ່ສົມບູນ:** [`README.md`](../../../README.md) ຢູ່ຮາກບັນທຶກວ່າ ມາຕຣິກສ໌ໂປຣແກຣມອ່ານໜ້າຈໍດ້ວຍມື ແລະ SSR hydration ຍັງບໍ່ສົມບູນສຳລັບ `v1.0.0`.
 - **ການທົດສອບບຣາວເຊີທີ່ຈຳກັດສະເພາະ Chrome:** `packages/react/tests/browser/grid.browser.test.tsx:91` ໃຊ້ `it.skipIf(!navigator.userAgent.includes("Chrome"))`.
 - **ການແລກປ່ຽນຂອງແປ້ນພິມ ແລະ ຕົວຊີ້:** `Tab`/`Shift+Tab` ຈະຖືກຈຳກັດໄວ້ພາຍໃນຕາຕະລາງຕາມຄ່າເລີ່ມຕົ້ນ (`tabBehavior: "exit"` ເປັນທາງເລືອກ); ການເລື່ອນອັດຕະໂນມັດເມື່ອລາກຕົວຊີ້ເປັນທາງເລືອກຜ່ານ `useDataGridAutoScroll`.
 
@@ -144,11 +144,11 @@ Zealakit Data Grid ແມ່ນ **React data grid ທີ່ໃຫ້ຄວາມ
 
 ## 8. Discrepancies & Follow-ups
 
-ຄວາມບໍ່ກົງກັນຕໍ່ໄປນີ້ໄດ້ຖືກພົບເຫັນໃນລະຫວ່າງການກວດສອບເບື້ອງຕົ້ນ ແລະ **ໄດ້ຮັບການແກ້ໄຂແລ້ວ** (ນະໂຍບາຍຫຼາຍອະແດັບເຕີ `1.0.0-beta.1`):
+ຄວາມບໍ່ກົງກັນຕໍ່ໄປນີ້ໄດ້ຖືກພົບເຫັນໃນລະຫວ່າງການກວດສອບເບື້ອງຕົ້ນ ແລະ **ໄດ້ຮັບການແກ້ໄຂແລ້ວ** (ນະໂຍບາຍຫຼາຍອະແດັບເຕີ `1.0.0`):
 
 1. **`scripts/check-local-engine.ts` ທຽບກັບ `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` ຈະລົ້ມເຫຼວຖ້າແພັກເກັດໃດໜຶ່ງລະບຸ `@zealakit/ui-engine` ໃນ `peerDependencies`, ເຊິ່ງຂັດແຍ້ງໂດຍກົງກັບ `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` ແລະ `scripts/validate-package.ts:206-210` (ທີ່ຕ້ອງການ `@zealakit/ui-engine` ໃນ `peerDependencies`). ນອກຈາກນັ້ນ, `packages/vue`, `packages/svelte` ແລະ `packages/vanilla` import `@zealakit/ui-engine` ໃນ `src/` ແຕ່ລະບຸໄວ້ສະເພາະໃນ `devDependencies`, ບໍ່ແມ່ນ `peerDependencies`.
 2. **`scripts/check-engine-usage.ts` ຕ້ອງການ `@zealakit/ui-engine` ໃນ `packages/dom/src`**: `scripts/check-engine-usage.ts:5` ລວມ `"dom"` ໃນ `REQUIRED_PACKAGES`, ແຕ່ `packages/dom/src` ບໍ່ມີການ import `@zealakit/ui-engine` ເລີຍ.
-3. **ສະຖານະການເຜີຍແຜ່ຂອງອະແດັບເຕີ Vue / Svelte / Vanilla**: `AGENTS.md` (ແຖວ 24, 31, 61) ແລະ `.changeset/README.md` ລະບຸວ່າສະເພາະ `@zealakit/datagrid-react` ເທົ່ານັ້ນທີ່ເຜີຍແຜ່ໄດ້ ໃນຂະນະທີ່ Vue/Svelte ເປັນສ່ວນຕົວ/ບໍ່ເຜີຍແຜ່, ແຕ່ `packages/{vue,svelte,vanilla}/package.json` ຕັ້ງ `"private": false`, `"version": "1.0.0-beta.1"` ແລະ `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` ຢືນຢັນວ່າ Vue ແລະ Svelte ຕ້ອງເຜີຍແຜ່ໄດ້; `scripts/publish.ts:8-13` ຫຸ້ມຫໍ່/ເຜີຍແຜ່ທັງສີ່ອະແດັບເຕີ; ແລະ `artifacts/` ມີ tarballs `1.0.0-beta.1.tgz` ສຳລັບທັງສີ່.
+3. **ສະຖານະການເຜີຍແຜ່ຂອງອະແດັບເຕີ Vue / Svelte / Vanilla**: `AGENTS.md` (ແຖວ 24, 31, 61) ແລະ `.changeset/README.md` ລະບຸວ່າສະເພາະ `@zealakit/datagrid-react` ເທົ່ານັ້ນທີ່ເຜີຍແຜ່ໄດ້ ໃນຂະນະທີ່ Vue/Svelte ເປັນສ່ວນຕົວ/ບໍ່ເຜີຍແຜ່, ແຕ່ `packages/{vue,svelte,vanilla}/package.json` ຕັ້ງ `"private": false`, `"version": "1.0.0"` ແລະ `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` ຢືນຢັນວ່າ Vue ແລະ Svelte ຕ້ອງເຜີຍແຜ່ໄດ້; `scripts/publish.ts:8-13` ຫຸ້ມຫໍ່/ເຜີຍແຜ່ທັງສີ່ອະແດັບເຕີ; ແລະ `artifacts/` ມີ tarballs `1.0.0.tgz` ສຳລັບທັງສີ່.
 4. **ພາກ "Scope and limitations" ໃນ `README.md` ຢູ່ຮາກຫຼ້າຫຼັງກວ່າຄຸນສົມບັດທີ່ພັດທະນາແລ້ວ**: `README.md:115-118` ລະບຸວ່າບໍ່ມີການຈັດລຽງ, ການກັ່ນຕອງ, ການແບ່ງໜ້າ, virtualizer, HTML ຄລິບບອດ ຫຼື ຕົວຈັບການຕື່ມໃນຕົວ, ໃນຂະນະທີ່ທັງໝົດເຫຼົ່ານີ້ຖືກພັດທະນາ ແລະ export ໃນ `packages/react/src/index.ts` ແລ້ວ.
 5. **ລະຫັດຂໍ້ຜິດພາດ `DG0012` ຂາດຫາຍໄປຈາກ `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` ກຳນົດ `DG0012` (ລຳດັບ patch ແຖວບໍ່ຖືກຕ້ອງ, ຖືກໂຍນໃນ `packages/core/src/view/row-patch.ts:56,63`), ແຕ່ `packages/core/README.md:375-387` ຢຸດຢູ່ທີ່ `DG0011`.
 6. **ຕາຕະລາງໂມດູນໃນ `packages/core/README.md` ຍັງບໍ່ຄົບຖ້ວນ**: `packages/core/README.md:32-45` ອະທິບາຍ 12 ໂຟລເດີໂດເມນ ແລະ ລະເວັ້ນ 6 ໂຟລເດີທີ່ໃຊ້ງານຢູ່ (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) ທີ່ມີຢູ່ໃນ `packages/core/src/`, `packages/core/package.json` ແລະ `scripts/check-domains.ts`.

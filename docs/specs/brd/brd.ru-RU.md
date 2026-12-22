@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **Продукт:** Zealakit Data Grid (`zealakit-datagrid` / Zealagrid)
-- **Основной публичный пакет:** `@zealakit/datagrid-react` (`v1.0.0-beta.1`, лицензия MIT, ESM, `"sideEffects": false`)
+- **Основной публичный пакет:** `@zealakit/datagrid-react` (`v1.0.0`, лицензия MIT, ESM, `"sideEffects": false`)
 - **Встроенные приватные пакеты (vendored):** `@zealakit/datagrid`, `@zealakit/datagrid-dom` (упаковываются в `dist/vendor/{core,dom}` при сборке пакета; никогда не публикуются отдельно)
 - **Соседние пакеты-адаптеры:** `@zealakit/datagrid-vue`, `@zealakit/datagrid-svelte`, `@zealakit/datagrid-vanilla` (статус публикации см. в разделе 8)
-- **Обязательные peer-зависимости:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0-beta.1`)
+- **Обязательные peer-зависимости:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/ui-engine` (`^1.0.0`)
 - **Базовый стек среды выполнения и рабочего пространства:** Node `>=22.12.0`, `pnpm@12.14.0`, исходный код только на TypeScript (`^7.0.2`)
-- **Этап жизненного цикла релиза:** **Phase 13 — валидация релиз-кандидата `v1.0.0-beta.1`** (режим prerelease активен в [`.changeset/pre.json`](../../../.changeset/pre.json) с `"tag": "beta"`).
+- **Этап жизненного цикла релиза:** **Phase 13 — валидация релиз-кандидата `v1.0.0`** (режим prerelease активен в [`.changeset/pre.json`](../../../.changeset/pre.json) с `"tag": "beta"`).
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid — это **headless-first React-таблица данных
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| В объёме релиза (`v1.0.0-beta.1`) | Явно отложено / вне объёма |
+| В объёме релиза (`v1.0.0`) | Явно отложено / вне объёма |
 | --- | --- |
 | Трёхуровневый публичный API `@zealakit/datagrid-react` + встроенные `core` и `dom` | Публикация `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte` (согласно `AGENTS.md` / `.changeset/README.md`; см. раздел 8) |
 | Буфер обмена TSV + без-DOM подмножество HTML `<table>` (`parseClipboardHtml` / `serializeClipboardHtml`) | Проприетарные бинарные/XML-форматы буфера обмена Rich/Excel; встроенный генератор XLSX-файлов (приложения используют `getDataGridExportMatrix`) |
@@ -136,7 +136,7 @@ Zealakit Data Grid — это **headless-first React-таблица данных
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **Ручная матрица программ чтения с экрана и IME не пройдена:** [`docs/specs/a11y-matrix/a11y-matrix.ru-RU.md`](../a11y-matrix/a11y-matrix.ru-RU.md) перечисляет сценарии NVDA, JAWS, VoiceOver (macOS/iOS), TalkBack и IME CJK + вьетнамский Telex в Safari/Firefox со статусом `not run`.
-- **Матрица гидратации не завершена:** корневой [`README.md`](../../../README.md) фиксирует, что ручные матрицы программ чтения с экрана и SSR-гидратации для `v1.0.0-beta.1` не завершены.
+- **Матрица гидратации не завершена:** корневой [`README.md`](../../../README.md) фиксирует, что ручные матрицы программ чтения с экрана и SSR-гидратации для `v1.0.0` не завершены.
 - **Браузерный тест, ограниченный Chrome:** `packages/react/tests/browser/grid.browser.test.tsx:91` использует `it.skipIf(!navigator.userAgent.includes("Chrome"))`.
 - **Компромиссы клавиатуры и указателя:** `Tab`/`Shift+Tab` по умолчанию удерживаются внутри таблицы (`tabBehavior: "exit"` включается явно); автопрокрутка при перетаскивании указателем включается явно через `useDataGridAutoScroll`.
 
@@ -144,11 +144,11 @@ Zealakit Data Grid — это **headless-first React-таблица данных
 
 ## 8. Discrepancies & Follow-ups
 
-Следующие несоответствия были выявлены при первичном аудите и **были устранены** (политика мульти-адаптерного релиза `1.0.0-beta.1`):
+Следующие несоответствия были выявлены при первичном аудите и **были устранены** (политика мульти-адаптерного релиза `1.0.0`):
 
 1. **`scripts/check-local-engine.ts` против `packages/react/package.json` и `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` завершается с ошибкой, если какой-либо пакет указывает `@zealakit/ui-engine` в `peerDependencies`, что напрямую противоречит `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` и `scripts/validate-package.ts:206-210` (которые требуют `@zealakit/ui-engine` в `peerDependencies`). Кроме того, `packages/vue`, `packages/svelte` и `packages/vanilla` импортируют `@zealakit/ui-engine` в `src/`, но указывают его только в `devDependencies`, а не в `peerDependencies`.
 2. **`scripts/check-engine-usage.ts` требует `@zealakit/ui-engine` в `packages/dom/src`**: `scripts/check-engine-usage.ts:5` включает `"dom"` в `REQUIRED_PACKAGES`, однако `packages/dom/src` не содержит ни одного импорта `@zealakit/ui-engine`.
-3. **Публикуемость адаптеров Vue / Svelte / Vanilla**: `AGENTS.md` (строки 24, 31, 61) и `.changeset/README.md` утверждают, что публикуется только `@zealakit/datagrid-react`, тогда как Vue/Svelte приватны/не публикуются, в то время как `packages/{vue,svelte,vanilla}/package.json` задают `"private": false`, `"version": "1.0.0-beta.1"` и `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` требует публикуемости Vue и Svelte; `scripts/publish.ts:8-13` упаковывает/публикует все четыре адаптера; а в `artifacts/` лежат тарболы `1.0.0-beta.1.tgz` для всех четырёх пакетов.
+3. **Публикуемость адаптеров Vue / Svelte / Vanilla**: `AGENTS.md` (строки 24, 31, 61) и `.changeset/README.md` утверждают, что публикуется только `@zealakit/datagrid-react`, тогда как Vue/Svelte приватны/не публикуются, в то время как `packages/{vue,svelte,vanilla}/package.json` задают `"private": false`, `"version": "1.0.0"` и `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` требует публикуемости Vue и Svelte; `scripts/publish.ts:8-13` упаковывает/публикует все четыре адаптера; а в `artifacts/` лежат тарболы `1.0.0.tgz` для всех четырёх пакетов.
 4. **Раздел «Scope and limitations» в корневом `README.md` отстаёт от реализованных возможностей**: `README.md:115-118` утверждает, что встроенных сортировки, фильтрации, пагинации, виртуализатора, HTML-буфера обмена и маркера заполнения нет, хотя все они реализованы и экспортируются в `packages/react/src/index.ts`.
 5. **Код ошибки `DG0012` отсутствует в `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` определяет `DG0012` (неверный порядок патча строк, выбрасывается в `packages/core/src/view/row-patch.ts:56,63`), но `packages/core/README.md:375-387` заканчивается на `DG0011`.
 6. **Таблица модулей в `packages/core/README.md` неполная**: `packages/core/README.md:32-45` документирует 12 доменных папок и опускает 6 активных папок (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`), присутствующих в `packages/core/src/`, `packages/core/package.json` и `scripts/check-domains.ts`.

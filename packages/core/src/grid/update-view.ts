@@ -523,7 +523,11 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
       }
 
       cellDataVersions.delete(rowId);
-      cellSubscriptions.delete(rowId);
+      const rowSubscriptions = cellSubscriptions.get(rowId);
+      if (rowSubscriptions) {
+        k.observedCellCount = Math.max(0, k.observedCellCount - rowSubscriptions.size);
+        cellSubscriptions.delete(rowId);
+      }
       rowHeaderSelectionListeners.delete(rowId);
     }
 
@@ -537,7 +541,9 @@ export function createUpdateView<TRow, TRowId, TColumnId>(
 
         for (const rowId of nextRowIds) {
           cellDataVersions.get(rowId)?.delete(columnId);
-          cellSubscriptions.get(rowId)?.delete(columnId);
+          if (cellSubscriptions.get(rowId)?.delete(columnId)) {
+            k.observedCellCount = Math.max(0, k.observedCellCount - 1);
+          }
         }
       }
 

@@ -20,7 +20,7 @@ repository guidance because framework or DOM leakage into core would break every
 
 ## Current phase guard
 
-Phase 13 is v1.0.0-beta.1 release validation; the Core surface is frozen for release verification. Identity, store state, selection, subscriptions,
+Phase 13 is v1.0.0 release validation; the Core surface is frozen for release verification. Identity, store state, selection, subscriptions,
 editing sessions, validation/commit orchestration, keyboard resolution, clipboard, history,
 and per-cell data versions are implemented. Do not add features or redesign Core. The React
 adapter consumes Core through its own public wrapper; ARIA/focus/pointer/system-clipboard/

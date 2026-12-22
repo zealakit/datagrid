@@ -88,7 +88,7 @@ export function useDataGridSizing<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): Readonly<Ref<DataGridSizingState<TRowId, TColumnId>>> {
   return useStoreRef(
-    (listener) => grid.subscribe(listener),
+    (listener) => grid.subscribeSizing(listener),
     () => grid.getSizingState(),
   );
 }
@@ -101,8 +101,9 @@ export function useDataGridColumnSize<TRow, TRowId, TColumnId>(
   readonly setWidth: (width: number) => unknown;
   readonly resetWidth: () => unknown;
 } {
+  const store = getInternal(grid).store;
   const width = useStoreRef(
-    (listener) => grid.subscribe(listener),
+    (listener) => store.subscribeColumnSize(columnId, listener),
     () => grid.getColumnWidth(columnId),
   );
   return {
@@ -120,8 +121,9 @@ export function useDataGridRowSize<TRow, TRowId, TColumnId>(
   readonly setHeight: (height: number) => unknown;
   readonly resetHeight: () => unknown;
 } {
+  const store = getInternal(grid).store;
   const height = useStoreRef(
-    (listener) => grid.subscribe(listener),
+    (listener) => store.subscribeRowSize(rowId, listener),
     () => grid.getRowHeight(rowId),
   );
   return {

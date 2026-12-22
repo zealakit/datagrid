@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 环境要求：
 
 - React 与 React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4`（无障碍播报与浮层管理）
+- `@zealakit/ui-engine` `^1.0.0`（无障碍播报与浮层管理）
 - 支持 ESM 的构建工具或 Node 运行时
 - `@zealakit/datagrid`、`@zealakit/ui-engine`、`react` 与 `react-dom` 声明为 peer dependencies
 
@@ -66,7 +66,7 @@ import {
 
 自定义渲染器（`cell`、`header`、编辑器）由你的代码实现，请保持同样原则：以 React children 渲染文本，对基于数据构造的 URL 做协议校验（仅允许 `https:`/`mailto:`，拒绝 `javascript:`），切勿从单元格数据注入 HTML。
 
-复制文本粘贴到电子表格时，以 `=`、`+`、`-` 或 `@` 开头的单元格可能被当作公式执行。预构建 `DataGrid` 默认启用前缀引号防护（`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`）；Hooks 与 Base Components 默认为 `off`（`createDataGrid({ formulaGuard })`）。数字不会被修改，且内部复制粘贴会保留原始类型值。校验器与提交回调都会收到 `AbortSignal`（`context.signal`），当草稿被覆盖、会话结束或网格销毁时自动中止，便于取消网络请求。复制、剪切与粘贴均受数量限制（默认 100 000 个单元格）并报告 `too-large`。
+复制文本粘贴到电子表格时，以 `=`、`+`、`-` 或 `@` 开头的单元格可能被当作公式执行。预构建 `DataGrid`、Hooks 与 Base Components 默认启用前缀引号防护（`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`）。数字不会被修改，且内部复制粘贴会保留原始类型值。校验器与提交回调都会收到 `AbortSignal`（`context.signal`），当草稿被覆盖、会话结束或网格销毁时自动中止，便于取消网络请求。复制、剪切与粘贴均受数量限制（默认 100 000 个单元格）并报告 `too-large`。
 
 ## Quick tips for beginners & AI agents
 

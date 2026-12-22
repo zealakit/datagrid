@@ -3,12 +3,12 @@
 ## 1. Document Metadata & Release Context
 
 - **产品:** Zealakit Data Grid（`zealakit-datagrid` / Zealagrid）
-- **主要公开包:** `@zealakit/datagrid-react`（`v1.0.0-beta.1`，MIT 许可证，ESM，`"sideEffects": false`）
+- **主要公开包:** `@zealakit/datagrid-react`（`v1.0.0`，MIT 许可证，ESM，`"sideEffects": false`）
 - **内嵌私有包:** `@zealakit/datagrid`、`@zealakit/datagrid-dom`（打包时内嵌至 `dist/vendor/{core,dom}`；从不单独发布）
 - **同级适配器包:** `@zealakit/datagrid-vue`、`@zealakit/datagrid-svelte`、`@zealakit/datagrid-vanilla`（发布状态见第 8 节）
-- **必需的对等依赖:** `react`（`^18.0.0 || ^19.0.0`）、`react-dom`（`^18.0.0 || ^19.0.0`）、`@zealakit/ui-engine`（`^1.0.0-beta.1`）
+- **必需的对等依赖:** `react`（`^18.0.0 || ^19.0.0`）、`react-dom`（`^18.0.0 || ^19.0.0`）、`@zealakit/ui-engine`（`^1.0.0`）
 - **运行时与工作区基线:** Node `>=22.12.0`、`pnpm@12.14.0`、纯 TypeScript 源码（`^7.0.2`）
-- **发布生命周期阶段:** **Phase 13 — `v1.0.0-beta.1` 候选发布验证**（已在 [`.changeset/pre.json`](../../../.changeset/pre.json) 中启用预发布模式，`"tag": "beta"`）。
+- **发布生命周期阶段:** **Phase 13 — `v1.0.0` 候选发布验证**（已在 [`.changeset/pre.json`](../../../.changeset/pre.json) 中启用预发布模式，`"tag": "beta"`）。
 
 ---
 
@@ -110,9 +110,9 @@ Zealakit Data Grid 是一个**无头优先（headless-first）、具备电子表
 
 ---
 
-## 6. Release Scope (`v1.0.0-beta.1`) vs. Deferred Scope
+## 6. Release Scope (`v1.0.0`) vs. Deferred Scope
 
-| 本期范围（`v1.0.0-beta.1`） | 明确推迟 / 超出范围 |
+| 本期范围（`v1.0.0`） | 明确推迟 / 超出范围 |
 | --- | --- |
 | `@zealakit/datagrid-react` 三层公开 API + 内嵌 `core` 与 `dom` | 发布 `@zealakit/datagrid-vue` / `@zealakit/datagrid-svelte`（按 `AGENTS.md` / `.changeset/README.md`；见第 8 节） |
 | TSV 剪贴板 + 无 DOM HTML `<table>` 子集（`parseClipboardHtml` / `serializeClipboardHtml`） | 富文本/Excel 专用二进制/XML 剪贴板格式；内置 XLSX 文件写入器（应用使用 `getDataGridExportMatrix`） |
@@ -136,7 +136,7 @@ Zealakit Data Grid 是一个**无头优先（headless-first）、具备电子表
 ### 7.2 Known Phase 13 Gaps & Trade-offs
 
 - **手动屏幕阅读器与 IME 矩阵尚未运行：** [`docs/specs/a11y-matrix/a11y-matrix.zh-CN.md`](../a11y-matrix/a11y-matrix.zh-CN.md) 列出的 NVDA、JAWS、VoiceOver（macOS/iOS）、TalkBack 以及 Safari/Firefox CJK + 越南语 Telex IME 场景状态均为 `not run`。
-- **Hydration 矩阵未完成：** 根目录 [`README.md`](../../../README.md) 记录 `v1.0.0-beta.1` 的手动屏幕阅读器与 SSR hydration 矩阵尚未完成。
+- **Hydration 矩阵未完成：** 根目录 [`README.md`](../../../README.md) 记录 `v1.0.0` 的手动屏幕阅读器与 SSR hydration 矩阵尚未完成。
 - **仅限 Chrome 的浏览器测试：** `packages/react/tests/browser/grid.browser.test.tsx:91` 使用了 `it.skipIf(!navigator.userAgent.includes("Chrome"))`。
 - **键盘与指针权衡：** `Tab`/`Shift+Tab` 默认限制在网格内部（`tabBehavior: "exit"` 为可选开启）；指针拖拽自动滚动需通过 `useDataGridAutoScroll` 显式启用。
 
@@ -144,11 +144,11 @@ Zealakit Data Grid 是一个**无头优先（headless-first）、具备电子表
 
 ## 8. Discrepancies & Follow-ups
 
-以下不一致已在初始审计中发现并**完成修复**（多适配器 `1.0.0-beta.1` 策略）：
+以下不一致已在初始审计中发现并**完成修复**（多适配器 `1.0.0` 策略）：
 
 1. **`scripts/check-local-engine.ts` 与 `packages/react/package.json` 及 `scripts/validate-package.ts` 的冲突**：`scripts/check-local-engine.ts:22-26` 在任何包将 `@zealakit/ui-engine` 列入 `peerDependencies` 时都会失败，这与 `packages/react/package.json:54`、`.changeset/ui-engine-peer.md` 及 `scripts/validate-package.ts:206-210`（要求将 `@zealakit/ui-engine` 列入 `peerDependencies`）直接矛盾。此外，`packages/vue`、`packages/svelte` 和 `packages/vanilla` 在 `src/` 中导入了 `@zealakit/ui-engine`，但仅将其列在 `devDependencies` 而非 `peerDependencies` 中。
 2. **`scripts/check-engine-usage.ts` 要求在 `packages/dom/src` 中使用 `@zealakit/ui-engine`**：`scripts/check-engine-usage.ts:5` 将 `"dom"` 包含在 `REQUIRED_PACKAGES` 中，但 `packages/dom/src` 不包含任何 `@zealakit/ui-engine` 导入。
-3. **Vue / Svelte / Vanilla 适配器的可发布性**：`AGENTS.md`（第 24、31、61 行）与 `.changeset/README.md` 声称仅 `@zealakit/datagrid-react` 可发布而 Vue/Svelte 为私有/未发布；但 `packages/{vue,svelte,vanilla}/package.json` 设置了 `"private": false`、`"version": "1.0.0-beta.1"` 和 `"publishConfig": { "access": "public" }`；`scripts/validate-package.ts:159-160` 断言 Vue 和 Svelte 必须可发布；`scripts/publish.ts:8-13` 打包并发布全部四个适配器；且 `artifacts/` 包含全部四个适配器的 `1.0.0-beta.1.tgz` tarball。
+3. **Vue / Svelte / Vanilla 适配器的可发布性**：`AGENTS.md`（第 24、31、61 行）与 `.changeset/README.md` 声称仅 `@zealakit/datagrid-react` 可发布而 Vue/Svelte 为私有/未发布；但 `packages/{vue,svelte,vanilla}/package.json` 设置了 `"private": false`、`"version": "1.0.0"` 和 `"publishConfig": { "access": "public" }`；`scripts/validate-package.ts:159-160` 断言 Vue 和 Svelte 必须可发布；`scripts/publish.ts:8-13` 打包并发布全部四个适配器；且 `artifacts/` 包含全部四个适配器的 `1.0.0.tgz` tarball。
 4. **根 `README.md` 的 "Scope and limitations" 滞后于已实现功能**：`README.md:115-118` 称没有内置排序、筛选、分页、虚拟器、HTML 剪贴板或填充柄，而所有这些均已在 `packages/react/src/index.ts` 中实现并导出。
 5. **`packages/core/README.md` 缺少错误码 `DG0012`**：`packages/core/src/foundation/errors.ts:17` 定义了 `DG0012`（无效的行补丁顺序，在 `packages/core/src/view/row-patch.ts:56,63` 中抛出），但 `packages/core/README.md:375-387` 在 `DG0011` 处终止。
 6. **`packages/core/README.md` 中的模块表不完整**：`packages/core/README.md:32-45` 仅记录了 12 个领域目录，遗漏了 `packages/core/src/`、`packages/core/package.json` 和 `scripts/check-domains.ts` 中存在的 6 个活跃目录（`row-model`、`columns`、`rows`、`fill`、`data-source`、`serialization`）。

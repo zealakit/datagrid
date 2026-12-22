@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Yêu cầu:
 
 - React và React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4` (thông báo trợ năng & quản lý lớp phủ)
+- `@zealakit/ui-engine` `^1.0.0` (thông báo trợ năng & quản lý lớp phủ)
 - Bundler hoặc Node runtime hỗ trợ ESM
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react` và `react-dom` được khai báo là peer dependencies
 
@@ -66,7 +66,7 @@ Giá trị ô và tiêu đề luôn được xem là dữ liệu không tin cậ
 
 Custom renderer (`cell`, `header`, editor) là mã của bạn, nên hãy giữ nguyên tắc đó: render giá trị dưới dạng React children, kiểm tra hợp lệ mọi URL tạo từ dữ liệu (chỉ cho phép `https:`/`mailto:`, chặn `javascript:`) và không chèn HTML từ dữ liệu ô.
 
-Văn bản sao chép có thể được dán vào bảng tính, nơi các ô bắt đầu bằng `=`, `+`, `-` hoặc `@` có thể bị thực thi như công thức. Prebuilt `DataGrid` tự động thêm dấu nháy bảo vệ theo mặc định (`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`); hooks và Base Components mặc định là `off` (`createDataGrid({ formulaGuard })`). Số không bao giờ bị thay đổi và giá trị có kiểu được giữ nguyên khi sao chép/dán nội bộ. Validator và hàm commit nhận `AbortSignal` (`context.signal`) để hủy request mạng khi bản nháp bị thay thế, phiên kết thúc hoặc grid bị hủy. Sao chép, cắt và dán bị giới hạn (mặc định 100 000 ô) và báo `too-large`.
+Văn bản sao chép có thể được dán vào bảng tính, nơi các ô bắt đầu bằng `=`, `+`, `-` hoặc `@` có thể bị thực thi như công thức. Prebuilt `DataGrid`, hooks và Base Components tự động thêm dấu nháy bảo vệ theo mặc định (`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`). Số không bao giờ bị thay đổi và giá trị có kiểu được giữ nguyên khi sao chép/dán nội bộ. Validator và hàm commit nhận `AbortSignal` (`context.signal`) để hủy request mạng khi bản nháp bị thay thế, phiên kết thúc hoặc grid bị hủy. Sao chép, cắt và dán bị giới hạn (mặc định 100 000 ô) và báo `too-large`.
 
 ## Quick tips for beginners & AI agents
 

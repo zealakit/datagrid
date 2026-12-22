@@ -12,7 +12,7 @@ Zealakit Data Grid erzwingt einen strikten unidirektionalen Abhängigkeitsfluss 
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid erzwingt einen strikten unidirektionalen Abhängigkeitsfluss 
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | Reine TypeScript-Engine über 18 per Subpath exportierte Domain-Ordner (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | Framework-freie DOM-Runtime (`clipboard`, `diagnostics`, `fill`, `grid`, `interaction`, `keyboard`, `selection`, `server`, `shared`, `sizing`, `state`, `tanstack`, `types`) + gemeinsame Adapter-Konformitätstestsuite (`packages/dom/tests/conformance`). |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Öffentlich (`1.0.0-beta.1`) | Primärer React-Adapter. `core` und `dom` sind `devDependencies`, die beim Packen in `dist/vendor/{core,dom}` gevendort werden. |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Öffentlich (`1.0.0`) | Primärer React-Adapter. `core` und `dom` sind `devDependencies`, die beim Packen in `dist/vendor/{core,dom}` gevendort werden. |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | Siehe Abschnitt 6 | Geschwister-Adapter, die `dom` teilen und `packages/dom/tests/conformance` bestehen. |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Setzt **Regel X36** durch: durchsucht alle Repository-Dateien (unter Ausschluss 
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine` (`^1.0.0-beta.1`) wird strikt für seitenweite Koordination verwendet, niemals für visuelles Styling:
+`@zealakit/ui-engine` (`^1.0.0`) wird strikt für seitenweite Koordination verwendet, niemals für visuelles Styling:
 
 | Primitive | React-Aufrufstellen | Aufrufstellen der Geschwister-Adapter | Verhalten & Vertrag |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Befehlsergebnisse geben diskriminierte Statusobjekte zurück, anstatt bei erwart
   - **Tastatur- & ARIA-Kompromisse**: `Tab`/`Shift+Tab` bleiben standardmäßig innerhalb des Grids gefangen (`keyboard.tabBehavior: "exit"` ist Opt-in); ein ARIA-Capability-Modell für den deaktivierten Zustand existiert nicht.
 - **Ungeprüfte / eingeschränkte Testabdeckung**:
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.de-DE.md): Manuelle Screenreader-Matrix (NVDA, JAWS, VoiceOver macOS/iOS, TalkBack) und IME-Matrix (Safari/Firefox für Japanisch, vereinfachtes Chinesisch, Koreanisch, Vietnamesisch Telex) stehen auf `not run`.
-  - Root-[`README.md`](../../../README.md): Manuelle Screenreader- und Hydration-Matrizen sind für `v1.0.0-beta.1` unvollständig.
+  - Root-[`README.md`](../../../README.md): Manuelle Screenreader- und Hydration-Matrizen sind für `v1.0.0` unvollständig.
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91): Browser-Test wird bei Nicht-Chrome-User-Agents übersprungen (`it.skipIf(!navigator.userAgent.includes("Chrome"))`).
 - **Architektonische Engpässe & Grenzfälle**:
   - **View-Neuerstellungen**: Das Hinzufügen/Entfernen/Neuordnen von Zeilen in `updateView({ rows })` baut interne Maps neu auf (der `O(replaced rows)`-Fast-Path greift nur, wenn Zeilenlänge, IDs und Reihenfolge unverändert bleiben).
@@ -217,11 +217,11 @@ Befehlsergebnisse geben diskriminierte Statusobjekte zurück, anstatt bei erwart
 
 ## 6. Discrepancies & Follow-ups
 
-Folgende Abweichungen wurden beim ersten Audit festgestellt und **wurden behoben** (Multi-Adapter-Richtlinie `1.0.0-beta.1`):
+Folgende Abweichungen wurden beim ersten Audit festgestellt und **wurden behoben** (Multi-Adapter-Richtlinie `1.0.0`):
 
-1. **`scripts/check-local-engine.ts` vs. `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` schlägt fehl, wenn ein Paket `@zealakit/ui-engine` in `peerDependencies` aufnimmt, was direkt im Widerspruch zu `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` und `scripts/validate-package.ts:206-210` steht, die `"@zealakit/ui-engine": "^1.0.0-beta.1"` in `peerDependencies` verlangen. Zudem importieren `packages/vue`, `packages/svelte` und `packages/vanilla` `@zealakit/ui-engine` in `src/`, führen es jedoch nur in `devDependencies`.
+1. **`scripts/check-local-engine.ts` vs. `packages/react/package.json` & `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` schlägt fehl, wenn ein Paket `@zealakit/ui-engine` in `peerDependencies` aufnimmt, was direkt im Widerspruch zu `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` und `scripts/validate-package.ts:206-210` steht, die `"@zealakit/ui-engine": "^1.0.0"` in `peerDependencies` verlangen. Zudem importieren `packages/vue`, `packages/svelte` und `packages/vanilla` `@zealakit/ui-engine` in `src/`, führen es jedoch nur in `devDependencies`.
 2. **`scripts/check-engine-usage.ts` vs. `packages/dom/src`**: `scripts/check-engine-usage.ts:5` verlangt, dass `"dom"` `@zealakit/ui-engine` importiert, `packages/dom/src` enthält jedoch keine `@zealakit/ui-engine`-Imports.
-3. **Veröffentlichbarkeit von Vue / Svelte / Vanilla**: `AGENTS.md` (Zeilen 24, 31, 61) und `.changeset/README.md` beschreiben Vue/Svelte als privat/unveröffentlicht und geben an, nur React sei veröffentlichbar, wohingegen `packages/{vue,svelte,vanilla}/package.json` `"private": false`, `"version": "1.0.0-beta.1"` und `"publishConfig": { "access": "public" }` deklarieren; `scripts/validate-package.ts:159-160` bestätigt, dass Vue und Svelte veröffentlichbar sind; `scripts/publish.ts:8-13` veröffentlicht alle vier Adapter; und `artifacts/` enthält `1.0.0-beta.1.tgz`-Tarballs für alle vier.
+3. **Veröffentlichbarkeit von Vue / Svelte / Vanilla**: `AGENTS.md` (Zeilen 24, 31, 61) und `.changeset/README.md` beschreiben Vue/Svelte als privat/unveröffentlicht und geben an, nur React sei veröffentlichbar, wohingegen `packages/{vue,svelte,vanilla}/package.json` `"private": false`, `"version": "1.0.0"` und `"publishConfig": { "access": "public" }` deklarieren; `scripts/validate-package.ts:159-160` bestätigt, dass Vue und Svelte veröffentlichbar sind; `scripts/publish.ts:8-13` veröffentlicht alle vier Adapter; und `artifacts/` enthält `1.0.0.tgz`-Tarballs für alle vier.
 4. **Veraltete Einschränkungen in der Root-`README.md`**: `README.md:115-118` behauptet, es gebe keine integrierte Sortierung, Filterung, Paginierung, Virtualisierung, HTML-Zwischenablage oder Ausfüllziehpunkt, was den implementierten und exportierten Modulen in `packages/react/src/index.ts` widerspricht.
 5. **Undokumentiertes `DG0012` in `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` definiert `DG0012` (geworfen in `packages/core/src/view/row-patch.ts:56,63`), das in `packages/core/README.md:375-387` fehlt.
 6. **Unvollständige Modultabelle in `packages/core/README.md`**: `packages/core/README.md:32-45` listet 12 Domain-Ordner auf und lässt 6 aktive Ordner (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`) aus, die in `packages/core/src/`, `packages/core/package.json` und `scripts/check-domains.ts` vorhanden sind.

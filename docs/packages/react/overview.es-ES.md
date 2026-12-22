@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Requisitos:
 
 - React y React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4` (anuncios de accesibilidad y capa de superposición)
+- `@zealakit/ui-engine` `^1.0.0` (anuncios de accesibilidad y capa de superposición)
 - Empaquetador compatible con ESM o entorno Node
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react` y `react-dom` están declarados como peer dependencies
 
@@ -66,7 +66,7 @@ Los valores de celda y encabezados se tratan como datos no confiables. Los rende
 
 Los renderizadores personalizados (`cell`, `header`, editores) son tu código, así que mantenlo así: renderiza valores como React children, valida cualquier URL que construyas desde datos (permite `https:`/`mailto:` y rechaza `javascript:`), y nunca inyectes HTML desde valores de celda.
 
-El texto copiado puede pegarse en hojas de cálculo, las cuales pueden ejecutar celdas que comiencen con `=`, `+`, `-` o `@` como fórmulas. El `DataGrid` preconstruido antepone una comilla a dicho texto por defecto (`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`); los hooks y Base Components usan `off` por defecto (`createDataGrid({ formulaGuard })`). Los números nunca se alteran y el valor tipado sobrevive a una copia y pegado interno. Los validadores y manejadores de confirmación reciben un `AbortSignal` (`context.signal`) que se aborta cuando el borrador es reemplazado, la sesión termina o la tabla se desecha, permitiendo cancelar llamadas de red. Copiar, cortar y pegar están acotados (100 000 celdas por defecto) e informan `too-large`.
+El texto copiado puede pegarse en hojas de cálculo, las cuales pueden ejecutar celdas que comiencen con `=`, `+`, `-` o `@` como fórmulas. El `DataGrid` preconstruido, los hooks y Base Components anteponen una comilla a dicho texto por defecto (`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`). Los números nunca se alteran y el valor tipado sobrevive a una copia y pegado interno. Los validadores y manejadores de confirmación reciben un `AbortSignal` (`context.signal`) que se aborta cuando el borrador es reemplazado, la sesión termina o la tabla se desecha, permitiendo cancelar llamadas de red. Copiar, cortar y pegar están acotados (100 000 celdas por defecto) e informan `too-large`.
 
 ## Quick tips for beginners & AI agents
 

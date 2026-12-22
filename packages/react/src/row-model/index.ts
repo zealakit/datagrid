@@ -67,3 +67,17 @@ export {
   sorting,
   tree,
 } from "./modules.js";
+export {
+  computePaginationSnapshot,
+  getPaginationRange,
+  toPaginationController,
+  usePagination,
+} from "./use-pagination.js";
+export type {
+  PaginationController,
+  PaginationRangeItem,
+  PaginationRangeOptions,
+  PaginationSnapshot,
+  UsePaginationOptions,
+  UsePaginationResult,
+} from "./use-pagination.js";

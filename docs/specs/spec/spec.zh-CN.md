@@ -12,7 +12,7 @@ Zealakit Data Grid 强制执行严格的单向依赖流（`core → dom → adap
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid 强制执行严格的单向依赖流（`core → dom → adap
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | 跨 18 个子路径导出域目录的纯 TypeScript 引擎（`tsc -p tsconfig.build.json`，`"sideEffects": false`）。 |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | 无框架 DOM 运行时（`clipboard`、`diagnostics`、`fill`、`grid`、`interaction`、`keyboard`、`selection`、`server`、`shared`、`sizing`、`state`、`tanstack`、`types`）+ 共享适配器一致性测试套件（`packages/dom/tests/conformance`）。 |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | 公开（`1.0.0-beta.1`） | 主 React 适配器。`core` 和 `dom` 为 `devDependencies`，在打包时内联打包进 `dist/vendor/{core,dom}`。 |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | 公开（`1.0.0`） | 主 React 适配器。`core` 和 `dom` 为 `devDependencies`，在打包时内联打包进 `dist/vendor/{core,dom}`。 |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | 见第 6 节 | 共享 `dom` 并通过 `packages/dom/tests/conformance` 的同级适配器。 |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Zealakit Data Grid 强制执行严格的单向依赖流（`core → dom → adap
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine`（`^1.0.0-beta.1`）严格用于页面级协调，绝不用于视觉样式：
+`@zealakit/ui-engine`（`^1.0.0`）严格用于页面级协调，绝不用于视觉样式：
 
 | 原语 | React 调用点 | 同级适配器调用点 | 行为与契约 |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Core 会抛出带有稳定错误码的 `GridError`（或针对数值/约束违�
   - **键盘与 ARIA 权衡**：`Tab`/`Shift+Tab` 默认限制在网格内部（`keyboard.tabBehavior: "exit"` 为可选启用）；不存在禁用状态的 ARIA 能力模型。
 - **未验证 / 受门控的测试覆盖**：
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.zh-CN.md)：手动屏幕阅读器矩阵（NVDA、JAWS、VoiceOver macOS/iOS、TalkBack）和 IME 矩阵（Safari/Firefox 下的日语、简体中文、韩语、越南语 Telex）均为 `not run`。
-  - 根 [`README.md`](../../../README.md)：`v1.0.0-beta.1` 的手动屏幕阅读器和水合（hydration）矩阵尚不完整。
+  - 根 [`README.md`](../../../README.md)：`v1.0.0` 的手动屏幕阅读器和水合（hydration）矩阵尚不完整。
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91)：浏览器测试在非 Chrome 用户代理上跳过（`it.skipIf(!navigator.userAgent.includes("Chrome"))`）。
 - **架构瓶颈与边界情况**：
   - **视图重建**：在 `updateView({ rows })` 中添加/移除/重排行会重建内部映射（`O(replaced rows)` 快速路径仅在行长度、ID 和顺序未变时适用）。
@@ -217,11 +217,11 @@ Core 会抛出带有稳定错误码的 `GridError`（或针对数值/约束违�
 
 ## 6. Discrepancies & Follow-ups
 
-以下不一致之处在初次审计时被发现，且**已完成整改**（多适配器 `1.0.0-beta.1` 策略）：
+以下不一致之处在初次审计时被发现，且**已完成整改**（多适配器 `1.0.0` 策略）：
 
-1. **`scripts/check-local-engine.ts` 与 `packages/react/package.json` 及 `scripts/validate-package.ts`**：`scripts/check-local-engine.ts:22-26` 在任何包将 `@zealakit/ui-engine` 放入 `peerDependencies` 时即失败，这与要求在 `peerDependencies` 中声明 `"@zealakit/ui-engine": "^1.0.0-beta.1"` 的 `packages/react/package.json:54`、`.changeset/ui-engine-peer.md` 和 `scripts/validate-package.ts:206-210` 直接矛盾。此外，`packages/vue`、`packages/svelte` 和 `packages/vanilla` 在 `src/` 中导入了 `@zealakit/ui-engine`，却仅将其列在 `devDependencies` 中。
+1. **`scripts/check-local-engine.ts` 与 `packages/react/package.json` 及 `scripts/validate-package.ts`**：`scripts/check-local-engine.ts:22-26` 在任何包将 `@zealakit/ui-engine` 放入 `peerDependencies` 时即失败，这与要求在 `peerDependencies` 中声明 `"@zealakit/ui-engine": "^1.0.0"` 的 `packages/react/package.json:54`、`.changeset/ui-engine-peer.md` 和 `scripts/validate-package.ts:206-210` 直接矛盾。此外，`packages/vue`、`packages/svelte` 和 `packages/vanilla` 在 `src/` 中导入了 `@zealakit/ui-engine`，却仅将其列在 `devDependencies` 中。
 2. **`scripts/check-engine-usage.ts` 与 `packages/dom/src`**：`scripts/check-engine-usage.ts:5` 要求 `"dom"` 导入 `@zealakit/ui-engine`，但 `packages/dom/src` 中不包含任何 `@zealakit/ui-engine` 导入。
-3. **Vue / Svelte / Vanilla 的可发布性**：`AGENTS.md`（第 24、31、61 行）与 `.changeset/README.md` 将 Vue/Svelte 描述为私有/未发布并称仅 React 可发布，而 `packages/{vue,svelte,vanilla}/package.json` 声明了 `"private": false`、`"version": "1.0.0-beta.1"` 及 `"publishConfig": { "access": "public" }`；`scripts/validate-package.ts:159-160` 断言 Vue 和 Svelte 可发布；`scripts/publish.ts:8-13` 发布全部四个适配器；且 `artifacts/` 中包含全部四个包的 `1.0.0-beta.1.tgz` tarball。
+3. **Vue / Svelte / Vanilla 的可发布性**：`AGENTS.md`（第 24、31、61 行）与 `.changeset/README.md` 将 Vue/Svelte 描述为私有/未发布并称仅 React 可发布，而 `packages/{vue,svelte,vanilla}/package.json` 声明了 `"private": false`、`"version": "1.0.0"` 及 `"publishConfig": { "access": "public" }`；`scripts/validate-package.ts:159-160` 断言 Vue 和 Svelte 可发布；`scripts/publish.ts:8-13` 发布全部四个适配器；且 `artifacts/` 中包含全部四个包的 `1.0.0.tgz` tarball。
 4. **根 `README.md` 中的过时限制说明**：`README.md:115-118` 声称没有内置排序、筛选、分页、虚拟化器、HTML 剪贴板或填充柄，这与 `packages/react/src/index.ts` 中已实现并导出的模块相矛盾。
 5. **`packages/core/README.md` 中未记录 `DG0012`**：`packages/core/src/foundation/errors.ts:17` 定义了 `DG0012`（在 `packages/core/src/view/row-patch.ts:56,63` 中抛出），但 `packages/core/README.md:375-387` 遗漏了该错误码。
 6. **`packages/core/README.md` 中模块表不完整**：`packages/core/README.md:32-45` 列出了 12 个域目录，遗漏了存在于 `packages/core/src/`、`packages/core/package.json` 和 `scripts/check-domains.ts` 中的 6 个活动目录（`row-model`、`columns`、`rows`、`fill`、`data-source`、`serialization`）。

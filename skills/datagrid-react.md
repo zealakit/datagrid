@@ -1,6 +1,6 @@
 ---
 name: datagrid-react
-description: Complete guide and contract for building data grids with @zealakit/datagrid-react (v1.0.0-beta.5) — beginner-friendly Quick Start plus exact API signatures, invariants, pitfalls, and AI guardrails.
+description: Complete guide and contract for building data grids with @zealakit/datagrid-react (v1.0.0) — beginner-friendly Quick Start plus exact API signatures, invariants, pitfalls, and AI guardrails.
 ---
 
 # `@zealakit/datagrid-react`
@@ -14,7 +14,7 @@ npm install @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 # or: pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 ```
 
-- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/datagrid` (`^1.0.0-beta.5`), `@zealakit/ui-engine` (`^1.0.0-beta.4`).
+- **Peer dependencies:** `react` (`^18.0.0 || ^19.0.0`), `react-dom` (`^18.0.0 || ^19.0.0`), `@zealakit/datagrid` (`^1.0.0`), `@zealakit/ui-engine` (`^1.0.0`).
 - **Never install `@zealakit/datagrid-dom`** — it is private and bundled automatically into the adapter.
 - **No subpath imports** — always import from `"@zealakit/datagrid-react"`.
 - **`@zealakit/ui-engine` role:** Strictly provides accessible live-region announcements (`announce`) and overlay/Escape stacking (`createLayer`). It imposes zero styling or theme assumptions.
@@ -79,7 +79,7 @@ export function OrdersGrid() {
       editing: true,
       sorting: true,
       filtering: true,
-      rangeSelection: true,
+      selection: "range",
       clipboard: true,
       history: true,
       fillHandle: true,
@@ -123,8 +123,8 @@ When using `columnResizing` or explicit `width` values on a `<table>` grid, enfo
 | Level | Exports | When to use |
 | --- | --- | --- |
 | **1. Prebuilt** | `<DataGrid />` | Fast setup with built-in editing, sorting, filtering, search, grouping, tree, pagination, virtualization, resizing, clipboard, history, and fill handle. |
-| **2. Base Components** | `<Grid>`, `<GridHeader>`, `<GridHeaderRow>`, `<GridColumnHeader>`, `<GridSelectableColumnHeader>`, `<GridCornerHeader>`, `<GridBody>`, `<GridRow>`, `<GridRowHeader>`, `<GridCell>`, `<GridColumnResizeHandle>`, `<GridRowResizeHandle>`, `<DataGridEditor>` | Full markup/styling control (Tailwind, shadcn/ui, CSS Modules) over a `createDataGrid(...)` instance. |
-| **3. Hooks & Functions** | `createDataGrid`, `useDataGridState`, `useDataGridCell`, `useDataGridCellError`, `useDataGridSelection`, `useDataGridEditing`, `useDataGridEditorFocusTarget`, `useDataGridRange`, `useDataGridRangeSelection`, `useDataGridClipboard`, `useDataGridHistory`, `useDataGridFillHandle`, `useDataGridVirtualizer`, `useDataGridColumnSize`, `useDataGridRowSize`, `useDataGridAnnouncements`, `useDataGridFrozenLayout`, `useDataGridExport`, `useDataGridLayoutPersistence` | Custom renderers, toolbars, external editors, or headless integration. |
+| **2. Base Components** | `<Grid>`, `<GridHeader>`, `<GridHeaderRow>`, `<GridColumnHeader>`, `<GridSelectableColumnHeader>`, `<GridCornerHeader>`, `<GridBody>`, `<GridRow>`, `<GridRowHeader>`, `<GridCell>`, `<GridColumnResizeHandle>`, `<GridRowResizeHandle>`, `<DataGridEditor>`, `<Pagination.*>` | Full markup/styling control (Tailwind, shadcn/ui, CSS Modules) over a `createDataGrid(...)` instance. |
+| **3. Hooks & Functions** | `createDataGrid`, `useDataGridState`, `useDataGridCell`, `useDataGridCellError`, `useDataGridSelection`, `useDataGridEditing`, `useDataGridEditorFocusTarget`, `useDataGridRange`, `useDataGridRangeSelection`, `useDataGridClipboard`, `useDataGridHistory`, `useDataGridFillPreview`, `useDataGridVirtualizer`, `useDataGridColumnSize`, `useDataGridRowSize`, `useDataGridAnnouncements`, `useDataGridFrozenLayout`, `useDataGridExport`, `useDataGridLayoutState`, `usePagination`, `toPaginationController`, `getPaginationRange`, `computePaginationSnapshot` | Custom renderers, toolbars, external editors, or headless integration. |
 
 All three levels share the **same grid instance and Core engine**.
 
@@ -138,8 +138,9 @@ Pass module configs into `createDataGrid({ modules: { ... } })` or enable via `<
 - **Server-side data:** `dataSource` block cache (do not call `updateView({ columns })` while `dataSource` is active).
 - **Virtualization:** `useDataGridVirtualizer` (Fenwick tree variable-height rows + column windowing). In Prebuilt `<DataGrid>`, auto-virtualization activates when `rows.length > 1000` (`AUTO_VIRTUALIZATION_ROW_THRESHOLD = 1000`); pass `features.virtualization: { height: 480, overscan: 5 }` to enable at `<= 1000` rows.
 - **Spreadsheet interactions:** `rangeSelection`, `clipboard` (TSV + HTML `<table>` + `formulaGuard: "prefix-quote" | "strip" | "off"`), `history` (operation-based undo/redo), `fillHandle`.
-- **Export & persistence:** `serializeDataGridCsv`, `getDataGridExportMatrix`, `useDataGridExport`, `serializeDataGridLayout`, `deserializeDataGridLayout`, `useDataGridLayoutPersistence`.
-- **TanStack Table interop:** `fromTanStackTable` / `adaptTanStackTable`.
+- **Export & persistence:** `exportDataGridCsv`, `getDataGridExportMatrix`, `useDataGridExport`, `getDataGridLayoutState`, `setDataGridLayoutState`, `useDataGridLayoutState`.
+- **Headless pagination:** `usePagination` (controlled/uncontrolled, client slicing, server/async total), `toPaginationController` (adapts `useDataGridPagination` results), unstyled compound `Pagination` primitives (`Pagination.Root`, `First`, `Prev`, `Next`, `Last`, `List`, `Item`, `Ellipsis`, `PageSize`, `Summary`), and `features.pagination.renderPager` in both managed and external `<DataGrid>`.
+- **TanStack Table interop:** `fromTanStackTable`.
 
 ---
 
@@ -217,16 +218,16 @@ function CustomEditor({
 | --- | --- |
 | `DG0001` | Duplicate row ID |
 | `DG0002` | Duplicate column ID |
-| `DG0003` | Unknown cell / invalid address |
-| `DG0004` | Invalid or stale edit session ID |
-| `DG0005` | Selection mutation attempted while an edit session is active |
-| `DG0006` | Grid instance already disposed |
-| `DG0007` | Batch writer (`onCellsChange` / `applyCellChanges`) missing for multi-cell operation |
-| `DG0008` | History conflict (external data changed before undo/redo) |
-| `DG0009` | Invalid range bounds |
-| `DG0010` | Clipboard payload exceeds size limit (`too-large`) |
-| `DG0011` | Incompatible modules enabled together (`grouping` + `tree`) |
-| `DG0012` | Invalid `updateView` operation (e.g. mutating columns in `dataSource` mode) |
+| `DG0003` | Store disposed |
+| `DG0004` | Command issued during a notification pass |
+| `DG0005` | Selection change while an edit session is active |
+| `DG0006` | Cell address does not exist |
+| `DG0007` | Unknown row/column/header ID |
+| `DG0008` | Invalid size or size constraint |
+| `DG0009` | Invalid header configuration |
+| `DG0010` | Duplicate module name |
+| `DG0011` | Two view stages of the same kind (e.g. `grouping` + `tree`) |
+| `DG0012` | Invalid row patch order |
 
 ---
 

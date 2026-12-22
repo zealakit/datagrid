@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createCellAddress } from "../src/foundation/index.js";
 import { createGridStore } from "../src/grid/index.js";

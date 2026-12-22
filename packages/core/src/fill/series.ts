@@ -102,26 +102,40 @@ function dateSeries(values: readonly Date[]): SeriesFn | null {
   return null;
 }
 
-const TRAILING_NUMBER = /^(.*?)(\d+)$/s;
+function splitTrailingNumber(value: string): readonly [string, string] | null {
+  let split = value.length;
+
+  while (split > 0) {
+    const code = value.charCodeAt(split - 1);
+
+    if (code < 48 || code > 57) {
+      break;
+    }
+
+    split -= 1;
+  }
+
+  return split === value.length ? null : [value.slice(0, split), value.slice(split)];
+}
 
 function textSeries(values: readonly string[]): SeriesFn | null {
-  const parsed = values.map((value) => TRAILING_NUMBER.exec(value));
+  const parsed = values.map((value) => splitTrailingNumber(value));
 
   if (parsed.some((match) => match === null)) {
     return null;
   }
 
-  const matches = parsed as RegExpExecArray[];
-  const prefix = (matches[0] as RegExpExecArray)[1] as string;
+  const matches = parsed as readonly (readonly [string, string])[];
+  const prefix = (matches[0] as readonly [string, string])[0];
 
-  if (!matches.every((match) => match[1] === prefix)) {
+  if (!matches.every((match) => match[0] === prefix)) {
     return null;
   }
 
-  const numbers = matches.map((match) => Number(match[2]));
-  const widths = matches.map((match) => (match[2] as string).length);
+  const numbers = matches.map((match) => Number(match[1]));
+  const widths = matches.map((match) => match[1].length);
   const padded = widths.some(
-    (width, i) => ((matches[i] as RegExpExecArray)[2] as string).startsWith("0") && width > 1,
+    (width, i) => (matches[i] as readonly [string, string])[1].startsWith("0") && width > 1,
   );
   const steps = numbers.length === 1 ? [1] : diffs(numbers);
 

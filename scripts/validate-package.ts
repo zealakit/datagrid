@@ -70,9 +70,13 @@ const expectedRuntimeExports = [
   "useDataGridGrouping",
   "flattenSubRows",
   "getDataGridTreeRowProps",
+  "computePaginationSnapshot",
+  "getPaginationRange",
   "pagination",
+  "toPaginationController",
   "tree",
   "useDataGridPagination",
+  "usePagination",
   "useDataGridTree",
   "between",
   "compareBy",
@@ -144,6 +148,17 @@ const expectedRuntimeExports = [
   "GridRowHeader",
   "GridRowResizeHandle",
   "GridSelectableColumnHeader",
+  "Pagination",
+  "PaginationEllipsis",
+  "PaginationFirst",
+  "PaginationItem",
+  "PaginationLast",
+  "PaginationList",
+  "PaginationNext",
+  "PaginationPageSize",
+  "PaginationPrev",
+  "PaginationRoot",
+  "PaginationSummary",
   "DataGrid",
 ] as const;
 
@@ -210,7 +225,7 @@ assert.equal((reactPackage.peerDependencies as Record<string, string>).react, "^
 // The engine is shared with every other component on the page: a peer, never a bundled dependency.
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/ui-engine"],
-  "^1.0.0-beta.4",
+  "^1.0.0",
 );
 assert.equal(
   (reactPackage.peerDependencies as Record<string, string>)["@zealakit/datagrid"],

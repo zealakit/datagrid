@@ -12,7 +12,7 @@ Zealakit Data Grid は厳格な単方向依存フロー（`core → dom → adap
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid は厳格な単方向依存フロー（`core → dom → adap
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | 18 個のサブパスエクスポート対象ドメインフォルダで構成される純粋な TypeScript エンジン（`tsc -p tsconfig.build.json`、`"sideEffects": false`）。 |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | フレームワーク非依存の DOM ランタイム（`clipboard`、`diagnostics`、`fill`、`grid`、`interaction`、`keyboard`、`selection`、`server`、`shared`、`sizing`、`state`、`tanstack`、`types`）+ 共有アダプタ適合テストスイート（`packages/dom/tests/conformance`）。 |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | 公開（`1.0.0-beta.1`） | 主力 React アダプタ。`core` と `dom` は `devDependencies` であり、パック時に `dist/vendor/{core,dom}` にベンダリングされます。 |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | 公開（`1.0.0`） | 主力 React アダプタ。`core` と `dom` は `devDependencies` であり、パック時に `dist/vendor/{core,dom}` にベンダリングされます。 |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | セクション 6 を参照 | `dom` を共有し、`packages/dom/tests/conformance` に合格する兄弟アダプタ。 |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Zealakit Data Grid は厳格な単方向依存フロー（`core → dom → adap
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine`（`^1.0.0-beta.1`）はページレベルの調整にのみ使用され、視覚的スタイリングには決して使用されません：
+`@zealakit/ui-engine`（`^1.0.0`）はページレベルの調整にのみ使用され、視覚的スタイリングには決して使用されません：
 
 | プリミティブ | React 呼び出し箇所 | 兄弟アダプタ呼び出し箇所 | 動作と契約 |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Core は安定したコードを持つ `GridError`（または数値/制約違�
   - **キーボードと ARIA のトレードオフ**：`Tab`/`Shift+Tab` はデフォルトでグリッド内に留まります（`keyboard.tabBehavior: "exit"` はオプトイン）。disabled 状態の ARIA ケイパビリティモデルは存在しません。
 - **未検証 / ゲート付きテストカバレッジ**：
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.ja-JP.md)：手動スクリーンリーダーマトリクス（NVDA、JAWS、VoiceOver macOS/iOS、TalkBack）および IME マトリクス（日本語、簡体字中国語、韓国語、ベトナム語 Telex の Safari/Firefox）は `not run` です。
-  - ルート [`README.md`](../../../README.md)：`v1.0.0-beta.1` の手動スクリーンリーダーおよびハイドレーションマトリクスは未完了です。
+  - ルート [`README.md`](../../../README.md)：`v1.0.0` の手動スクリーンリーダーおよびハイドレーションマトリクスは未完了です。
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91)：Chrome 以外のユーザーエージェントではブラウザテストがスキップされます（`it.skipIf(!navigator.userAgent.includes("Chrome"))`）。
 - **アーキテクチャ上のボトルネックとエッジケース**：
   - **ビューの再構築**：`updateView({ rows })` で行を追加/削除/並び替えすると内部マップが再構築されます（`O(replaced rows)` 高速パスは行数、ID、順序が変わらない場合にのみ適用されます）。
@@ -217,11 +217,11 @@ Core は安定したコードを持つ `GridError`（または数値/制約違�
 
 ## 6. Discrepancies & Follow-ups
 
-以下の不一致が初期監査時に確認され、**是正済み**です（マルチアダプタ `1.0.0-beta.1` ポリシー）：
+以下の不一致が初期監査時に確認され、**是正済み**です（マルチアダプタ `1.0.0` ポリシー）：
 
-1. **`scripts/check-local-engine.ts` と `packages/react/package.json`・`scripts/validate-package.ts` の矛盾**：`scripts/check-local-engine.ts:22-26` はいずれかのパッケージが `@zealakit/ui-engine` を `peerDependencies` に置くと失敗しますが、これは `peerDependencies` に `"@zealakit/ui-engine": "^1.0.0-beta.1"` を要求する `packages/react/package.json:54`、`.changeset/ui-engine-peer.md`、および `scripts/validate-package.ts:206-210` と直接矛盾しています。さらに、`packages/vue`、`packages/svelte`、`packages/vanilla` は `src/` で `@zealakit/ui-engine` をインポートしているにもかかわらず `devDependencies` にのみ記載しています。
+1. **`scripts/check-local-engine.ts` と `packages/react/package.json`・`scripts/validate-package.ts` の矛盾**：`scripts/check-local-engine.ts:22-26` はいずれかのパッケージが `@zealakit/ui-engine` を `peerDependencies` に置くと失敗しますが、これは `peerDependencies` に `"@zealakit/ui-engine": "^1.0.0"` を要求する `packages/react/package.json:54`、`.changeset/ui-engine-peer.md`、および `scripts/validate-package.ts:206-210` と直接矛盾しています。さらに、`packages/vue`、`packages/svelte`、`packages/vanilla` は `src/` で `@zealakit/ui-engine` をインポートしているにもかかわらず `devDependencies` にのみ記載しています。
 2. **`scripts/check-engine-usage.ts` と `packages/dom/src` の矛盾**：`scripts/check-engine-usage.ts:5` は `"dom"` に `@zealakit/ui-engine` のインポートを要求していますが、`packages/dom/src` には `@zealakit/ui-engine` のインポートが含まれていません。
-3. **Vue / Svelte / Vanilla の公開可能性**：`AGENTS.md`（24、31、61 行目）および `.changeset/README.md` は Vue/Svelte を非公開/未公開とし React のみが公開可能と記述していますが、`packages/{vue,svelte,vanilla}/package.json` は `"private": false`、`"version": "1.0.0-beta.1"`、`"publishConfig": { "access": "public" }` を宣言しており、`scripts/validate-package.ts:159-160` は Vue と Svelte が公開可能であるとアサートし、`scripts/publish.ts:8-13` は 4 つすべてのアダプタを公開し、`artifacts/` には 4 つすべての `1.0.0-beta.1.tgz` tarball が格納されています。
+3. **Vue / Svelte / Vanilla の公開可能性**：`AGENTS.md`（24、31、61 行目）および `.changeset/README.md` は Vue/Svelte を非公開/未公開とし React のみが公開可能と記述していますが、`packages/{vue,svelte,vanilla}/package.json` は `"private": false`、`"version": "1.0.0"`、`"publishConfig": { "access": "public" }` を宣言しており、`scripts/validate-package.ts:159-160` は Vue と Svelte が公開可能であるとアサートし、`scripts/publish.ts:8-13` は 4 つすべてのアダプタを公開し、`artifacts/` には 4 つすべての `1.0.0.tgz` tarball が格納されています。
 4. **ルート `README.md` の古い制限事項**：`README.md:115-118` は組み込みのソート、フィルタリング、ページネーション、仮想化、HTML クリップボード、またはフィルハンドルが存在しないと主張しており、`packages/react/src/index.ts` で実装・エクスポートされているモジュールと矛盾しています。
 5. **`packages/core/README.md` における未記載の `DG0012`**：`packages/core/src/foundation/errors.ts:17` は `DG0012`（`packages/core/src/view/row-patch.ts:56,63` でスロー）を定義していますが、`packages/core/README.md:375-387` から漏れています。
 6. **`packages/core/README.md` の不完全なモジュール表**：`packages/core/README.md:32-45` は 12 個のドメインフォルダのみを列挙し、`packages/core/src/`、`packages/core/package.json`、`scripts/check-domains.ts` に存在する 6 個のアクティブなフォルダ（`row-model`、`columns`、`rows`、`fill`、`data-source`、`serialization`）が漏れています。

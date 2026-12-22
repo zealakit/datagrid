@@ -14,7 +14,9 @@
 <svelte:element
   this={as}
   role="row"
-  aria-rowindex={rowIndex !== undefined && Number.isInteger(rowIndex) && rowIndex >= 1 ? rowIndex : undefined}
+  aria-rowindex={
+    rowIndex !== undefined && Number.isInteger(rowIndex) && rowIndex >= 1 ? rowIndex : undefined
+  }
   {...rest}
 >
   {@render children?.()}

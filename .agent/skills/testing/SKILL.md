@@ -17,7 +17,7 @@ exists. Read `packages/core/README.md` and `packages/react/README.md` first.
 
 ## Current phase guard
 
-Phase 13 is v1.0.0-beta.1 release validation. The test surface is frozen except for release-blocking
+Phase 13 is v1.0.0 release validation. The test surface is frozen except for release-blocking
 fixes. Current core tests live in:
 
 - `packages/core/tests/identity.test.ts`

@@ -1,19 +1,17 @@
 <script module lang="ts">
-  import type { DataGridColumn } from "@zealakit/datagrid-dom/types/index";
-
-  export type SvelteDataGridColumn<TRow = unknown, TRowId = unknown, TColumnId = string> =
-    DataGridColumn<TRow, TRowId, TColumnId> & {
-      readonly header?: string;
-      readonly editable?: boolean;
-    };
+  export type { SvelteDataGridColumn } from "../types.js";
 </script>
 
 <script lang="ts">
+  import type { SvelteDataGridColumn } from "../types.js";
   import { onDestroy } from "svelte";
   import type { Snippet } from "svelte";
   import { getInternal } from "@zealakit/datagrid-dom/shared/internal";
   import { formatDefaultAnnouncement } from "@zealakit/datagrid-dom/shared/announcements";
-  import { resolveDataGridMessages, type DataGridMessages } from "@zealakit/datagrid-dom/shared/messages";
+  import {
+    resolveDataGridMessages,
+    type DataGridMessages,
+  } from "@zealakit/datagrid-dom/shared/messages";
   import type { DataGridCellChange } from "@zealakit/datagrid-dom/types/index";
   import type { AnyGrid } from "../context.js";
   import { createDataGrid } from "../create-data-grid.js";
@@ -54,8 +52,18 @@
     readonly overscan?: number;
     readonly maxHeight?: number | string;
     readonly maxScrollSize?: number;
-    readonly cell?: Snippet<[{ readonly row: unknown; readonly column: SvelteDataGridColumn<unknown, unknown, unknown>; readonly value: unknown }]>;
-    readonly header?: Snippet<[{ readonly column: SvelteDataGridColumn<unknown, unknown, unknown> }]>;
+    readonly cell?: Snippet<
+      [
+        {
+          readonly row: unknown;
+          readonly column: SvelteDataGridColumn<unknown, unknown, unknown>;
+          readonly value: unknown;
+        },
+      ]
+    >;
+    readonly header?: Snippet<
+      [{ readonly column: SvelteDataGridColumn<unknown, unknown, unknown> }]
+    >;
   };
 
   let {
@@ -172,15 +180,15 @@
   const endIndex = $derived(range.end);
   const visibleRows = $derived(view.current.rows.slice(startIndex, endIndex));
   const topSpacerHeight = $derived(
-    virtualize
-      ? Math.max(0, startIndex * safeRowHeight - Math.round(scrollTop * (scale - 1)))
-      : 0,
+    virtualize ? Math.max(0, startIndex * safeRowHeight - Math.round(scrollTop * (scale - 1))) : 0,
   );
   const bottomSpacerHeight = $derived(
     virtualize
       ? Math.max(
           0,
-          Math.min(totalHeight, maxScrollSize) - topSpacerHeight - visibleRows.length * safeRowHeight,
+          Math.min(totalHeight, maxScrollSize) -
+            topSpacerHeight -
+            visibleRows.length * safeRowHeight,
         )
       : 0,
   );

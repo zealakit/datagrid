@@ -18,7 +18,7 @@
   aria-orientation="horizontal"
   aria-label={label}
   data-grid-row-resize-handle=""
-  {...(nativeButton ? { type: "button" } : {})}
+  {...nativeButton ? { type: "button" } : {}}
   {...rest}
 >
   {@render children?.()}

@@ -24,7 +24,9 @@
   });
 
   const editing = $derived(dataGridEditing(grid));
-  const isEditing = $derived(editing.current !== null && cellAddressesEqual(editing.current.cell, cell));
+  const isEditing = $derived(
+    editing.current !== null && cellAddressesEqual(editing.current.cell, cell),
+  );
   const bindings = $derived(editing.current ? getDataGridEditorBindings(grid, cell) : null);
 
   function cancelActiveEdit(): void {

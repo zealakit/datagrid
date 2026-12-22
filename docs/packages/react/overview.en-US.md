@@ -17,7 +17,7 @@ pnpm add @zealakit/datagrid @zealakit/datagrid-react @zealakit/ui-engine
 Requirements:
 
 - React and React DOM `^18.0.0 || ^19.0.0`
-- `@zealakit/ui-engine` `^1.0.0-beta.4` (accessibility announcements & overlay layer)
+- `@zealakit/ui-engine` `^1.0.0` (accessibility announcements & overlay layer)
 - ESM-compatible bundler or Node runtime
 - `@zealakit/datagrid`, `@zealakit/ui-engine`, `react`, and `react-dom` are declared as peer dependencies
 
@@ -66,7 +66,7 @@ Cell values and headers are treated as untrusted. Built-in renderers and editors
 
 Custom renderers (`cell`, `header`, editors) are your code, so keep it that way: render values as React children, validate any URL you build from data (allow `https:`/`mailto:` and reject `javascript:`), and never inject HTML from cell values.
 
-Copied text can be pasted into spreadsheets, which may run cells that start with `=`, `+`, `-` or `@` as formulas. The Prebuilt `DataGrid` prefix-quotes such text by default (`features.clipboard.formulaGuard`: `"prefix-quote"` | `"strip"` | `"off"`); hooks and Base Components default to `off` (`createDataGrid({ formulaGuard })`). Numbers are never altered and the typed value survives an internal copy and paste. Validators and commit handlers receive an `AbortSignal` (`context.signal`) that aborts when the draft is superseded, the session ends or the grid is disposed, so network calls can be cancelled. Copy, cut and paste are bounded (100 000 cells by default) and report `too-large`.
+Copied text can be pasted into spreadsheets, which may run cells that start with `=`, `+`, `-` or `@` as formulas. The Prebuilt `DataGrid`, hooks, and Base Components prefix-quote such text by default (`features.clipboard.formulaGuard` / `createDataGrid({ formulaGuard })`: `"prefix-quote"` | `"strip"` | `"off"`). Numbers are never altered and the typed value survives an internal copy and paste. Validators and commit handlers receive an `AbortSignal` (`context.signal`) that aborts when the draft is superseded, the session ends or the grid is disposed, so network calls can be cancelled. Copy, cut and paste are bounded (100 000 cells by default) and report `too-large`.
 
 ## Quick tips for beginners & AI agents
 

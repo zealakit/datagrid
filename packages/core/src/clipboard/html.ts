@@ -96,10 +96,10 @@ function parseStyleDeclarations(styleAttr: string | undefined): {
       continue;
     }
     const prop = decl.slice(0, colonIdx).trim().toLowerCase();
-    const val = decl
-      .slice(colonIdx + 1)
-      .trim()
-      .replace(/\s*!important\s*$/i, "");
+    let val = decl.slice(colonIdx + 1).trim();
+    if (val.toLowerCase().endsWith("!important")) {
+      val = val.slice(0, -10).trimEnd();
+    }
     if (prop === "text-align") {
       const parsed = parseCellHorizontalAlign(val);
       if (parsed !== undefined) {
@@ -299,7 +299,6 @@ export function parseClipboardHtml(
   }
 
   let position = 0;
-  let lowerHtml: string | null = null;
 
   const findTagClose = (from: number): number => {
     let quote: string | null = null;
@@ -360,12 +359,16 @@ export function parseClipboardHtml(
     };
 
     if (!closing && VOID_SKIP.has(tag.name) && !body.endsWith("/")) {
-      if (lowerHtml === null) {
-        lowerHtml = html.toLowerCase();
-      }
-      const end = lowerHtml.indexOf(`</${tag.name}`, position);
+      const closer = new RegExp(`</${tag.name}(?=[\\s/>])`, "ig");
+      closer.lastIndex = position;
+      const closeMatch = closer.exec(html);
 
-      position = end === -1 ? html.length : html.indexOf(">", end) + 1 || html.length;
+      if (!closeMatch) {
+        break;
+      }
+
+      const endTagClose = html.indexOf(">", closeMatch.index + closeMatch[0].length);
+      position = endTagClose < 0 ? html.length : endTagClose + 1;
       continue;
     }
 

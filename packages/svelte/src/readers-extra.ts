@@ -88,7 +88,7 @@ export function dataGridSizing<TRow, TRowId, TColumnId>(
   grid: DataGrid<TRow, TRowId, TColumnId>,
 ): Reader<DataGridSizingState<TRowId, TColumnId>> {
   return reader(
-    (listener) => grid.subscribe(listener),
+    (listener) => grid.subscribeSizing(listener),
     () => grid.getSizingState(),
   );
 }

@@ -1,5 +1,6 @@
 import type { DataGridMessages } from "./messages/types.js";
 import type { HTMLAttributes, ReactNode } from "react";
+import type { DataGridPaginationResult } from "../../row-model/hooks.js";
 import type {
   DataGrid,
   DataGridCellAddress,
@@ -216,6 +217,8 @@ export type DataGridPaginationFeatures = {
   readonly rowCount?: number;
   /** Render the default pager. Defaults to `true`. */
   readonly pager?: boolean;
+  /** Custom pager renderer overriding the default UI while reusing grid pagination state. */
+  readonly renderPager?: (page: DataGridPaginationResult) => ReactNode;
   /** Pager labels (app-owned text). */
   readonly previousLabel?: string;
   readonly nextLabel?: string;
@@ -325,6 +328,7 @@ export type DataGridExternalFeatures = Pick<
   | "rowResizing"
   | "rowHeaders"
   | "filtering"
+  | "pagination"
   | "grouping"
   | "columns"
   | "rowSelection"

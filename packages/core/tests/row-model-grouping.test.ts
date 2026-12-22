@@ -281,6 +281,8 @@ describe("aggregate functions", () => {
     expect(resolveAggregate("sum")).toBe(BUILTIN_AGGREGATES.sum);
     expect(resolveAggregate(undefined)).toBeUndefined();
     expect(resolveAggregate("nope")).toBeUndefined();
+    expect(resolveAggregate("constructor")).toBeUndefined();
+    expect(resolveAggregate("toString")).toBeUndefined();
   });
 });
 

@@ -36,7 +36,7 @@ The engine contract lives in `packages/core/README.md`; the adapter guide is
 `packages/react/README.md`. Read them before implementing core or
 adapter behavior.
 
-Phase 13 validates the v1.0.0-beta.1 release candidate: external packed-consumer checks, compatibility
+Phase 13 validates the v1.0.0 release candidate: external packed-consumer checks, compatibility
 verification, package/changelog validation, and a release decision. No product feature is
 added. Fill/HTML-rich clipboard, collaborative/persistent history, Vue/Svelte adapters, a
 built-in virtualizer, a disabled/read-only system, and a floating editor layer are not

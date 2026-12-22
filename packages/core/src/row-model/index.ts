@@ -36,11 +36,19 @@ export {
 export type { BuiltinFilterName, FilterExpression, FilterFn } from "./filters.js";
 export { SEARCH_MODULE_NAME, createSearchModule } from "./search.js";
 export type { ReplaceResult, SearchApi, SearchOptions, SearchState } from "./search.js";
-export { PAGINATION_MODULE_NAME, createPaginationModule } from "./pagination.js";
+export {
+  PAGINATION_MODULE_NAME,
+  computePaginationSnapshot,
+  createPaginationModule,
+  getPaginationRange,
+} from "./pagination.js";
 export type {
   PaginationApi,
   PaginationModel,
   PaginationOptions,
+  PaginationRangeItem,
+  PaginationRangeOptions,
+  PaginationSnapshot,
   PaginationState,
 } from "./pagination.js";
 export { TREE_MODULE_NAME, createTreeModule, flattenSubRows } from "./tree.js";

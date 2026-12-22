@@ -12,7 +12,7 @@ Zealakit Data Grid обеспечивает строгий однонаправ�
           ▼
 @zealakit/datagrid-dom (private, framework-free DOM runtime, focus, TanStack interop, conformance)
           │
-          ├──▶ @zealakit/datagrid-react (public v1.0.0-beta.1; peer: react, react-dom, @zealakit/ui-engine)
+          ├──▶ @zealakit/datagrid-react (public v1.0.0; peer: react, react-dom, @zealakit/ui-engine)
           ├──▶ @zealakit/datagrid-vue (Vue 3 adapter; conformance-tested)
           ├──▶ @zealakit/datagrid-svelte (Svelte 5 adapter; conformance-tested)
           └──▶ @zealakit/datagrid-vanilla (Vanilla DOM adapter; conformance-tested)
@@ -22,7 +22,7 @@ Zealakit Data Grid обеспечивает строгий однонаправ�
 | --- | --- | --- | --- |
 | `@zealakit/datagrid` | [`packages/core`](../../../packages/core/package.json) | `private: true` | Чистый TypeScript-движок из 18 доменных каталогов с subpath-экспортом (`tsc -p tsconfig.build.json`, `"sideEffects": false`). |
 | `@zealakit/datagrid-dom` | [`packages/dom`](../../../packages/dom/package.json) | `private: true` | DOM-среда выполнения без привязки к фреймворку (`clipboard`, `diagnostics`, `fill`, `grid`, `interaction`, `keyboard`, `selection`, `server`, `shared`, `sizing`, `state`, `tanstack`, `types`) + общий набор тестов соответствия адаптеров (`packages/dom/tests/conformance`). |
-| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Публичный (`1.0.0-beta.1`) | Основной адаптер React. `core` и `dom` являются `devDependencies`, встраиваемыми в `dist/vendor/{core,dom}` при упаковке. |
+| `@zealakit/datagrid-react` | [`packages/react`](../../../packages/react/package.json) | Публичный (`1.0.0`) | Основной адаптер React. `core` и `dom` являются `devDependencies`, встраиваемыми в `dist/vendor/{core,dom}` при упаковке. |
 | `@zealakit/datagrid-vue` / `-svelte` / `-vanilla` | `packages/{vue,svelte,vanilla}` | См. раздел 6 | Родственные адаптеры, разделяющие `dom` и проходящие `packages/dom/tests/conformance`. |
 
 ### 1.2 Domain DAG (`scripts/check-domains.ts`)
@@ -58,7 +58,7 @@ Zealakit Data Grid обеспечивает строгий однонаправ�
 
 ### 1.4 `@zealakit/ui-engine` Integration Points
 
-`@zealakit/ui-engine` (`^1.0.0-beta.1`) используется строго для координации на уровне страницы и никогда для визуальной стилизации:
+`@zealakit/ui-engine` (`^1.0.0`) используется строго для координации на уровне страницы и никогда для визуальной стилизации:
 
 | Примитив | Точки вызова React | Точки вызова родственных адаптеров | Поведение и контракт |
 | --- | --- | --- | --- |
@@ -205,7 +205,7 @@ Core выбрасывает `GridError` (или `GridRangeError` для числ
   - **Компромиссы клавиатуры и ARIA**: `Tab`/`Shift+Tab` по умолчанию удерживаются внутри таблицы (`keyboard.tabBehavior: "exit"` включается опционально); модель возможностей ARIA для состояния disabled отсутствует.
 - **Непроверенное / ограниченное тестовое покрытие**:
   - [`docs/a11y-matrix.md`](../a11y-matrix/a11y-matrix.ru-RU.md): Ручная матрица скринридеров (NVDA, JAWS, VoiceOver macOS/iOS, TalkBack) и матрица IME (Safari/Firefox для японского, упрощённого китайского, корейского, вьетнамского Telex) имеют статус `not run`.
-  - Корневой [`README.md`](../../../README.md): Ручные матрицы скринридеров и гидратации не завершены для `v1.0.0-beta.1`.
+  - Корневой [`README.md`](../../../README.md): Ручные матрицы скринридеров и гидратации не завершены для `v1.0.0`.
   - [`packages/react/tests/browser/grid.browser.test.tsx:91`](../../../packages/react/tests/browser/grid.browser.test.tsx#L91): Браузерный тест пропускается на user-agent, отличных от Chrome (`it.skipIf(!navigator.userAgent.includes("Chrome"))`).
 - **Архитектурные узкие места и граничные случаи**:
   - **Перестроение представления**: Добавление/удаление/переупорядочивание строк в `updateView({ rows })` перестраивает внутренние карты (быстрый путь `O(replaced rows)` применяется только при неизменных длине, ID и порядке строк).
@@ -217,11 +217,11 @@ Core выбрасывает `GridError` (или `GridRangeError` для числ
 
 ## 6. Discrepancies & Follow-ups
 
-Следующие несоответствия были выявлены при первичном аудите и **были устранены** (политика мульти-адаптера `1.0.0-beta.1`):
+Следующие несоответствия были выявлены при первичном аудите и **были устранены** (политика мульти-адаптера `1.0.0`):
 
-1. **`scripts/check-local-engine.ts` против `packages/react/package.json` и `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` завершается ошибкой, если какой-либо пакет помещает `@zealakit/ui-engine` в `peerDependencies`, что прямо противоречит `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` и `scripts/validate-package.ts:206-210`, требующим `"@zealakit/ui-engine": "^1.0.0-beta.1"` в `peerDependencies`. Более того, `packages/vue`, `packages/svelte` и `packages/vanilla` импортируют `@zealakit/ui-engine` в `src/`, указывая его только в `devDependencies`.
+1. **`scripts/check-local-engine.ts` против `packages/react/package.json` и `scripts/validate-package.ts`**: `scripts/check-local-engine.ts:22-26` завершается ошибкой, если какой-либо пакет помещает `@zealakit/ui-engine` в `peerDependencies`, что прямо противоречит `packages/react/package.json:54`, `.changeset/ui-engine-peer.md` и `scripts/validate-package.ts:206-210`, требующим `"@zealakit/ui-engine": "^1.0.0"` в `peerDependencies`. Более того, `packages/vue`, `packages/svelte` и `packages/vanilla` импортируют `@zealakit/ui-engine` в `src/`, указывая его только в `devDependencies`.
 2. **`scripts/check-engine-usage.ts` против `packages/dom/src`**: `scripts/check-engine-usage.ts:5` требует, чтобы `"dom"` импортировал `@zealakit/ui-engine`, но `packages/dom/src` не содержит импортов `@zealakit/ui-engine`.
-3. **Публикуемость Vue / Svelte / Vanilla**: `AGENTS.md` (строки 24, 31, 61) и `.changeset/README.md` описывают Vue/Svelte как приватные/непубликуемые и утверждают, что публикуем только React, тогда как `packages/{vue,svelte,vanilla}/package.json` объявляют `"private": false`, `"version": "1.0.0-beta.1"` и `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` проверяет, что Vue и Svelte публикуемы; `scripts/publish.ts:8-13` публикует все четыре адаптера; а `artifacts/` содержит архивы `1.0.0-beta.1.tgz` для всех четырёх.
+3. **Публикуемость Vue / Svelte / Vanilla**: `AGENTS.md` (строки 24, 31, 61) и `.changeset/README.md` описывают Vue/Svelte как приватные/непубликуемые и утверждают, что публикуем только React, тогда как `packages/{vue,svelte,vanilla}/package.json` объявляют `"private": false`, `"version": "1.0.0"` и `"publishConfig": { "access": "public" }`; `scripts/validate-package.ts:159-160` проверяет, что Vue и Svelte публикуемы; `scripts/publish.ts:8-13` публикует все четыре адаптера; а `artifacts/` содержит архивы `1.0.0.tgz` для всех четырёх.
 4. **Устаревшие ограничения в корневом `README.md`**: `README.md:115-118` заявляет об отсутствии встроенной сортировки, фильтрации, пагинации, виртуализатора, HTML-буфера обмена и маркера заполнения, что противоречит реализованным и экспортированным модулям в `packages/react/src/index.ts`.
 5. **Недокументированный `DG0012` в `packages/core/README.md`**: `packages/core/src/foundation/errors.ts:17` определяет `DG0012` (выбрасывается в `packages/core/src/view/row-patch.ts:56,63`), который пропущен в `packages/core/README.md:375-387`.
 6. **Неполная таблица модулей в `packages/core/README.md`**: `packages/core/README.md:32-45` перечисляет 12 доменных каталогов и пропускает 6 активных каталогов (`row-model`, `columns`, `rows`, `fill`, `data-source`, `serialization`), присутствующих в `packages/core/src/`, `packages/core/package.json` и `scripts/check-domains.ts`.

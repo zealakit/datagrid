@@ -13,11 +13,6 @@
   const grid = instance ?? getDataGridContext();
 </script>
 
-<svelte:element
-  this={as}
-  role="columnheader"
-  onclick={() => grid?.selectAll()}
-  {...rest}
->
+<svelte:element this={as} role="columnheader" onclick={() => grid?.selectAll()} {...rest}>
   {@render children?.()}
 </svelte:element>
